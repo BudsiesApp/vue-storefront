@@ -22,7 +22,11 @@ export default function isRushAddonApiResponse (
     }
   }
 
-  if ('slotsLeft' in tmpArg && typeof tmpArg.slotsLeft !== 'number') {
+  if (tmpArg.slots_left != null && typeof tmpArg.slots_left !== 'number') {
+    return false;
+  }
+
+  if (tmpArg.is_holiday_offer != null && typeof tmpArg.is_holiday_offer !== 'boolean') {
     return false;
   }
 
