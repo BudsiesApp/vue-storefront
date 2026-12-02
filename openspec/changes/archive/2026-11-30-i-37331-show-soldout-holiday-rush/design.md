@@ -56,7 +56,7 @@ Each card entry holds a stable display key, matching real option value, existing
 
 Keep the non-Holiday timeline's existing one-card-per-value projection and presentation; absence of the new field must not change it. The new row-card path is scoped to Holiday mode. Do not introduce placeholder data into `values` or any store.
 
-Sort cards by descending turnaround as today; when turnaround ties, Holiday-kind comes before regular-kind, then retain deterministic existing order fallbacks. This yields Standard, Holiday Rush sold out, Rush for the agreed response regardless of row order. Use card count rather than value count for existing single-card/timeline layout classes.
+Sort cards by descending turnaround. On ties, put Standard first and put Holiday Rush before regular Rush only when they share an option value. Keep the existing order fallbacks for other ties. Use card count rather than value count for existing single-card/timeline layout classes.
 
 Alternative: add a synthetic option value to represent Holiday Rush. Rejected because fake identity would spread into pricing, defaults, cart and saved-state handling for a display-only need.
 
@@ -92,6 +92,6 @@ Alternative: keep visibility-only reconciliation. It preserves a zero-slot Rush 
 
 ## Migration Plan
 
-No database, saved-state or catalog migration is required. The coordinated app/theme changes consume the existing endpoints; no Vue Storefront API deployment is needed. The app and theme must be released as a compatible pair through the normal release process. Frontend may ship before #37330 because absent flags retain Holiday interpretation; the new post-cutoff behavior activates only when Magento exports the agreed rows. Local fixtures can exercise that contract before the backend release.
+Deploy Magento #37330 and the compatible app and theme releases with the group switch off. Enable the switch only once every brand selling products in the group has deployed the theme change. The build pipeline overrides the app's theme submodule pin: Petsies builds `petsies-theme`, and Budsies builds `budsies-theme`. After enabling, rebuild `vsbridge_budsies_rush_upgrade_indexer`.
 
-Rollback is the ordinary coordinated app/theme rollback. It restores the old display and loses the post-cutoff regular-Rush experience; it does not require rewriting saved values because no new IDs were introduced. No deployment or production data changes are part of implementation.
+To roll back, turn the group switch off, rebuild `vsbridge_budsies_rush_upgrade_indexer`, and confirm the storefront cache purge for the `rush_addons` tag. Then revert the app and theme together. The old theme collapses the two same-SKU Rush rows, which can hide available Rush or show it with Holiday wording.

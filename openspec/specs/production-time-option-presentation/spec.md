@@ -58,7 +58,7 @@ The storefront SHALL select Standard when a production-time customization has no
 - **AND** the sold-out Holiday Rush card is not selected
 
 ### Requirement: Production-time upgrades use reverse turnaround order in every layout
-The production-time widget SHALL display named cards by configured turnaround time from longest to shortest, producing Standard, Rush, and Super Rush outside Holiday Period mode when all are available. In Holiday Period mode before a location's cutoff, it SHALL display Standard followed by applicable Holiday Rush when both are available. For post-cutoff rows with equal turnaround times, the Holiday card SHALL precede the regular card, producing Standard, sold-out Holiday Rush, and regular Rush for the post-cutoff contract. Both modes MUST render correctly when fewer cards are available, on desktop and mobile.
+The production-time widget SHALL display named cards by configured turnaround time from longest to shortest, producing Standard, Rush, and Super Rush outside Holiday Period mode when all are available. In Holiday Period mode before a location's cutoff, it SHALL display Standard followed by applicable Holiday Rush when both are available. For equal turnaround times, Standard SHALL come first, and Holiday Rush SHALL precede regular Rush when they share an option value. Both modes MUST render correctly when fewer cards are available, on desktop and mobile.
 
 #### Scenario: All three production-time options are available
 - **WHEN** Standard, Rush, and Super Rush are available outside Holiday Period mode
@@ -73,7 +73,7 @@ The production-time widget SHALL display named cards by configured turnaround ti
 - **THEN** the widget displays Standard followed by Holiday Rush in every layout
 
 #### Scenario: Post-cutoff Rush cards share a turnaround time
-- **WHEN** the selected location has regular Standard and both sold-out Holiday Rush and regular Rush with equal turnaround times
+- **WHEN** the selected location has Standard, sold-out Holiday Rush and regular Rush with the same turnaround time for all three cards
 - **THEN** the widget displays Standard, sold-out Holiday Rush, and regular Rush in that order on desktop and mobile
 
 ### Requirement: Production-time cards use duration-first shipping information
