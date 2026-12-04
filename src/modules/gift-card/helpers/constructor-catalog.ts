@@ -44,7 +44,13 @@ export function adaptConstructorProduct (
   return { product, price, upgrades };
 }
 
-export function constructorAmountCents (item: ConstructorCatalogItem, quantity: number, upgrades: boolean, shippingCents: number): number {
+export function constructorAmountCents (
+  item: ConstructorCatalogItem,
+  quantity: number,
+  upgrades: boolean,
+  shippingCents: number
+): number {
   const cents = (price: ProductPrice) => Math.round((price.special ?? price.regular) * 100);
-  return quantity * (cents(item.price) + (upgrades ? item.upgrades.reduce((sum, upgrade) => sum + cents(upgrade.price), 0) : 0)) + shippingCents;
+  const upgradesCents = upgrades ? item.upgrades.reduce((sum, upgrade) => sum + cents(upgrade.price), 0) : 0;
+  return quantity * (cents(item.price) + upgradesCents) + shippingCents;
 }

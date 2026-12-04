@@ -14,10 +14,17 @@ export function constructorCoverage (
   const name = plush === 'budsie'
     ? (quantity === 1 ? 'Budsie' : 'Budsies')
     : (quantity === 1 ? 'Selfie' : 'Selfies');
-  const country = t(coverageCountryPhrases[countryCode] || countryName);
-  const base = t('Covers {quantity} {plush}', { quantity: t(words[quantity - 1]), plush: t(name) });
-  const withUpgrades = upgrades.length
-    ? t(quantity === 1 ? ', with {upgrades}' : ', each with {upgrades}', { upgrades: upgrades.join(t(' and ')) })
-    : '';
-  return base + withUpgrades + t(', plus shipping to {country}.', { country });
+  const phrase = coverageCountryPhrases[countryCode];
+  const country = phrase ? t(phrase) : countryName;
+  const key = !upgrades.length
+    ? 'Covers {quantity} {plush}, plus shipping to {country}.'
+    : quantity === 1
+      ? 'Covers {quantity} {plush} with {upgrades}, plus shipping to {country}.'
+      : 'Covers {quantity} {plush}, each with {upgrades}, plus shipping to {country}.';
+  return t(key, {
+    quantity: t(words[quantity - 1]),
+    plush: t(name),
+    upgrades: upgrades.join(t(' and ')),
+    country
+  });
 }

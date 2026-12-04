@@ -8,7 +8,7 @@ Let Budsies customers configure a gift card whose balance covers selected Budsie
 
 ### Requirement: Dedicated responsive constructor page
 
-The Budsies storefront SHALL expose `/gift-a-budsie/` without adding navigation links or changing `/giftcards/`. The page SHALL render its own Storyblok-managed top and bottom content around a code-owned two-step constructor. Its desktop and mobile layout SHALL follow the interim mockup, except for the explicitly excluded sender email field, abbreviated country/time-zone lists, drawn card designs and mobile sticky bar.
+The Budsies storefront SHALL expose `/gift-a-budsie/` without adding navigation links or changing `/giftcards/`. The page SHALL render its own Storyblok-managed top and bottom content around a code-owned two-step constructor. Its desktop and mobile texts, section order, step 1 summary and step 2 mini summary SHALL follow the [interim mockup](https://magento.budsies.magento2.st.budsies.com/gift-a-budsie.html), with these agreed exceptions: no sender email field; the purchase-confirmation line specified below instead of the receipt/print hint; Magento's time-zone list and labels; the supported-country list without “Other country”; no mobile sticky bar; no mockup notes; and Amasty designs instead of drawn cards. Colors and typography SHALL use the theme's variables and established components as on other pages, not copy the mockup's palette or fonts. Prices SHALL render like the theme's option price cards, using `SfPrice` with the theme's `--price-*` variables and `--c-accent`.
 
 #### Scenario: Open the constructor directly
 - **WHEN** a buyer opens `/gift-a-budsie/` on Budsies
@@ -19,6 +19,41 @@ The Budsies storefront SHALL expose `/gift-a-budsie/` without adding navigation 
 - **WHEN** the buyer uses the constructor on mobile
 - **THEN** both steps, summaries, preview, fields and actions fit the viewport and remain usable without horizontal page scrolling
 - **AND** no mobile sticky value/action bar is shown
+
+#### Scenario: Step 1 summary for one plush
+- **WHEN** the buyer selects one Budsie with upgrades off
+- **THEN** “Your Gift” shows a Budsie row with its catalog price and a struck regular price when a special price applies, with no quantity prefix or per-unit line
+- **AND** no upgrade rows are shown; the “Standard shipping” row shows the shipping amount and destination line “To {country}”, followed by the “Gift Card Value” total
+- **AND** the note reads “A {value} balance covers this Budsie & shipping at today’s prices.” with the value emphasized
+
+#### Scenario: Step 1 summary for multiple upgraded plushies
+- **WHEN** the buyer selects two Budsies with both upgrades
+- **THEN** the plush row is “2 × Budsie” with a “{unit price} each” line, the two-plush catalog total and the struck two-plush regular total when a special price applies
+- **AND** each enabled upgrade has its own “2 × {upgrade name}” row, “{price} each” line and two-unit total
+- **AND** “Standard shipping” shows its amount and destination line “2 plushies, to {country}”, followed by the “Gift Card Value” total
+- **AND** the note reads “A {value} balance covers these 2 Budsies, their upgrades & shipping at today’s prices.” with the value emphasized
+- **AND** the note uses the selected plush's singular/plural name and quantity, includes “, its upgrades” for one upgraded plush or “, their upgrades” for multiple upgraded plushies, and omits that phrase when upgrades are off
+
+#### Scenario: Step 2 mini summary and Edit
+- **WHEN** the buyer proceeds to step 2
+- **THEN** “Your Gift” shows the gift title “Budsie gift card” or “Selfie gift card” for one plush, or “Gift card for {n} Budsies” or “Gift card for {n} Selfies” for multiple plushies
+- **AND** “Upgrades” shows enabled upgrade names joined by “, ” with “, on each” when quantity is greater than one, or “No upgrades” when disabled; “Ships to” shows the country and “Gift card value” shows the balance
+- **AND** “Edit” returns to step 1 with both steps' choices retained, and step 2 has no separate Back button
+
+#### Scenario: Shipping line below the country
+- **WHEN** the buyer selects a shipping country and quantity
+- **THEN** the line below the country shows the shipping amount with “Standard shipping to the United States” for US or “Standard international shipping to {country}” for another supported country at quantity 1
+- **AND** at quantity greater than one it inserts “ for {n} plushies” before “ to ”, for example “Standard shipping for 2 plushies to the United States” or “Standard international shipping for 2 plushies to Canada”
+
+#### Scenario: Message placeholder follows plush and quantity
+- **WHEN** the buyer views the optional message field
+- **THEN** one Budsie uses “Merry Christmas! Pick your favorite drawing and Budsies will turn it into a plush just for you.” and one Selfie uses “Merry Christmas! Pick a favorite photo and Budsies will turn it into a doll just for you.” as the placeholder
+- **AND** multiple Budsies use “Merry Christmas! Pick your favorite drawings and Budsies will turn them into plushies just for you.” and multiple Selfies use “Merry Christmas! Pick your favorite photos and Budsies will turn them into dolls just for you.”
+
+#### Scenario: Preview delivery label follows recipient email
+- **WHEN** the buyer enters a recipient email
+- **THEN** the preview side label changes from “What they’ll see in their email” to “Arrives Dec 25 at {email}” for Christmas Morning or “Sends now to {email}” for Send Now
+- **AND** changing the email or delivery choice updates the label, and clearing the email restores the initial label
 
 ### Requirement: Catalog-backed gift selection
 
@@ -106,7 +141,7 @@ Step 2 SHALL offer only the configured Amasty image IDs for the selected plush t
 
 ### Requirement: Recipient validation and optional message
 
-The form SHALL require recipient name, valid recipient email and sender name, and SHALL offer an optional message limited to 240 characters with a remaining-character counter. It SHALL contain no sender email field, and copy about the buyer's copy SHALL refer to the order email rather than an absent field. The sender name SHALL use the same client-side persisted-full-name prefill behavior as `/giftcards/`, including updates on session initialization, login and logout.
+The form SHALL require recipient name, valid recipient email and sender name, and SHALL offer an optional message limited to 240 characters with a remaining-character counter. It SHALL contain no sender email field and SHALL say “We'll send a purchase confirmation to your order email.” The sender name SHALL use the same client-side persisted-full-name prefill behavior as `/giftcards/`, including updates on session initialization, login and logout.
 
 #### Scenario: Invalid submission
 - **WHEN** the buyer submits with a blank required name or a missing/invalid recipient email
@@ -123,20 +158,47 @@ The form SHALL require recipient name, valid recipient email and sender name, an
 
 ### Requirement: Christmas or immediate delivery
 
-Step 2 SHALL default to Christmas Morning and offer Send Now. Christmas Morning SHALL be described as “December 25, first thing, their time” without specifying an hour. It SHALL offer all Magento-supported time-zone IDs, defaulting after hydration to the buyer's browser zone, normalized to an accepted Magento ID, or America/New_York when the browser supplies no usable zone. Country changes SHALL NOT change the time zone. The scheduled payload SHALL carry December 25 of the current Christmas season in Magento's accepted date format, the selected zone and the scheduling indicator. Send Now SHALL carry no delivery date or active scheduling/time-zone fields. Magento SHALL own send time and actual email delivery.
+Step 2 SHALL use the allowed zones and delivery time from the [settings contract](../../design.md#6-keep-scheduling-settings-and-confirmed-names-at-the-gift-card-boundary). When zones exist, it SHALL default to Christmas Morning and offer Send Now, displaying zones in Magento's order with Magento's labels. Christmas Morning SHALL read “{Weekday}, December 25 at {time}”, using the weekday of December 25 of the current season and Magento's configured delivery time formatted as 12-hour en-US time, for example “Friday, December 25 at 7:00 AM”, with “We’ll email it to them first thing, their time.” Send Now SHALL read “Arrives in minutes” with “We’ll email it right away as a printable PDF.” When there are no zones, including before #37352 supplies the setting, Christmas Morning SHALL NOT be offered and Send Now SHALL be the only and selected delivery choice. This prevents Amasty rejecting or mishandling a scheduled date when no allowed zone is configured.
+
+Server rendering and first hydration SHALL leave the time-zone select empty with the placeholder “Select their time zone”. After mount, the initial zone SHALL be the browser zone if listed by exact match or equivalent alias; otherwise the select SHALL remain empty with that placeholder. When Christmas Morning is chosen, a time zone SHALL be required: submitting an empty choice SHALL show an error at the field and block Add to Cart, like the required name fields. A silent guess can schedule the card for the wrong local hour, and the first zone in Magento's order is meaningless as a default.
+
+Country changes SHALL NOT change the time zone. The scheduled payload SHALL carry the current season's December 25, selected zone and scheduling indicator according to the serialization contract in design Decision 6. Send Now SHALL carry no delivery date or active scheduling/time-zone fields. Magento SHALL own the send moment and actual email delivery.
 
 #### Scenario: Schedule for Christmas
 - **WHEN** the buyer chooses Christmas Morning in December 2026 and selects a time zone
-- **THEN** the cart payload carries December 25, 2026 and that accepted Magento zone with scheduling enabled
+- **THEN** the cart payload carries the date serialized by design Decision 6 and that allowed Magento zone with scheduling enabled
 - **AND** no storefront-calculated delivery hour or UTC instant replaces the requested calendar date
 
+#### Scenario: Configured delivery hour and option order
+- **WHEN** the current season is 2026 and Magento supplies delivery time 07:00 and an ordered list of labeled zones
+- **THEN** Christmas Morning is selected by default and shows “Friday, December 25 at 7:00 AM” with “We’ll email it to them first thing, their time.”
+- **AND** Send Now shows “Arrives in minutes” with “We’ll email it right away as a printable PDF.”
+- **AND** the selector preserves the returned order and labels
+
+#### Scenario: No allowed zones
+- **WHEN** the gift-card setting is absent or its zone list is empty
+- **THEN** only Send Now is offered and selected, with no scheduled date or zone submitted
+- **AND** no Christmas Morning control or time-zone selector is shown
+
+#### Scenario: Empty server and hydration selection
+- **WHEN** the page renders on the server and first hydrates with a nonempty zone list
+- **THEN** both render the empty time-zone select with the placeholder “Select their time zone”, without browser detection
+
+#### Scenario: Exact browser zone
+- **WHEN** the browser zone exactly matches a listed ID after mount
+- **THEN** that ID is selected
+
 #### Scenario: Browser time-zone alias
-- **WHEN** the browser reports an alias such as Asia/Calcutta while Magento accepts Asia/Kolkata
+- **WHEN** the browser reports Asia/Calcutta after mount while Magento lists Asia/Kolkata
 - **THEN** the initial selection represents the buyer's same zone using the accepted Magento ID
 
-#### Scenario: No browser zone
-- **WHEN** the browser does not provide a usable time zone
-- **THEN** the initial scheduled-delivery zone is America/New_York
+#### Scenario: Unmatched or absent browser zone
+- **WHEN** the browser provides no zone or no equivalent listed zone after mount
+- **THEN** the time-zone select remains empty with the placeholder “Select their time zone”
+
+#### Scenario: Required scheduled time zone
+- **WHEN** the buyer submits Christmas Morning with an empty time-zone select
+- **THEN** an error appears at the time-zone field and no cart addition occurs
 
 #### Scenario: Immediate delivery after scheduling
 - **WHEN** the buyer switches from Christmas Morning to Send Now
@@ -149,7 +211,7 @@ Step 2 SHALL default to Christmas Morning and offer Send Now. Christmas Morning 
 
 ### Requirement: Persistent in-page choices and generated coverage text
 
-The page SHALL retain both steps' choices while moving forwards and backwards in the same page instance. Step 2 SHALL show a summary of the gift selection and a way back. The storefront SHALL generate one coverage sentence from the selected quantity, singular/plural plush name, enabled upgrade names and destination, and SHALL show the same sentence on the page, in the template when supported and in the cart payload. No persistence across reloads or later visits is required.
+The page SHALL retain both steps' choices while moving forwards and backwards in the same page instance. Step 2 SHALL show a summary of the gift selection and a way back. The storefront SHALL generate one coverage sentence from the selected quantity, singular/plural plush name, enabled upgrade names and destination, and SHALL show the same sentence on the page, in the template when supported and in the cart payload. With upgrades, quantity 1 SHALL use “ with ” without a comma and multiple plushies SHALL use “, each with”; disabled upgrades SHALL be omitted and the sentence SHALL end with a period. No persistence across reloads or later visits is required.
 
 #### Scenario: Go back and return
 - **WHEN** the buyer completes personal fields, goes back to change the gift and returns to step 2
@@ -159,11 +221,14 @@ The page SHALL retain both steps' choices while moving forwards and backwards in
 #### Scenario: Coverage wording
 - **WHEN** the selection is two Budsies with both upgrades shipped to the United States
 - **THEN** the generated text is “Covers two Budsies, each with Faux Fur Fabrics and Sneak Peek + Design Guarantee, plus shipping to the United States.”
-- **AND** quantity 1 uses the singular plush name and omits “each”, while disabled upgrades are omitted
+
+#### Scenario: Coverage wording for one upgraded plush
+- **WHEN** the selection is one Budsie with both upgrades shipped to the United States
+- **THEN** the generated text is “Covers one Budsie with Faux Fur Fabrics and Sneak Peek + Design Guarantee, plus shipping to the United States.” with no comma before “with”
 
 ### Requirement: One gift card is added through the existing cart flow
 
-Valid submission SHALL add one virtual Amasty gift card for product 740 (`am_gift_card`), regardless of the covered plush quantity. Its options SHALL carry the cents-accurate USD custom amount, selected design, names, recipient email, message, delivery selection and the generated coverage sentence as one text field. The provisional coverage option name SHALL be isolated until #37352 establishes its final name. Successful addition SHALL navigate to the existing cart route. A rejected addition SHALL leave the buyer on the constructor with their inputs and a visible failure. Cart and checkout gift card presentation SHALL remain unchanged.
+Valid submission SHALL add one virtual Amasty gift card for product 740 (`am_gift_card`), regardless of the covered plush quantity. Its options SHALL carry the cents-accurate USD custom amount, selected design, names, recipient email, message, delivery selection and the generated coverage sentence as one text field through the confirmed contract in design Decision 6. Successful addition SHALL navigate to the existing cart route. A rejected addition SHALL leave the buyer on the constructor with their inputs and a visible failure. Cart and checkout gift card presentation SHALL remain unchanged.
 
 #### Scenario: Submit a gift covering multiple plushies
 - **WHEN** the buyer validly submits the USD 468.90 two-Budsie configuration
@@ -193,16 +258,3 @@ Two gift cards that differ only by delivery mode, scheduled time zone or coverag
 #### Scenario: Ordinary existing gift cards
 - **WHEN** existing cards have no schedule or coverage and otherwise identical existing options
 - **THEN** they merge and synchronize as before
-
-### Requirement: Legacy design choices remain restricted
-
-After constructor-specific designs are assigned to product 740, `/giftcards/` in the Budsies theme branch SHALL still offer only its previous assigned designs from IDs 4, 6, 7, 8 and 9. Other brand theme branches SHALL remain unchanged, and the legacy non-Amasty fallback SHALL retain its behavior.
-
-#### Scenario: Expanded product image assignment
-- **WHEN** product 740 gains additional Budsies constructor designs
-- **THEN** `/giftcards/` still shows only IDs 4, 6, 7, 8 and 9 that remain assigned
-- **AND** the new constructor uses its own per-plush configured lists independently
-
-#### Scenario: Other brand theme branches are not changed
-- **WHEN** the Budsies theme branch gains the legacy design allowlist
-- **THEN** no changes to other brand theme branches or runtime brand-detection behavior are introduced

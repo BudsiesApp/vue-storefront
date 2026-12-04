@@ -19,7 +19,7 @@ Implementation touches the app repository and the `vsf-capybara` theme submodule
 
 ## Goals / Non-Goals
 
-**Goals:** Use existing catalog, currency, Storyblok and cart APIs; keep pricing and external-contract conversion small and testable; isolate temporary shipping and backend-contract data. Preserve existing storefront behavior outside this page.
+**Goals:** Use existing catalog, settings, currency, Storyblok and cart APIs; keep pricing and external-contract conversion small and testable; isolate temporary shipping data. Preserve existing storefront behavior outside the changes identified in the proposal.
 
 **Non-Goals:** A generic gift-builder engine, a new price/shipping service, new persistence, a checkout redesign, a scheduler, email generation, dependency forks or a replacement for the existing gift card form. No behavior after December 25 is designed here.
 
@@ -29,7 +29,9 @@ Implementation touches the app repository and the `vsf-capybara` theme submodule
 
 Add a lazy `/gift-a-budsie/` route in the Budsies theme router and a new page with gift-selection and personalization components. Keep the existing route and menu untouched. Use Vue 2.7 native Composition API; obtain store/router/route/i18n through `core/application-services`.
 
-Keep the two-step form state in a page-owned composable, initialized freshly per page instance: Budsie, quantity 1, US, upgrades off, Christmas Morning, first eligible design, empty personal fields. Changing steps does not recreate that state. Switching plush preserves form data and keeps the selected design only if still eligible. No local-storage persistence is added.
+Build the page from the theme's established components and CSS variables, following `o-gift-card-order-form.vue` and `o-shipping.vue` for form patterns and `cards-list-widget.vue` for prices (`SfPrice` with the theme's `--price-*` variables and `--c-accent`).
+
+Keep the two-step form state in a page-owned composable, initialized freshly per page instance: Budsie, quantity 1, US, upgrades off, delivery defaults from the [delivery requirement](specs/gift-card-constructor/spec.md#requirement-christmas-or-immediate-delivery), first eligible design, empty personal fields. Changing steps does not recreate that state. Switching plush preserves form data and keeps the selected design only if still eligible. No local-storage persistence is added.
 
 Put catalog adaptation, pricing, coverage wording, design lists and Amasty contract helpers in `src/modules/gift-card`, with theme-specific rendering and the fixed plush-option SKU mapping in the theme component. Reuse existing product Vuex actions for catalog I/O and `cart/addItem` for submission; add a focused gift-card loading/orchestration action only where existing dispatches need coordination. Components/composables do not call HTTP directly. Shared catalog data remains in Vuex; no shared Vuex form state is needed.
 
@@ -92,13 +94,9 @@ VG: the British Virgin Islands
 VI: the U.S. Virgin Islands
 ```
 
-### 4. Separate constructor and legacy design policies
+### 4. Keep constructor design eligibility together
 
 Store the constructor's per-plush allowed IDs together, initially `[4, 6, 7, 8, 9]` for each. Intersect them with actual `gift_card_images_data` from the loaded gift card product. The first eligible image is the default; preserve a selected ID on plush changes when still eligible. Do not invent a substitute design ID when Magento has not assigned it.
-
-Apply the plain legacy allowlist `[4, 6, 7, 8, 9]` directly in this Budsies theme branch's `GiftCards.vue` Amasty mapping, with no runtime brand check. It is a distinct policy, not an alias of the constructor's configurable lists, because later constructor designs must not leak into `/giftcards/`. Other brand theme branches are not changed; branch ownership already isolates them. Preserve the old non-Amasty fallback.
-
-This small filter (rung 4) is cheaper and safer than changing product assignments in Magento or refactoring every brand's gift card configuration.
 
 ### 5. Add a template-data preview without rewriting the legacy renderer
 
@@ -108,23 +106,34 @@ Render on the template's registered width/height coordinate plane, set the backg
 
 Map existing element names (`to`, `from`, `balance`, `message`, `code`) and the new coverage element to current reactive values. Render interpolated text; never use buyer-provided HTML. Use an obvious nonredeemable code placeholder. Format the preview balance in USD from the same cents value sent to the cart, matching the emailed card; the rest of the page uses the visitor's currency. Plush-specific artwork and fixed text belong to the supplied background image, not storefront overlays. Asset paths for Amasty images go through existing Magento media/image helpers, not Storyblok rewriting.
 
-At the index adapter, provisionally accept optional `custom_css` from each element, matching Amasty's existing field source. Keep that external property name and the coverage element mapping in the contract adapter, so #37352 can establish the final export shape in one place. Missing styles use readable default typography at the supplied geometry, not the legacy component's geometry. Missing new coverage elements leave the generated sentence visible in the page preview area until the template supports it. Do not fabricate field positions or claim full email parity before #37352 exports styles/coverage.
+Use the confirmed index mappings in Decision 6. Missing styles use readable default typography at the supplied geometry, not the legacy component's geometry. Missing new coverage elements leave the generated sentence visible in the page preview area until the template supports it. Do not fabricate field positions or claim full email parity before #37352 exports styles/coverage. Keep the implemented preview behavior; CSS parity with Amasty's `ImageElementCssMerger` is outside this change until #37353.
 
 Reuse the existing Storyblok components for surrounding content so their asset normalization/editor behavior stays authoritative. Any new Storyblok-owned image output introduced by the page must use the module's public asset helpers and origin-preservation regression coverage.
 
-### 6. Keep scheduling and provisional option names at one Amasty contract boundary
+### 6. Keep scheduling, settings and confirmed names at the gift-card boundary
 
-Create a focused payload/normalization helper beside the existing gift-card types. Extend `AmGiftCardOptions` with typed optional scheduling and coverage fields. Use the existing Amasty keys `is_date_delivery`, `am_giftcard_date_delivery` and `am_giftcard_date_delivery_timezone`; use the provisional coverage key `am_giftcard_covers` through one exported constant only. The coverage template-element name and optional CSS-export key are similarly adapter-owned, not spread across components.
+Keep the focused payload/normalization helper beside the existing gift-card types. `AmGiftCardOptions` describes optional scheduling and coverage fields. #37352 confirms `am_giftcard_covers` as the coverage option, `covers` as the template element mapped to preview coverage, and optional `custom_css` on exported elements. Keep these names in the one contract adapter, with the coverage option exposed through one constant; components consume the adapted model.
 
-Store delivery intent internally as Send Now or a calendar date plus Magento zone ID. For Christmas Morning serialize December 25 of the current season as `12/25/YYYY` for Budsies `en_US`, with scheduling enabled and the chosen zone. Do not convert the request into UTC, append a chosen hour or implement a timer. For Send Now build clean options with date, zone and active scheduling removed, even after toggling from a scheduled selection. Keep the remembered zone in local UI state only.
+Store delivery intent internally as Send Now or a calendar date plus Magento zone ID. For Christmas Morning send `am_giftcard_date_delivery` in `Y-m-d` format as `<current season year>-12-25`, `is_date_delivery: 1` and the selected `am_giftcard_date_delivery_timezone`. The storefront sends only the date and zone with the scheduling flag; Magento computes the send moment. For Send Now build clean options with date, zone and active scheduling removed, even after toggling from a scheduled selection. Keep the remembered zone in local UI state only.
 
-Ship a static select dataset generated from Magento's `Magento\Config\Model\Config\Source\Locale\Timezone::toOptionArray()` rather than browser `Intl.supportedValuesOf('timeZone')`. That source excludes Magento's four explicitly ignored zones; the options must use the source's accepted values, not the mockup's abbreviations. This is a one-time public configuration snapshot, not a new endpoint. Normalize a browser zone by exact accepted-ID match, otherwise by equivalent `Intl.DateTimeFormat` canonicalization of accepted IDs (cover the known Calcutta/Kolkata alias), and fall back to America/New_York if no usable match is available. Perform browser detection once after mount; country and later step changes never reset it.
+The storefront proposes this store-scoped contract to #37352 on the existing `GET /V1/settings` response:
 
-Generate the coverage sentence in a pure localized helper from quantity words one–five, singular/plural plush name, enabled catalog upgrade labels and the single coverage-country phrase map defined beside the shipping countries above. One computed sentence supplies summary, preview and payload; no second formatting path is allowed. Other quantity-dependent copy need not implement singular/plural variants. Final coverage wording remains part of #37353.
+```ts
+giftCard: {
+  deliveryTime: "HH:mm", // 24-hour time
+  timezones: [{ value: "<IANA ID>", label: "<Magento label>" }]
+}
+```
+
+Read it at one gift-card settings boundary in the existing theme `components/gift-card-constructor/use-constructor.ts` composable through `backend-settings/getSettingByCompositeKey('giftCard')`; keep the external keys there. Theme `App.vue` already dispatches `backend-settings/fetchSettings` during `serverPrefetch`, carrying the state to the client and using the getter's existing SSR cache tags. Add no endpoint, action, Vuex module or fetch. Remove the built-in 415-zone snapshot in `constructor-timezones.ts` and its list-count/hash test in `constructor-contract.spec.ts`.
+
+Expose the returned options unchanged in Magento's order with Magento's labels. The `giftCard` key does not exist before #37352 is deployed; an absent setting or empty zone list follows the spec's no-zones behavior. The contract supplies `deliveryTime` together with the zones; add no separate missing-time fallback. Detect the browser zone once after mount and preselect only an exact listed match or an equivalent alias via `Intl.DateTimeFormat` canonicalization; return no zone when the browser zone is absent or unmatched. Server rendering and first hydration keep the select empty. The placeholder, required scheduled-zone validation, delivery controls and formatted hour follow the [delivery requirement](specs/gift-card-constructor/spec.md#requirement-christmas-or-immediate-delivery); use the existing vee-validate pattern for the required field.
+
+Generate the coverage sentence in a pure localized helper from quantity words one–five, singular/plural plush name, enabled catalog upgrade labels and the single coverage-country phrase map defined beside the shipping countries above. One computed sentence supplies summary, preview and payload; no second formatting path is allowed. For one plush with upgrades use “ with ” without a comma; for multiple plushies use “, each with”. Other quantity-dependent copy follows the [page requirement](specs/gift-card-constructor/spec.md#requirement-dedicated-responsive-constructor-page).
 
 Validation uses the existing vee-validate v3 patterns for names, recipient email and message length. On valid submission build one virtual card (`qty: 1`, predefined amount `0`, custom USD amount from cents) and dispatch `cart/addItem`. Use existing notification handling and navigate only when the cart accepts the addition; keep the form state on failure. Prevent concurrent submissions with the normal submitting flag. Do not copy the legacy page's catch-and-navigate behavior.
 
-The absent-style fallback and isolated provisional names are required by the known #37352 rollout gap; no protocol probing, version negotiation, retries or general compatibility subsystem is warranted (rungs 2–4 only).
+The existing preview fallback and the specified no-zones behavior cover the known #37352 rollout gap; no protocol probing, version negotiation, retries or general compatibility subsystem is warranted (rungs 2–4 only).
 
 ### 7. Normalize gift-card identity at its existing owner
 
@@ -136,20 +145,20 @@ Tests exercise initial local options and returned options through checksum/equal
 
 ## Risks / Trade-offs
 
-- [Backend rollout incomplete] → The frontend can load, calculate, preview existing elements and build typed payloads now. Missing optional index fields do not crash; unsupported REST options remain visible failures, not silently degraded purchases. Actual schedule, buyer-copy timing and emailed coverage/style parity require #37352.
+- [Backend rollout incomplete] → Use the spec's no-zones delivery behavior until the settings are deployed. Missing optional index fields use the existing preview fallback; unsupported REST options remain visible failures. Actual scheduled sending, purchase confirmation and emailed coverage require #37352; preview CSS parity remains outside this change as stated in Decision 5.
+- [Settings shape is a storefront proposal to #37352] → If #37352 returns another shape, change only the settings boundary in Decision 6; page components continue consuming its adapted values.
 - [Shipping snapshot can drift] → Keep the complete Table Rates snapshot and exact country list in one provider with source/date documented. Replacing the provider with an endpoint is a later change.
 - [Indexed styles/template content change] → The adapter isolates external names; geometry comes from catalog data. Do not support guessed alternative schemas. Full parity depends on assigned templates containing the new field.
 - [Five plushies exceed old USD 1,000 maximum] → The page intentionally does not enforce that limit; Magento must raise it before release. A backend rejection is shown normally rather than reducing value.
 - [Seasonal identity scope] → The date is intentionally excluded from identity because this page only sends December 25 of the current season and the legacy page sends no date. Adding other scheduled dates later requires extending identity at that time.
 - [Returned time-zone identity] → Stable scheduled identity assumes Magento returns the same accepted time-zone ID as sent. Confirm that contract with #37352; no speculative alias conversion of REST responses is added.
 - [Long text and mobile preview] → Preserve the template's own field boxes/styles and scale the full grid; inspect a 240-character message at desktop/mobile sizes. Do not introduce the mockup's unrelated auto-fit typography algorithm.
-- [Snapshot timezone maintenance] → Generate accepted options from Magento and test alias normalization. No timezone-detection service or country-to-zone database is needed.
 - [Seasonal behavior] → No post-December-25 fallback, next-season campaign logic or persistence is added. A later seasonal decision is separate scope.
 
 ## Migration Plan
 
 1. Implement app helpers/types/cart identity and companion theme page/tests together; no database migration is needed for this storefront change.
-2. Coordinate #37352 configuration: assigned designs, all accepted delivery zones, enabled delivery field, raised custom-amount maximum, coverage REST/template support and indexed CSS. Reindex the affected catalog using the normal release process. The page remains unlinked in navigation.
+2. Coordinate #37352 configuration: assigned designs, configured delivery time and allowed zones exposed through Decision 6's settings boundary, enabled delivery field, raised custom-amount maximum, coverage REST/template support and indexed CSS. Reindex the affected catalog using the normal release process. The page remains unlinked in navigation.
 3. Give content authors the top/bottom story slugs above. Their publishing is separate from code delivery.
-4. Once #37352 is available, update the isolated provisional mappings if necessary and verify real REST date/zone/coverage round trips and template/email parity. This is integration confirmation, not permission to change backend code here.
-5. Rollback is removal/reversion of this feature's app/theme release through the normal release process; existing `/giftcards/` and its design allowlist do not depend on the new page. This design does not perform deployment or rollback operations.
+4. Once #37352 is available, verify real settings and REST date/zone/coverage round trips and indexed preview data. This is integration confirmation, not permission to change backend code here.
+5. Rollback is removal/reversion of this feature's app/theme release through the normal release process; existing `/giftcards/` does not depend on the new page. This design does not perform deployment or rollback operations.
