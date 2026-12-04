@@ -1,0 +1,208 @@
+# Spec Delta
+
+## Purpose
+
+Let Budsies customers configure a gift card whose balance covers selected Budsies or Selfies, their optional upgrades and standard shipping, and personalize its design and delivery without changing the existing gift card page.
+
+## ADDED Requirements
+
+### Requirement: Dedicated responsive constructor page
+
+The Budsies storefront SHALL expose `/gift-a-budsie/` without adding navigation links or changing `/giftcards/`. The page SHALL render its own Storyblok-managed top and bottom content around a code-owned two-step constructor. Its desktop and mobile layout SHALL follow the interim mockup, except for the explicitly excluded sender email field, abbreviated country/time-zone lists, drawn card designs and mobile sticky bar.
+
+#### Scenario: Open the constructor directly
+- **WHEN** a buyer opens `/gift-a-budsie/` on Budsies
+- **THEN** the page shows Storyblok content above and below the constructor, with gift selection followed by card personalization
+- **AND** the existing gift card route and navigation links are unchanged
+
+#### Scenario: Use a narrow viewport
+- **WHEN** the buyer uses the constructor on mobile
+- **THEN** both steps, summaries, preview, fields and actions fit the viewport and remain usable without horizontal page scrolling
+- **AND** no mobile sticky value/action bar is shown
+
+### Requirement: Catalog-backed gift selection
+
+Step 1 SHALL offer Budsie (`CustomBudsie1_bundle`) and Selfie (`CustomSelfie_bundle`), quantity 1–5, a recipient shipping country and one upgrades switch that starts off. Budsie upgrades SHALL be `faux_furs` and `sneak_peek`; Selfie upgrades SHALL be `sneak_peek` and `recordable_voice`. Upgrade names, descriptions, images and prices SHALL come from the selected plush's catalog configuration and referenced catalog products. Each plush option SHALL show its catalog price and a struck-through regular price when a special price is set.
+
+#### Scenario: Initial selection
+- **WHEN** the buyer opens a new constructor instance
+- **THEN** Budsie, quantity 1, United States and upgrades off are selected
+- **AND** both plush options show their catalog prices
+
+#### Scenario: Switch plush and enable upgrades
+- **WHEN** the buyer chooses Selfie and enables upgrades
+- **THEN** the two Selfie upgrade entries show their catalog content and prices and both contribute to each plush's covered value
+- **AND** switching to Budsie replaces them with the two Budsie upgrades
+
+#### Scenario: Quantity boundaries
+- **WHEN** the buyer uses the quantity controls
+- **THEN** the quantity stays between 1 and 5 inclusive
+- **AND** no quantity is disabled because of product 740's open-amount maximum
+
+### Requirement: Standard shipping to exactly the supported countries
+
+The country selector SHALL contain exactly the Budsies Table Rates shippable countries, currently 149, with no generic Other country entry. The shipping amount SHALL match the standard Table Rates amount for the selected plush, quantity and country. The initial rates and country list SHALL be maintained together behind one replaceable data source; upgrades SHALL NOT change shipping because they are virtual and have zero weight.
+
+#### Scenario: Select a destination
+- **WHEN** the buyer opens the country selector and chooses Canada
+- **THEN** the selector contains every supported country and no unsupported country
+- **AND** shipping uses the international rate for the chosen plush and quantity
+
+#### Scenario: Shipping updates with quantity
+- **WHEN** the buyer changes from one to two Budsies shipped to the United States
+- **THEN** standard shipping changes from USD 15.95 to USD 22.90
+- **AND** enabling or disabling upgrades does not change those shipping amounts
+
+### Requirement: Exact catalog-based card valuation
+
+The card balance SHALL equal quantity multiplied by the plush catalog unit price plus all enabled upgrade catalog unit prices, plus standard shipping for that quantity and country. A set catalog special price SHALL take precedence over the regular price, including a special price of zero. Promotion campaign prices SHALL NOT affect any constructor price or its balance. The constructor SHALL preserve USD cents, display selection prices, summaries, totals and action amounts in the visitor's active currency using storefront conversion/formatting, show the card preview balance in USD to match the email, and send the unconverted USD balance to the cart. It SHALL show a live itemized summary for plushies, enabled upgrades, shipping and total, without enforcing product 740's open-amount maximum.
+
+#### Scenario: Two upgraded Budsies to the United States
+- **WHEN** the selected catalog prices are Budsie USD 139.00, Faux Fur Fabrics USD 15.00 and Sneak Peek + Design Guarantee USD 69.00, with quantity 2 and US shipping
+- **THEN** the balance is USD 468.90: 2 × (139.00 + 15.00 + 69.00) + 22.90
+
+#### Scenario: Selfie to Canada preserves cents
+- **WHEN** the Selfie catalog price is USD 129.95, quantity is 1, upgrades are off and the destination is Canada
+- **THEN** the balance is USD 145.90: 129.95 + 15.95
+
+#### Scenario: Upgraded Selfie to the United States
+- **WHEN** the Selfie catalog price is USD 129.95, upgrade prices total USD 86.00, quantity is 1 and the destination is the United States
+- **THEN** the balance is USD 222.90: 129.95 + 86.00 + 6.95
+
+#### Scenario: Updated indexed price and active campaign
+- **WHEN** a catalog price changes in Magento and is reindexed while a visitor has a promotion campaign discount
+- **THEN** a fresh constructor load uses the new catalog price rather than the campaign price
+
+#### Scenario: Configured upgrade product is unavailable
+- **WHEN** a configured SKU-backed upgrade product or its catalog-price entry is unavailable after catalog loading
+- **THEN** valuation and submission remain unavailable with failure feedback instead of using an embedded option price as the upgrade product price
+
+#### Scenario: Display currency differs from USD
+- **WHEN** the active storefront currency changes
+- **THEN** selection prices, summaries, totals and action amounts use that currency's exchange rate and formatting
+- **AND** the preview still shows the USD balance matching the email, and the USD amount submitted to the cart does not change
+
+#### Scenario: Balance exceeds the old open-amount maximum
+- **WHEN** a valid quantity up to 5 produces a balance above product 740's indexed maximum
+- **THEN** the constructor still permits the configuration and submission without capping or reducing the balance
+
+### Requirement: Per-plush Amasty designs and live template preview
+
+Step 2 SHALL offer only the configured Amasty image IDs for the selected plush that are assigned to product 740. Initially both plushes SHALL use IDs 4, 6, 7, 8 and 9, with one selected by default. Per-plush design lists SHALL be maintained in one place. The preview SHALL use the selected template's background, registered dimensions, field geometry and exported field styles rather than the mockup's drawn cards or the old preview's hard-coded layout. It SHALL update recipient name, sender name, USD balance, message, generated coverage text and a nonredeemable code placeholder as inputs change. Text supplied by the buyer SHALL render as text, not executable markup.
+
+#### Scenario: Switch plush with a selected design
+- **WHEN** the buyer changes the selected plush
+- **THEN** only that plush's configured assigned designs are offered
+- **AND** the selected design is retained if eligible, otherwise an eligible default is selected
+
+#### Scenario: Personalize the preview
+- **WHEN** the buyer edits names or message, changes the balance or chooses another design
+- **THEN** the preview immediately reflects the current values at the selected template's field positions, sizes and styles
+
+#### Scenario: Missing new indexed fields before backend delivery
+- **WHEN** existing indexed templates lack the new style export or coverage field
+- **THEN** the preview still renders the available image and existing positioned fields without an exception
+- **AND** it uses readable default styling for unstyled fields and keeps coverage text visible outside the template until its template field exists
+
+### Requirement: Recipient validation and optional message
+
+The form SHALL require recipient name, valid recipient email and sender name, and SHALL offer an optional message limited to 240 characters with a remaining-character counter. It SHALL contain no sender email field, and copy about the buyer's copy SHALL refer to the order email rather than an absent field. The sender name SHALL use the same client-side persisted-full-name prefill behavior as `/giftcards/`, including updates on session initialization, login and logout.
+
+#### Scenario: Invalid submission
+- **WHEN** the buyer submits with a blank required name or a missing/invalid recipient email
+- **THEN** errors appear at the affected fields and no cart addition occurs
+
+#### Scenario: Message length limit
+- **WHEN** the buyer types or pastes a message
+- **THEN** at most 240 characters are retained and the remaining count reflects the retained text
+
+#### Scenario: Logged-in sender
+- **WHEN** a logged-in customer opens the page after client session initialization
+- **THEN** the sender name is prefilled from the customer's available name and remains editable
+- **AND** later session, login or logout events replace it with the current persisted full name, empty after logout
+
+### Requirement: Christmas or immediate delivery
+
+Step 2 SHALL default to Christmas Morning and offer Send Now. Christmas Morning SHALL be described as “December 25, first thing, their time” without specifying an hour. It SHALL offer all Magento-supported time-zone IDs, defaulting after hydration to the buyer's browser zone, normalized to an accepted Magento ID, or America/New_York when the browser supplies no usable zone. Country changes SHALL NOT change the time zone. The scheduled payload SHALL carry December 25 of the current Christmas season in Magento's accepted date format, the selected zone and the scheduling indicator. Send Now SHALL carry no delivery date or active scheduling/time-zone fields. Magento SHALL own send time and actual email delivery.
+
+#### Scenario: Schedule for Christmas
+- **WHEN** the buyer chooses Christmas Morning in December 2026 and selects a time zone
+- **THEN** the cart payload carries December 25, 2026 and that accepted Magento zone with scheduling enabled
+- **AND** no storefront-calculated delivery hour or UTC instant replaces the requested calendar date
+
+#### Scenario: Browser time-zone alias
+- **WHEN** the browser reports an alias such as Asia/Calcutta while Magento accepts Asia/Kolkata
+- **THEN** the initial selection represents the buyer's same zone using the accepted Magento ID
+
+#### Scenario: No browser zone
+- **WHEN** the browser does not provide a usable time zone
+- **THEN** the initial scheduled-delivery zone is America/New_York
+
+#### Scenario: Immediate delivery after scheduling
+- **WHEN** the buyer switches from Christmas Morning to Send Now
+- **THEN** no delivery date, stale scheduled time zone or enabled scheduling indicator is submitted
+- **AND** switching back can restore the in-page time-zone choice
+
+#### Scenario: Country changes independently
+- **WHEN** the buyer changes the shipping country after accepting or editing the time zone
+- **THEN** that time-zone choice remains unchanged
+
+### Requirement: Persistent in-page choices and generated coverage text
+
+The page SHALL retain both steps' choices while moving forwards and backwards in the same page instance. Step 2 SHALL show a summary of the gift selection and a way back. The storefront SHALL generate one coverage sentence from the selected quantity, singular/plural plush name, enabled upgrade names and destination, and SHALL show the same sentence on the page, in the template when supported and in the cart payload. No persistence across reloads or later visits is required.
+
+#### Scenario: Go back and return
+- **WHEN** the buyer completes personal fields, goes back to change the gift and returns to step 2
+- **THEN** personal fields and delivery choices remain, and the summary, balance and coverage text reflect the updated gift
+- **AND** design selection follows the selected plush's eligibility
+
+#### Scenario: Coverage wording
+- **WHEN** the selection is two Budsies with both upgrades shipped to the United States
+- **THEN** the generated text is “Covers two Budsies, each with Faux Fur Fabrics and Sneak Peek + Design Guarantee, plus shipping to the United States.”
+- **AND** quantity 1 uses the singular plush name and omits “each”, while disabled upgrades are omitted
+
+### Requirement: One gift card is added through the existing cart flow
+
+Valid submission SHALL add one virtual Amasty gift card for product 740 (`am_gift_card`), regardless of the covered plush quantity. Its options SHALL carry the cents-accurate USD custom amount, selected design, names, recipient email, message, delivery selection and the generated coverage sentence as one text field. The provisional coverage option name SHALL be isolated until #37352 establishes its final name. Successful addition SHALL navigate to the existing cart route. A rejected addition SHALL leave the buyer on the constructor with their inputs and a visible failure. Cart and checkout gift card presentation SHALL remain unchanged.
+
+#### Scenario: Submit a gift covering multiple plushies
+- **WHEN** the buyer validly submits the USD 468.90 two-Budsie configuration
+- **THEN** one gift card with cart quantity 1 and custom amount 468.90 is added with all personalization and coverage options
+- **AND** the buyer is navigated to the cart
+
+#### Scenario: Backend contract is not yet available
+- **WHEN** the backend rejects the new delivery or coverage option
+- **THEN** the constructor displays the existing cart failure feedback and keeps the inputs available
+
+### Requirement: Delivery and coverage participate in stable cart identity
+
+Two gift cards that differ only by delivery mode, scheduled time zone or coverage sentence SHALL be separate cart lines. Equivalent local and Magento-returned representations SHALL have the same identity, including numeric/string amounts with insignificant trailing zeros. A nonempty delivery date or enabled scheduling flag SHALL identify a scheduled card; its date value SHALL NOT participate in identity because this constructor schedules only December 25 of the current season. Scheduled identity SHALL use the scheduled marker and returned time-zone ID. A card with neither a nonempty date nor an enabled flag SHALL have immediate-delivery identity regardless of an unused zone. Missing/empty coverage SHALL be equivalent to no coverage. Existing nonscheduled gift cards without coverage SHALL retain their existing merge behavior. Successful cart synchronization SHALL neither merge distinct gift cards nor split an unchanged gift card because of the returned date format.
+
+#### Scenario: Delivery-only or coverage-only difference
+- **WHEN** two otherwise identical cards differ only in delivery mode, selected scheduled time zone or coverage text
+- **THEN** they are retained as two lines before and after a successful Magento cart sync
+
+#### Scenario: Returned scheduled card retains its identity
+- **WHEN** Magento returns a scheduled card with matching time-zone ID, coverage and existing identity fields, a nonempty delivery-date string in any format and no scheduling flag
+- **THEN** it matches the original local card and remains one line without parsing or hashing the date value
+
+#### Scenario: Equivalent cents amounts
+- **WHEN** a local card's USD amount is the number 468.9 and Magento returns the same amount as `"468.90"` or `"468.9000"`
+- **THEN** both amount representations have the same identity and the card remains one line
+
+#### Scenario: Ordinary existing gift cards
+- **WHEN** existing cards have no schedule or coverage and otherwise identical existing options
+- **THEN** they merge and synchronize as before
+
+### Requirement: Legacy design choices remain restricted
+
+After constructor-specific designs are assigned to product 740, `/giftcards/` in the Budsies theme branch SHALL still offer only its previous assigned designs from IDs 4, 6, 7, 8 and 9. Other brand theme branches SHALL remain unchanged, and the legacy non-Amasty fallback SHALL retain its behavior.
+
+#### Scenario: Expanded product image assignment
+- **WHEN** product 740 gains additional Budsies constructor designs
+- **THEN** `/giftcards/` still shows only IDs 4, 6, 7, 8 and 9 that remain assigned
+- **AND** the new constructor uses its own per-plush configured lists independently
+
+#### Scenario: Other brand theme branches are not changed
+- **WHEN** the Budsies theme branch gains the legacy design allowlist
+- **THEN** no changes to other brand theme branches or runtime brand-detection behavior are introduced
