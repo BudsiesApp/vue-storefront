@@ -17,9 +17,9 @@ Run all UI validation commands below in the UI container using `docker compose r
 
 ## 3. Stable Amasty cart identity
 
-- [x] 3.1 Add the format-agnostic delivery/coverage identity normalizer and wire it into the Amasty checksum branch; verify a nonempty date or enabled flag establishes scheduled identity, only its marker/zone and nonempty coverage are added, and absent/disabled flags with no date retain legacy identity, without parsing or hashing dates.
-- [x] 3.2 Normalize the effective amount to two-decimal precision and canonical number-string form and extend core checksum/equality tests; verify `468.9`, `"468.90"` and `"468.9000"` match, whole-dollar legacy hashes stay unchanged, and differences in schedule mode, scheduled zone or coverage compare unequal while equivalent numeric/string/empty optional representations compare equal.
-- [x] 3.3 Add focused first-sync reconciliation tests through the existing cart merge/update entry points before a local server line ID exists; verify a returned scheduled card with matching zone/coverage, any nonempty date format and no scheduling flag remains one line, equivalent cents amounts match and distinct cards remain separate after returned-option replacement.
+- [x] 3.1 Add the format-agnostic delivery/coverage identity normalizer and wire it into the Amasty checksum branch; verify a nonempty date or enabled flag establishes scheduled identity, only its marker and nonempty coverage are added (the time zone is not), and absent/disabled flags with no date retain legacy identity, without parsing or hashing dates.
+- [x] 3.2 Normalize the effective amount to two-decimal precision and canonical number-string form and extend core checksum/equality tests; verify `468.9`, `"468.90"` and `"468.9000"` match, whole-dollar legacy hashes stay unchanged, and differences in schedule mode or coverage compare unequal, a difference only in time zone compares equal, while equivalent numeric/string/empty optional representations compare equal.
+- [x] 3.3 Add focused first-sync reconciliation tests through the existing cart merge/update entry points before a local server line ID exists; verify a returned scheduled card with matching coverage, any time zone, any nonempty date format and no scheduling flag remains one line, equivalent cents amounts match and distinct cards remain separate after returned-option replacement.
 
 ## 4. Indexed-template preview and design policies
 

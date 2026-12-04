@@ -71,7 +71,6 @@ export function giftCardDeliveryIdentity (options: AmGiftCardOptions): Record<st
 
   if (scheduled) {
     identity.scheduled = '1';
-    identity.timezone = options.am_giftcard_date_delivery_timezone || '';
   }
   if (options[COVERAGE_OPTION]) {
     identity.coverage = options[COVERAGE_OPTION];

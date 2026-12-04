@@ -44,7 +44,7 @@ describe('Cart productChecksum', () => {
     const returned = giftCard({ am_giftcard_amount: '0', am_giftcard_amount_custom: '468.9000', am_giftcard_date_delivery: '2026-12-25 00:00:00', am_giftcard_date_delivery_timezone: 'America/New_York', am_giftcard_covers: 'Covers one Budsie.' });
     expect(productChecksum(sent)).toBe(productChecksum(returned));
     expect(productChecksum(sent)).not.toBe(productChecksum(giftCard()));
-    expect(productChecksum(sent)).not.toBe(productChecksum(giftCard({ is_date_delivery: 1, am_giftcard_date_delivery_timezone: 'Europe/London', am_giftcard_covers: 'Covers one Budsie.' })));
+    expect(productChecksum(sent)).toBe(productChecksum(giftCard({ is_date_delivery: 1, am_giftcard_date_delivery_timezone: 'Europe/London', am_giftcard_covers: 'Covers one Budsie.' })));
     expect(productChecksum(sent)).not.toBe(productChecksum(giftCard({ is_date_delivery: 1, am_giftcard_date_delivery_timezone: 'America/New_York', am_giftcard_covers: 'Other coverage.' })));
   });
 

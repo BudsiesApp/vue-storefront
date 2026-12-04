@@ -31,7 +31,7 @@ describe('gift card first sync', () => {
     const first = card();
     const other = card({ am_giftcard_covers: 'Covers a Selfie.' });
     const state: any = { cartItems: [{ ...first, checksum: productChecksum(first as any) }, { ...other, checksum: productChecksum(other as any) }] };
-    const returned = { ...card({ is_date_delivery: undefined, am_giftcard_amount: '0', am_giftcard_amount_custom: '468.9000', am_giftcard_date_delivery: 'December 25, 2026' }), item_id: 50, quote_id: 20, product_type: 'amgiftcard' };
+    const returned = { ...card({ is_date_delivery: undefined, am_giftcard_amount: '0', am_giftcard_amount_custom: '468.9000', am_giftcard_date_delivery: 'December 25, 2026', am_giftcard_date_delivery_timezone: 'US/Eastern' }), item_id: 50, quote_id: 20, product_type: 'amgiftcard' };
     const dispatch = jest.fn(async (name: string, payload: any) => {
       if (name === 'synchronizeServerItem') return { isEmpty: () => true };
       if (name === 'updateItem') return (mutations as any)[types.CART_UPD_ITEM_PROPS](state, payload);

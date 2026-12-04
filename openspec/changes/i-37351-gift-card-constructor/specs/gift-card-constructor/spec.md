@@ -241,14 +241,14 @@ Valid submission SHALL add one virtual Amasty gift card for product 740 (`am_gif
 
 ### Requirement: Delivery and coverage participate in stable cart identity
 
-Two gift cards that differ only by delivery mode, scheduled time zone or coverage sentence SHALL be separate cart lines. Equivalent local and Magento-returned representations SHALL have the same identity, including numeric/string amounts with insignificant trailing zeros. A nonempty delivery date or enabled scheduling flag SHALL identify a scheduled card; its date value SHALL NOT participate in identity because this constructor schedules only December 25 of the current season. Scheduled identity SHALL use the scheduled marker and returned time-zone ID. A card with neither a nonempty date nor an enabled flag SHALL have immediate-delivery identity regardless of an unused zone. Missing/empty coverage SHALL be equivalent to no coverage. Existing nonscheduled gift cards without coverage SHALL retain their existing merge behavior. Successful cart synchronization SHALL neither merge distinct gift cards nor split an unchanged gift card because of the returned date format.
+Two gift cards that differ only by delivery mode or coverage sentence SHALL be separate cart lines. Equivalent local and Magento-returned representations SHALL have the same identity, including numeric/string amounts with insignificant trailing zeros. A nonempty delivery date or enabled scheduling flag SHALL identify a scheduled card; its date value SHALL NOT participate in identity because this constructor schedules only December 25 of the current season. Scheduled identity SHALL use the scheduled marker only; the delivery time zone SHALL NOT participate in identity, so two cards that differ only by time zone merge into one line (an accepted, practically impossible case), and identity does not depend on how Magento returns the zone. A card with neither a nonempty date nor an enabled flag SHALL have immediate-delivery identity regardless of an unused zone. Missing/empty coverage SHALL be equivalent to no coverage. Existing nonscheduled gift cards without coverage SHALL retain their existing merge behavior. Successful cart synchronization SHALL neither merge distinct gift cards nor split an unchanged gift card because of the returned date format.
 
 #### Scenario: Delivery-only or coverage-only difference
-- **WHEN** two otherwise identical cards differ only in delivery mode, selected scheduled time zone or coverage text
+- **WHEN** two otherwise identical cards differ only in delivery mode or coverage text
 - **THEN** they are retained as two lines before and after a successful Magento cart sync
 
 #### Scenario: Returned scheduled card retains its identity
-- **WHEN** Magento returns a scheduled card with matching time-zone ID, coverage and existing identity fields, a nonempty delivery-date string in any format and no scheduling flag
+- **WHEN** Magento returns a scheduled card with matching coverage and existing identity fields, a nonempty delivery-date string in any format, any or no time-zone value and no scheduling flag
 - **THEN** it matches the original local card and remains one line without parsing or hashing the date value
 
 #### Scenario: Equivalent cents amounts
