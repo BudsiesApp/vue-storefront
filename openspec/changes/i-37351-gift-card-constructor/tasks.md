@@ -38,6 +38,8 @@ Run all UI validation commands below in the UI container using `docker compose r
 - [x] 5.4 Reuse the legacy client-only sender prefill with session/login/logout subscriptions and cleanup; verify auth getters are the boundary and each event assigns the current persisted full name, empty after logout, without manual-edit/source tracking.
 - [x] 5.5 Wire valid submission to `cart/addItem` with normal submitting/notification handling and success-only cart navigation; verify tests assert exact options, one submission while pending and visible failure with retained inputs on rejection.
 
+- [x] 5.6 Treat an error notification in the diff log that `cart/addItem` resolves with as a rejected addition: show it, stay on the page and keep the inputs; verify a page test where the dispatch resolves with an error notification and the router is not called.
+
 ## 6. SSR, content and localization integration
 
 - [x] 6.1 Integrate Storyblok readiness with both active story slugs and the page data key; verify a focused readiness test waits for rendered content and still completes for missing stories without remounting story components.
