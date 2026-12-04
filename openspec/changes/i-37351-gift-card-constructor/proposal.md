@@ -6,11 +6,11 @@ Christmas buyers need to give a complete Budsie or Selfie rather than guess a gi
 
 ## What Changes
 
-- Add the Budsies-only `/gift-a-budsie/` page with Storyblok content above and below a responsive two-step constructor. Its texts, section order and step 1/step 2 summary content follow the interim mockup under the [page requirement and agreed exceptions](specs/gift-card-constructor/spec.md#requirement-dedicated-responsive-constructor-page); colors, typography and prices follow the theme's established components and variables.
+- Replace the Budsies gift card form at `/giftcards/` with a responsive two-step constructor between Storyblok content above and below it. Its texts, section order and step 1/step 2 summary content follow the interim mockup under the [page requirement and agreed exceptions](specs/gift-card-constructor/spec.md#requirement-dedicated-responsive-constructor-page); colors, typography and prices follow the theme's established components and variables.
 - Calculate a cents-accurate USD balance from catalog prices, quantity 1–5, a single upgrades switch and the actual shippable-country list; display selection, summary, total and action amounts in the visitor's currency without campaign discounts, and the card preview balance in USD to match the email.
 - Offer the Amasty designs assigned to product 740 for the store view, render live previews from indexed template geometry/styles, validate recipient details and offer delivery choices according to the [constructor requirements](specs/gift-card-constructor/spec.md#requirement-christmas-or-immediate-delivery).
 - Add one virtual gift card for product 740 with the calculated custom amount and generated coverage text through the existing cart flow. Include coverage, scheduled/immediate delivery mode and scheduled time zone in cart identity, independently of the returned date format.
-- Leave `/giftcards/` and cart/checkout presentation unchanged.
+- Leave cart/checkout presentation unchanged.
 - Align with #37352 through the [API and settings boundary](design.md#6-keep-scheduling-settings-and-confirmed-names-at-the-gift-card-boundary), reusing SSR-loaded settings and supporting the backend rollout gap.
 
 ## Capabilities

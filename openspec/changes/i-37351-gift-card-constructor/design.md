@@ -6,7 +6,7 @@ See [proposal.md](proposal.md) for the business goal and [the constructor contra
 
 The checked-out app and theme already contain the behavior this extends:
 
-- Theme `pages/GiftCards.vue` loads `am_gift_card`, maps `gift_card_images_data`, dispatches `cart/addItem` with `am_giftcard_options`, and navigates to `detailed-cart`. Its form rounds currency conversion to whole dollars and applies open-amount limits, so it is not the constructor form.
+- Theme `pages/GiftCards.vue`, the old `/giftcards/` page, loads `am_gift_card`, maps `gift_card_images_data`, dispatches `cart/addItem` with `am_giftcard_options`, and navigates to `detailed-cart`. Its form rounds currency conversion to whole dollars and applies open-amount limits, so it is not the constructor form.
 - `src/modules/gift-card/components/GiftCardTemplate.vue` uses a fixed 900 × 402 grid and hard-coded field positions. It cannot provide template-layout parity unchanged.
 - `core/helpers/price.ts` can resolve indexed product prices through `getProductDefaultPrice(product, discountDictionary)`. Ordinary Vuex price dictionaries include campaign prices; the constructor must deliberately omit that dictionary's discounts.
 - Indexed customization option values expose names, descriptions, thumbnails, SKUs and prices. The constructor can use this catalog data without entering the plush customization/purchase flow.
@@ -27,7 +27,7 @@ Implementation touches the app repository and the `vsf-capybara` theme submodule
 
 ### 1. Compose a new theme page from small components and page-owned composables
 
-Add a lazy `/gift-a-budsie/` route in the Budsies theme router and a new page with gift-selection and personalization components. Keep the existing route and menu untouched. Use Vue 2.7 native Composition API; obtain store/router/route/i18n through `core/application-services`.
+Point the Budsies theme router's existing `gift-cards` route (`/giftcards/`, already linked from the header and the `/purchase-gift-card/` alias) at a new lazy page with gift-selection and personalization components; there is no separate constructor route. Keep the old `pages/GiftCards.vue` file, which other brand branches share, but do not route it on Budsies. Use Vue 2.7 native Composition API; obtain store/router/route/i18n through `core/application-services`.
 
 Build the page from the theme's established components and CSS variables, following `o-gift-card-order-form.vue` and `o-shipping.vue` for form patterns and `cards-list-widget.vue` for prices (`SfPrice` with the theme's `--price-*` variables and `--c-accent`).
 
@@ -100,7 +100,7 @@ Offer every image in `gift_card_images_data` of the loaded gift card product, fo
 
 ### 5. Add a template-data preview without rewriting the legacy renderer
 
-Extend the indexed image types to describe existing dimensions/elements and optional exported styles. Adapt those records at one typed boundary into a constructor-preview model. Keep the old fixed-layout component working for `/giftcards/`; add a separate indexed-layout renderer instead of silently changing that page's preview.
+Extend the indexed image types to describe existing dimensions/elements and optional exported styles. Adapt those records at one typed boundary into a constructor-preview model. Leave the old fixed-layout component unchanged for the other brands; the constructor uses a separate indexed-layout renderer.
 
 Render on the template's registered width/height coordinate plane, set the background to that full plane, place fields using `pos_x`, `pos_y`, `width`, `height`, and scale the entire plane uniformly to its available width. Use setup-owned typed element refs if measurement is needed. Match Amasty field-box semantics (including padding, overflow and text alignment), then apply its exported typography/color styles. Do not use the bitmap's natural dimensions as the field grid or hard-code a plush image/text overlay from the mockup.
 
@@ -159,7 +159,7 @@ An update of an existing Amasty gift card line (`core/modules/cart/helpers/creat
 ## Migration Plan
 
 1. Implement app helpers/types/cart identity and companion theme page/tests together; no database migration is needed for this storefront change.
-2. Coordinate #37352 configuration: assigned designs, configured delivery time and allowed zones exposed through Decision 6's settings boundary, enabled delivery field, raised custom-amount maximum, coverage REST/template support and indexed CSS. Reindex the affected catalog using the normal release process. The page remains unlinked in navigation.
+2. Coordinate #37352 configuration: assigned designs, configured delivery time and allowed zones exposed through Decision 6's settings boundary, enabled delivery field, raised custom-amount maximum, coverage REST/template support and indexed CSS. Reindex the affected catalog using the normal release process. The page is the existing Gift Cards menu target.
 3. Give content authors the top/bottom story slugs above. Their publishing is separate from code delivery.
 4. Once #37352 is available, verify real settings and REST date/zone/coverage round trips and indexed preview data. This is integration confirmation, not permission to change backend code here.
-5. Rollback is removal/reversion of this feature's app/theme release through the normal release process; existing `/giftcards/` does not depend on the new page. This design does not perform deployment or rollback operations.
+5. Rollback is removal/reversion of this feature's app/theme release through the normal release process; reverting it restores the old form at `/giftcards/`. This design does not perform deployment or rollback operations.

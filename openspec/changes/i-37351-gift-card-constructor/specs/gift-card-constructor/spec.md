@@ -8,12 +8,12 @@ Let Budsies customers configure a gift card whose balance covers selected Budsie
 
 ### Requirement: Dedicated responsive constructor page
 
-The Budsies storefront SHALL expose `/gift-a-budsie/` without adding navigation links or changing `/giftcards/`. The page SHALL render its own Storyblok-managed top and bottom content around a code-owned two-step constructor. Its desktop and mobile texts, section order, step 1 summary and step 2 mini summary SHALL follow the [interim mockup](https://magento.budsies.magento2.st.budsies.com/gift-a-budsie.html), with these agreed exceptions: no sender email field; the purchase-confirmation line specified below instead of the receipt/print hint; Magento's time-zone list and labels; the supported-country list without “Other country”; no mobile sticky bar; no mockup notes; and Amasty designs instead of drawn cards. Colors and typography SHALL use the theme's variables and established components as on other pages, not copy the mockup's palette or fonts. Prices SHALL render like the theme's option price cards, using `SfPrice` with the theme's `--price-*` variables and `--c-accent`.
+The Budsies storefront SHALL serve the constructor at `/giftcards/` (route `gift-cards`, the existing Gift Cards menu target), replacing the old gift card form; there SHALL be no separate `/gift-a-budsie/` route. Like the old form, the page SHALL take its title and meta description from product 740's `meta_title` (falling back to its name) and `meta_description`. The page SHALL render its own Storyblok-managed top and bottom content around a code-owned two-step constructor. Its desktop and mobile texts, section order, step 1 summary and step 2 mini summary SHALL follow the [interim mockup](https://magento.budsies.magento2.st.budsies.com/gift-a-budsie.html), with these agreed exceptions: no sender email field; the purchase-confirmation line specified below instead of the receipt/print hint; Magento's time-zone list and labels; the supported-country list without “Other country”; no mobile sticky bar; no mockup notes; and Amasty designs instead of drawn cards. Colors and typography SHALL use the theme's variables and established components as on other pages, not copy the mockup's palette or fonts. Prices SHALL render like the theme's option price cards, using `SfPrice` with the theme's `--price-*` variables and `--c-accent`.
 
 #### Scenario: Open the constructor directly
-- **WHEN** a buyer opens `/gift-a-budsie/` on Budsies
+- **WHEN** a buyer opens `/giftcards/` on Budsies
 - **THEN** the page shows Storyblok content above and below the constructor, with gift selection followed by card personalization
-- **AND** the existing gift card route and navigation links are unchanged
+- **AND** `/gift-a-budsie/` is not a route
 
 #### Scenario: Use a narrow viewport
 - **WHEN** the buyer uses the constructor on mobile
@@ -144,7 +144,7 @@ Step 2 SHALL offer every Amasty design that product 740 lists for the store view
 
 ### Requirement: Recipient validation and optional message
 
-The form SHALL require recipient name, valid recipient email and sender name, and SHALL offer an optional message limited to 240 characters with a remaining-character counter. It SHALL contain no sender email field and SHALL say “We'll send a purchase confirmation to your order email.” The sender name SHALL use the same client-side persisted-full-name prefill behavior as `/giftcards/`, including updates on session initialization, login and logout.
+The form SHALL require recipient name, valid recipient email and sender name, and SHALL offer an optional message limited to 240 characters with a remaining-character counter. It SHALL contain no sender email field and SHALL say “We'll send a purchase confirmation to your order email.” The sender name SHALL use the same client-side persisted-full-name prefill behavior as the old gift card form, including updates on session initialization, login and logout.
 
 #### Scenario: Invalid submission
 - **WHEN** the buyer submits with a blank required name or a missing/invalid recipient email
