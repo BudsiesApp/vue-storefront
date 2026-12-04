@@ -21,11 +21,13 @@ Run all UI validation commands below in the UI container using `docker compose r
 - [x] 3.2 Normalize the effective amount to two-decimal precision and canonical number-string form and extend core checksum/equality tests; verify `468.9`, `"468.90"` and `"468.9000"` match, whole-dollar legacy hashes stay unchanged, and differences in schedule mode or coverage compare unequal, a difference only in time zone compares equal, while equivalent numeric/string/empty optional representations compare equal.
 - [x] 3.3 Add focused first-sync reconciliation tests through the existing cart merge/update entry points before a local server line ID exists; verify a returned scheduled card with matching coverage, any time zone, any nonempty date format and no scheduling flag remains one line, equivalent cents amounts match and distinct cards remain separate after returned-option replacement.
 
+- [x] 3.4 Update an existing Amasty gift card line by quantity only, without resubmitting `am_giftcard_options` in `createCartItemForUpdate()`; verify in the maintained suite (`src/modules/gift-card/test/unit/cart-item-update.spec.ts`) that an existing or server-matched line with Magento's returned options omits them, and a first add still sends them.
+
 ## 4. Indexed-template preview and design policies
 
 - [x] 4.1 Add the constructor's indexed-template adapter and responsive preview component using registered dimensions, field geometry, Amasty box semantics and optional CSS; verify component tests use differing registered/bitmap sizes and assert positions, styles, live text, USD balance and code placeholder, including a non-USD visitor whose summary/actions convert but preview balance does not.
 - [x] 4.2 Implement the required missing-style/coverage-field preview behavior and text-only personal rendering; verify older indexed fixtures render without throwing, coverage stays visible outside the image when its field is absent and markup-like personal input remains inert text.
-- [x] 4.3 Implement configured-per-plush/assigned-product design intersection and default/retained selection; verify tests use different per-plush lists so filtering is proved even though the initial production lists are identical.
+- [x] 4.3 Offer every design product 740 lists for the store view, with no ID allowlist, default to the first and keep the selection across plush changes; verify a page test with only new template IDs assigned offers exactly those, keeps the constructor usable and keeps the selection when the plush changes.
 - [x] 4.4 Remove the design filter from theme `pages/GiftCards.vue`, restoring the base mapping `product.gift_card_images_data.map(...)`, and delete `pages/GiftCards.designs.spec.ts`; add no new test. Verify `git -C src/themes/petsies-capybara diff b472fb65 -- pages/GiftCards.vue` prints nothing, the deleted test file is absent and the theme tests pass in task 7.1.
 
 ## 5. Constructor page and form

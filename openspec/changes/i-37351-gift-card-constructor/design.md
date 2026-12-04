@@ -31,9 +31,9 @@ Add a lazy `/gift-a-budsie/` route in the Budsies theme router and a new page wi
 
 Build the page from the theme's established components and CSS variables, following `o-gift-card-order-form.vue` and `o-shipping.vue` for form patterns and `cards-list-widget.vue` for prices (`SfPrice` with the theme's `--price-*` variables and `--c-accent`).
 
-Keep the two-step form state in a page-owned composable, initialized freshly per page instance: Budsie, quantity 1, US, upgrades off, delivery defaults from the [delivery requirement](specs/gift-card-constructor/spec.md#requirement-christmas-or-immediate-delivery), first eligible design, empty personal fields. Changing steps does not recreate that state. Switching plush preserves form data and keeps the selected design only if still eligible. No local-storage persistence is added.
+Keep the two-step form state in a page-owned composable, initialized freshly per page instance: Budsie, quantity 1, US, upgrades off, delivery defaults from the [delivery requirement](specs/gift-card-constructor/spec.md#requirement-christmas-or-immediate-delivery), first assigned design, empty personal fields. Changing steps does not recreate that state. Switching plush preserves form data and the selected design. No local-storage persistence is added.
 
-Put catalog adaptation, pricing, coverage wording, design lists and Amasty contract helpers in `src/modules/gift-card`, with theme-specific rendering and the fixed plush-option SKU mapping in the theme component. Reuse existing product Vuex actions for catalog I/O and `cart/addItem` for submission; add a focused gift-card loading/orchestration action only where existing dispatches need coordination. Components/composables do not call HTTP directly. Shared catalog data remains in Vuex; no shared Vuex form state is needed.
+Put catalog adaptation, pricing, coverage wording and Amasty contract helpers in `src/modules/gift-card`, with theme-specific rendering and the fixed plush-option SKU mapping in the theme component. Reuse existing product Vuex actions for catalog I/O and `cart/addItem` for submission; add a focused gift-card loading/orchestration action only where existing dispatches need coordination. Components/composables do not call HTTP directly. Shared catalog data remains in Vuex; no shared Vuex form state is needed.
 
 Reuse `MBlockStory` for `blocks/gift_a_budsie_page_top` and `blocks/gift_a_budsie_page_bottom`, the same two-slot convention used by other custom product pages. These are this page's content, not product 740's existing description story. Content authors can compose the hero, How It Works and FAQ there; no publishing is part of this change. Feed both rendered slugs and the page's loaded-data key into `useStoryblokReadinessTracker` and forward `story-rendered` events.
 
@@ -49,7 +49,7 @@ Build the constructor's own catalog-only price dictionary by applying `getProduc
 
 Normalize selected catalog amounts to integer USD cents at the calculation boundary, then calculate `quantity * (plushCents + enabledUpgradeCents) + shippingCents`. Keep that value as the source for display and payload. Apply the existing currency rate and formatter when rendering selection prices, summaries, totals and action amounts. The card preview formats the USD balance directly, matching the email; it does not apply the visitor's exchange rate. Never convert a displayed amount back into USD or reuse the old form's `toFixed(0)` conversion. Catalog-data refresh comes through normal reindex/loading; no price polling is introduced.
 
-The quantity bound 1–5 is enforced once at the form input boundary. Do not read `am_open_amount_max` to disable choices or clamp the calculated value. Required data includes the selected bundle, gift card product, eligible designs and every configured upgrade product for that plush with its catalog-price entry, including while the upgrades switch is off because those prices are displayed. While any required product/price is unavailable, keep valuation/submission unavailable rather than compute a purchasable balance from zero or an embedded option-price fallback. Follow the existing loading/failure notification pattern, showing failure if loading completes without the required data. This boundary is necessary because it controls a monetary payload, not a generic defensive fallback.
+The quantity bound 1–5 is enforced once at the form input boundary. Do not read `am_open_amount_max` to disable choices or clamp the calculated value. Required data includes the selected bundle, gift card product, at least one assigned design and every configured upgrade product for that plush with its catalog-price entry, including while the upgrades switch is off because those prices are displayed. While any required product/price is unavailable, keep valuation/submission unavailable rather than compute a purchasable balance from zero or an embedded option-price fallback. Follow the existing loading/failure notification pattern, showing failure if loading completes without the required data. This boundary is necessary because it controls a monetary payload, not a generic defensive fallback.
 
 ### 3. One replaceable shipping provider owns both rates and supported countries
 
@@ -94,9 +94,9 @@ VG: the British Virgin Islands
 VI: the U.S. Virgin Islands
 ```
 
-### 4. Keep constructor design eligibility together
+### 4. Offer the designs Magento assigns
 
-Store the constructor's per-plush allowed IDs together, initially `[4, 6, 7, 8, 9]` for each. Intersect them with actual `gift_card_images_data` from the loaded gift card product. The first eligible image is the default; preserve a selected ID on plush changes when still eligible. Do not invent a substitute design ID when Magento has not assigned it.
+Offer every image in `gift_card_images_data` of the loaded gift card product, for both plushes, without an ID allowlist. Magento's store-view assignment of product 740 is the single source of truth: when #37352 replaces the Budsies store view's templates, the constructor offers the new ones with no storefront change, while an ID allowlist would match nothing and disable the page. The first image is the default; the selected ID is kept when the plush changes. Do not invent a substitute design ID when Magento has not assigned any.
 
 ### 5. Add a template-data preview without rewriting the legacy renderer
 
@@ -142,6 +142,8 @@ Extend the Amasty branch of `productChecksum.ts` with a small format-agnostic de
 A card is scheduled when its delivery-date field is nonempty, regardless of the string's format, or its scheduling flag is enabled (`true`, `1` or `"1"`; `0`/`"0"` are disabled). For scheduled cards hash only the scheduled marker, never the date value or the time zone: two cards that differ only by time zone merge into one line, which the operator accepted as practically impossible, and identity does not depend on how Magento returns the zone. Without a nonempty date or enabled flag, omit schedule identity fields. Optional missing/empty coverage is equivalent to absent coverage; compare nonempty coverage exactly. No date parsing, date conversion, dayjs plugins or timezone arithmetic is needed for identity.
 
 Tests exercise initial local options and returned options through checksum/equality and the first-sync reconciliation entry points, including a returned nonempty date string with no scheduling flag. A returned scheduled card with matching coverage and existing identity fields must remain one line regardless of date formatting, the returned time zone or trailing zeros in the amount. Date serialization for the outgoing payload remains as described in Decision 6; interpreting Magento's returned date is not a storefront identity responsibility.
+
+An update of an existing Amasty gift card line (`core/modules/cart/helpers/createCartItemForUpdate.ts`) sends the quantity without `am_giftcard_options`. Magento returns the resolved balance in `am_giftcard_amount` with `am_giftcard_amount_custom: 0`; resubmitting those options makes Magento treat a custom amount as a preset and reject the update (HTTP 400), while a quantity-only update keeps the stored card. A cart line cannot edit a gift card, so no option change is lost. The regression test lives in the maintained gift-card suite, because CI skips `core/` tests.
 
 ## Risks / Trade-offs
 

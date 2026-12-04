@@ -121,14 +121,17 @@ The card balance SHALL equal quantity multiplied by the plush catalog unit price
 - **WHEN** a valid quantity up to 5 produces a balance above product 740's indexed maximum
 - **THEN** the constructor still permits the configuration and submission without capping or reducing the balance
 
-### Requirement: Per-plush Amasty designs and live template preview
+### Requirement: Assigned Amasty designs and live template preview
 
-Step 2 SHALL offer only the configured Amasty image IDs for the selected plush that are assigned to product 740. Initially both plushes SHALL use IDs 4, 6, 7, 8 and 9, with one selected by default. Per-plush design lists SHALL be maintained in one place. The preview SHALL use the selected template's background, registered dimensions, field geometry and exported field styles rather than the mockup's drawn cards or the old preview's hard-coded layout. It SHALL update recipient name, sender name, USD balance, message, generated coverage text and a nonredeemable code placeholder as inputs change. Text supplied by the buyer SHALL render as text, not executable markup.
+Step 2 SHALL offer every Amasty design that product 740 lists for the store view, the same for both plushes, with the first one selected by default. The storefront SHALL NOT filter designs by image ID, so replacing the store view's template assignments in Magento changes the offered designs without a storefront change. The preview SHALL use the selected template's background, registered dimensions, field geometry and exported field styles rather than the mockup's drawn cards or the old preview's hard-coded layout. It SHALL update recipient name, sender name, USD balance, message, generated coverage text and a nonredeemable code placeholder as inputs change. Text supplied by the buyer SHALL render as text, not executable markup.
+
+#### Scenario: Only new templates assigned
+- **WHEN** product 740 lists only template IDs the storefront has never seen for the store view
+- **THEN** step 2 offers exactly those designs with the first selected, and the constructor stays usable
 
 #### Scenario: Switch plush with a selected design
 - **WHEN** the buyer changes the selected plush
-- **THEN** only that plush's configured assigned designs are offered
-- **AND** the selected design is retained if eligible, otherwise an eligible default is selected
+- **THEN** the same assigned designs are offered and the selected design is retained
 
 #### Scenario: Personalize the preview
 - **WHEN** the buyer edits names or message, changes the balance or chooses another design
@@ -216,7 +219,7 @@ The page SHALL retain both steps' choices while moving forwards and backwards in
 #### Scenario: Go back and return
 - **WHEN** the buyer completes personal fields, goes back to change the gift and returns to step 2
 - **THEN** personal fields and delivery choices remain, and the summary, balance and coverage text reflect the updated gift
-- **AND** design selection follows the selected plush's eligibility
+- **AND** the selected design is retained
 
 #### Scenario: Coverage wording
 - **WHEN** the selection is two Budsies with both upgrades shipped to the United States
@@ -254,6 +257,10 @@ Two gift cards that differ only by delivery mode or coverage sentence SHALL be s
 #### Scenario: Equivalent cents amounts
 - **WHEN** a local card's USD amount is the number 468.9 and Magento returns the same amount as `"468.90"` or `"468.9000"`
 - **THEN** both amount representations have the same identity and the card remains one line
+
+#### Scenario: Add the same card again
+- **WHEN** the buyer adds a card identical to an existing cart line and the cart updates that line's quantity
+- **THEN** the update sends the new quantity without resubmitting the gift card options Magento returned for the line, so Magento keeps the stored card (including a custom amount, delivery and coverage) and accepts the update
 
 #### Scenario: Ordinary existing gift cards
 - **WHEN** existing cards have no schedule or coverage and otherwise identical existing options

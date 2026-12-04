@@ -1,7 +1,6 @@
 import { adaptGiftCardImage, makeConstructorCardOptions } from '../../helpers/amasty-contract';
 import { constructorCoverage } from '../../helpers/constructor-coverage';
 import { normalizeConstructorTimezone } from '../../helpers/constructor-timezones';
-import { eligibleConstructorDesigns } from '../../helpers/constructor-designs';
 
 const t = (key: string, values: Record<string, string> = {}) => key.replace(/\{(\w+)\}/g, (_, name) => values[name]);
 
@@ -76,19 +75,6 @@ describe('constructor contracts', () => {
     expect(normalizeConstructorTimezone(zones, '')).toBe('');
     expect(normalizeConstructorTimezone(zones, 'Europe/London')).toBe('');
     expect(normalizeConstructorTimezone(zones, 'Invalid/Zone')).toBe('');
-  });
-
-  it('intersects each configured design list with the assigned images', () => {
-    const images = [4, 6, 10].map(id => ({
-      id,
-      title: String(id),
-      image_path: '/image',
-      width: 580,
-      height: 259,
-      elements: []
-    }));
-    expect(eligibleConstructorDesigns(images, [4, 10, 11]).map(image => image.id)).toEqual([4, 10]);
-    expect(eligibleConstructorDesigns(images, [6]).map(image => image.id)).toEqual([6]);
   });
 
   it('uses the article-bearing country phrases and singular and plural nouns', () => {
