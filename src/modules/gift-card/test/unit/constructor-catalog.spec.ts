@@ -1,4 +1,5 @@
-import { adaptConstructorProduct, constructorAmountCents, getCatalogPrice } from '../../helpers/constructor-catalog';
+import { adaptConstructorProduct, constructorValuation, getCatalogPrice } from '../../helpers/constructor-catalog';
+import { constructorTax } from '../../helpers/constructor-money';
 
 jest.mock('@vue-storefront/core/modules/catalog/helpers', () => ({
   isBundleProduct: (product: any) => product.type_id === 'bundle'
@@ -40,14 +41,14 @@ describe('constructor catalog valuation', () => {
       option: { name: 'Sneak Peek + Design Guarantee', description: 'Preview', thumbnailUrl: '/peek' },
       price: { regular: 69 }
     });
-    expect(constructorAmountCents(item, 2, true, 2290)).toBe(46890);
+    expect(constructorValuation(item, 2, true, 2290, 0, 0).value).toBe(469);
     expect(adaptConstructorProduct(
       'budsie', budsie, { ...products, sneak_peek: undefined } as any, prices
     )).toBeUndefined();
     expect(adaptConstructorProduct('budsie', budsie, products, { 3: prices[3] })).toBeUndefined();
   });
 
-  it('keeps cents and uses updated catalog values', () => {
+  it('rounds components and uses updated catalog values', () => {
     const item = adaptConstructorProduct('selfie', selfie, products, prices);
     if (!item) throw new Error('Missing fixture');
     expect(item.upgrades.map(upgrade => [
@@ -56,21 +57,41 @@ describe('constructor catalog valuation', () => {
       ['Sneak Peek + Design Guarantee', 'Preview', '/peek', 69],
       ['Voice Recorder + Sewn-in Pouch', 'Record a voice', '/voice', 17]
     ]);
-    expect(constructorAmountCents(item, 1, false, 1595)).toBe(14590);
-    expect(constructorAmountCents(item, 1, true, 695)).toBe(22290);
+    expect(constructorValuation(item, 1, false, 1595, 0, 0).value).toBe(146);
+    expect(constructorValuation(item, 1, true, 695, 0, 0).value).toBe(223);
+    expect(constructorValuation(item, 1, false, 695, 11.75, 11.75)).toMatchObject({ items: 130, shipping: 7, tax: 17, value: 154 });
+    expect(constructorValuation(item, 1, false, 695, 10, 0).value).toBe(150);
     const updated = adaptConstructorProduct(
       'selfie', { ...selfie, price_incl_tax: 150, special_price: 150 }, products, prices
     );
     if (!updated) throw new Error('Missing fixture');
-    expect(constructorAmountCents(updated, 1, false, 1595)).toBe(16595);
+    expect(constructorValuation(updated, 1, false, 1595, 0, 0).value).toBe(166);
   });
 
   it('retains a zero catalog special', () => {
     expect(getCatalogPrice(product(3, 'free', 15, 0))).toEqual({ regular: 15, special: 0 });
     expect(getCatalogPrice({ ...products.sneak_peek, price_incl_tax: null } as any)).toBeUndefined();
+    const item = adaptConstructorProduct('selfie', { ...selfie, price_incl_tax: 0, special_price: 0 }, products, prices);
+    if (!item) throw new Error('Missing fixture');
+    expect(constructorValuation(item, 1, false, 695, 0, 0).value).toBe(7);
   });
 
   it('uses the catalog price', () => {
     expect(getCatalogPrice(products.sneak_peek)).toEqual({ regular: 69, special: null });
+  });
+
+  it('uses exact decimal arithmetic at tax boundaries', () => {
+    expect(constructorTax(993, 7, 1.1, 1.1)).toBe(11);
+    expect(constructorTax(100, 0, 1.0001, 0)).toBe(2);
+  });
+
+  it('rounds each unit before quantity and sums the resulting rows', () => {
+    const item = adaptConstructorProduct('selfie', selfie, products, prices);
+    if (!item) throw new Error('Missing fixture');
+    const result = constructorValuation(item, 5, true, 695, 7.1234, 3.9876);
+    expect(result.plushUnit).toBe(130);
+    expect(result.upgradeUnits).toEqual([69, 17]);
+    expect(result.items).toBe(1080);
+    expect(result.value).toBe(result.items + result.shipping + result.tax);
   });
 });

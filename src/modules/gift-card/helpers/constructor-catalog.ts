@@ -2,6 +2,7 @@ import Product from '@vue-storefront/core/modules/catalog/types/Product';
 import { getProductDefaultPrice, ProductPrice } from '@vue-storefront/core/helpers/price';
 import { OptionValue } from 'src/modules/customization-system/types/option-value.interface';
 import { ConstructorPlush } from './constructor-shipping';
+import { constructorTax, wholeUnit } from './constructor-money';
 
 export const constructorUpgradeSkus: Record<ConstructorPlush, string[]> = {
   budsie: ['faux_furs', 'sneak_peek'],
@@ -44,13 +45,18 @@ export function adaptConstructorProduct (
   return { product, price, upgrades };
 }
 
-export function constructorAmountCents (
+export function constructorValuation (
   item: ConstructorCatalogItem,
   quantity: number,
   upgrades: boolean,
-  shippingCents: number
-): number {
-  const cents = (price: ProductPrice) => Math.round((price.special ?? price.regular) * 100);
-  const upgradesCents = upgrades ? item.upgrades.reduce((sum, upgrade) => sum + cents(upgrade.price), 0) : 0;
-  return quantity * (cents(item.price) + upgradesCents) + shippingCents;
+  shippingCents: number,
+  goodsTaxRate: number,
+  shippingTaxRate: number
+) {
+  const plushUnit = wholeUnit(item.price.special ?? item.price.regular);
+  const upgradeUnits = upgrades ? item.upgrades.map(upgrade => wholeUnit(upgrade.price.special ?? upgrade.price.regular)) : [];
+  const items = quantity * (plushUnit + upgradeUnits.reduce((sum, unit) => sum + unit, 0));
+  const shipping = Math.ceil(shippingCents / 100);
+  const tax = constructorTax(items, shipping, goodsTaxRate, shippingTaxRate);
+  return { plushUnit, upgradeUnits, items, shipping, tax, value: items + shipping + tax };
 }

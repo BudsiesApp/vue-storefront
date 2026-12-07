@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Let Budsies customers configure a gift card whose balance covers selected Budsies or Selfies, their optional upgrades and standard shipping, and personalize its design and delivery without changing the existing gift card page.
+Let Budsies customers configure a whole-dollar gift card covering selected Budsies or Selfies, optional upgrades, standard shipping and the destination country's highest applicable taxes, and personalize its design and delivery at the existing gift card route.
 
 ## ADDED Requirements
 
@@ -23,14 +23,14 @@ The Budsies storefront SHALL serve the constructor at `/giftcards/` (route `gift
 #### Scenario: Step 1 summary for one plush
 - **WHEN** the buyer selects one Budsie with upgrades off
 - **THEN** “Your Gift” shows a Budsie row with its catalog price and a struck regular price when a special price applies, with no quantity prefix or per-unit line
-- **AND** no upgrade rows are shown; the “Standard shipping” row shows the shipping amount and destination line “To {country}”, followed by the “Gift Card Value” total
+- **AND** no upgrade rows are shown; the “Standard shipping” row shows the shipping amount and destination line “To {country}”, followed by “Tax” only when positive and then the “Gift Card Value” total
 - **AND** the note reads “A {value} balance covers this Budsie & shipping at today’s prices.” with the value emphasized
 
 #### Scenario: Step 1 summary for multiple upgraded plushies
 - **WHEN** the buyer selects two Budsies with both upgrades
 - **THEN** the plush row is “2 × Budsie” with a “{unit price} each” line, the two-plush catalog total and the struck two-plush regular total when a special price applies
 - **AND** each enabled upgrade has its own “2 × {upgrade name}” row, “{price} each” line and two-unit total
-- **AND** “Standard shipping” shows its amount and destination line “2 plushies, to {country}”, followed by the “Gift Card Value” total
+- **AND** “Standard shipping” shows its amount and destination line “2 plushies, to {country}”, followed by “Tax” only when positive and then the “Gift Card Value” total
 - **AND** the note reads “A {value} balance covers these 2 Budsies, their upgrades & shipping at today’s prices.” with the value emphasized
 - **AND** the note uses the selected plush's singular/plural name and quantity, includes “, its upgrades” for one upgraded plush or “, their upgrades” for multiple upgraded plushies, and omits that phrase when upgrades are off
 
@@ -41,9 +41,10 @@ The Budsies storefront SHALL serve the constructor at `/giftcards/` (route `gift
 - **AND** “Edit” returns to step 1 with both steps' choices retained, and step 2 has no separate Back button
 
 #### Scenario: Shipping line below the country
-- **WHEN** the buyer selects a shipping country and quantity
+- **WHEN** the estimate for the selected plush, shipping country and quantity is loaded with an available method
 - **THEN** the line below the country shows the shipping amount with “Standard shipping to the United States” for US or “Standard international shipping to {country}” for another supported country at quantity 1
 - **AND** at quantity greater than one it inserts “ for {n} plushies” before “ to ”, for example “Standard shipping for 2 plushies to the United States” or “Standard international shipping for 2 plushies to Canada”
+- **AND** this line shows no amount while loading, after failure or when no method is available
 
 #### Scenario: Message placeholder follows plush and quantity
 - **WHEN** the buyer views the optional message field
@@ -57,7 +58,7 @@ The Budsies storefront SHALL serve the constructor at `/giftcards/` (route `gift
 
 ### Requirement: Catalog-backed gift selection
 
-Step 1 SHALL offer Budsie (`CustomBudsie1_bundle`) and Selfie (`CustomSelfie_bundle`), quantity 1–5, a recipient shipping country and one upgrades switch that starts off. Budsie upgrades SHALL be `faux_furs` and `sneak_peek`; Selfie upgrades SHALL be `sneak_peek` and `recordable_voice`. Upgrade names, descriptions, images and prices SHALL come from the selected plush's catalog configuration and referenced catalog products. Each plush option SHALL show its catalog price and a struck-through regular price when a special price is set.
+Step 1 SHALL offer Budsie (`CustomBudsie1_bundle`) and Selfie (`CustomSelfie_bundle`), quantity 1–5, a recipient shipping country and one upgrades switch that starts off. Budsie upgrades SHALL be `faux_furs` and `sneak_peek`; Selfie upgrades SHALL be `sneak_peek` and `recordable_voice`. Upgrade names, descriptions, images and prices SHALL come from the selected plush's catalog configuration and referenced catalog products. Each plush option SHALL show its catalog price and a struck-through regular price when a special price is set, both rounded up to whole USD before the display-currency conversion specified in the valuation requirement.
 
 #### Scenario: Initial selection
 - **WHEN** the buyer opens a new constructor instance
@@ -76,33 +77,87 @@ Step 1 SHALL offer Budsie (`CustomBudsie1_bundle`) and Selfie (`CustomSelfie_bun
 
 ### Requirement: Standard shipping to exactly the supported countries
 
-The country selector SHALL contain exactly the Budsies Table Rates shippable countries, currently 149, with no generic Other country entry. The shipping amount SHALL match the standard Table Rates amount for the selected plush, quantity and country. The initial rates and country list SHALL be maintained together behind one replaceable data source; upgrades SHALL NOT change shipping because they are virtual and have zero weight.
+The country selector SHALL keep the hard-coded Budsies Table Rates country set of 149 countries, with no generic Other country entry. Standard shipping SHALL use the cheapest method returned by Magento for the selected plush, quantity and country, rounded up to whole USD before the display-currency conversion specified in the valuation requirement. Upgrades SHALL NOT change shipping because the current upgrades are weightless. No hard-coded shipping-rate fallback SHALL be used.
 
 #### Scenario: Select a destination
 - **WHEN** the buyer opens the country selector and chooses Canada
 - **THEN** the selector contains every supported country and no unsupported country
-- **AND** shipping uses the international rate for the chosen plush and quantity
+- **AND** shipping uses the cheapest returned method for the chosen plush, quantity and Canada
 
 #### Scenario: Shipping updates with quantity
-- **WHEN** the buyer changes from one to two Budsies shipped to the United States
-- **THEN** standard shipping changes from USD 15.95 to USD 22.90
-- **AND** enabling or disabling upgrades does not change those shipping amounts
+- **WHEN** the buyer changes from one to two Budsies shipped to the United States with returned cheapest prices USD 15.95 and USD 22.90
+- **THEN** the displayed standard shipping changes from USD 16 to USD 23 using the already loaded quantities
+- **AND** enabling or disabling upgrades does not change those shipping amounts or send a request
+
+### Requirement: Browser-loaded shipping and country tax estimates
+
+The storefront SHALL obtain shipping and independent maximum goods/shipping tax rates from Magento's anonymous store-scoped GET `/V1/budsies/shipping-estimate` through GET `/api/ext/budsies/shipping-estimate`. The pass-through SHALL forward `sku`, `countryId`, `minQty` and `maxQty` without adding validation or caching; Magento's invalid-parameter `400` SHALL remain an error. Requests SHALL use `simpleBudsie` or `simpleSelfie` as the weight-bearing SKU and quantities 1 through 5, with no upgrades, states or recipient address. Magento owns taxability and the maximum rates; the storefront SHALL NOT infer them.
+
+The page SHALL dispatch both plush estimates after mount and whenever the country changes, never because the plush, quantity or upgrades change. Loading/loaded SKU-country entries SHALL be reused; a failed entry SHALL be requested again on the next country selection that dispatches it. Server rendering and first hydration SHALL show the estimate loading state and SHALL NOT request or render rates.
+
+#### Scenario: Initial browser load and country change
+- **WHEN** the page mounts and later the buyer changes country
+- **THEN** the storefront requests each plush's estimate for that country with `minQty=1` and `maxQty=5`, unless that SKU-country entry is already loading or loaded
+- **AND** changing plush, quantity or upgrades uses the selected keyed entry without another request
+
+#### Scenario: External estimate is invalid
+- **WHEN** either tax rate is missing, negative or not numeric, a quantity from 1 to 5 is missing, or a method price is not numeric
+- **THEN** the entire estimate request is failed, never interpreted as zero tax or free shipping
+- **AND** a quantity with an empty methods list in an otherwise valid response is unavailable rather than failed
+
+#### Scenario: Server render and first hydration
+- **WHEN** the constructor renders on the server and first hydrates
+- **THEN** shipping, tax and value are loading placeholders, the balance note is hidden and Next is disabled
+- **AND** no estimate request runs before mount and no rate data is rendered into cached server HTML
+
+### Requirement: Summary distinguishes estimate availability from catalog readiness
+
+The step 1 summary SHALL retain the plush and enabled upgrade rows in all estimate states. Loading SHALL show placeholders for shipping, tax and gift value with no balance note. An unavailable method for the selected plush, quantity and country SHALL replace those amounts with “Sorry, we currently don't ship to {country}.” A request or contract failure SHALL replace them with “Shipping rates couldn't be loaded. Please try again.” Loaded estimates SHALL show the calculated rows and balance note. Next SHALL be enabled only with the catalog loaded and a valid available estimate; Add to Cart SHALL remain unavailable without a known USD value. The “Gift options could not be loaded” banner SHALL remain limited to catalog failures and SHALL NOT flash on country changes. There SHALL be no retry control or automatic retry.
+
+#### Scenario: Valid response has no method for the selected quantity
+- **WHEN** a loaded estimate has no method for the selected plush and quantity
+- **THEN** the summary shows the unavailable-country message instead of shipping, tax and value, hides the balance note and disables Next
+- **AND** another quantity or plush can use its own already loaded method
+
+#### Scenario: Request fails and buyer selects the country again
+- **WHEN** an estimate request fails, including because the endpoint is absent
+- **THEN** the summary shows the failure message, hides the balance note and disables Next without showing a retry button or fallback rates
+- **AND** selecting another country and returning retries the failed entry; reloading the page can also retry it
+
+#### Scenario: Country changes while catalog is ready
+- **WHEN** the buyer selects a country whose estimate is still loading
+- **THEN** plush and upgrade rows remain visible, shipping/tax/value show placeholders, the balance note is hidden and Next is disabled
+- **AND** no catalog-failure banner appears and previous-country amounts are not shown
 
 ### Requirement: Exact catalog-based card valuation
 
-The card balance SHALL equal quantity multiplied by the plush catalog unit price plus all enabled upgrade catalog unit prices, plus standard shipping for that quantity and country. A set catalog special price SHALL take precedence over the regular price, including a special price of zero. Promotion campaign prices SHALL NOT affect any constructor price or its balance. The constructor SHALL preserve USD cents, display selection prices, summaries, totals and action amounts in the visitor's active currency using storefront conversion/formatting, show the card preview balance in USD to match the email, and send the unconverted USD balance to the cart. It SHALL show a live itemized summary for plushies, enabled upgrades, shipping and total, without enforcing product 740's open-amount maximum.
+The card balance SHALL be whole USD: round each plush and enabled upgrade catalog unit price up, multiply their sum by quantity, round the cheapest shipping price up, and add `ceil((items × goods_tax_rate + shipping × shipping_tax_rate) / 100)`. The tax rates SHALL be applied independently to those rounded amounts, even when no single address uses both maximum rates. Calculation SHALL NOT add a dollar because of floating-point error. A set catalog special price SHALL take precedence over the regular price, including zero; campaign prices SHALL NOT affect any constructor price or value. Catalog price changes SHALL take effect after reindex and a fresh load. Product 740's open-amount maximum SHALL NOT cap or disable the configuration.
+
+Every constructor price SHALL originate from the rounded whole-USD calculation: plush and upgrade cards including struck regular prices, the shipping hint, summary rows, gift value, balance note, step 2 summary and action amount. In USD, amounts SHALL have no fractional part and the rows SHALL sum exactly to the Gift Card Value. In any other currency, each whole-USD unit, row or aggregate amount SHALL be converted at the storefront rate and formatted normally with cents, without another upward rounding. Quantity totals SHALL convert `quantity × rounded USD unit`, not multiply a formatted non-USD unit price. The displayed Gift Card Value SHALL convert the whole-USD `value` directly and match the cart line at the same rate; it SHALL NOT be recalculated by summing formatted display rows. The balance note, step 2 summary and action amount SHALL share that displayed value. A one-minor-unit difference between converted rows or an “{price} each” line and the corresponding total SHALL be accepted without adjusting any row or the value to force equality. The preview SHALL retain its current emailed-card USD formatting, and the cart SHALL receive the unchanged whole-USD value. Cart/checkout conversion and presentation SHALL remain unchanged.
 
 #### Scenario: Two upgraded Budsies to the United States
-- **WHEN** the selected catalog prices are Budsie USD 139.00, Faux Fur Fabrics USD 15.00 and Sneak Peek + Design Guarantee USD 69.00, with quantity 2 and US shipping
-- **THEN** the balance is USD 468.90: 2 × (139.00 + 15.00 + 69.00) + 22.90
+- **WHEN** the selected catalog prices are Budsie USD 139.00, Faux Fur Fabrics USD 15.00 and Sneak Peek + Design Guarantee USD 69.00, with quantity 2, US shipping USD 22.90 and both tax rates 0
+- **THEN** the balance is USD 469: 2 × (139 + 15 + 69) + 23
 
-#### Scenario: Selfie to Canada preserves cents
-- **WHEN** the Selfie catalog price is USD 129.95, quantity is 1, upgrades are off and the destination is Canada
-- **THEN** the balance is USD 145.90: 129.95 + 15.95
+#### Scenario: Selfie to Canada rounds up components
+- **WHEN** the Selfie catalog price is USD 129.95, quantity is 1, upgrades are off, shipping to Canada is USD 15.95 and both tax rates are 0
+- **THEN** the balance is USD 146: 130 + 16
 
 #### Scenario: Upgraded Selfie to the United States
-- **WHEN** the Selfie catalog price is USD 129.95, upgrade prices total USD 86.00, quantity is 1 and the destination is the United States
-- **THEN** the balance is USD 222.90: 129.95 + 86.00 + 6.95
+- **WHEN** the Selfie catalog price is USD 129.95, upgrade prices are USD 69.00 and USD 17.00, quantity is 1, US shipping is USD 6.95 and both tax rates are 0
+- **THEN** the balance is USD 223: 130 + 69 + 17 + 7
+
+#### Scenario: Country maximum tax is included
+- **WHEN** one Selfie costs USD 129.95 without upgrades, US shipping is USD 6.95 and both returned tax rates are 11.75 percent
+- **THEN** the components are items USD 130, shipping USD 7 and tax USD 17, giving a USD 154 card
+
+#### Scenario: Goods and shipping have different tax rates
+- **WHEN** one Selfie rounds to USD 130, shipping rounds to USD 7, goods tax is 10 percent and shipping tax is 0
+- **THEN** tax is USD 13 and the value is USD 150, without inferring shipping tax from the goods rate
+
+#### Scenario: Exact tax boundary
+- **WHEN** rounded items are USD 993, rounded shipping is USD 7 and both rates are 1.1 percent
+- **THEN** tax is exactly USD 11 and the card value is USD 1,011, never USD 1,012 because of floating-point error
 
 #### Scenario: Updated indexed price and active campaign
 - **WHEN** a catalog price changes in Magento and is reindexed while a visitor has a promotion campaign discount
@@ -113,9 +168,33 @@ The card balance SHALL equal quantity multiplied by the plush catalog unit price
 - **THEN** valuation and submission remain unavailable with failure feedback instead of using an embedded option price as the upgrade product price
 
 #### Scenario: Display currency differs from USD
-- **WHEN** the active storefront currency changes
-- **THEN** selection prices, summaries, totals and action amounts use that currency's exchange rate and formatting
-- **AND** the preview still shows the USD balance matching the email, and the USD amount submitted to the cart does not change
+- **WHEN** the USD 154 Selfie configuration above is displayed at an illustrative EUR exchange rate of 0.86
+- **THEN** the displayed rows are €111.80 plush, €6.02 shipping and €14.62 tax, with total, balance note, step 2 summary and action amount €132.44, matching the cart line
+- **AND** the preview retains USD 154 in its current formatting and the cart receives USD 154
+
+#### Scenario: USD units are rounded before quantity and conversion
+- **WHEN** five plushies have a rounded USD unit price of 130 and the display exchange rate is 0.86 EUR
+- **THEN** the displayed unit price is €111.80 and the plush row is €559, converted from USD 650 without rounding either EUR amount up
+- **AND** struck regular totals and enabled upgrade rows likewise convert their whole-USD row amounts
+
+#### Scenario: Accepted minor-unit gap in converted rows
+- **WHEN** the USD 154 Selfie configuration is displayed at an illustrative EUR rate of 0.861
+- **THEN** plush, shipping and tax show €111.93, €6.03 and €14.64, while the Gift Card Value is the directly converted €132.59 and matches the cart line
+- **AND** the one-cent difference from the formatted row sum of €132.60 is accepted without changing the displayed rows or total
+
+#### Scenario: Accepted minor-unit gap in a converted per-unit line
+- **WHEN** two plushies have a rounded USD unit price of 130 and the display exchange rate is 0.86134 EUR
+- **THEN** the plush row converts USD 260 to €223.95 while its per-unit line shows €111.97 each
+- **AND** the one-cent difference from multiplying the formatted per-unit amount by two is accepted
+
+### Requirement: Tax wording is confined to its summary row
+
+The constructor SHALL show tax only as the step 1 summary row labeled “Tax”, with no detail line, after Standard shipping and before Gift Card Value. The loaded row SHALL be hidden when calculated tax is zero. No tax wording SHALL be added to the balance note, generated coverage sentence, card preview, step 2 mini summary or cart payload text; tax is included in the numeric balance only.
+
+#### Scenario: Positive and zero tax
+- **WHEN** the loaded calculation has positive tax
+- **THEN** step 1 shows a Tax row formatted according to the valuation currency rules, with no detail line and no tax wording elsewhere
+- **AND** changing to a loaded zero-tax configuration removes that row while preserving the existing balance and coverage wording
 
 #### Scenario: Balance exceeds the old open-amount maximum
 - **WHEN** a valid quantity up to 5 produces a balance above product 740's indexed maximum
@@ -231,11 +310,11 @@ The page SHALL retain both steps' choices while moving forwards and backwards in
 
 ### Requirement: One gift card is added through the existing cart flow
 
-Valid submission SHALL add one virtual Amasty gift card for product 740 (`am_gift_card`), regardless of the covered plush quantity. Its options SHALL carry the cents-accurate USD custom amount, selected design, names, recipient email, message, delivery selection and the generated coverage sentence as one text field through the confirmed contract in design Decision 6. Successful addition SHALL navigate to the existing cart route. A rejected addition SHALL leave the buyer on the constructor with their inputs and a visible failure. Cart and checkout gift card presentation SHALL remain unchanged.
+Valid submission SHALL add one virtual Amasty gift card for product 740 (`am_gift_card`), regardless of the covered plush quantity. Its options SHALL carry the whole-USD custom amount, selected design, names, recipient email, message, delivery selection and the generated coverage sentence as one text field through the confirmed contract in design Decision 6. No separate tax text or tax option SHALL be added. Successful addition SHALL navigate to the existing cart route. A rejected addition SHALL leave the buyer on the constructor with their inputs and a visible failure. Cart and checkout gift card presentation SHALL remain unchanged.
 
 #### Scenario: Submit a gift covering multiple plushies
-- **WHEN** the buyer validly submits the USD 468.90 two-Budsie configuration
-- **THEN** one gift card with cart quantity 1 and custom amount 468.90 is added with all personalization and coverage options
+- **WHEN** the buyer validly submits the zero-tax USD 469 two-Budsie configuration
+- **THEN** one gift card with cart quantity 1 and custom amount 469 is added with all personalization and coverage options
 - **AND** the buyer is navigated to the cart
 
 #### Scenario: Backend contract is not yet available
