@@ -2,12 +2,12 @@
 
 ## 1. Quote link
 
-- [ ] 1.1 Delete `src/themes/petsies-capybara/helpers/get-bulk-sample-quote-path.function.ts` and its `get-bulk-sample-quote-path.function.spec.ts`, and remove the `getBulkSampleQuotePath` import and the `bulkSampleQuotePath` computed from `vertical-steps-form.vue`; verify `rg getBulkSampleQuotePath src` finds nothing and `yarn lint` and `yarn test:unit:maintained` pass.
+- [x] 1.1 Delete `src/themes/petsies-capybara/helpers/get-bulk-sample-quote-path.function.ts` and its `get-bulk-sample-quote-path.function.spec.ts`, and remove the `getBulkSampleQuotePath` import and the `bulkSampleQuotePath` computed from `vertical-steps-form.vue`; verify `rg getBulkSampleQuotePath src` finds nothing and `yarn lint` and `yarn test:unit:maintained` pass.
 
 ## 2. Sample form checkbox
 
 - [x] 2.1 In `src/themes/petsies-capybara/components/customization-system/forms/vertical-steps-form.vue`, add a second `validation-provider` (`tag="div"`, `class="_agreement-container"`) directly below the agreement provider with the same `required: { allowFalse: false }` rule, `:name="$t('Bulk pricing estimate')"`, an `SfCheckbox` with class `_pricing-estimate-confirmation`, `:disabled="isDisabled"`, `v-model="pricingEstimateReceived"` (`ref<boolean>(false)` in setup) and an `_error-text` line; verify `yarn lint` and the existing `vertical-steps-restoration.spec.ts` still pass.
-- [ ] 2.2 Render the label from the three translation keys in `design.md`, with "request a quote" as `<a href="/quote/" target="_blank">`; verify the rendered label text equals the label in the spec exactly.
+- [x] 2.2 Render the label from the three translation keys in `design.md`, with "request a quote" as `<a href="/quote/" target="_blank">`; verify the rendered label text equals the label in the spec exactly.
 - [x] 2.3 Style the new checkbox with the agreement's `._agreement` checkbox rule (selector list) and a smaller top margin so it sits directly below the agreement; verify in the browser on desktop and mobile widths that both checkboxes share the same centred column and left edge.
 - [x] 2.4 Run `yarn update-i18n-files` (it extracts only `Bulk pricing estimate`; it skips the label parts because of their double quotes and parentheses, so add those three keys to the CSV by hand) and verify `src/themes/petsies-capybara/resource/i18n/en-US.csv` gains exactly the four new keys (`Bulk pricing estimate` and the three label parts).
 
@@ -17,8 +17,8 @@
 
 ## 4. Browser inspection
 
-- [ ] 4.1 On the local bulkorders store, open each of the five sample pages and verify the checkbox is below the agreement, unchecked, and that "request a quote" has `href="/quote/"` and `target="_blank"` and opens `/quote/` in a new tab without toggling the checkbox (`/quote/` is a production Storyblok page that the local Storyblok space lacks, so the local 404 is expected); submit with it unchecked and verify the error below it and in the summary and an unchanged cart; submit with both checked and verify the sample is added; edit the sample from the cart and verify the checkbox is unchecked, blocks "Update" while unchecked, and saves when checked.
+- [x] 4.1 On the local bulkorders store, open each of the five sample pages and verify the checkbox is below the agreement, unchecked, and that "request a quote" has `href="/quote/"` and `target="_blank"` and opens `/quote/` in a new tab without toggling the checkbox (`/quote/` is a production Storyblok page that the local Storyblok space lacks, so the local 404 is expected); submit with it unchecked and verify the error below it and in the summary and an unchanged cart; submit with both checked and verify the sample is added; edit the sample from the cart and verify the checkbox is unchecked, blocks "Update" while unchecked, and saves when checked.
 
 ## 5. Submodule pointer
 
-- [ ] 5.1 Commit the theme changes on the theme branch `37387-add-bulk-pricing-estimate-received-checkbox`, then commit the updated `src/themes/petsies-capybara` pointer on the app branch; verify `git submodule status` in the app shows the theme commit.
+- [x] 5.1 Commit the theme changes on the theme branch `37387-add-bulk-pricing-estimate-received-checkbox`, then commit the updated `src/themes/petsies-capybara` pointer on the app branch; verify `git submodule status` in the app shows the theme commit.
