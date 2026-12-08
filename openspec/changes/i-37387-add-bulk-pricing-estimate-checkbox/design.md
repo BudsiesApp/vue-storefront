@@ -6,7 +6,7 @@ All five SAP sample pages are routes of `CustomizableProduct` with `layout: 'ver
 
 The form already has the agreement checkbox: a `ValidationProvider` with `{ required: { allowFalse: false } }` around an `SfCheckbox` bound to a setup-local `agreement` ref, an error line below it, and the observer-wide `MFormErrors` summary. `onFormSubmit` runs `formValidation.validateAndGoToFirstError()` and returns before `addToCartHandler()` when the observer is invalid. `agreement` is not part of the customization state, so it is never persisted or sent, and it is `false` on every mount; changing the product SKU reloads the product and remounts the form (`helpers/use-product-page.ts`).
 
-The quote pages are `/pillow-quote/`, `/keychain-quote/`, `/plush-keychain-quote/` and `/acrylic-keychain-quote/` (theme routes) and `/quote/` (a Storyblok page, "Custom Bulk Quotes for Pillows & Plush", on production).
+The quote page `/quote/` is a Storyblok page ("Custom Bulk Quotes for Pillows & Plush" on production) with no named theme route.
 
 ## Goals / Non-Goals
 
@@ -30,11 +30,11 @@ No string `ref` is added: the agreement's `:ref="getFieldAnchorName('Agreement')
 
 Alternative considered: a separate molecule component holding the checkbox and the link. It would keep the 680-line form file from growing by ~30 lines but duplicates the agreement's scoped checkbox styles and splits two sibling checkboxes across files; inline mirroring is cheaper to build and to review.
 
-### Quote path helper
+### Static quote link
 
-Add `theme/helpers/get-bulk-sample-quote-path.function.ts` exporting `getBulkSampleQuotePath(productSku: string): string`, a lookup of the four non-plush sample SKUs (`pillowBulkSample_bundle` → `/pillow-quote/`, `keychainBulkSample_bundle` → `/keychain-quote/`, `keychainPlushBulkSample_bundle` → `/plush-keychain-quote/`, `keychainAcrylicBulkSample_bundle` → `/acrylic-keychain-quote/`) that returns `/quote/` for any other SKU, which covers `CustomBulkSample_bundle`. This mirrors `editHandler`, where plush is the default branch. The form exposes `bulkSampleQuotePath = computed(() => getBulkSampleQuotePath(product.value.sku))`.
+The link is a plain `<a href="/quote/" target="_blank">`. Every sample page links to the same page, so no per-product mapping or helper is needed. A plain anchor matches the agreement's links: `/quote/` has no named route, and a relative path keeps every environment on its own domain.
 
-The link is a plain `<a :href="bulkSampleQuotePath" target="_blank">`, like the agreement's links: `/quote/` is a Storyblok page with no named route, and a relative path keeps every environment on its own domain.
+Alternative considered: a quote page per product (the first revision of this change). The operator chose a single `/quote/` link, as in the original request, still opening in a new tab.
 
 ### Label text as three translation keys
 
@@ -44,7 +44,7 @@ Following the agreement label, the label is `$t('I received a bulk pricing estim
 
 - [Clicking the confirmation's entry in the error summary does not scroll to the checkbox] → Same as the agreement entry today; both checkboxes sit directly above the summary and the submit button, so they are already in view. Accepted.
 - [A `required` rule message that differs from the agreement's] → None: both providers use the same globally registered rule, so the messages differ only by field name.
-- [The plush link `/quote/` returns 404 on stores whose Storyblok space lacks that page, such as the local store] → Expected; the page exists on production, and local checks verify the link's `href` and `target`, not the opened page.
+- [`/quote/` returns 404 on stores whose Storyblok space lacks that page, such as the local store] → Expected; the page exists on production, and local checks verify the link's `href` and `target`, not the opened page.
 - [Playwright clicks on the label centre could land on the "request a quote" link] → The sample specs click the new checkbox's checkmark (`.sf-checkbox__checkmark`), not its label.
 
 ## Migration Plan

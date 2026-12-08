@@ -7,7 +7,7 @@ Stuffed Animal Pros customers can order a paid sample (prototype) without having
 ## What Changes
 
 - The SAP sample ordering form (plush, pillow, keychain, plush keychain and acrylic keychain samples, at `/bulk-samples/create/`, `/bulk-pillow-samples/create/`, `/bulk-keychain-samples/create/`, `/bulk-plush-keychain-samples/create/` and `/bulk-acrylic-keychain-samples/create/`) gets a second required checkbox directly below the existing "I agree to Bulk Order Customer Agreement…" checkbox, labelled "I received a bulk pricing estimate. (if you have not received a quote yet, please request a quote before ordering a prototype, so you know your bulk pricing estimate upfront. A prototype order doesn't commit you to a bulk order.)".
-- "request a quote" links to the quote page of the sample's product and opens in a new tab: plush `/quote/`, pillow `/pillow-quote/`, keychain `/keychain-quote/`, plush keychain `/plush-keychain-quote/`, acrylic keychain `/acrylic-keychain-quote/`.
+- "request a quote" links to the quote page `/quote/` on every sample page and on the cart edit page, and opens in a new tab.
 - Adding a sample to the cart, and saving an edit of a sample opened from the cart, requires the checkbox, with the same validation error presentation as the agreement checkbox. The checkbox starts unchecked every time the form opens.
 - The confirmation is not stored on the cart item or the order and is not sent to Magento or MakerWare.
 - Not changed: the agreement checkbox and its text, the "Get Sample Prototype" button on the bulk quote result page, the SAP quote request forms, and the Budsies, Petsies and Waggables storefronts.
@@ -24,5 +24,5 @@ Stuffed Animal Pros customers can order a paid sample (prototype) without having
 
 ## Impact
 
-- Theme (`src/themes/petsies-capybara`, repository `vsf-capybara`, merged into `bulkorders-theme`): the sample ordering form component, a small helper mapping a sample product to its quote page, English translation keys, and the sample-page Playwright tests that submit the form.
+- Theme (`src/themes/petsies-capybara`, repository `vsf-capybara`, merged into `bulkorders-theme`): the sample ordering form component, English translation keys, and the sample-page Playwright tests that submit the form.
 - App repository: this OpenSpec change and the theme submodule pointer. No API, Vuex store, Magento or MakerWare changes.

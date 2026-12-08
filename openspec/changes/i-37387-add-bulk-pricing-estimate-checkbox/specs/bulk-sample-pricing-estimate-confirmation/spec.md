@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Makes a Stuffed Animal Pros customer confirm that they have a bulk pricing estimate before ordering a sample (prototype), and points a customer without one to the quote form of the sample's product.
+Makes a Stuffed Animal Pros customer confirm that they have a bulk pricing estimate before ordering a sample (prototype), and points a customer without one to the quote page.
 
 ## ADDED Requirements
 
@@ -22,20 +22,20 @@ The sample ordering form of each Stuffed Animal Pros sample product (plush sampl
 - **THEN** the sample ordering form shows the pricing estimate confirmation checkbox below the agreement checkbox
 - **AND** the checkbox is unchecked
 
-### Requirement: Confirmation label links to the product's quote page
+### Requirement: Confirmation label links to the quote page
 
-The words "request a quote" in the confirmation label SHALL be a link that opens in a new browser tab the quote page of the sample's product, on the storefront's own domain: `/quote/` for the plush sample, `/pillow-quote/` for the pillow sample, `/keychain-quote/` for the keychain sample, `/plush-keychain-quote/` for the plush keychain sample and `/acrylic-keychain-quote/` for the acrylic keychain sample. Following the link SHALL NOT change the checkbox state.
+The words "request a quote" in the confirmation label SHALL be a link to the quote page `/quote/` on the storefront's own domain, on every sample ordering page and on the cart edit page. The link SHALL open in a new browser tab. Following the link SHALL NOT change the checkbox state.
 
-#### Scenario: Quote link per sample product
+#### Scenario: Quote link on every sample form
 
-- **WHEN** the sample ordering form is shown for the plush, pillow, keychain, plush keychain or acrylic keychain sample
-- **THEN** "request a quote" links to `/quote/`, `/pillow-quote/`, `/keychain-quote/`, `/plush-keychain-quote/` or `/acrylic-keychain-quote/` respectively
+- **WHEN** the sample ordering form is shown for the plush, pillow, keychain, plush keychain or acrylic keychain sample, new or opened for editing from the cart
+- **THEN** "request a quote" links to `/quote/`
 - **AND** the link opens in a new tab
 
 #### Scenario: Following the link keeps the checkbox state
 
 - **WHEN** a customer clicks "request a quote" while the checkbox is unchecked
-- **THEN** the quote page opens in a new tab
+- **THEN** `/quote/` opens in a new tab
 - **AND** the checkbox on the sample form stays unchecked
 
 ### Requirement: Adding or updating a sample requires the confirmation
