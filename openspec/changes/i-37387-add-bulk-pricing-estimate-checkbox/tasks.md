@@ -6,9 +6,9 @@
 
 ## 2. Sample form checkbox
 
-- [ ] 2.1 In `src/themes/petsies-capybara/components/customization-system/forms/vertical-steps-form.vue`, add a second `validation-provider` directly below the agreement provider with the same `required: { allowFalse: false }` rule, `:name="$t('Bulk pricing estimate')"`, an `SfCheckbox` with class `_pricing-estimate-confirmation`, `:disabled="isDisabled"`, `v-model="pricingEstimateReceived"` (`ref<boolean>(false)` in setup) and an `_error-text` line; verify `yarn lint` and the existing `vertical-steps-restoration.spec.ts` still pass.
+- [ ] 2.1 In `src/themes/petsies-capybara/components/customization-system/forms/vertical-steps-form.vue`, add a second `validation-provider` (`tag="div"`, `class="_agreement-container"`) directly below the agreement provider with the same `required: { allowFalse: false }` rule, `:name="$t('Bulk pricing estimate')"`, an `SfCheckbox` with class `_pricing-estimate-confirmation`, `:disabled="isDisabled"`, `v-model="pricingEstimateReceived"` (`ref<boolean>(false)` in setup) and an `_error-text` line; verify `yarn lint` and the existing `vertical-steps-restoration.spec.ts` still pass.
 - [ ] 2.2 Render the label from the three translation keys in `design.md`, with "request a quote" as `<a :href="bulkSampleQuotePath" target="_blank">` and `bulkSampleQuotePath` computed from `getBulkSampleQuotePath(product.sku)`; verify the rendered label text equals the label in the spec exactly.
-- [ ] 2.3 Style the new checkbox with the agreement's checkbox rule (selector list) and a smaller top margin so it sits directly below the agreement; verify in the browser on desktop and mobile widths.
+- [ ] 2.3 Style the new checkbox with the agreement's `._agreement` checkbox rule (selector list) and a smaller top margin so it sits directly below the agreement; verify in the browser on desktop and mobile widths that both checkboxes share the same centred column and left edge.
 - [ ] 2.4 Run `yarn update-i18n-files` and verify `src/themes/petsies-capybara/resource/i18n/en-US.csv` gains exactly the four new keys (`Bulk pricing estimate` and the three label parts).
 
 ## 3. Playwright sample specs
@@ -17,7 +17,7 @@
 
 ## 4. Browser inspection
 
-- [ ] 4.1 On the local bulkorders store, open each of the five sample pages and verify the checkbox is below the agreement, unchecked, and that "request a quote" opens the product's quote page in a new tab without toggling the checkbox; submit with it unchecked and verify the error below it and in the summary and an unchanged cart; submit with both checked and verify the sample is added; edit the sample from the cart and verify the checkbox is unchecked, blocks "Update" while unchecked, and saves when checked.
+- [ ] 4.1 On the local bulkorders store, open each of the five sample pages and verify the checkbox is below the agreement, unchecked, and that "request a quote" opens the product's quote page in a new tab without toggling the checkbox (for the plush sample, check `href="/quote/"` and `target="_blank"` instead of the opened page: `/quote/` is a production Storyblok page that the local Storyblok space lacks, so the local 404 is expected); submit with it unchecked and verify the error below it and in the summary and an unchanged cart; submit with both checked and verify the sample is added; edit the sample from the cart and verify the checkbox is unchecked, blocks "Update" while unchecked, and saves when checked.
 
 ## 5. Submodule pointer
 

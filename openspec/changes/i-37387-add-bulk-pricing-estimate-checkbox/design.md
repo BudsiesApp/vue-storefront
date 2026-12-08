@@ -24,7 +24,7 @@ The quote pages are `/pillow-quote/`, `/keychain-quote/`, `/plush-keychain-quote
 
 Add a second provider directly below the agreement provider, bound to a new setup ref `pricingEstimateReceived = ref<boolean>(false)`, with the same rule, `:disabled="isDisabled"`, its own error line, and `:name="$t('Bulk pricing estimate')"` so the error summary names it. Because it sits inside the existing `ValidationObserver`, the existing `validateAndGoToFirstError()` gate covers it for both add and update; nothing in `onFormSubmit`, `useAddToCart` or the customization state changes, which also keeps the confirmation out of the cart payload.
 
-The checkbox gets its own class (`_pricing-estimate-confirmation`) rather than reusing `_agreement`, so existing `.sf-checkbox._agreement` selectors keep matching a single element. Its styles share the agreement's rule (selector list), with a smaller top margin so it reads as directly below the agreement.
+The new provider reuses the `_agreement-container` class, so it gets the same 720px centred column as the agreement and its checkbox lines up under the agreement checkbox. The checkbox itself gets its own class (`_pricing-estimate-confirmation`) rather than reusing `_agreement`, so existing `.sf-checkbox._agreement` selectors keep matching a single element. Its styles share the agreement's checkbox rule (selector list), with a smaller top margin so it reads as directly below the agreement.
 
 No string `ref` is added: the agreement's `:ref="getFieldAnchorName('Agreement')"` is not reachable by `useFormValidation` (which only collects customization option refs), and the repository rules require setup-owned refs.
 
@@ -44,6 +44,7 @@ Following the agreement label, the label is `$t('I received a bulk pricing estim
 
 - [Clicking the confirmation's entry in the error summary does not scroll to the checkbox] → Same as the agreement entry today; both checkboxes sit directly above the summary and the submit button, so they are already in view. Accepted.
 - [A `required` rule message that differs from the agreement's] → None: both providers use the same globally registered rule, so the messages differ only by field name.
+- [The plush link `/quote/` returns 404 on stores whose Storyblok space lacks that page, such as the local store] → Expected; the page exists on production, and local checks verify the link's `href` and `target`, not the opened page.
 - [Playwright clicks on the label centre could land on the "request a quote" link] → The sample specs click the new checkbox's checkmark (`.sf-checkbox__checkmark`), not its label.
 
 ## Migration Plan
