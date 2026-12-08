@@ -2,17 +2,17 @@ import { Dictionary } from 'src/modules/budsies';
 
 import GiftCard from './GiftCard';
 import GiftCardTemplate from './GiftCardTemplate.interface';
-import { ConstructorEstimate } from '../helpers/constructor-estimate';
+import { ShippingAndTaxRates } from '../helpers/constructor-shipping-and-tax-rates';
 
-export type ShippingEstimateEntry =
+export type ShippingAndTaxRatesEntry =
   | { status: 'loading' }
   | { status: 'failed' }
-  | { status: 'loaded'; estimate: ConstructorEstimate };
+  | { status: 'loaded'; rates: ShippingAndTaxRates };
 
 export default interface GiftCardState {
   appliedGiftCard: Dictionary<GiftCard>,
   giftCardTemplate: Dictionary<GiftCardTemplate>,
   giftCardTemplateIdsByStoreId: Dictionary<number[]>,
   isGiftCardProcessing: boolean,
-  shippingEstimates: Record<string, ShippingEstimateEntry>
+  shippingAndTaxRates: Record<string, ShippingAndTaxRatesEntry>
 }

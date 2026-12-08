@@ -11,60 +11,60 @@ jest.mock('config', () => ({ budsies: { endpoint: '/api/ext/budsies' } }));
 
 const response = () => ({
   goods_tax_rate: 11.75, shipping_tax_rate: 0,
-  rates: Array.from({ length: 5 }, (_, i) => ({ qty: i + 1, methods: [{ price: 6.95 }] }))
+  shipping_rates: Array.from({ length: 5 }, (_, i) => ({ qty: i + 1, methods: [{ price: 6.95 }] }))
 });
 
-describe('shipping estimate action', () => {
+describe('shipping and tax rates action', () => {
   let state: any;
   let commit: jest.Mock;
   const load = (sku = 'simpleBudsie', countryId = 'US') =>
-    (actions.loadShippingEstimate as Function)({ state, commit }, { sku, countryId });
+    (actions.loadShippingAndTaxRates as Function)({ state, commit }, { sku, countryId });
 
   beforeEach(() => {
-    state = Vue.observable({ shippingEstimates: {} });
+    state = Vue.observable({ shippingAndTaxRates: {} });
     commit = jest.fn((type, payload) => (mutations[type] as Function)(state, payload));
     (TaskQueue.execute as jest.Mock).mockReset();
   });
 
   it('loads and adapts keyed estimates once, with exact request parameters', async () => {
     const observed = jest.fn();
-    const observer = new Vue({ watch: { entry: observed }, computed: { entry: () => state.shippingEstimates['simpleBudsie:US'] } });
+    const observer = new Vue({ watch: { entry: observed }, computed: { entry: () => state.shippingAndTaxRates['simpleBudsie:US'] } });
     (TaskQueue.execute as jest.Mock).mockResolvedValue({ resultCode: 200, result: response() });
     await load();
     await load();
     await load('simpleSelfie', 'CA');
     expect(TaskQueue.execute).toHaveBeenCalledTimes(2);
     expect(TaskQueue.execute).toHaveBeenCalledWith(expect.objectContaining({
-      url: '/api/ext/budsies/shipping-estimate?sku=simpleBudsie&countryId=US&minQty=1&maxQty=5',
+      url: '/api/ext/budsies/shipping-and-tax-rates?sku=simpleBudsie&countryId=US&minQty=1&maxQty=5',
       silent: true, payload: expect.objectContaining({ method: 'GET' })
     }));
-    expect(state.shippingEstimates['simpleBudsie:US']).toMatchObject({ status: 'loaded', estimate: { prices: { 1: 695 } } });
-    expect(state.shippingEstimates['simpleSelfie:CA'].status).toBe('loaded');
+    expect(state.shippingAndTaxRates['simpleBudsie:US']).toMatchObject({ status: 'loaded', rates: { prices: { 1: 695 } } });
+    expect(state.shippingAndTaxRates['simpleSelfie:CA'].status).toBe('loaded');
     await Vue.nextTick();
     expect(observed).toHaveBeenCalled();
     observer.$destroy();
   });
 
   it('deduplicates in-flight requests and retries after a failure', async () => {
-    let resolve: Function;
-    (TaskQueue.execute as jest.Mock).mockReturnValueOnce(new Promise(r => { resolve = r; }));
+    let resolveRequest: Function;
+    (TaskQueue.execute as jest.Mock).mockReturnValueOnce(new Promise(resolve => { resolveRequest = resolve; }));
     const first = load();
     await load();
     expect(TaskQueue.execute).toHaveBeenCalledTimes(1);
-    resolve({ resultCode: 500 });
+    resolveRequest({ resultCode: 500 });
     await first;
-    expect(state.shippingEstimates['simpleBudsie:US'].status).toBe('failed');
+    expect(state.shippingAndTaxRates['simpleBudsie:US'].status).toBe('failed');
     (TaskQueue.execute as jest.Mock).mockResolvedValueOnce({ resultCode: 200, result: response() });
     await load();
-    expect(state.shippingEstimates['simpleBudsie:US'].status).toBe('loaded');
+    expect(state.shippingAndTaxRates['simpleBudsie:US'].status).toBe('loaded');
   });
 
   it('marks transport and invalid-contract failures as failed', async () => {
     (TaskQueue.execute as jest.Mock).mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValueOnce({ resultCode: 200, result: {} });
     await load();
-    expect(state.shippingEstimates['simpleBudsie:US'].status).toBe('failed');
+    expect(state.shippingAndTaxRates['simpleBudsie:US'].status).toBe('failed');
     await load();
-    expect(state.shippingEstimates['simpleBudsie:US'].status).toBe('failed');
+    expect(state.shippingAndTaxRates['simpleBudsie:US'].status).toBe('failed');
   });
 });

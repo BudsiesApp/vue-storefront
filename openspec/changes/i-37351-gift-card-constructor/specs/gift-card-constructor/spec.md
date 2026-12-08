@@ -41,7 +41,7 @@ The Budsies storefront SHALL serve the constructor at `/giftcards/` (route `gift
 - **AND** “Edit” returns to step 1 with both steps' choices retained, and step 2 has no separate Back button
 
 #### Scenario: Shipping line below the country
-- **WHEN** the estimate for the selected plush, shipping country and quantity is loaded with an available method
+- **WHEN** the shipping and tax rates for the selected plush, shipping country and quantity are loaded with an available method
 - **THEN** the line below the country shows the shipping amount with “Standard shipping to the United States” for US or “Standard international shipping to {country}” for another supported country at quantity 1
 - **AND** at quantity greater than one it inserts “ for {n} plushies” before “ to ”, for example “Standard shipping for 2 plushies to the United States” or “Standard international shipping for 2 plushies to Canada”
 - **AND** this line shows no amount while loading, after failure or when no method is available
@@ -89,43 +89,48 @@ The country selector SHALL keep the hard-coded Budsies Table Rates country set o
 - **THEN** the displayed standard shipping changes from USD 16 to USD 23 using the already loaded quantities
 - **AND** enabling or disabling upgrades does not change those shipping amounts or send a request
 
-### Requirement: Browser-loaded shipping and country tax estimates
+### Requirement: Browser-loaded shipping and country tax rates
 
-The storefront SHALL obtain shipping and independent maximum goods/shipping tax rates from Magento's anonymous store-scoped GET `/V1/budsies/shipping-estimate` through GET `/api/ext/budsies/shipping-estimate`. The pass-through SHALL forward `sku`, `countryId`, `minQty` and `maxQty` without adding validation or caching; Magento's invalid-parameter `400` SHALL remain an error. Requests SHALL use `simpleBudsie` or `simpleSelfie` as the weight-bearing SKU and quantities 1 through 5, with no upgrades, states or recipient address. Magento owns taxability and the maximum rates; the storefront SHALL NOT infer them.
+The storefront SHALL obtain shipping and independent maximum goods/shipping tax rates from Magento's anonymous store-scoped GET `/V1/budsies/shipping-and-tax-rates` through GET `/api/ext/budsies/shipping-and-tax-rates`. The response SHALL be an object with `goods_tax_rate`, `shipping_tax_rate` and `shipping_rates`; `shipping_rates` contains the quantity/method entries. The pass-through SHALL forward `sku`, `countryId`, `minQty` and `maxQty` without adding validation or caching and SHALL preserve the response object in its normal envelope; Magento's invalid-parameter `400` SHALL remain an error. Requests SHALL use `simpleBudsie` or `simpleSelfie` as the weight-bearing SKU and quantities 1 through 5, with no upgrades, states or recipient address. Magento owns taxability and the maximum rates; the storefront SHALL NOT infer them.
 
-The page SHALL dispatch both plush estimates after mount and whenever the country changes, never because the plush, quantity or upgrades change. Loading/loaded SKU-country entries SHALL be reused; a failed entry SHALL be requested again on the next country selection that dispatches it. Server rendering and first hydration SHALL show the estimate loading state and SHALL NOT request or render rates.
+The page SHALL dispatch both plushes' shipping and tax rates after mount and whenever the country changes, never because the plush, quantity or upgrades change. Loading/loaded SKU-country entries SHALL be reused; a failed entry SHALL be requested again on the next country selection that dispatches it. Server rendering and first hydration SHALL show the rates loading state and SHALL NOT request or render rates.
+
+#### Scenario: Shipping and tax response contract
+- **WHEN** the browser requests `/api/ext/budsies/shipping-and-tax-rates` for a supported SKU and country with quantities 1 through 5
+- **THEN** the API forwards the same query to Magento's `/V1/budsies/shipping-and-tax-rates` endpoint and returns its `goods_tax_rate`, `shipping_tax_rate` and `shipping_rates` object in the normal response envelope
+- **AND** the storefront reads quantity methods from `shipping_rates` without changing tax calculation, cheapest-method selection or availability behavior
 
 #### Scenario: Initial browser load and country change
 - **WHEN** the page mounts and later the buyer changes country
-- **THEN** the storefront requests each plush's estimate for that country with `minQty=1` and `maxQty=5`, unless that SKU-country entry is already loading or loaded
+- **THEN** the storefront requests each plush's shipping and tax rates for that country with `minQty=1` and `maxQty=5`, unless that SKU-country entry is already loading or loaded
 - **AND** changing plush, quantity or upgrades uses the selected keyed entry without another request
 
-#### Scenario: External estimate is invalid
+#### Scenario: External rates response is invalid
 - **WHEN** either tax rate is missing, negative or not numeric, a quantity from 1 to 5 is missing, or a method price is not numeric
-- **THEN** the entire estimate request is failed, never interpreted as zero tax or free shipping
+- **THEN** the entire rates request is failed, never interpreted as zero tax or free shipping
 - **AND** a quantity with an empty methods list in an otherwise valid response is unavailable rather than failed
 
 #### Scenario: Server render and first hydration
 - **WHEN** the constructor renders on the server and first hydrates
 - **THEN** shipping, tax and value are loading placeholders, the balance note is hidden and Next is disabled
-- **AND** no estimate request runs before mount and no rate data is rendered into cached server HTML
+- **AND** no rates request runs before mount and no rate data is rendered into cached server HTML
 
-### Requirement: Summary distinguishes estimate availability from catalog readiness
+### Requirement: Summary distinguishes rates availability from catalog readiness
 
-The step 1 summary SHALL retain the plush and enabled upgrade rows in all estimate states. Loading SHALL show placeholders for shipping, tax and gift value with no balance note. An unavailable method for the selected plush, quantity and country SHALL replace those amounts with “Sorry, we currently don't ship to {country}.” A request or contract failure SHALL replace them with “Shipping rates couldn't be loaded. Please try again.” Loaded estimates SHALL show the calculated rows and balance note. Next SHALL be enabled only with the catalog loaded and a valid available estimate; Add to Cart SHALL remain unavailable without a known USD value. The “Gift options could not be loaded” banner SHALL remain limited to catalog failures and SHALL NOT flash on country changes. There SHALL be no retry control or automatic retry.
+The step 1 summary SHALL retain the plush and enabled upgrade rows in all rates-loading states. Loading SHALL show placeholders for shipping, tax and gift value with no balance note. An unavailable method for the selected plush, quantity and country SHALL replace those amounts with “Sorry, we currently don't ship to {country}.” A request or contract failure SHALL replace them with “Shipping rates couldn't be loaded. Please try again.” Loaded rates SHALL show the calculated rows and balance note. Next SHALL be enabled only with the catalog loaded and valid rates with an available method; Add to Cart SHALL remain unavailable without a known USD value. The “Gift options could not be loaded” banner SHALL remain limited to catalog failures and SHALL NOT flash on country changes. There SHALL be no retry control or automatic retry.
 
 #### Scenario: Valid response has no method for the selected quantity
-- **WHEN** a loaded estimate has no method for the selected plush and quantity
+- **WHEN** the loaded shipping rates have no method for the selected plush and quantity
 - **THEN** the summary shows the unavailable-country message instead of shipping, tax and value, hides the balance note and disables Next
 - **AND** another quantity or plush can use its own already loaded method
 
 #### Scenario: Request fails and buyer selects the country again
-- **WHEN** an estimate request fails, including because the endpoint is absent
+- **WHEN** a shipping and tax rates request fails, including because the endpoint is absent
 - **THEN** the summary shows the failure message, hides the balance note and disables Next without showing a retry button or fallback rates
 - **AND** selecting another country and returning retries the failed entry; reloading the page can also retry it
 
 #### Scenario: Country changes while catalog is ready
-- **WHEN** the buyer selects a country whose estimate is still loading
+- **WHEN** the buyer selects a country whose shipping and tax rates are still loading
 - **THEN** plush and upgrade rows remain visible, shipping/tax/value show placeholders, the balance note is hidden and Next is disabled
 - **AND** no catalog-failure banner appears and previous-country amounts are not shown
 

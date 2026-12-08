@@ -6,8 +6,8 @@ import GiftCardState from '../types/GiftCardState';
 import GiftCardTemplate from '../types/GiftCardTemplate.interface';
 
 export const getters: GetterTree<GiftCardState, any> = {
-  shippingEstimates (state) {
-    return state.shippingEstimates;
+  shippingAndTaxRates (state) {
+    return state.shippingAndTaxRates;
   },
   appliedGiftCards (state): GiftCard[] {
     return Object.values(state.appliedGiftCard);

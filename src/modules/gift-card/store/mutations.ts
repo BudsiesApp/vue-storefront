@@ -3,13 +3,13 @@ import Vue from 'vue';
 import { MutationTree } from 'vuex';
 
 import GiftCard from '../types/GiftCard';
-import GiftCardState, { ShippingEstimateEntry } from '../types/GiftCardState';
+import GiftCardState, { ShippingAndTaxRatesEntry } from '../types/GiftCardState';
 import GiftCardTemplate from '../types/GiftCardTemplate.interface';
 import * as types from '../types/StoreMutations'
 
 export const mutations: MutationTree<GiftCardState> = {
-  setShippingEstimate (state, { key, entry }: { key: string; entry: ShippingEstimateEntry }) {
-    Vue.set(state.shippingEstimates, key, entry);
+  setShippingAndTaxRates (state, { key, entry }: { key: string; entry: ShippingAndTaxRatesEntry }) {
+    Vue.set(state.shippingAndTaxRates, key, entry);
   },
   [types.REMOVE_APPLIED_GIFT_CARD] (state, giftCardCode: string) {
     Vue.delete(state.appliedGiftCard, giftCardCode);
