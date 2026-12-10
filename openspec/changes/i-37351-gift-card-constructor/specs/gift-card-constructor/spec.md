@@ -38,12 +38,13 @@ The constructor SHALL offer Budsie, Selfie and Specialty Commission at catalog s
 
 ### Requirement: Specialty Commission selection
 
-Cover a Specialty Commission SHALL select `specialtyCommission_bundle`, use its catalog price and normal quantity/country/shipping/tax calculation, and hide upgrades with no upgrade cost. The summary SHALL name the commission with its price and one description line. Selecting Budsie or Selfie SHALL switch back.
+Cover a Specialty Commission SHALL select `specialtyCommission_bundle`, use its catalog price and normal quantity/country/shipping/tax calculation, and hide upgrades with no upgrade cost. The summary SHALL name the commission with its price and one short localized description line, not its catalog HTML description. Selecting Budsie or Selfie SHALL switch back.
 
 #### Scenario: Commission after upgraded plush
 - **WHEN** the buyer selects commission after enabling plush upgrades
 - **THEN** commission uses its catalog price (illustratively $299.00 special/$315.00 regular), the current quantity/country and commission shipping SKU `specialtyCommission`
 - **AND** upgrades are hidden and add zero; no commission upgrade products are required for readiness
+- **AND** the summary uses one localized description string rather than the catalog's long `short_description`
 - **AND** returning to a plush restores its previous upgrades preference
 
 ### Requirement: Silent quantity boundary
@@ -55,13 +56,13 @@ Product gift quantity SHALL remain 1–5. Incrementing at 5 SHALL leave it at 5 
 - **THEN** quantity stays 5 with no limit message
 - **AND** decreasing quantity remains possible down to 1
 
-### Requirement: Admin-managed preset and custom amounts
+### Requirement: Fixed storefront presets and custom amounts
 
-The buyer SHALL be able to select product 740's Admin-managed preset amounts or Other amount, deselecting products. Other amount SHALL accept whole USD within the product's inclusive open minimum/maximum. Empty, fractional or out-of-range input SHALL show a field error and block Next and submission.
+The buyer SHALL be able to select fixed storefront $50/$100/$150 amounts or Other amount, deselecting products. Magento's presets SHALL NOT be consumed or changed. Other amount SHALL accept whole USD within product 740's inclusive open minimum/maximum. Empty, fractional or out-of-range input SHALL show a field error and block Next and submission.
 
-#### Scenario: Presets follow catalog data
-- **WHEN** product 740's indexed presets are $50, $100 and $150
-- **THEN** those three choices are offered, and an Admin change after reindex/fresh load changes the choices without a code change
+#### Scenario: Presets do not depend on Magento data
+- **WHEN** the buyer opens the amount choices with no preset field in the catalog index, or with different presets configured in Magento
+- **THEN** the storefront offers exactly $50, $100, $150 and Other amount, without exporting or changing Magento presets
 
 #### Scenario: Custom boundaries
 - **WHEN** the open bounds are $5 and $2,100
@@ -133,8 +134,8 @@ Constructor prices SHALL display two decimal places. Non-USD units/rows SHALL us
 - **AND** preview and cart input remain USD 170.00
 
 #### Scenario: Accepted converted rounding gap
-- **WHEN** the same gift is displayed at EUR rate 0.861
-- **THEN** rows show €119.68, €25.70 and €0.99, but directly converted value is €146.37
+- **WHEN** the same gift is displayed at EUR rate 0.8502
+- **THEN** rows show €118.18, €25.38 and €0.98 (sum €144.54), but directly converted value is €144.53
 - **AND** the one-cent difference from the row sum is accepted without changing the value or rows
 
 ### Requirement: Standard shipping to supported countries
@@ -185,12 +186,13 @@ Server rendering/first hydration SHALL use default form/catalog state without ra
 
 ### Requirement: Assigned designs and two-step live preview
 
-The constructor SHALL offer all designs assigned to product 740, first selected by default, preserving the selected ID across gift kinds. Both steps SHALL preview the selected template and current USD value using existing indexed rendering. Step 1 SHALL substitute personal-field placeholders only until their corresponding fields are filled.
+The constructor SHALL offer all designs assigned to product 740, first selected by default, preserving the selected ID across gift kinds. Both steps SHALL preview the selected template and current USD value using existing indexed rendering. Both steps SHALL substitute personal-field placeholders until their corresponding fields are filled.
 
 #### Scenario: Placeholder becomes personal text
-- **WHEN** step 1 opens before personalization
-- **THEN** the preview shows placeholders for recipient, message and sender
-- **AND** after those fields are entered in step 2, returning to step 1 shows each current value; clearing a field restores only its placeholder
+- **WHEN** either step is shown before personalization
+- **THEN** its preview shows placeholders for empty recipient, message and sender fields
+- **AND** entering a field in step 2 immediately replaces its placeholder in the preview; returning to step 1 shows the same current text
+- **AND** clearing a field restores only its placeholder in either step
 - **AND** placeholders are not submitted as personal text
 
 #### Scenario: New design IDs and safe text
@@ -244,7 +246,7 @@ Recipient and sender names SHALL remain required and editable. The optional mess
 
 ### Requirement: Immediate or scheduled delivery selection
 
-Delivery SHALL default to Right after checkout. Valid delivery settings SHALL additionally offer Christmas morning and Pick a date. Time zone SHALL appear and be required only for scheduled choices, defaulting after mount to an offered browser zone/equivalent alias or remaining empty. Missing settings/valid time/zones SHALL mean immediate delivery only.
+Delivery SHALL default to Right after checkout. Valid delivery settings SHALL additionally offer Pick a date and Christmas morning when its cutoff permits. Time zone SHALL appear and be required only for scheduled choices, defaulting after mount to an offered browser zone/equivalent alias or remaining empty. Missing settings/valid time/zones SHALL mean immediate delivery only.
 
 #### Scenario: Default and zone visibility
 - **WHEN** the page opens with configured delivery time and zones
@@ -271,12 +273,12 @@ Pick a date SHALL require a real date from today onward in the selected time zon
 
 ### Requirement: Christmas expires at the latest offered zone cutoff
 
-Christmas morning SHALL send December 25 of the current season at Magento's configured delivery time in the selected zone. The choice SHALL disappear once that time has been reached in every offered zone. A selected expired Christmas choice SHALL fall back to immediate delivery, not next year's Christmas.
+Christmas morning SHALL send December 25 of the current season at Magento's configured delivery time in the selected zone. On page mount it SHALL be offered only if that time has not yet been reached in at least one offered zone. Live in-page expiry or automatic switching of a selected delivery mode SHALL NOT be required.
 
 #### Scenario: Latest zone rather than browser zone
-- **WHEN** December 25 at the delivery time has passed in one offered zone but not another
+- **WHEN** the page mounts after December 25 at the delivery time in one offered zone but before it in another
 - **THEN** Christmas remains offered regardless of the browser zone or option order
-- **AND** at the final offered zone's cutoff it is no longer offered, including in an already-open page
+- **AND** a page mounted at or after the final offered zone's cutoff does not offer Christmas
 
 #### Scenario: Clean immediate payload
 - **WHEN** the buyer switches from either scheduled choice to immediate delivery
@@ -312,7 +314,7 @@ Mobile step 2 SHALL provide See your card preview, scrolling to the existing car
 
 ### Requirement: One gift card through existing cart flow
 
-Valid submission SHALL add one virtual product 740 gift card regardless of covered product quantity. Product gifts SHALL send the calculated USD custom value and sibling builder choices. Presets SHALL send the selected native amount and Other the custom amount; both SHALL omit builder choices. Successful add SHALL navigate to cart; failures SHALL remain visible with inputs retained.
+Valid submission SHALL add one virtual product 740 gift card regardless of covered product quantity. Product gifts SHALL send the calculated USD custom value and sibling builder choices. Presets and Other SHALL both send their selected value as an open custom amount and omit builder choices. Successful add SHALL navigate to cart; failures SHALL remain visible with inputs retained.
 
 #### Scenario: Product builder choices
 - **WHEN** two upgraded Budsies in the zero-tax $470.00 example are submitted
@@ -322,6 +324,7 @@ Valid submission SHALL add one virtual product 740 gift card regardless of cover
 #### Scenario: Amount without remembered choices
 - **WHEN** a preset or Other amount is submitted after a product was configured
 - **THEN** that amount is the card value, no builder-choices attribute is sent and rates are not awaited
+- **AND** both use `am_giftcard_amount: 0` and `am_giftcard_amount_custom` equal to the selected USD amount, regardless of Magento's preset list
 - **AND** selected design, names, active email, message and delivery use the existing Amasty fields
 
 #### Scenario: Cart rejection
@@ -347,9 +350,9 @@ Gift cards SHALL retain existing amount/personalization/design, scheduled-vs-imm
 
 ### Requirement: Release product settings support all gift kinds
 
-The coordinated #37352 release SHALL set product 740's open maximum to $2,100 and presets to $50/$100/$150, keeping the $5 minimum, then reindex. Runtime preset/limit values SHALL remain Admin-managed. This change SHALL NOT modify the shipping/tax endpoint, design names/count or backend source.
+The coordinated #37352 release SHALL raise product 740's open maximum to $2,100, retain its $5 minimum, then reindex. This SHALL be the only release data change for this round; Magento presets SHALL remain unused and unchanged. Open limits SHALL remain Admin-managed. This change SHALL NOT modify the shipping/tax endpoint, design names/count or backend source.
 
 #### Scenario: Release catalog data
 - **WHEN** release settings are applied and product 740 reindexed
-- **THEN** the storefront reads maximum 2100 and presets 50/100/150
+- **THEN** the storefront reads maximum 2100 and minimum 5; fixed $50/$100/$150 choices require no Magento data change or preset export
 - **AND** the largest current regular-price five-commission configuration (about $2,020 with GB rates/shipping) fits the configured maximum without clamping

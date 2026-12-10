@@ -6,14 +6,14 @@ Christmas buyers need to give a plush, a Specialty Commission or an amount witho
 
 ## What Changes
 
-- Keep the Budsies two-step constructor at `/giftcards/`, between its existing Storyblok slots. Add catalog-backed Specialty Commissions and product 740's Admin-managed preset amounts plus whole-dollar Other amount.
+- Keep the Budsies two-step constructor at `/giftcards/`, between its existing Storyblok slots. Add catalog-backed Specialty Commissions, fixed storefront $50/$100/$150 amount choices and whole-dollar Other amount. All amount choices use Magento's existing open-amount path; product 740's Magento presets are neither consumed nor changed.
 - Calculate product gifts in USD cents: quantity × catalog product/upgrades + shipping + independently calculated maximum goods/shipping tax, tax rounded up to a cent, then total rounded up to the next $5. Show cents, one Shipping & taxes row, one aggregate Popular upgrades row and a positive-only rounding difference.
 - Amount gifts show only their amount: no product controls, shipping/tax/upgrades/rounding rows or associated wording in either summary or mobile bar. They neither require rates nor send builder choices. Returning to a product restores its in-page configuration.
-- Show the selected design preview in step 1 with live value and personal-field placeholders; retain live personalization in step 2. Remove generated coverage text everywhere. Add a step-1-only Creativity Kit link to `/gift-box/`.
-- Add conditional Email it to me / Your email behavior without changing the order confirmation email. Default delivery to Right after checkout; offer Christmas morning until the latest configured zone's cutoff, and Pick a date with required date and zone.
+- Show the selected design preview in both steps with live value and per-field placeholders until personalized. Remove generated coverage text everywhere. Add a step-1-only Creativity Kit link to `/gift-box/`.
+- Add conditional Email it to me / Your email behavior without changing the order confirmation email. Default delivery to Right after checkout; determine Christmas morning availability on mount from the latest configured zone's cutoff, and offer Pick a date with required date and zone.
 - Add a step 2 back link, editable recap for all gift kinds, mobile fixed value/action bar sharing the normal buttons' validation, and a mobile link to the preview.
 - Preserve catalog-only pricing (no campaigns), quantity 1–5 with a silent maximum, one switch for both plush upgrades, all Magento-assigned designs, 240-character messages, existing cart flow and stable builder-choice/scheduled-mode identity.
-- Require #37352 release data: product 740's open-amount maximum $2,100 and presets $50/$100/$150. No change to #37441's shipping/tax endpoint is needed.
+- Require only product 740's open-amount maximum $2,100 as #37352 release data for this round, with reindexing. Presets need no data change or export. No change to #37441's shipping/tax endpoint is needed.
 
 The functional reference is [Figma V5](https://www.figma.com/design/CELJ4HMDBuyOpstG330W60/Petsies-and-Budsies-Emails?node-id=3624-2823) and its [behavior notes](https://www.figma.com/design/CELJ4HMDBuyOpstG330W60/Petsies-and-Budsies-Emails?node-id=3627-1757). Operator decisions override its outdated 80-character counter, individual-upgrade note and always-visible buyer email: keep 240, one upgrade switch, and show Your email only when emailing the card to the buyer. Copy, visual styling, template naming/assignment and surrounding CMS design are not transferred by this change; #37353/Storyblok and Magento Admin own them.
 
