@@ -74,6 +74,8 @@ Amount mode hides quantity, country, upgrades and all associated shipping/tax/up
 
 Reuse the indexed preview for both steps, with the selected design and value from the same state. Both steps show localized recipient/message/sender placeholders for empty fields; each nonempty field replaces its own placeholder immediately as edited in step 2, and clearing restores that placeholder in either step. Do not write placeholders into stored personalization or the cart payload. Keep all assigned designs, first default and selected ID across gift-kind changes. Remove coverage props, generated sentence use and outside-template fallback from the constructor; ignore an old `covers` element instead of rendering a generated value. Do not require backend template changes to remove page text. Keep existing geometry/style/SSR safety behavior and text-only rendering; no fitting algorithm or email-template redesign is added here.
 
+Apply each indexed element's CSS to its positioned, clipped element box, including its padding, as specified by the product 740 storefront contract. This avoids adding padding outside a template's own padding while retaining its exported geometry and styling.
+
 Render a Creativity Kit block after step 1 linking to `/gift-box/`, hidden in step 2. Reuse existing content/image helpers where assets are needed; surrounding copy/design remains #37353. New Storyblok-owned sinks, if any, must use the existing public asset helpers rather than raw asset URLs.
 
 ### 5. Conditional email is an existing recipient address, not a new account field
