@@ -86,7 +86,7 @@ Keep current client-only sender prefill on session/login/logout with listener cl
 
 Replace the scheduled boolean as the UI source of truth with `now | christmas | date` and a remembered chosen `YYYY-MM-DD` date. Default to now. Keep the existing backend-settings getter; settings are already SSR-loaded by App.vue. Adapt a valid `HH:mm` delivery time and Magento's ordered `{value,label}` zones at one boundary. With missing/invalid time, missing settings or no zones, offer now only.
 
-Time zone appears and is required only for christmas/date. Detect browser zone after mount using existing `normalizeConstructorTimezone()` (including canonical aliases), otherwise leave it empty. Preserve Magento labels/order and country independence. The optional mobile “· detected” annotation is presentation metadata, not part of the zone ID sent to Magento.
+Time zone appears and is required only for christmas/date. Ignore malformed zone entries and treat a non-array zone setting as unavailable; if none remain, offer immediate delivery only. Detect browser zone after mount using existing `normalizeConstructorTimezone()` (including canonical aliases), otherwise leave it empty. Preserve Magento labels/order and country independence. The optional mobile “· detected” annotation is presentation metadata, not part of the zone ID sent to Magento.
 
 For Pick a date, validate a real calendar date from today onward in the chosen zone; a native date input plus the existing vee-validate/typed anchor patterns is sufficient. Keep the plain input date in state; do not turn it into a UTC timestamp. Validate again on Add to Cart since a tab may cross midnight. Missing/invalid/past date or missing zone produces field feedback and no add.
 
