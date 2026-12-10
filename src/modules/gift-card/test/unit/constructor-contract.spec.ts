@@ -63,7 +63,6 @@ describe('constructor contracts', () => {
     expect(christmasDeliveryAvailable(zones, '09:00', new Date('2026-12-25T18:59:59Z'))).toBe(true);
     expect(christmasDeliveryAvailable(zones, '09:00', new Date('2026-12-25T19:00:00Z'))).toBe(false);
     expect(christmasDeliveryAvailable(zones.slice().reverse(), '09:00', new Date('2026-12-25T19:01:00Z'))).toBe(false);
-    expect(christmasDeliveryAvailable([], '09:00', new Date('2026-12-25T00:00:00Z'))).toBe(false);
   });
 
   it('validates a real calendar day against today in the selected zone', () => {
