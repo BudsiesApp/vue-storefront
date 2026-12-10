@@ -177,7 +177,7 @@ Product gifts SHALL retain product/aggregate upgrade rows during rates loading/f
 
 ### Requirement: SSR and hydration remain isolated
 
-Server rendering/first hydration SHALL use default form/catalog state without rates requests, browser-zone detection or customer-prefilled fields. Product rates SHALL use loading placeholders with the balance note hidden. Storyblok readiness SHALL continue tracking both page block slugs and loaded page data.
+Server rendering/first hydration SHALL use default form/catalog state without rates requests, browser-zone detection or customer-prefilled fields. Product rates SHALL use loading placeholders. Storyblok readiness SHALL continue tracking both page block slugs and loaded page data.
 
 #### Scenario: Initial render
 - **WHEN** the page renders on the server and first hydrates
