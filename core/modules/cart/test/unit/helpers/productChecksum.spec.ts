@@ -76,6 +76,15 @@ describe('Cart productChecksum', () => {
     expect(productChecksum(giftCard({ ...zone, is_date_delivery: '0', am_giftcard_date_delivery: 'any nonempty date' }))).toBe(scheduled);
     expect(productChecksum(giftCard({ ...zone, is_date_delivery: 0 }))).toBe(productChecksum(giftCard()));
   });
+  it('merges scheduled amount and commission cards despite different dates and zones', () => {
+    const commission = choices({ product_sku: 'specialtyCommission_bundle', quantity: 5, upgrade_codes: [], shipping_country: 'GB' });
+    for (const builder of [undefined, commission]) {
+      const first = giftCard({ am_giftcard_amount_custom: 150, is_date_delivery: 1, am_giftcard_date_delivery: '2026-12-25', am_giftcard_date_delivery_timezone: 'America/New_York' }, builder);
+      const second = giftCard({ am_giftcard_amount_custom: '150.0000', am_giftcard_date_delivery: 'January 2, 2027', am_giftcard_date_delivery_timezone: 'Europe/London' }, builder);
+      expect(productsEquals(first, second)).toBe(true);
+      expect(productChecksum(first)).toBe(productChecksum(second));
+    }
+  });
   it('returns checksum for bundle product', async () => {
     expect(productChecksum(bundleProduct)).toBe('3e183f026489207a9cd535d20f141e07ddfea729af58a9088b82612f');
   });

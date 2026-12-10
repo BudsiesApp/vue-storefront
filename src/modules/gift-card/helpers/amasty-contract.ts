@@ -40,6 +40,7 @@ export interface ConstructorCard {
   scheduled: boolean,
   timezone: string,
   year: number
+  date?: string
 }
 
 export function makeConstructorCardOptions (card: ConstructorCard): AmGiftCardOptions {
@@ -55,7 +56,7 @@ export function makeConstructorCardOptions (card: ConstructorCard): AmGiftCardOp
   };
   if (card.scheduled) {
     options.is_date_delivery = 1;
-    options.am_giftcard_date_delivery = `${card.year}-12-25`;
+    options.am_giftcard_date_delivery = card.date || `${card.year}-12-25`;
     options.am_giftcard_date_delivery_timezone = card.timezone;
   }
   return options;

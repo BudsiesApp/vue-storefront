@@ -41,14 +41,14 @@ describe('constructor catalog valuation', () => {
       option: { name: 'Sneak Peek + Design Guarantee', description: 'Preview', thumbnailUrl: '/peek' },
       price: { regular: 69 }
     });
-    expect(constructorValuation(item, 2, true, 2290, 0, 0).value).toBe(469);
+    expect(constructorValuation(item, 2, true, 2290, 0, 0)).toMatchObject({ goodsCents: 44600, subtotalCents: 46890, roundingCents: 110, valueCents: 47000 });
     expect(adaptConstructorProduct(
       'budsie', budsie, { ...products, sneak_peek: undefined } as any, prices
     )).toBeUndefined();
     expect(adaptConstructorProduct('budsie', budsie, products, { 3: prices[3] })).toBeUndefined();
   });
 
-  it('rounds components and uses updated catalog values', () => {
+  it('preserves cents and uses updated catalog values', () => {
     const item = adaptConstructorProduct('selfie', selfie, products, prices);
     if (!item) throw new Error('Missing fixture');
     expect(item.upgrades.map(upgrade => [
@@ -57,15 +57,15 @@ describe('constructor catalog valuation', () => {
       ['Sneak Peek + Design Guarantee', 'Preview', '/peek', 69],
       ['Voice Recorder + Sewn-in Pouch', 'Record a voice', '/voice', 17]
     ]);
-    expect(constructorValuation(item, 1, false, 1595, 0, 0).value).toBe(146);
-    expect(constructorValuation(item, 1, true, 695, 0, 0).value).toBe(223);
-    expect(constructorValuation(item, 1, false, 695, 11.75, 11.75)).toMatchObject({ items: 130, shipping: 7, tax: 17, value: 154 });
-    expect(constructorValuation(item, 1, false, 695, 10, 0).value).toBe(150);
+    expect(constructorValuation(item, 1, false, 1595, 0, 0)).toMatchObject({ subtotalCents: 14590, valueCents: 15000 });
+    expect(constructorValuation(item, 1, true, 695, 0, 0).valueCents).toBe(22500);
+    expect(constructorValuation(item, 1, false, 695, 11.75, 11.75)).toMatchObject({ goodsCents: 12995, shippingCents: 695, taxCents: 1609, valueCents: 15500 });
+    expect(constructorValuation(item, 1, false, 695, 10, 0).valueCents).toBe(15000);
     const updated = adaptConstructorProduct(
       'selfie', { ...selfie, price_incl_tax: 150, special_price: 150 }, products, prices
     );
     if (!updated) throw new Error('Missing fixture');
-    expect(constructorValuation(updated, 1, false, 1595, 0, 0).value).toBe(166);
+    expect(constructorValuation(updated, 1, false, 1595, 0, 0).valueCents).toBe(17000);
   });
 
   it('retains a zero catalog special', () => {
@@ -73,25 +73,49 @@ describe('constructor catalog valuation', () => {
     expect(getCatalogPrice({ ...products.sneak_peek, price_incl_tax: null } as any)).toBeUndefined();
     const item = adaptConstructorProduct('selfie', { ...selfie, price_incl_tax: 0, special_price: 0 }, products, prices);
     if (!item) throw new Error('Missing fixture');
-    expect(constructorValuation(item, 1, false, 695, 0, 0).value).toBe(7);
+    expect(constructorValuation(item, 1, false, 695, 0, 0).valueCents).toBe(1000);
   });
 
   it('uses the catalog price', () => {
     expect(getCatalogPrice(products.sneak_peek)).toEqual({ regular: 69, special: null });
   });
 
-  it('uses exact decimal arithmetic at tax boundaries', () => {
-    expect(constructorTax(993, 7, 1.1, 1.1)).toBe(11);
-    expect(constructorTax(100, 0, 1.0001, 0)).toBe(2);
+  it('requires no upgrades for a specialty commission', () => {
+    const commission = { ...product(6, 'specialtyCommission_bundle', 315, 299), campaign_price: 1 };
+    const item = adaptConstructorProduct('commission', commission, {}, {});
+    expect(item?.price).toEqual({ regular: 315, special: 299 });
+    expect(item?.upgrades).toEqual([]);
+    expect(adaptConstructorProduct('commission', undefined, {}, {})).toBeUndefined();
+    const regular = adaptConstructorProduct('commission', product(6, 'specialtyCommission_bundle', 315), {}, {});
+    if (!regular) throw new Error('Missing fixture');
+    expect(constructorValuation(regular, 5, true, 10825, 20, 20).valueCents).toBe(202000);
   });
 
-  it('rounds each unit before quantity and sums the resulting rows', () => {
+  it('uses exact decimal arithmetic at tax boundaries', () => {
+    expect(constructorTax(99300, 700, 1.1, 1.1)).toBe(1100);
+    expect(constructorTax(100, 0, 1.2345, 0)).toBe(2);
+    expect(constructorTax(13900, 1595, 10, 0)).toBe(1390);
+    expect(constructorTax(13900, 1595, 0, 10)).toBe(160);
+  });
+
+  it('rounds only the final balance to five dollars', () => {
+    const item = adaptConstructorProduct('budsie', budsie, products, prices);
+    if (!item) throw new Error('Missing fixture');
+    expect(constructorValuation(item, 1, false, 1595, 10, 0)).toMatchObject({
+      taxCents: 1390, subtotalCents: 16885, roundingCents: 115, valueCents: 17000
+    });
+    expect(constructorValuation(item, 1, false, 3100, 0, 0)).toMatchObject({
+      subtotalCents: 17000, roundingCents: 0, valueCents: 17000
+    });
+  });
+
+  it('multiplies cents before applying tax and final rounding', () => {
     const item = adaptConstructorProduct('selfie', selfie, products, prices);
     if (!item) throw new Error('Missing fixture');
     const result = constructorValuation(item, 5, true, 695, 7.1234, 3.9876);
-    expect(result.plushUnit).toBe(130);
-    expect(result.upgradeUnits).toEqual([69, 17]);
-    expect(result.items).toBe(1080);
-    expect(result.value).toBe(result.items + result.shipping + result.tax);
+    expect(result.productCents).toBe(12995);
+    expect(result.upgradeCents).toEqual([6900, 1700]);
+    expect(result.goodsCents).toBe(107975);
+    expect(result.valueCents).toBe(result.subtotalCents + result.roundingCents);
   });
 });

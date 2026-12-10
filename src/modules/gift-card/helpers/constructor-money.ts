@@ -21,7 +21,3 @@ export function constructorTax (items: number, shipping: number, goodsRate: numb
     BigInt(100) * goodsDenominator * shippingDenominator
   );
 }
-
-export function wholeUnit (price: number): number {
-  return Math.ceil(Math.round(price * 100) / 100);
-}

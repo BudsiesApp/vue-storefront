@@ -8,6 +8,7 @@ export const shippingCountries = (
 ).split(',');
 
 export type ConstructorPlush = 'budsie' | 'selfie';
+export type ConstructorProduct = ConstructorPlush | 'commission';
 
 export const coverageCountryPhrases: Record<string, string> = {
   AE: 'the United Arab Emirates', CF: 'the Central African Republic', FK: 'the Falkland Islands',

@@ -1,12 +1,13 @@
 import Product from '@vue-storefront/core/modules/catalog/types/Product';
 import { getProductDefaultPrice, ProductPrice } from '@vue-storefront/core/helpers/price';
 import { OptionValue } from 'src/modules/customization-system/types/option-value.interface';
-import { ConstructorPlush } from './constructor-shipping';
-import { constructorTax, wholeUnit } from './constructor-money';
+import { ConstructorProduct } from './constructor-shipping';
+import { constructorTax } from './constructor-money';
 
-export const constructorUpgradeSkus: Record<ConstructorPlush, string[]> = {
+export const constructorUpgradeSkus: Record<ConstructorProduct, string[]> = {
   budsie: ['faux_furs', 'sneak_peek'],
-  selfie: ['sneak_peek', 'recordable_voice']
+  selfie: ['sneak_peek', 'recordable_voice'],
+  commission: []
 };
 
 export interface ConstructorUpgrade {
@@ -26,7 +27,7 @@ export function getCatalogPrice (product?: Product): ProductPrice | undefined {
 }
 
 export function adaptConstructorProduct (
-  plush: ConstructorPlush,
+  plush: ConstructorProduct,
   product: Product | undefined,
   products: Record<string, Product>,
   prices: Record<string, ProductPrice>
@@ -53,10 +54,11 @@ export function constructorValuation (
   goodsTaxRate: number,
   shippingTaxRate: number
 ) {
-  const plushUnit = wholeUnit(item.price.special ?? item.price.regular);
-  const upgradeUnits = upgrades ? item.upgrades.map(upgrade => wholeUnit(upgrade.price.special ?? upgrade.price.regular)) : [];
-  const items = quantity * (plushUnit + upgradeUnits.reduce((sum, unit) => sum + unit, 0));
-  const shipping = Math.ceil(shippingCents / 100);
-  const tax = constructorTax(items, shipping, goodsTaxRate, shippingTaxRate);
-  return { plushUnit, upgradeUnits, items, shipping, tax, value: items + shipping + tax };
+  const productCents = Math.round((item.price.special ?? item.price.regular) * 100);
+  const upgradeCents = upgrades ? item.upgrades.map(upgrade => Math.round((upgrade.price.special ?? upgrade.price.regular) * 100)) : [];
+  const goodsCents = quantity * (productCents + upgradeCents.reduce((sum, unit) => sum + unit, 0));
+  const taxCents = constructorTax(goodsCents, shippingCents, goodsTaxRate, shippingTaxRate);
+  const subtotalCents = goodsCents + shippingCents + taxCents;
+  const valueCents = Math.ceil(subtotalCents / 500) * 500;
+  return { productCents, upgradeCents, goodsCents, shippingCents, taxCents, subtotalCents, valueCents, roundingCents: valueCents - subtotalCents };
 }

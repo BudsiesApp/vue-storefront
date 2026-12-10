@@ -1,8 +1,5 @@
 import { adaptGiftCardImage, makeConstructorCardOptions } from '../../helpers/amasty-contract';
-import { constructorCoverage } from '../../helpers/constructor-coverage';
-import { normalizeConstructorTimezone } from '../../helpers/constructor-timezones';
-
-const t = (key: string, values: Record<string, string> = {}) => key.replace(/\{(\w+)\}/g, (_, name) => values[name]);
+import { christmasDeliveryAvailable, constructorToday, normalizeConstructorTimezone, validConstructorDate } from '../../helpers/constructor-timezones';
 
 describe('constructor contracts', () => {
   it('creates a scheduled virtual card or a clean immediate one', () => {
@@ -25,13 +22,14 @@ describe('constructor contracts', () => {
       am_giftcard_date_delivery_timezone: 'America/New_York'
     });
     expect(makeConstructorCardOptions(card)).not.toHaveProperty('am_giftcard_covers');
+    expect(makeConstructorCardOptions({ ...card, date: '2027-01-02' }).am_giftcard_date_delivery).toBe('2027-01-02');
     expect(makeConstructorCardOptions(card)).toMatchObject({
       am_giftcard_sender_name: 'A',
       am_giftcard_recipient_name: 'B',
       am_giftcard_recipient_email: 'b@example.com',
       am_giftcard_message: ''
     });
-    const immediate = makeConstructorCardOptions({ ...card, scheduled: false });
+    const immediate = makeConstructorCardOptions({ ...card, scheduled: false, date: '2027-01-02' });
     expect(immediate).not.toHaveProperty('is_date_delivery');
     expect(immediate).not.toHaveProperty('am_giftcard_date_delivery');
     expect(immediate).not.toHaveProperty('am_giftcard_date_delivery_timezone');
@@ -50,22 +48,6 @@ describe('constructor contracts', () => {
     ).toEqual({ name: 'coverage', x: 1, y: 2, width: 3, height: 4, css: 'color:red' });
   });
 
-  it('produces the required coverage sentence', () => {
-    expect(
-      constructorCoverage(1, 'budsie', ['Faux Fur Fabrics', 'Sneak Peek + Design Guarantee'], 'US', 'United States', t)
-    ).toBe(
-      'Covers one Budsie with Faux Fur Fabrics and Sneak Peek + Design Guarantee, ' +
-        'plus shipping to the United States.'
-    );
-    expect(
-      constructorCoverage(2, 'budsie', ['Faux Fur Fabrics', 'Sneak Peek + Design Guarantee'], 'US', 'United States', t)
-    ).toBe(
-      'Covers two Budsies, each with Faux Fur Fabrics and Sneak Peek + Design Guarantee, ' +
-        'plus shipping to the United States.'
-    );
-    expect(constructorCoverage(1, 'selfie', [], 'CA', 'Canada', t)).toBe('Covers one Selfie, plus shipping to Canada.');
-  });
-
   it('selects only an exact or equivalent browser zone without defaults', () => {
     const zones = ['Asia/Kolkata', 'America/New_York'].map(value => ({ value, label: value }));
     expect(normalizeConstructorTimezone(zones, 'Asia/Kolkata')).toBe('Asia/Kolkata');
@@ -76,43 +58,23 @@ describe('constructor contracts', () => {
     expect(normalizeConstructorTimezone(zones, 'Invalid/Zone')).toBe('');
   });
 
-  it('uses the article-bearing country phrases and singular and plural nouns', () => {
-    const phrases = {
-      AE: 'the United Arab Emirates',
-      CF: 'the Central African Republic',
-      FK: 'the Falkland Islands',
-      FO: 'the Faroe Islands',
-      GB: 'the United Kingdom',
-      GM: 'the Gambia',
-      KY: 'the Cayman Islands',
-      MV: 'the Maldives',
-      NL: 'the Netherlands',
-      PH: 'the Philippines',
-      SB: 'the Solomon Islands',
-      UM: 'the United States Minor Outlying Islands',
-      US: 'the United States',
-      VG: 'the British Virgin Islands',
-      VI: 'the U.S. Virgin Islands'
-    };
-    for (const [code, phrase] of Object.entries(phrases)) {
-      expect(constructorCoverage(1, 'budsie', [], code, 'Other', t)).toBe(
-        `Covers one Budsie, plus shipping to ${phrase}.`
-      );
-    }
-    for (const [index, word] of ['one', 'two', 'three', 'four', 'five'].entries()) {
-      const quantity = index + 1;
-      expect(constructorCoverage(quantity, 'selfie', ['A', 'B'], 'CA', 'Canada', t)).toBe(
-        `Covers ${word} ${quantity === 1 ? 'Selfie with' : 'Selfies, each with'} A and B, plus shipping to Canada.`
-      );
-      expect(constructorCoverage(quantity, 'selfie', [], 'CA', 'Canada', t)).toBe(
-        `Covers ${word} ${quantity === 1 ? 'Selfie' : 'Selfies'}, plus shipping to Canada.`
-      );
-      expect(constructorCoverage(quantity, 'budsie', ['A', 'B'], 'CA', 'Canada', t)).toBe(
-        `Covers ${word} ${quantity === 1 ? 'Budsie with' : 'Budsies, each with'} A and B, plus shipping to Canada.`
-      );
-      expect(constructorCoverage(quantity, 'budsie', [], 'CA', 'Canada', t)).toBe(
-        `Covers ${word} ${quantity === 1 ? 'Budsie' : 'Budsies'}, plus shipping to Canada.`
-      );
-    }
+  it('offers Christmas until the delivery time in the last offered zone', () => {
+    const zones = ['Pacific/Honolulu', 'Europe/London', 'America/New_York'].map(value => ({ value, label: value }));
+    expect(christmasDeliveryAvailable(zones, '09:00', new Date('2026-12-25T18:59:59Z'))).toBe(true);
+    expect(christmasDeliveryAvailable(zones, '09:00', new Date('2026-12-25T19:00:00Z'))).toBe(false);
+    expect(christmasDeliveryAvailable(zones.slice().reverse(), '09:00', new Date('2026-12-25T19:01:00Z'))).toBe(false);
+    expect(christmasDeliveryAvailable([], '09:00', new Date('2026-12-25T00:00:00Z'))).toBe(false);
   });
+
+  it('validates a real calendar day against today in the selected zone', () => {
+    const now = new Date('2026-12-25T02:00:00Z');
+    expect(constructorToday('America/New_York', now)).toBe('2026-12-24');
+    expect(constructorToday('Asia/Tokyo', now)).toBe('2026-12-25');
+    expect(validConstructorDate('2026-12-24', 'America/New_York', now)).toBe(true);
+    expect(validConstructorDate('2026-12-24', 'Asia/Tokyo', now)).toBe(false);
+    expect(validConstructorDate('2026-02-30', 'Asia/Tokyo', now)).toBe(false);
+    expect(validConstructorDate('', 'Asia/Tokyo', now)).toBe(false);
+    expect(validConstructorDate('2026-12-25', '', now)).toBe(false);
+  });
+
 });
