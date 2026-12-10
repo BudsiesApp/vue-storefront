@@ -2,33 +2,34 @@
 
 ## Why
 
-Christmas buyers need to give a complete Budsie or Selfie rather than guess a gift card amount. Before the December 22–25 peak, a dedicated constructor will cover the plushies, optional upgrades, standard shipping and the destination country's highest applicable taxes in a whole-dollar Amasty gift card, so the recipient does not pay extra.
+Christmas buyers need to give a plush, a Specialty Commission or an amount without guessing how much the recipient will need. Bring the existing Gift a Budsie constructor to the approved V5 functional behavior before the Christmas peak, retaining its catalog, Magento and cart integrations.
 
 ## What Changes
 
-- Replace the Budsies gift card form at `/giftcards/` with a responsive two-step constructor between Storyblok content above and below it. Its texts, section order and step 1/step 2 summary content follow the interim mockup under the [page requirement and agreed exceptions](specs/gift-card-constructor/spec.md#requirement-dedicated-responsive-constructor-page); colors, typography and prices follow the theme's established components and variables.
-- Calculate a whole-USD balance from rounded-up catalog unit prices, quantity 1–5, a single upgrades switch, shipping and the independent maximum goods/shipping tax rates. Exclude campaign discounts. Show whole amounts without cents in USD; in other currencies convert the rounded USD amounts and format normally with cents, without rounding up again. Convert the USD total directly so it matches the cart, accepting minor-unit display gaps between rows or per-unit lines and totals. Preserve the emailed card's USD formatting in the preview and send the unchanged USD value to the cart.
-- Replace the hard-coded shipping rates with Magento's store-scoped `shipping-and-tax-rates` endpoint through an uncached VSF API pass-through. Its response is `{ goods_tax_rate, shipping_tax_rate, shipping_rates }`. Use matching shipping-and-tax names in the storefront, documentation and local Magento stub. Keep the 149-country list and coverage phrases. Load both plushes' rates in the browser after mount and on country changes only; distinguish loading, unshippable, failed and loaded summaries, and permit Next only with catalog and rates ready.
-- Show tax only as a step 1 “Tax” row without a detail line, hidden at zero. Keep tax wording out of the balance note, coverage sentence, preview, step 2 summary and cart payload text.
-- Offer the Amasty designs assigned to product 740 for the store view, render live previews from indexed template geometry/styles, validate recipient details and offer delivery choices according to the [constructor requirements](specs/gift-card-constructor/spec.md#requirement-christmas-or-immediate-delivery).
-- Add one virtual gift card for product 740 with the calculated custom amount and the buyer's builder choices (`budsies_gift_card_builder_choices`: plush bundle SKU, quantity, upgrade SKUs, shipping country) through the existing cart flow; the coverage sentence is shown on the page only. Include builder choices and scheduled/immediate delivery mode in cart identity, independently of the returned date format; the scheduled time zone does not participate in identity.
-- Leave cart/checkout presentation unchanged.
-- Align with #37352 through the [API and settings boundary](design.md#6-keep-scheduling-settings-and-confirmed-names-at-the-gift-card-boundary), reusing SSR-loaded settings and supporting the backend rollout gap.
+- Keep the Budsies two-step constructor at `/giftcards/`, between its existing Storyblok slots. Add catalog-backed Specialty Commissions and product 740's Admin-managed preset amounts plus whole-dollar Other amount.
+- Calculate product gifts in USD cents: quantity × catalog product/upgrades + shipping + independently calculated maximum goods/shipping tax, tax rounded up to a cent, then total rounded up to the next $5. Show cents, one Shipping & taxes row, one aggregate Popular upgrades row and a positive-only rounding difference.
+- Amount gifts show only their amount: no product controls, shipping/tax/upgrades/rounding rows or associated wording in either summary or mobile bar. They neither require rates nor send builder choices. Returning to a product restores its in-page configuration.
+- Show the selected design preview in step 1 with live value and personal-field placeholders; retain live personalization in step 2. Remove generated coverage text everywhere. Add a step-1-only Creativity Kit link to `/gift-box/`.
+- Add conditional Email it to me / Your email behavior without changing the order confirmation email. Default delivery to Right after checkout; offer Christmas morning until the latest configured zone's cutoff, and Pick a date with required date and zone.
+- Add a step 2 back link, editable recap for all gift kinds, mobile fixed value/action bar sharing the normal buttons' validation, and a mobile link to the preview.
+- Preserve catalog-only pricing (no campaigns), quantity 1–5 with a silent maximum, one switch for both plush upgrades, all Magento-assigned designs, 240-character messages, existing cart flow and stable builder-choice/scheduled-mode identity.
+- Require #37352 release data: product 740's open-amount maximum $2,100 and presets $50/$100/$150. No change to #37441's shipping/tax endpoint is needed.
+
+The functional reference is [Figma V5](https://www.figma.com/design/CELJ4HMDBuyOpstG330W60/Petsies-and-Budsies-Emails?node-id=3624-2823) and its [behavior notes](https://www.figma.com/design/CELJ4HMDBuyOpstG330W60/Petsies-and-Budsies-Emails?node-id=3627-1757). Operator decisions override its outdated 80-character counter, individual-upgrade note and always-visible buyer email: keep 240, one upgrade switch, and show Your email only when emailing the card to the buyer. Copy, visual styling, template naming/assignment and surrounding CMS design are not transferred by this change; #37353/Storyblok and Magento Admin own them.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `gift-card-constructor`: Budsies gift configuration, Magento shipping and tax rates, whole-USD valuation and currency display, template preview, recipient/delivery choices, cart payload and identity.
+- `gift-card-constructor`: Budsies product/amount selection, cent-based valuation, preview, personalization, delivery and cart integration.
 
 ### Modified Capabilities
 
-- `cart-item-pricing`: Explicitly exclude the constructor's coverage valuation from campaign-aware displayed product pricing, without changing ordinary product or cart prices.
+- `cart-item-pricing`: Keep constructor product/upgrade valuation catalog-only, with cents rather than upward-rounded units; ordinary campaign-aware product/cart prices remain unchanged.
 
 ## Impact
 
-- App repository: `src/modules/gift-card` types, focused helpers/composables and any required loading action; `core/modules/cart/helpers/productChecksum.ts` and related reconciliation tests.
-- Theme submodule/repository `vsf-capybara` at `src/themes/petsies-capybara`: route, constructor page/components, translations and tests.
-- Companion repository `vue-storefront-api`: GET `/api/ext/budsies/shipping-and-tax-rates` in the `budsies` extension, forwarding the existing store context and query to Magento without validation or caching.
-- Existing catalog Vuex loading, backend settings, currency formatting, Storyblok rendering and `cart/addItem` remain the integration boundaries. No new runtime dependency is planned.
-- External prerequisites, not production Magento implementation here: #37352 REST delivery and builder-choices support, indexed field styles, new templates and Magento configuration, plus GET `/V1/budsies/shipping-and-tax-rates` with maximum tax rates and `shipping_rates`. Release with or after that endpoint; there is no hard-coded fallback. Storyblok content is authored/published separately. No payment-submodule changes are included.
+- App: `src/modules/gift-card` catalog/money/Amasty helpers and tests; preserve existing cart checksum, reconciliation and quantity-only update behavior.
+- Theme `vsf-capybara` at `src/themes/petsies-capybara`: `GiftABudsie.vue`, constructor components/composables, translations and tests. The app CI builds this companion ticket branch; payment remains unchanged.
+- Companion `vue-storefront-api`: existing store-scoped, uncached `/api/ext/budsies/shipping-and-tax-rates` pass-through and cart options transport remain unchanged; the existing ticket PR is still a release dependency.
+- Magento is read-only for this ticket. Consume the #37352 storefront contract and #37441 rates endpoint as implemented; no new API, persistence, scheduler or dependency is planned.
