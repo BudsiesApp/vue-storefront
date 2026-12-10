@@ -13,7 +13,6 @@ describe('constructor contracts', () => {
       recipient: 'B',
       email: 'b@example.com',
       message: '',
-      coverage: 'Coverage',
       scheduled: true,
       timezone: 'America/New_York',
       year: 2026
@@ -23,9 +22,9 @@ describe('constructor contracts', () => {
       am_giftcard_amount_custom: 468.9,
       is_date_delivery: 1,
       am_giftcard_date_delivery: '2026-12-25',
-      am_giftcard_date_delivery_timezone: 'America/New_York',
-      am_giftcard_covers: 'Coverage'
+      am_giftcard_date_delivery_timezone: 'America/New_York'
     });
+    expect(makeConstructorCardOptions(card)).not.toHaveProperty('am_giftcard_covers');
     expect(makeConstructorCardOptions(card)).toMatchObject({
       am_giftcard_sender_name: 'A',
       am_giftcard_recipient_name: 'B',

@@ -32,24 +32,38 @@ const bundleProduct: CartItem = {
 } as any as CartItem;
 
 describe('Cart productChecksum', () => {
-  const giftCard = (overrides = {}) => ({
+  const giftCard = (overrides = {}, choices?: any) => ({
     product_option: { extension_attributes: { am_giftcard_options: {
       am_giftcard_amount: 0, am_giftcard_amount_custom: 468.9,
       am_giftcard_image: 4, am_giftcard_type: 1, ...overrides
-    } } }
+    }, budsies_gift_card_builder_choices: choices } }
   } as unknown as CartItem);
-
-  it('normalizes returned amounts and scheduled identity without parsing dates', () => {
-    const sent = giftCard({ is_date_delivery: 1, am_giftcard_date_delivery: '12/25/2026', am_giftcard_date_delivery_timezone: 'America/New_York', am_giftcard_covers: 'Covers one Budsie.' });
-    const returned = giftCard({ am_giftcard_amount: '0', am_giftcard_amount_custom: '468.9000', am_giftcard_date_delivery: '2026-12-25 00:00:00', am_giftcard_date_delivery_timezone: 'America/New_York', am_giftcard_covers: 'Covers one Budsie.' });
-    expect(productChecksum(sent)).toBe(productChecksum(returned));
-    expect(productChecksum(sent)).not.toBe(productChecksum(giftCard()));
-    expect(productChecksum(sent)).toBe(productChecksum(giftCard({ is_date_delivery: 1, am_giftcard_date_delivery_timezone: 'Europe/London', am_giftcard_covers: 'Covers one Budsie.' })));
-    expect(productChecksum(sent)).not.toBe(productChecksum(giftCard({ is_date_delivery: 1, am_giftcard_date_delivery_timezone: 'America/New_York', am_giftcard_covers: 'Other coverage.' })));
+  const choices = (overrides = {}) => ({
+    product_sku: 'CustomBudsie1_bundle', quantity: 2, upgrade_codes: ['faux_furs', 'sneak_peek'], shipping_country: 'US', ...overrides
   });
 
-  it('retains legacy identity for disabled scheduling and empty coverage', () => {
-    expect(productChecksum(giftCard())).toBe(productChecksum(giftCard({ is_date_delivery: '0', am_giftcard_date_delivery: '', am_giftcard_date_delivery_timezone: 'Europe/London', am_giftcard_covers: '', am_giftcard_amount_custom: '468.90' })));
+  it('normalizes returned amounts and scheduled identity without parsing dates', () => {
+    const sent = giftCard({ is_date_delivery: 1, am_giftcard_date_delivery: '12/25/2026', am_giftcard_date_delivery_timezone: 'America/New_York' }, choices());
+    const returned = giftCard({ am_giftcard_amount: '0', am_giftcard_amount_custom: '468.9000', am_giftcard_date_delivery: '2026-12-25 00:00:00', am_giftcard_date_delivery_timezone: 'America/New_York' }, choices());
+    expect(productChecksum(sent)).toBe(productChecksum(returned));
+    expect(productChecksum(sent)).not.toBe(productChecksum(giftCard()));
+    expect(productChecksum(sent)).toBe(productChecksum(giftCard({ is_date_delivery: 1, am_giftcard_date_delivery_timezone: 'Europe/London' }, choices())));
+  });
+
+  it('separates cards by every builder choice and the upgrade order', () => {
+    const base = productChecksum(giftCard({}, choices()));
+    expect(productChecksum(giftCard({}, choices()))).toBe(base);
+    expect(productChecksum(giftCard({}, choices({ product_sku: 'CustomSelfie_bundle' })))).not.toBe(base);
+    expect(productChecksum(giftCard({}, choices({ quantity: 3 })))).not.toBe(base);
+    expect(productChecksum(giftCard({}, choices({ upgrade_codes: ['faux_furs'] })))).not.toBe(base);
+    expect(productChecksum(giftCard({}, choices({ upgrade_codes: ['sneak_peek', 'faux_furs'] })))).not.toBe(base);
+    expect(productChecksum(giftCard({}, choices({ upgrade_codes: [] })))).not.toBe(base);
+    expect(productChecksum(giftCard({}, choices({ shipping_country: 'CA' })))).not.toBe(base);
+    expect(productChecksum(giftCard({}, choices()))).not.toBe(productChecksum(giftCard()));
+  });
+
+  it('retains legacy identity for disabled scheduling and cards without choices', () => {
+    expect(productChecksum(giftCard())).toBe(productChecksum(giftCard({ is_date_delivery: '0', am_giftcard_date_delivery: '', am_giftcard_date_delivery_timezone: 'Europe/London', am_giftcard_amount_custom: '468.90' })));
     expect(productsEquals(giftCard(), giftCard({ am_giftcard_amount_custom: '468.9000' }))).toBe(true);
     expect(productsEquals(giftCard(), giftCard({ is_date_delivery: true }))).toBe(false);
     expect(productChecksum(giftCard({ am_giftcard_amount_custom: 100 }))).toBe('4565a146e1327001e436dc4d32fddbacb73792b37d90a70ac72ba0c7');

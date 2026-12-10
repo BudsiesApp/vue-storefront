@@ -298,7 +298,7 @@ Country changes SHALL NOT change the time zone. The scheduled payload SHALL carr
 
 ### Requirement: Persistent in-page choices and generated coverage text
 
-The page SHALL retain both steps' choices while moving forwards and backwards in the same page instance. Step 2 SHALL show a summary of the gift selection and a way back. The storefront SHALL generate one coverage sentence from the selected quantity, singular/plural plush name, enabled upgrade names and destination, and SHALL show the same sentence on the page, in the template when supported and in the cart payload. With upgrades, quantity 1 SHALL use “ with ” without a comma and multiple plushies SHALL use “, each with”; disabled upgrades SHALL be omitted and the sentence SHALL end with a period. No persistence across reloads or later visits is required.
+The page SHALL retain both steps' choices while moving forwards and backwards in the same page instance. Step 2 SHALL show a summary of the gift selection and a way back. The storefront SHALL generate one coverage sentence from the selected quantity, singular/plural plush name, enabled upgrade names and destination, and SHALL show the same sentence on the page and in the template when supported. The sentence SHALL NOT be sent to Magento. With upgrades, quantity 1 SHALL use “ with ” without a comma and multiple plushies SHALL use “, each with”; disabled upgrades SHALL be omitted and the sentence SHALL end with a period. No persistence across reloads or later visits is required.
 
 #### Scenario: Go back and return
 - **WHEN** the buyer completes personal fields, goes back to change the gift and returns to step 2
@@ -315,31 +315,32 @@ The page SHALL retain both steps' choices while moving forwards and backwards in
 
 ### Requirement: One gift card is added through the existing cart flow
 
-Valid submission SHALL add one virtual Amasty gift card for product 740 (`am_gift_card`), regardless of the covered plush quantity. Its options SHALL carry the whole-USD custom amount, selected design, names, recipient email, message, delivery selection and the generated coverage sentence as one text field through the confirmed contract in design Decision 6. No separate tax text or tax option SHALL be added. Successful addition SHALL navigate to the existing cart route. A rejected addition SHALL leave the buyer on the constructor with their inputs and a visible failure. Cart and checkout gift card presentation SHALL remain unchanged.
+Valid submission SHALL add one virtual Amasty gift card for product 740 (`am_gift_card`), regardless of the covered plush quantity. Its Amasty options SHALL carry the whole-USD custom amount, selected design, names, recipient email, message and delivery selection, without `am_giftcard_covers`. A sibling `budsies_gift_card_builder_choices` object SHALL carry the selected plush bundle SKU, plush quantity per card, selected upgrade SKUs in their order (`[]` when upgrades are off) and the shipping country code, through the confirmed contract in design Decision 6. No separate tax text or tax option SHALL be added. Successful addition SHALL navigate to the existing cart route. A rejected addition SHALL leave the buyer on the constructor with their inputs and a visible failure. Cart and checkout gift card presentation SHALL remain unchanged.
 
 #### Scenario: Submit a gift covering multiple plushies
 - **WHEN** the buyer validly submits the zero-tax USD 469 two-Budsie configuration
-- **THEN** one gift card with cart quantity 1 and custom amount 469 is added with all personalization and coverage options
+- **THEN** one gift card with cart quantity 1 and custom amount 469 is added with all personalization options
+- **AND** its builder choices are `CustomBudsie1_bundle`, quantity 2, the two upgrade SKUs and `US`
 - **AND** the buyer is navigated to the cart
 
 #### Scenario: Backend contract is not yet available
-- **WHEN** the backend rejects the new delivery or coverage option
+- **WHEN** the backend rejects the new delivery option or builder choices
 - **THEN** the constructor displays the existing cart failure feedback and keeps the inputs available
 
 #### Scenario: Cart rejects the card locally
 - **WHEN** `cart/addItem` resolves with an error notification because local validation or the stock check rejected the card
 - **THEN** the constructor shows that notification, does not navigate to the cart and keeps the buyer's inputs
 
-### Requirement: Delivery and coverage participate in stable cart identity
+### Requirement: Delivery and builder choices participate in stable cart identity
 
-Two gift cards that differ only by delivery mode or coverage sentence SHALL be separate cart lines. Equivalent local and Magento-returned representations SHALL have the same identity, including numeric/string amounts with insignificant trailing zeros. A nonempty delivery date or enabled scheduling flag SHALL identify a scheduled card; its date value SHALL NOT participate in identity because this constructor schedules only December 25 of the current season. Scheduled identity SHALL use the scheduled marker only; the delivery time zone SHALL NOT participate in identity, so two cards that differ only by time zone merge into one line (an accepted, practically impossible case), and identity does not depend on how Magento returns the zone. A card with neither a nonempty date nor an enabled flag SHALL have immediate-delivery identity regardless of an unused zone. Missing/empty coverage SHALL be equivalent to no coverage. Existing nonscheduled gift cards without coverage SHALL retain their existing merge behavior. Successful cart synchronization SHALL neither merge distinct gift cards nor split an unchanged gift card because of the returned date format.
+Two gift cards that differ only by delivery mode or builder choices SHALL be separate cart lines. Builder choices SHALL be compared by their four values, with the upgrade list compared by contents and order. Equivalent local and Magento-returned representations SHALL have the same identity, including numeric/string amounts with insignificant trailing zeros. A nonempty delivery date or enabled scheduling flag SHALL identify a scheduled card; its date value SHALL NOT participate in identity because this constructor schedules only December 25 of the current season. Scheduled identity SHALL use the scheduled marker only; the delivery time zone SHALL NOT participate in identity, so two cards that differ only by time zone merge into one line (an accepted, practically impossible case), and identity does not depend on how Magento returns the zone. A card with neither a nonempty date nor an enabled flag SHALL have immediate-delivery identity regardless of an unused zone. Cards without builder choices SHALL retain their existing identity. Existing nonscheduled gift cards without builder choices SHALL retain their existing merge behavior. Successful cart synchronization SHALL neither merge distinct gift cards nor split an unchanged gift card because of the returned date format.
 
-#### Scenario: Delivery-only or coverage-only difference
-- **WHEN** two otherwise identical cards differ only in delivery mode or coverage text
+#### Scenario: Delivery-only or choices-only difference
+- **WHEN** two otherwise identical cards differ only in delivery mode or builder choices
 - **THEN** they are retained as two lines before and after a successful Magento cart sync
 
 #### Scenario: Returned scheduled card retains its identity
-- **WHEN** Magento returns a scheduled card with matching coverage and existing identity fields, a nonempty delivery-date string in any format, any or no time-zone value and no scheduling flag
+- **WHEN** Magento returns a scheduled card with matching builder choices and existing identity fields, a nonempty delivery-date string in any format, any or no time-zone value and no scheduling flag
 - **THEN** it matches the original local card and remains one line without parsing or hashing the date value
 
 #### Scenario: Equivalent cents amounts
@@ -348,8 +349,8 @@ Two gift cards that differ only by delivery mode or coverage sentence SHALL be s
 
 #### Scenario: Add the same card again
 - **WHEN** the buyer adds a card identical to an existing cart line and the cart updates that line's quantity
-- **THEN** the update sends the new quantity without resubmitting the gift card options Magento returned for the line, so Magento keeps the stored card (including a custom amount, delivery and coverage) and accepts the update
+- **THEN** the update sends the new quantity without resubmitting the gift card options or builder choices Magento returned for the line, so Magento keeps the stored card (including a custom amount, delivery and builder choices) and accepts the update
 
 #### Scenario: Ordinary existing gift cards
-- **WHEN** existing cards have no schedule or coverage and otherwise identical existing options
+- **WHEN** existing cards have no schedule or builder choices and otherwise identical existing options
 - **THEN** they merge and synchronize as before

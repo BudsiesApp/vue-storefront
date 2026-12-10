@@ -21,15 +21,21 @@ jest.mock('config', () => ({ cart: {} }));
 const options = (overrides = {}) => ({
   am_giftcard_amount: 0, am_giftcard_amount_custom: 468.9, am_giftcard_image: 4, am_giftcard_type: 1,
   am_giftcard_recipient_name: 'Alex', am_giftcard_recipient_email: 'alex@example.com', am_giftcard_sender_name: 'Sam',
-  am_giftcard_covers: 'Covers two Budsies.', is_date_delivery: 1, am_giftcard_date_delivery_timezone: 'America/New_York',
+  is_date_delivery: 1, am_giftcard_date_delivery_timezone: 'America/New_York',
   am_giftcard_date_delivery: '12/25/2026', ...overrides
 });
-const card = (extra = {}) => ({ sku: 'am_gift_card', qty: 1, product_option: { extension_attributes: { am_giftcard_options: options(extra) } } });
+const budsies = { product_sku: 'CustomBudsie1_bundle', quantity: 2, upgrade_codes: ['faux_furs'], shipping_country: 'US' };
+const selfie = { product_sku: 'CustomSelfie_bundle', quantity: 1, upgrade_codes: [], shipping_country: 'US' };
+const card = (extra = {}, choices: any = budsies) => ({
+  sku: 'am_gift_card',
+  qty: 1,
+  product_option: { extension_attributes: { am_giftcard_options: options(extra), budsies_gift_card_builder_choices: choices } }
+});
 
 describe('gift card first sync', () => {
   it('updates the matching unsynced line with returned options without changing another card', async () => {
     const first = card();
-    const other = card({ am_giftcard_covers: 'Covers a Selfie.' });
+    const other = card({}, selfie);
     const state: any = { cartItems: [{ ...first, checksum: productChecksum(first as any) }, { ...other, checksum: productChecksum(other as any) }] };
     const returned = { ...card({ is_date_delivery: undefined, am_giftcard_amount: '0', am_giftcard_amount_custom: '468.9000', am_giftcard_date_delivery: 'December 25, 2026', am_giftcard_date_delivery_timezone: 'US/Eastern' }), item_id: 50, quote_id: 20, product_type: 'amgiftcard' };
     const dispatch = jest.fn(async (name: string, payload: any) => {
@@ -46,7 +52,7 @@ describe('gift card first sync', () => {
 
   it('reconciles an accepted server response before the local item has an id', async () => {
     const first = card();
-    const other = card({ is_date_delivery: 0, am_giftcard_date_delivery: '', am_giftcard_covers: 'Covers a Selfie.' });
+    const other = card({ is_date_delivery: 0, am_giftcard_date_delivery: '' }, selfie);
     const state: any = { cartItems: [{ ...first, checksum: productChecksum(first as any) }, { ...other, checksum: productChecksum(other as any) }] };
     const returned = { ...card({ is_date_delivery: undefined, am_giftcard_amount_custom: '468.90', am_giftcard_date_delivery: '2026-12-25 05:00:00' }), item_id: 50, quote_id: 20, product_type: 'amgiftcard' };
     const dispatch = jest.fn(async (name: string, payload: any) => {

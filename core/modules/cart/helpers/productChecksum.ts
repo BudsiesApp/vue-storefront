@@ -5,7 +5,7 @@ import flow from 'lodash-es/flow'
 import cloneDeep from 'lodash-es/cloneDeep';
 import ServerItem from '../types/Servertem';
 import { isEmailCustomization, isFileUploadValue } from 'src/modules/customization-system';
-import { giftCardDeliveryIdentity } from 'src/modules/gift-card/helpers/amasty-contract';
+import { giftCardBuilderChoicesIdentity, giftCardDeliveryIdentity } from 'src/modules/gift-card/helpers/amasty-contract';
 
 const replaceNumberToString = obj => {
   Object.keys(obj).forEach(key => {
@@ -88,7 +88,8 @@ const getDataToHash = (product: CartItem | ServerItem): any => {
       recipient_email: giftCardOptions.am_giftcard_recipient_email || '',
       sender: giftCardOptions.am_giftcard_sender_name || '',
       type: giftCardOptions.am_giftcard_type.toString(),
-      ...giftCardDeliveryIdentity(giftCardOptions)
+      ...giftCardDeliveryIdentity(giftCardOptions),
+      ...giftCardBuilderChoicesIdentity(product.product_option.extension_attributes?.budsies_gift_card_builder_choices)
     };
   }
 

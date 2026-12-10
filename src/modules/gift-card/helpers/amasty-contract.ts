@@ -1,8 +1,8 @@
 import { AmGiftCardOptions } from '../types/AmGiftCardOptions';
 import { AmGiftCardType } from '../types/AmGiftCard.type';
+import { GiftCardBuilderChoices } from '../types/GiftCardBuilderChoices';
 import { GiftCardImage } from '../types/GiftCardImage';
 
-export const COVERAGE_OPTION = 'am_giftcard_covers';
 const COVERAGE_ELEMENT = 'covers';
 
 export interface PreviewField {
@@ -37,7 +37,6 @@ export interface ConstructorCard {
   recipient: string,
   email: string,
   message: string,
-  coverage: string,
   scheduled: boolean,
   timezone: string,
   year: number
@@ -52,8 +51,7 @@ export function makeConstructorCardOptions (card: ConstructorCard): AmGiftCardOp
     am_giftcard_recipient_name: card.recipient,
     am_giftcard_recipient_email: card.email,
     am_giftcard_message: card.message,
-    am_giftcard_type: AmGiftCardType.VIRTUAL,
-    [COVERAGE_OPTION]: card.coverage
+    am_giftcard_type: AmGiftCardType.VIRTUAL
   };
   if (card.scheduled) {
     options.is_date_delivery = 1;
@@ -72,8 +70,20 @@ export function giftCardDeliveryIdentity (options: AmGiftCardOptions): Record<st
   if (scheduled) {
     identity.scheduled = '1';
   }
-  if (options[COVERAGE_OPTION]) {
-    identity.coverage = options[COVERAGE_OPTION];
-  }
   return identity;
+}
+
+/** Builder choices as one identity value, so a returned card matches the line that sent the same choices. */
+export function giftCardBuilderChoicesIdentity (choices?: GiftCardBuilderChoices): Record<string, string> {
+  if (!choices) {
+    return {};
+  }
+  return {
+    choices: JSON.stringify([
+      String(choices.product_sku),
+      String(choices.quantity),
+      (choices.upgrade_codes || []).map(String),
+      String(choices.shipping_country)
+    ])
+  };
 }

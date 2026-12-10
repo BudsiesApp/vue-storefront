@@ -11,6 +11,5 @@ export interface AmGiftCardOptions {
   is_date_delivery?: boolean | number | string,
   am_giftcard_date_delivery?: string,
   am_giftcard_date_delivery_timezone?: string,
-  am_giftcard_covers?: string,
   am_giftcard_type: AmGiftCardType
 }

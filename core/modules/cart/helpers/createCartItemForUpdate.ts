@@ -15,10 +15,11 @@ const createCartItemForUpdate = (clientItem: CartItem, serverItem: any, updateId
   const item_id = clientItem.server_item_id || serverItem?.item_id;
   const productOption = getProductOptions(clientItem);
 
-  // An existing Amasty gift card line keeps its stored options. Magento returns the resolved balance in
-  // am_giftcard_amount; resubmitting it makes Magento treat a custom amount as a preset and reject the update.
+  // An existing Amasty gift card line keeps its stored options and builder choices. Magento returns the resolved
+  // balance in am_giftcard_amount; resubmitting it makes Magento treat a custom amount as a preset and reject the update.
   if (item_id && productOption.extension_attributes.am_giftcard_options) {
     delete productOption.extension_attributes.am_giftcard_options;
+    delete productOption.extension_attributes.budsies_gift_card_builder_choices;
   }
 
   const cartItem = {
