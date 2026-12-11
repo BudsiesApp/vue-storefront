@@ -2,35 +2,32 @@
 
 ## Why
 
-Christmas buyers need to give a plush, a Specialty Commission or an amount without guessing how much the recipient will need. Bring the existing gift card constructor to the approved V5 functional behavior before the Christmas peak, retaining its catalog, Magento and cart integrations.
+Christmas buyers need to give a plush, Specialty Commission or amount without guessing its value. Bring the gift card constructor to approved V5 behavior while retaining catalog, Magento and cart integrations.
 
 ## What Changes
 
-- Keep the Budsies two-step constructor at `/giftcards/`, between its existing Storyblok slots. Add catalog-backed Specialty Commissions, fixed storefront $50/$100/$150 amount choices and whole-dollar Other amount. All amount choices use Magento's existing open-amount path; product 740's Magento presets are neither consumed nor changed.
-- Use gift-card/gift-card-constructor naming throughout the VSF app, theme, API, tests and translations, distinct from the separate future product. Use page/component `GiftCardConstructor`, root class/readiness key `gift-card-constructor`, chunk `vsf-gift-card-constructor` and Storyblok slugs `gift_cards_page_top`/`gift_cards_page_bottom`. Keep `/giftcards/` and route name `gift-cards`; both renamed CMS blocks must exist and be published before release.
-- Calculate product gifts in USD cents: quantity × catalog product/upgrades + shipping + independently calculated maximum goods/shipping tax, tax rounded up to a cent, then total rounded up to the next $5. Show cents, one Shipping & taxes row, one aggregate Popular upgrades row and a positive-only rounding difference.
-- Amount gifts show only their amount: no product controls, shipping/tax/upgrades/rounding rows or associated wording in either summary or mobile bar. They neither require rates nor send builder choices. Returning to a product restores its in-page configuration.
-- Show the selected design preview in both steps with live value and per-field placeholders until personalized. Step 1 is one summary block: Your gift heading, card preview replacing the product photo, then breakdown, value and Next, in the desktop right panel or the mobile block after the options. Render its selected design even in SSR, rates-loading/failure, unshippable and invalid/empty Other states, with a value placeholder until known. Show no summary product photo or separate preview captions. Only selected-product catalog failure may hide it with the summary. Keep step 2 unchanged. Remove generated coverage text everywhere. Add a step-1-only Creativity Kit link to `/gift-box/`.
-- Add conditional Email it to me / Your email behavior without changing the order confirmation email. Default delivery to Right after checkout; offer Christmas morning on page load only while at least one offered zone is in its local October 25 00:00–December 25 delivery-time window. Its label/payload use the December 25 ending that window, never a passed Christmas. Outside the window, including New Year, keep immediate delivery and Pick a date; a valid December 25 can still be picked explicitly.
-- Add a step 2 back link, editable recap for all gift kinds, mobile fixed value/action bar sharing the normal buttons' validation, and a mobile link to the preview.
-- Preserve catalog-only pricing (no campaigns), quantity 1–5 with a silent maximum, one switch for both plush upgrades, all Magento-assigned designs, 240-character messages, existing cart flow and stable builder-choice/scheduled-mode identity.
-- Require only product 740's open-amount maximum $2,100 as #37352 release data for this round, with reindexing. Presets need no data change or export. No change to #37441's shipping/tax endpoint is needed.
+- Keep Budsies `/giftcards/` as a responsive two-step constructor with product metadata and Storyblok content.
+- Use gift-card-constructor naming, distinct from the separate future product. Keep route name `gift-cards`; publish renamed `gift_cards_page_top`/`gift_cards_page_bottom` content before release.
+- Offer catalog-backed Budsie, Selfie and commission, plus fixed $50/$100/$150 or whole-dollar Other amounts. Amount gifts omit product configuration/choices and never wait for rates.
+- Value products in USD cents with independent country maximum goods/shipping taxes, one cent tax ceiling and final $5 rounding. Show aggregate upgrades, combined Shipping & taxes and positive-only rounding; exclude campaigns.
+- Display two decimals with normal currency conversion, accepting minor-unit row gaps. Preview/cart input remain USD.
+- Show live card previews in both steps. Step 1 replaces the summary photo, without captions, and remains visible with an unknown-value placeholder from first render except on selected-product catalog failure. Keep step 2 unchanged and remove coverage text everywhere.
+- Add conditional buyer-email delivery, immediate/default, seasonal Christmas and chosen-date delivery. Christmas uses each offered zone's October 25–December 25 window and never submits a passed season.
+- Retain in-page choices, quantity 1–5, one upgrades switch, assigned designs, 240-character messages and existing cart identity. Add editable recap/back paths, mobile action bar/preview jump and a step-1-only kit link.
+- Require #37352's $2,100 maximum/reindex and existing builder-choice/settings support, plus #37441 rates through the existing API pass-through. Magento presets stay unchanged.
 
-The functional reference is [Figma V5](https://www.figma.com/design/CELJ4HMDBuyOpstG330W60/Petsies-and-Budsies-Emails?node-id=3624-2823) and its [behavior notes](https://www.figma.com/design/CELJ4HMDBuyOpstG330W60/Petsies-and-Budsies-Emails?node-id=3627-1757). Operator decisions override its outdated 80-character counter, individual-upgrade note and always-visible buyer email: keep 240, one upgrade switch, and show Your email only when emailing the card to the buyer. Copy, visual styling, template naming/assignment and surrounding CMS design are not transferred by this change; #37353/Storyblok and Magento Admin own them.
+[Figma V5](https://www.figma.com/design/CELJ4HMDBuyOpstG330W60/Petsies-and-Budsies-Emails?node-id=3624-2823) and [behavior notes](https://www.figma.com/design/CELJ4HMDBuyOpstG330W60/Petsies-and-Budsies-Emails?node-id=3627-1757) are functional references. Operator decisions retain 240 characters, one upgrade switch and conditional Your email. Unrelated copy/visual/CMS design stays #37353/Storyblok; template names/assignment stay in Admin.
 
 ## Capabilities
 
 ### New Capabilities
-
-- `gift-card-constructor`: Budsies product/amount selection, cent-based valuation, preview, personalization, delivery and cart integration.
+- `gift-card-constructor`: Selection, valuation, preview, personalization, delivery and cart integration.
 
 ### Modified Capabilities
-
-- `cart-item-pricing`: Keep constructor product/upgrade valuation catalog-only, with cents rather than upward-rounded units; ordinary campaign-aware product/cart prices remain unchanged.
+- `cart-item-pricing`: Catalog-only constructor valuation without changing ordinary campaign-aware prices.
 
 ## Impact
 
-- App: `src/modules/gift-card` catalog/money/Amasty helpers and tests; preserve existing cart checksum, reconciliation and quantity-only update behavior.
-- Theme `vsf-capybara` at `src/themes/petsies-capybara`: `GiftCardConstructor.vue`, constructor components/composables, translations and tests. The app CI builds this companion ticket branch; payment remains unchanged.
-- Companion `vue-storefront-api`: existing store-scoped, uncached `/api/ext/budsies/shipping-and-tax-rates` pass-through and cart options transport remain unchanged; the existing ticket PR is still a release dependency.
-- Magento is read-only for this ticket. Consume the #37352 storefront contract and #37441 rates endpoint as implemented; no new API, persistence, scheduler or dependency is planned.
+- App gift-card module and existing shared Amasty cart integration; companion theme page/components, translations and tests. Payment remains unchanged.
+- Existing API shipping/tax pass-through and Magento #37352/#37441 contracts; no new API, persistence, scheduler or dependency.
+- Coordinated code/content release with the renamed Storyblok blocks. Magento source and production operations remain outside this change.

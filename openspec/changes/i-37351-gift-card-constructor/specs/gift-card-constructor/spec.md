@@ -18,15 +18,15 @@ The Budsies storefront SHALL serve a responsive two-step constructor at `/giftca
 
 ### Requirement: Gift card constructor identity and content blocks
 
-The constructor SHALL use gift-card/gift-card-constructor naming across the VSF app, theme, API, tests and translations, distinct from the reserved separate-product name. Its route SHALL remain `/giftcards/`, named `gift-cards`. Page identity SHALL be `GiftCardConstructor` with root class/readiness key `gift-card-constructor`. It SHALL load published Storyblok blocks `gift_cards_page_top` and `gift_cards_page_bottom`.
+The page SHALL identify as the gift card constructor, distinct from the reserved separate product. Its route SHALL remain `/giftcards/`, named `gift-cards`, with unchanged product metadata and purchase behavior. It SHALL load published Storyblok blocks `gift_cards_page_top` and `gift_cards_page_bottom`.
 
 #### Scenario: Renamed page retains its public route
 - **WHEN** a buyer opens the `gift-cards` route at `/giftcards/`
-- **THEN** the gift card constructor page uses the target component identity/root class/readiness key without changing the route, product metadata or purchase behavior
+- **THEN** it shows the gift card constructor without changing the route, product metadata or purchase behavior
 
 #### Scenario: Page content and readiness use new CMS keys
 - **WHEN** the constructor loads its published top and bottom page content
-- **THEN** it requests `blocks/gift_cards_page_top` and `blocks/gift_cards_page_bottom` and tracks those same paths for readiness
+- **THEN** it loads `blocks/gift_cards_page_top` and `blocks/gift_cards_page_bottom`, completing content readiness for both
 - **AND** both blocks are available before the renamed storefront is released, with no legacy-slug fallback
 
 ### Requirement: Catalog-backed product gifts
@@ -46,18 +46,17 @@ The constructor SHALL offer Budsie, Selfie and Specialty Commission at catalog s
 
 #### Scenario: Missing selected product or upgrade price
 - **WHEN** a selected plush's required catalog or configured upgrade product/price entry is unavailable after loading
-- **THEN** that product gift cannot be valued or submitted and shows catalog failure feedback, without using an embedded option-price fallback
+- **THEN** that product gift cannot be valued/submitted and shows catalog failure feedback, not a substitute price
 - **AND** an independently valid amount gift is not blocked by that missing product
 
 ### Requirement: Specialty Commission selection
 
-Cover a Specialty Commission SHALL select `specialtyCommission_bundle`, use its catalog price and normal quantity/country/shipping/tax calculation, and hide upgrades with no upgrade cost. The summary SHALL name the commission with its price and one short localized description line, not its catalog HTML description. Selecting Budsie or Selfie SHALL switch back.
+Cover a Specialty Commission SHALL select `specialtyCommission_bundle`, use its catalog price and normal quantity/country/shipping/tax calculation, and hide upgrades with no upgrade cost. The summary SHALL name the commission with its price and one short description line, not a long HTML description. Selecting Budsie or Selfie SHALL switch back.
 
 #### Scenario: Commission after upgraded plush
 - **WHEN** the buyer selects commission after enabling plush upgrades
 - **THEN** commission uses its catalog price (illustratively $299.00 special/$315.00 regular), the current quantity/country and commission shipping SKU `specialtyCommission`
-- **AND** upgrades are hidden and add zero; no commission upgrade products are required for readiness
-- **AND** the summary uses one localized description string rather than the catalog's long `short_description`
+- **AND** upgrades are hidden, add zero and are not required to purchase; the summary has one brief description line
 - **AND** returning to a plush restores its previous upgrades preference
 
 ### Requirement: Silent quantity boundary
@@ -162,12 +161,12 @@ Products SHALL use the existing 149-country Table Rates list and cheapest return
 
 ### Requirement: Browser-loaded shipping and country tax rates
 
-The storefront SHALL use existing browser-only GET `/api/ext/budsies/shipping-and-tax-rates` with the selected product shipping SKU, country and quantities 1–5. The pass-through SHALL preserve Magento's `goods_tax_rate`, `shipping_tax_rate`, `shipping_rates` envelope and errors without new validation/cache. Product changes SHALL reuse keyed rates.
+The storefront SHALL request browser-only GET `/api/ext/budsies/shipping-and-tax-rates` for product SKU, country and quantities 1–5. The pass-through SHALL preserve Magento's `goods_tax_rate`, `shipping_tax_rate`, `shipping_rates` and errors without added validation/cache. Product changes SHALL reuse already requested rates.
 
 #### Scenario: Mount and country change
 - **WHEN** the page mounts or country changes
 - **THEN** Budsie, Selfie and commission rates use `simpleBudsie`, `simpleSelfie`, `specialtyCommission`, with `minQty=1` and `maxQty=5`
-- **AND** loading/loaded SKU-country entries are reused; quantity, product, upgrades and currency changes need no additional requests
+- **AND** pending/loaded results for that SKU and country are reused; quantity, product, upgrades and currency changes send no additional requests
 
 #### Scenario: Invalid response
 - **WHEN** tax rates are missing, negative or nonnumeric, any quantity 1–5 is missing, or a method price is nonnumeric
@@ -190,24 +189,22 @@ Product gifts SHALL retain product/aggregate upgrade rows during rates loading/f
 
 ### Requirement: SSR and hydration remain isolated
 
-Server rendering/first hydration SHALL use default form/catalog state without rates requests, browser-zone detection or customer-prefilled fields. Product rates SHALL use loading placeholders. Storyblok readiness SHALL continue tracking both page block slugs and loaded page data.
+Server rendering/first hydration SHALL show default choices and rate placeholders without rates requests, browser-zone detection or customer-prefilled fields. Page readiness SHALL account for page data and both Storyblok blocks.
 
 #### Scenario: Initial render
 - **WHEN** the page renders on the server and first hydrates
-- **THEN** no rates or customer data enter cached HTML and no browser-global error/hydration mismatch occurs
-- **AND** an available selected design is already visible in a correctly proportioned step 1 preview box, without waiting for measurement or rates
-- **AND** browser-only initialization runs after mount
+- **THEN** cached HTML contains no rates/customer data, and hydration causes no browser-global error or mismatch
+- **AND** the selected design already has a correctly proportioned preview; browser-dependent defaults and requests start only after hydration
 
 ### Requirement: Assigned designs and two-step live preview
 
-The constructor SHALL offer all designs assigned to product 740, first selected by default, preserving the selected ID across gift kinds. Both steps' rendered previews SHALL show the selected template and current USD value using existing indexed rendering, substituting personal-field placeholders until filled. The step 1 preview MAY be hidden with the summary when selected-product catalog data fails to load.
+The constructor SHALL offer all designs assigned to product 740, first selected by default and retained across gift kinds. Both steps' previews SHALL show the selected template, its field positions/styles and current USD value, with personal-field placeholders until filled. Selected-product catalog failure MAY hide the step 1 summary/preview.
 
 #### Scenario: Placeholder becomes personal text
 - **WHEN** either step's preview is rendered before personalization
 - **THEN** its preview shows placeholders for empty recipient, message and sender fields
-- **AND** entering a field in step 2 immediately replaces its placeholder in the preview; returning to step 1 shows the same current text
-- **AND** clearing a field restores only its placeholder in either step
-- **AND** placeholders are not submitted as personal text
+- **AND** editing/clearing a field in step 2 immediately replaces/restores only its placeholder in either step
+- **AND** returning to step 1 retains the text; placeholders are never submitted as personal text
 
 #### Scenario: New design IDs and safe text
 - **WHEN** product 740 lists unfamiliar design IDs and the buyer edits a name/message or changes design/value
@@ -230,16 +227,15 @@ When a selected design is available, the step 1 preview SHALL render even during
 
 ### Requirement: First-render preview reserves its responsive size
 
-The step 1 preview SHALL reserve its responsive box from the selected template's width-to-height ratio in CSS, including SSR and first hydration, without waiting for measurement. Before measurement it MAY show only the fluid selected-template background; the unscaled positioned canvas SHALL NOT be visible. Revealing the measured full preview SHALL NOT change the box height or shift the following summary content.
+The step 1 preview SHALL occupy its final responsive width-to-height proportions from the first render, including SSR/hydration. Before measurement it MAY show only the selected background, without a cropped or oversized card. Revealing the full preview SHALL NOT change its height or move following summary content.
 
 #### Scenario: Server and first browser render before measurement
 - **WHEN** a selected 580 × 387 template is rendered into a 320 px preview width before browser measurement
-- **THEN** its CSS ratio reserves about 213.52 px of height, not the full template's 387 px
-- **AND** server/first-hydration markup has no full-template pixel height on the viewport, the selected design background fills its box and the unmeasured scale-1 canvas is hidden
+- **THEN** the preview occupies about 213.52 px of height, not 387 px, and the selected background fills it without cropping
 
 #### Scenario: Measurement reveals the full card without resizing
 - **WHEN** the preview first measures its container width
-- **THEN** its positioned text/canvas is revealed at the measured scale without changing the reserved box or shifting the following summary content
+- **THEN** the full card appears without changing the reserved space or moving anything below it
 - **AND** unknown balance still uses its placeholder, independently of rates readiness
 
 ### Requirement: Step-one preview follows the gift summary heading
@@ -270,7 +266,7 @@ When rendered for any gift kind, the step 1 summary SHALL be one block ordered Y
 #### Scenario: Selected product catalog failure
 - **WHEN** the selected product's catalog data has failed to load
 - **THEN** the step 1 summary and its preview may be hidden while existing catalog failure feedback remains visible and the product cannot be bought
-- **AND** choosing an amount or a product with available catalog data restores the summary and preview; no fallback summary shell is required
+- **AND** choosing an amount or available product restores both; no separate preview is required in the failed state
 
 ### Requirement: No generated coverage sentence
 
@@ -305,7 +301,7 @@ Email it to me instead SHALL hide/unrequire recipient email and show/require val
 
 ### Requirement: Personal fields preserve existing limits and prefill
 
-Recipient and sender names SHALL remain required and editable. The optional message SHALL retain its 240-character limit and existing counter behavior. Sender prefill SHALL remain client-only using persisted customer name/session events. Buyer-email prefill and mobile detected-zone annotation MAY be added as optional enhancements.
+Recipient/sender names SHALL remain required and editable. The optional message SHALL retain its 240-character limit and counter. Sender prefill SHALL appear only in the browser and follow the current customer session. Buyer-email prefill and mobile detected-zone annotation MAY be added.
 
 #### Scenario: Names and message
 - **WHEN** a required name is empty or a message is typed/pasted beyond the limit
@@ -313,7 +309,7 @@ Recipient and sender names SHALL remain required and editable. The optional mess
 
 #### Scenario: Session changes
 - **WHEN** client session initializes, logs in or logs out
-- **THEN** sender name updates from the current persisted full name, empty after logout, as built
+- **THEN** sender name updates to the current customer's full name, empty after logout
 - **AND** if optional Your email prefill exists, it remains editable/client-only and is cleared on logout
 
 ### Requirement: Immediate or scheduled delivery selection
@@ -429,17 +425,16 @@ Valid submission SHALL add one virtual product 740 gift card regardless of cover
 - **AND** selected design, names, active email, message and delivery use the existing Amasty fields
 
 #### Scenario: Cart rejection
-- **WHEN** the backend rejects the add or the cart resolves with an error notification
+- **WHEN** the add is rejected by the backend or local cart
 - **THEN** the failure is shown, inputs remain and no cart navigation occurs
 
 ### Requirement: Stable cart identity and quantity-only updates
 
-Gift cards SHALL retain existing amount/personalization/design, scheduled-vs-immediate and four-value builder-choice identity. Dates/zones SHALL remain excluded: otherwise-identical scheduled cards may merge despite different dates/zones. Cart quantity changes SHALL preserve stored choices/schedule without resubmitting returned options.
+Cards with different amounts, personalization, designs, delivery modes or builder choices SHALL remain distinct as before. Otherwise-identical scheduled cards MAY merge despite different dates/zones. Cart quantity changes SHALL preserve stored choices, value and schedule.
 
 #### Scenario: Round-trip and distinct choices
 - **WHEN** Magento returns equivalent amount and builder choices with a nonempty date in any format and no scheduling flag
-- **THEN** the original scheduled line is matched without a duplicate add
-- **AND** different builder choices or immediate vs scheduled remain distinct; absent choices remain supported
+- **THEN** the card remains one scheduled line; different choices or immediate/scheduled mode remain distinct, and cards without choices remain supported
 
 #### Scenario: Accepted scheduled-date merging
 - **WHEN** otherwise-identical scheduled cards differ only by chosen date or zone
@@ -447,7 +442,7 @@ Gift cards SHALL retain existing amount/personalization/design, scheduled-vs-imm
 
 #### Scenario: Existing line quantity update
 - **WHEN** an otherwise identical gift card is added again or its cart quantity changes
-- **THEN** the update omits product options, preserving the stored amount, schedule and builder quantity per card
+- **THEN** only cart quantity is sent, preserving the stored amount, schedule and builder quantity per card
 
 ### Requirement: Release product settings support all gift kinds
 
