@@ -61,11 +61,12 @@ The message field SHALL grow with its text from three rows. Opening the country 
 
 ### Requirement: Field errors and the address switch keep the form in place
 
-Showing a field error or switching between the recipient's and the buyer's email SHALL NOT move other fields.
+Showing a one-line field error or switching between the recipient's and the buyer's email SHALL NOT move other fields, and no error or note SHALL cover another field.
 
 #### Scenario: Field errors appear in place
 - **WHEN** a required field, the delivery date or the Other amount shows its error after blur or Add to Cart
-- **THEN** the error shows under its field and the fields and content below keep their position
+- **THEN** a one-line error shows under its field and the fields and content below keep their position
+- **AND** an error that wraps to more lines pushes the content below down and never covers the next field
 
 #### Scenario: Email it to me instead
 - **WHEN** the buyer ticks or unticks "Email it to me instead"
