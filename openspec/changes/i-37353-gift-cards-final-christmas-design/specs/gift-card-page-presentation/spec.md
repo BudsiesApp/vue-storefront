@@ -33,6 +33,22 @@ The gift card page's colors and input styling SHALL apply only within that page,
 - **THEN** normal text has at least 4.5:1 contrast and large text at least 3:1 against its background
 - **AND** input boundaries, focus indicators and selected states have at least 3:1 contrast against adjacent colors
 
+### Requirement: Constructor controls stay compact and steady
+
+The message field SHALL grow with its text from three rows. Opening a long list SHALL NOT scroll the page past it. Selecting a gift SHALL NOT move surrounding content, and a selected product card SHALL show one border, with a focus ring only for keyboard focus. Mobile step 1 sections SHALL be spaced further apart than elements within a section.
+
+#### Scenario: Message grows and shrinks
+- **WHEN** the buyer types a message longer than three rows and then shortens it
+- **THEN** the field shows the whole message without an inner scrollbar, then returns to three rows
+
+#### Scenario: First open of a long list
+- **WHEN** the buyer opens the shipping-country list for the first time
+- **THEN** the page stays where it was, and the list scrolls to the selected country
+
+#### Scenario: Selecting the commission
+- **WHEN** the buyer selects or leaves the Specialty Commission link
+- **THEN** the link shows or loses its selected outline and the content below it stays in place
+
 ### Requirement: Non-blocking unsupported-character note
 
 When recipient name, message or sender name contains characters the selected card cannot print, the page SHALL show beneath that field: “Emoji and some special characters can't be printed on the card and will show as boxes.” The note SHALL disappear once those characters are removed. It SHALL NOT change input, validation, Next or Add to Cart eligibility.

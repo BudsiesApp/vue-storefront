@@ -44,3 +44,10 @@
 - [x] 6.3 Keep the full Magento time-zone label and mobile “· detected” readable when the label wraps to two lines, clear of the dropdown arrow; add a long-label case and inspect it at 375 px without changing shared select behavior or renaming zones.
 - [x] 6.4 Remove the excess bottom space from closed FAQ rows using gift-page-local styling; inspect initially closed and reopened/reclosed rows at desktop/mobile widths, preserving full open answers and the existing chevron.
 - [x] 6.5 Move fixed-bar clearance to the end of the complete page content so no bar-sized gap separates the mobile Creativity Kit and How it works; inspect kit-present/kit-hidden step 1 and step 2, confirming final controls remain unobscured. Keep the accepted flat green backgrounds and decorative-image alt text without shared-component changes.
+
+## 7. Compact and steady constructor controls
+
+- [x] 7.1 Bound the country and time-zone lists before their first open, so the shared select's scroll to the selected option stays inside the list; check the page position on first and later opens at 1440/375 px.
+- [x] 7.2 Tighten step 2 field spacing and the message field's padding, reserve error space only while an error shows, and grow/shrink the message field with its text; add a size test and inspect empty, long and error states at 1440/375 px.
+- [x] 7.3 Keep the commission link's box the same in both states, put the Other amount field on its own row under the chips, and show the product card focus ring only for keyboard focus; inspect pointer and keyboard selection.
+- [x] 7.4 Make mobile step 1 section spacing larger than the spacing within sections, keeping desktop unchanged.

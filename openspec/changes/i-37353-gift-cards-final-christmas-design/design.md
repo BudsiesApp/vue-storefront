@@ -52,6 +52,8 @@ Adjust the existing `ConstructorSelection` layout so the custom amount input/err
 
 Adapt `ConstructorDelivery` locally to accommodate the full Magento time-zone label and mobile detected marker beside the existing dropdown arrow. Keep Magento's labels rather than introduce a display-name mapping or change the shared select.
 
+The shared select scrolls its selected option into view before it has sized its list, so on a first open an unbounded country list scrolls the whole page to that option. The page bounds its own selects' lists with CSS instead of changing the shared select; the shared fix belongs in the Storefront UI fork. The message field grows with its text through a small height update in `ConstructorFields`, because `field-sizing: content` is not yet supported by every browser the site serves. Selected states change only colours, never box size, so selecting moves nothing; the product cards' focus ring follows `:focus-visible`, because a pointer click also focuses the hidden radio.
+
 Keep fixed-bar clearance at the end of all rendered page content rather than after the constructor, so the Creativity Kit and How it works retain ordinary section spacing. Remove the hidden-answer spacing from closed FAQ rows through the gift page's existing Storyblok style boundary, preserving open-answer spacing and the shared accordion. These are small page-owned adaptations (rung 4); redesigning shared controls or CMS schemas costs more and is outside this change.
 
 Retain the accepted shared-component presentation: the FAQ chevron, Magento's full time-zone labels, flat green section backgrounds without paper texture, and short descriptive decorative-image alt text required by Storyblok. These are explicit exceptions to V5, not remaining redesign work.
