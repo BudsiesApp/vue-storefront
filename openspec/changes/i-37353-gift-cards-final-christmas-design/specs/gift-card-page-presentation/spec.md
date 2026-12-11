@@ -35,7 +35,7 @@ The gift card page's colors and input styling SHALL apply only within that page,
 
 ### Requirement: Constructor controls stay compact and steady
 
-The message field SHALL grow with its text from three rows. Opening the country or time-zone list SHALL move the page no further than needed to show the list. A control's selected state SHALL change only its colours, not its size or position. A product card's focus ring SHALL show only for keyboard focus. Mobile step 1 sections SHALL be spaced further apart than elements within a section.
+The message field SHALL grow with its text from three rows. Opening the country or time-zone list SHALL move the page no further than needed to show the list. A control's selected state SHALL change only its colours, not its size or position. Selected outlines and focus rings SHALL stay clear of neighbouring text, and a product card's focus ring SHALL show only for keyboard focus. Mobile step 1 sections SHALL be spaced further apart than elements within a section.
 
 #### Scenario: Message grows and shrinks
 - **WHEN** the buyer types a message longer than three rows and then shortens it
@@ -48,6 +48,7 @@ The message field SHALL grow with its text from three rows. Opening the country 
 #### Scenario: Selecting the commission
 - **WHEN** the buyer selects or deselects the Specialty Commission link
 - **THEN** the link shows or loses its selected outline, and the link and the amount chips after it keep their position
+- **AND** neither the selected outline nor the keyboard focus ring overlaps the line above the link
 
 #### Scenario: Selected product card
 - **WHEN** the buyer clicks a product card
@@ -57,6 +58,18 @@ The message field SHALL grow with its text from three rows. Opening the country 
 #### Scenario: Mobile step 1 sections
 - **WHEN** a mobile buyer views step 1 with a plush gift selected
 - **THEN** the gap from the quantity help text to the shipping-country label is larger than the gap from the quantity stepper to its help text
+
+### Requirement: Field errors and the address switch keep the form in place
+
+Showing a field error or switching between the recipient's and the buyer's email SHALL NOT move other fields.
+
+#### Scenario: Field errors appear in place
+- **WHEN** a required field, the delivery date or the Other amount shows its error after blur or Add to Cart
+- **THEN** the error shows under its field and the fields and content below keep their position
+
+#### Scenario: Email it to me instead
+- **WHEN** the buyer ticks or unticks "Email it to me instead"
+- **THEN** Your email takes the place of Recipient email, or the reverse, and the other fields keep their position
 
 ### Requirement: Non-blocking unsupported-character note
 
