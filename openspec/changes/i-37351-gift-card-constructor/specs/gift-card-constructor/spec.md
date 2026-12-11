@@ -330,14 +330,28 @@ Pick a date SHALL require a real date from today onward in the selected time zon
 - **THEN** submission shows the corresponding field error, scrolls to the first error and adds nothing
 - **AND** a page kept open across midnight revalidates the date on submission
 
-### Requirement: Christmas expires at the latest offered zone cutoff
+### Requirement: Christmas morning is limited to the two-month local window
 
-Christmas morning SHALL use one season year for availability, label and payload. On load it SHALL be hidden after that December 25's delivery time in the latest offered zone, including when offered zones span New Year. It SHALL never submit that Christmas after its latest-zone cutoff. Once all offered zones enter the new year, the coming December 25 MAY be offered. Live expiry timers or automatic mode changes SHALL NOT be required.
+On load, Christmas morning SHALL be offered only while at least one offered zone is in its local [October 25 00:00, December 25 delivery time) window of the same year. Label/payload SHALL use the December 25 ending that window, never a passed one. Outside the window, valid scheduling settings SHALL offer immediate delivery (default) and Pick a date only. No fixed season year, live timer or automatic mode change SHALL be required.
+
+#### Scenario: Before the earliest October 25 start
+- **WHEN** the offered zones are America/Los_Angeles and America/New_York and the page loads at `2026-10-25T03:59:00Z`, before October 25 midnight in either
+- **THEN** Christmas morning is hidden, immediate delivery is selected and Pick a date remains available
+
+#### Scenario: October 25 begins in the earliest offered zone
+- **WHEN** the same page loads at `2026-10-25T04:00:00Z`, October 25 midnight in New York while Los Angeles is still October 24
+- **THEN** Christmas morning is offered regardless of browser zone or option order
+- **AND** choosing it uses December 25, 2026 consistently in the label and payload, the end of the open window
 
 #### Scenario: Latest zone rather than browser zone
 - **WHEN** the page mounts after December 25 at the delivery time in one offered zone but before it in another
 - **THEN** Christmas remains offered regardless of the browser zone or option order
 - **AND** a page mounted at or after the final offered zone's cutoff does not offer Christmas
+
+#### Scenario: December 25 final cutoff is exclusive
+- **WHEN** the offered zones are America/Los_Angeles and America/New_York with delivery time 07:00
+- **THEN** a page loaded at `2026-12-25T14:59:00Z` still offers Christmas because Los Angeles is at 06:59
+- **AND** at `2026-12-25T15:00:00Z` it no longer offers Christmas; immediate delivery and Pick a date remain
 
 #### Scenario: December 31 with mixed offered years
 - **WHEN** the offered zones include America/Los_Angeles and America/New_York and the page loads at `2027-01-01T05:00:00Z` (December 31, 2026 in Los Angeles; January 1, 2027 in New York)
@@ -346,12 +360,13 @@ Christmas morning SHALL use one season year for availability, label and payload.
 
 #### Scenario: January 1 in every offered zone
 - **WHEN** the same offered zones are both in 2027 on a fresh page load, for example `2027-01-01T08:01:00Z`
-- **THEN** the constructor may offer the coming Christmas, and this design uses December 25, 2027 consistently for its label and scheduled payload
-- **AND** no separate fixed campaign-year configuration is required
+- **THEN** Christmas morning remains hidden; immediate delivery is selected and Pick a date remains available
+- **AND** the buyer may explicitly choose the valid date `2027-12-25` in date mode, but no Christmas-morning request is submitted
 
 #### Scenario: Previously selected Christmas has passed
 - **WHEN** a buyer submits a Christmas choice from a tab opened before that season's latest-zone cutoff, but submits after it
 - **THEN** delivery validation feedback blocks the add without sending a past Christmas date or silently changing it to next Christmas
+- **AND** a tab kept until New Year or a later year's window cannot send or relabel its old Christmas choice
 
 #### Scenario: Clean immediate payload
 - **WHEN** the buyer switches from either scheduled choice to immediate delivery
