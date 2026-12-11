@@ -220,6 +220,11 @@ When rendered for any gift kind, the step 1 summary SHALL be one block ordered Y
 - **AND** changing the product does not introduce a sidebar product photo; the card preview continues using the selected design, live value and personal-field placeholders/text
 - **AND** step 2 keeps its existing preview captions, design controls, recap and scroll behavior
 
+#### Scenario: Amount gift retains its name and value
+- **WHEN** a fixed or Other amount is selected on step 1 after the summary photo is replaced
+- **THEN** the summary still names the gift card and shows the chosen value once below the preview and outside the card artwork, before Next
+- **AND** the preview's printed balance is not the only representation of the amount; no product photo or product-configuration rows are introduced
+
 #### Scenario: Selected product catalog failure
 - **WHEN** the selected product's catalog data has failed to load
 - **THEN** the step 1 summary and its preview may be hidden while existing catalog failure feedback remains visible and the product cannot be bought
