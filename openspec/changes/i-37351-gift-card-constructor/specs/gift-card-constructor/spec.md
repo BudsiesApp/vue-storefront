@@ -12,9 +12,22 @@ The Budsies storefront SHALL serve a responsive two-step constructor at `/giftca
 
 #### Scenario: Open the constructor
 - **WHEN** a buyer opens Budsies `/giftcards/`
-- **THEN** gift selection precedes personalization between the existing Storyblok blocks, without a separate `/gift-a-budsie/` route
+- **THEN** gift selection precedes personalization between the page's Storyblok blocks at the existing route
 - **AND** title uses product 740's meta title or name and description uses its meta description
 - **AND** both steps fit desktop/mobile without horizontal page scrolling
+
+### Requirement: Gift card constructor identity and content blocks
+
+The constructor SHALL use gift-card/gift-card-constructor naming across the VSF app, theme, API, tests and translations, distinct from the reserved separate-product name. Its route SHALL remain `/giftcards/`, named `gift-cards`. Page identity SHALL be `GiftCardConstructor` with root class/readiness key `gift-card-constructor`. It SHALL load published Storyblok blocks `gift_cards_page_top` and `gift_cards_page_bottom`.
+
+#### Scenario: Renamed page retains its public route
+- **WHEN** a buyer opens the `gift-cards` route at `/giftcards/`
+- **THEN** the gift card constructor page uses the target component identity/root class/readiness key without changing the route, product metadata or purchase behavior
+
+#### Scenario: Page content and readiness use new CMS keys
+- **WHEN** the constructor loads its published top and bottom page content
+- **THEN** it requests `blocks/gift_cards_page_top` and `blocks/gift_cards_page_bottom` and tracks those same paths for readiness
+- **AND** both blocks are available before the renamed storefront is released, with no legacy-slug fallback
 
 ### Requirement: Catalog-backed product gifts
 

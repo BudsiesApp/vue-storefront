@@ -4,7 +4,7 @@
 
 ### Requirement: Constructor prices use catalog cents without campaign discounts
 
-Gift a Budsie constructor product/upgrade prices SHALL use catalog specials when set, including zero, otherwise regular prices, excluding campaigns. Unit/regular prices SHALL retain USD cents before quantity/conversion and display two decimals. Only the product gift's final balance SHALL round up to $5; preset/Other amounts SHALL NOT. Ordinary product/cart pricing SHALL remain unchanged.
+Gift card constructor product/upgrade prices SHALL use catalog specials when set, including zero, otherwise regular prices, excluding campaigns. Unit/regular prices SHALL retain USD cents before quantity/conversion and display two decimals. Only the product gift's final balance SHALL round up to $5; preset/Other amounts SHALL NOT. Ordinary product/cart pricing SHALL remain unchanged.
 
 #### Scenario: Constructor excludes campaigns without changing product pages
 - **WHEN** a plush, commission or upgrade has a campaign price different from its catalog price
