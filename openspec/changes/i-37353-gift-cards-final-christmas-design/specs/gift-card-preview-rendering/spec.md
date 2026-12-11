@@ -1,0 +1,57 @@
+## Purpose
+
+Make the card shown while buying a Budsies gift card accurately represent the personalized image generated for the recipient's email.
+
+## ADDED Requirements
+
+### Requirement: Preview follows the exported rendering profile
+
+For each offered design, both constructor previews SHALL reproduce the email image's geometry, fonts, sizes, colors, tilt, fitted text and line breaks for the same recipient, message, sender and USD value. Christmas-profile cards SHALL follow the existing Magento Christmas rendering contract. Cards without that profile SHALL retain their existing rendering semantics.
+
+#### Scenario: All assigned designs
+- **WHEN** a buyer selects each of the five Magento designs and views either step
+- **THEN** the selected background and field treatment match that design's email image, using its exported dimensions, field boxes and styles rather than screenshot text or design-name guesses
+- **AND** Christmas-profile rendering follows the shared [Magento contract](https://github.com/GorbunovStudio/budsies-store-m2/blob/486d3ce49d2fb90723c5864d963c012403bc2266/openspec/changes/i-37352-christmas-gift-card-templates/storefront-contract.md)
+- **AND** legacy/unmarked designs do not acquire Christmas-only punctuation, fonts or fitting behavior
+- **AND** selecting another design preserves the entered personalization and live value
+
+### Requirement: Personalized text and placeholders
+
+Christmas previews SHALL print recipient text as `<name>,`, sender text as `— <name>` and only the entered message. Empty personal fields SHALL show “Their name,”, “Your message will appear here.” and “— Your name” in the card's field style. All buyer text SHALL remain inert plain text; generated punctuation and placeholders SHALL NOT modify submitted input.
+
+#### Scenario: Placeholders become personal text
+- **WHEN** the buyer enters Sofia, a message and Grandma in step 2
+- **THEN** either step's card shows “Sofia,”, exactly that message and “— Grandma”
+- **AND** clearing any field restores only its placeholder
+- **AND** placeholders and preview-only punctuation are not stored as buyer input or added a second time to the email
+
+#### Scenario: Literal markup-like content
+- **WHEN** a buyer includes `<`, `>`, `&` or markup-like text in a name or message
+- **THEN** preview and email display the same literal characters without interpreting them as markup
+
+### Requirement: Fitted text matches the delivered image
+
+Christmas preview text SHALL choose the same size and complete line content as Magento's height-limited fitting contract, using identical font-file revisions. All accepted content SHALL stay inside its field without truncation, ellipsis, overlap or moving the fixed signature. Explicit message breaks SHALL be preserved only as allowed by that contract, without changing the saved message.
+
+#### Scenario: Shared golden examples
+- **WHEN** the matching-font preview renders the shared Magento golden fixtures
+- **THEN** it chooses the same sizes and line lists, including recipient “Sofia,” at 52 master px, “ALEXANDRIA SMITH,” at 38, and a 20-W sender plus generated prefix at 17
+- **AND** value `$999.99` uses 25 master px and `$1,000.00` uses 20 for the contracted boxes
+- **AND** the four-line message `Merry Christmas!⏎Hope you love it⏎Can't wait to see⏎Love,` keeps 26 master px and becomes three lines, with `Can't wait to see Love,` last
+
+#### Scenario: Full-length messages and many breaks
+- **WHEN** the preview renders the contract's exactly-240-character mixed-case, all-caps and widest-glyph messages
+- **THEN** all characters appear in full at the same sizes and breaks as Magento: respectively 15 master px/five lines, 13/five and 10/seven for those fixtures
+- **AND** many-short-lines and blank-line fixtures produce the same results as Magento without a universal three-line cap or shrinking merely to retain input breaks
+- **AND** the stored message remains unchanged
+
+### Requirement: Responsive and first-render preview remain stable
+
+The preview SHALL preserve the exported card proportions and unknown-value behavior from the constructor contract. Browser font loading and measurement SHALL NOT change its reserved height or reveal incorrectly fitted personalized text. Actual gift codes are unavailable before purchase; the preview SHALL retain a sample code in the code field.
+
+#### Scenario: First paint then fitted text
+- **WHEN** the server-rendered preview is first displayed and its matching fonts subsequently load in the browser
+- **THEN** the selected background occupies the final responsive proportions throughout, with no crop or summary shift
+- **AND** personalized text appears only with the correct loaded font and fit, not a transient fallback-font layout
+- **AND** loading/failed rates or invalid Other amount retain the step 1 card and unknown-value placeholder as before
+- **AND** font loading and text measurement do not access browser globals during SSR

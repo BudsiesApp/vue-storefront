@@ -1,0 +1,32 @@
+# Proposal
+
+## Why
+
+The Budsies gift card constructor has the required purchase behavior but not the approved Christmas presentation. Before the December 22–25 peak, buyers need the final V5 page and a preview that accurately represents the card image the recipient receives.
+
+## What Changes
+
+- Apply V5's desktop/mobile layout, page-local colors and final copy to both constructor steps, including the commission link, short recap, delivery radios and mobile action bar.
+- Build the Christmas hero, illustrated How it works, live reviews and FAQ in the existing Storyblok top/bottom blocks so the team can replace them without releasing code.
+- Show the Creativity Kit promotion only from October 25 through December 15 in US Eastern time.
+- Reproduce Magento's Christmas rendering profile in both live previews, including its fonts, punctuation and fitted text, while retaining Magento's five design titles and order.
+- Preserve the constructor's calculations, validation, scheduling, cart payload and route. Keep the approved conditional buyer-email field and 240-character message limit.
+
+## Capabilities
+
+### New Capabilities
+
+- `gift-card-page-presentation`: Approved responsive Christmas page, CMS-managed marketing sections, constructor copy and mobile presentation.
+- `gift-card-preview-rendering`: Storefront reproduction of the existing Magento Christmas card rendering contract.
+
+### Modified Capabilities
+
+- `gift-card-constructor`: Remove the earlier visual-design exclusion, replace struck regular prices with current-only display, describe the commission link, update preview placeholders/captions and seasonal Creativity Kit availability.
+
+## Impact
+
+- App repository `BudsiesApp/vue-storefront`: gift-card image types/adapter, preview-fitting helpers and their tests; this OpenSpec change owns the cross-app/theme contract.
+- Theme repository `BudsiesApp/vsf-capybara`: `GiftCardConstructor.vue`, existing constructor components/composables, page-local styling, card fonts, translations and any small Storyblok rendering extensions needed for the approved sections.
+- Both branches build on `37350-gift-cards-page-redesign`, which contains constructor PRs [app #609](https://github.com/BudsiesApp/vue-storefront/pull/609) and [theme #804](https://github.com/BudsiesApp/vsf-capybara/pull/804). App CI must select the companion theme branch; `vsf-payment-braintree` remains an unchanged CI companion.
+- Storyblok: stage the final `blocks/gift_cards_page_top` and `blocks/gift_cards_page_bottom` content; operator-controlled publication in the space read by production is a release prerequisite.
+- Magento's #37352 template/profile/fonts remain the preview source of truth. No Magento, VSF API, payment, dependency, design-assignment or recipient-email-template change is planned here.
