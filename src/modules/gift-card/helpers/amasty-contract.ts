@@ -11,7 +11,11 @@ export interface PreviewField {
   y: number,
   width: number,
   height: number,
-  css: string
+  css: string,
+  fontFamily?: string,
+  fontSize?: number,
+  lineHeight?: number,
+  color?: string
 }
 
 export function adaptGiftCardImage (image: GiftCardImage) {
@@ -21,12 +25,16 @@ export function adaptGiftCardImage (image: GiftCardImage) {
     image: image.image_path,
     width: image.width,
     height: image.height,
-    renderProfile: image.render_profile,
+    cardFormat: image.card_format,
     fields: image.elements.filter(field => field.name !== COVERAGE_ELEMENT).map((field): PreviewField => ({
       name: field.name,
       x: field.pos_x, y: field.pos_y,
       width: field.width, height: field.height,
-      css: field.custom_css || ''
+      css: field.custom_css || '',
+      fontFamily: field.font_family,
+      fontSize: field.font_size,
+      lineHeight: field.line_height,
+      color: field.color
     }))
   };
 }

@@ -1,12 +1,19 @@
-/** Mirrors Magento's ChristmasTextFitter and ChristmasText plugin (#37352 storefront contract). */
-export const CHRISTMAS_RENDER_PROFILE = 'budsies-christmas-2026';
+import { PreviewField } from './amasty-contract';
+
+/** Mirrors Magento's CardTextFitter and CardFormat handler (#37352 storefront contract). */
+export const CARD_FORMAT = 'budsies-3x2-v1';
 
 const SCALE = 580 / 1200;
+
+/** Whether an image exported with this format is drawn by the card format's rules. */
+export function usesCardFormat (format?: string): boolean {
+  return format === CARD_FORMAT;
+}
 
 /** Isolated advance of one character in font units per 1000 em. */
 export type GlyphAdvance = (family: string, char: string) => number;
 
-export interface ChristmasFieldStyle {
+export interface CardFieldStyle {
   family: string,
   start: number,
   size: number,
@@ -14,34 +21,39 @@ export interface ChristmasFieldStyle {
   maxLines: number
 }
 
-export interface ChristmasFit {
+export interface CardFit {
   family: string,
   fontSize: number,
   lineHeight: number,
   lines: string[]
 }
 
-export const christmasFamilies = ['MontserratExtraBold', 'MontserratMediumItalic', 'MontserratSemiBold', 'MontserratBold'];
+export const cardFamilies = ['MontserratExtraBold', 'MontserratMediumItalic', 'MontserratSemiBold', 'MontserratBold'];
 
 /** Text printed for a field; recipient and sender use their trimmed value, as stored in the order. */
-export function christmasFieldText (name: string, value: string): string {
+export function cardFieldText (name: string, value: string): string {
   if (name === 'to') return `${value.trim()},`;
   if (name === 'from') return `— ${value.trim()}`;
   return value;
 }
 
-export function christmasFieldStyle (name: string, value: string, balance?: number): ChristmasFieldStyle | undefined {
-  switch (name) {
+/**
+ * The style Magento exported for the field plus the format's fixed behaviour: single lines, a message limited by its
+ * box height and smaller starting sizes (as ratios of the exported size) for long names and values from $1,000.
+ */
+export function cardFieldStyle (field: PreviewField, value: string, balance?: number): CardFieldStyle | undefined {
+  const { fontFamily: family, fontSize: size, lineHeight } = field;
+  if (!family || !size || !lineHeight) return undefined;
+  switch (field.name) {
     case 'to':
-      return { family: 'MontserratExtraBold', start: Array.from(value.trim()).length > 12 ? 40 : 52, size: 52, lineHeight: 62, maxLines: 1 };
+      return { family, start: Array.from(value.trim()).length > 12 ? Math.max(1, Math.round(size * 40 / 52)) : size, size, lineHeight, maxLines: 1 };
     case 'message':
-      return { family: 'MontserratMediumItalic', start: 26, size: 26, lineHeight: 38, maxLines: Infinity };
+      return { family, start: size, size, lineHeight, maxLines: Infinity };
     case 'from':
-      return { family: 'MontserratSemiBold', start: 27, size: 27, lineHeight: 38, maxLines: 1 };
-    case 'balance':
-      return { family: 'MontserratExtraBold', start: balance !== undefined && balance >= 100000 ? 20 : 25, size: 25, lineHeight: 26, maxLines: 1 };
     case 'code':
-      return { family: 'MontserratBold', start: 22, size: 22, lineHeight: 28, maxLines: 1 };
+      return { family, start: size, size, lineHeight, maxLines: 1 };
+    case 'balance':
+      return { family, start: balance !== undefined && balance >= 100000 ? Math.max(1, Math.round(size * 20 / 25)) : size, size, lineHeight, maxLines: 1 };
   }
   return undefined;
 }
@@ -77,14 +89,14 @@ function wrap (text: string, width: number, fontSize: number, family: string, ad
  * Largest size fitting the text with every break as a space, then the buyer's breaks restored in order while they
  * still fit at that size.
  */
-export function fitChristmasText (
+export function fitCardText (
   text: string,
-  style: ChristmasFieldStyle,
+  style: CardFieldStyle,
   box: { width: number, height: number },
   advance: GlyphAdvance
-): ChristmasFit | undefined {
+): CardFit | undefined {
   const parts = text.replace(/\r\n|\r/g, '\n').split('\n');
-  const fits = (candidate: string, size: number): ChristmasFit | undefined => {
+  const fits = (candidate: string, size: number): CardFit | undefined => {
     const fontSize = size * SCALE;
     const lines = wrap(candidate, box.width, fontSize, style.family, advance);
     const lineHeight = style.lineHeight * size / style.size * SCALE;
