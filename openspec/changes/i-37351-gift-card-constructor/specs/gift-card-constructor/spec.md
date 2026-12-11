@@ -182,6 +182,7 @@ Server rendering/first hydration SHALL use default form/catalog state without ra
 #### Scenario: Initial render
 - **WHEN** the page renders on the server and first hydrates
 - **THEN** no rates or customer data enter cached HTML and no browser-global error/hydration mismatch occurs
+- **AND** an available selected design is already visible in the step 1 summary, with a value placeholder until its amount is known
 - **AND** browser-only initialization runs after mount
 
 ### Requirement: Assigned designs and two-step live preview
@@ -199,6 +200,20 @@ The constructor SHALL offer all designs assigned to product 740, first selected 
 - **WHEN** product 740 lists unfamiliar design IDs and the buyer edits a name/message or changes design/value
 - **THEN** exactly those designs are offered without an ID allowlist and preview updates at the indexed positions/styles
 - **AND** buyer markup-like input remains inert text
+
+### Requirement: Step-one preview does not require a known value
+
+When a selected design is available, the step 1 preview SHALL render even during SSR/first hydration, rates loading/failure, an unshippable selection or empty/invalid Other amount. An unknown value SHALL show a placeholder in the card's value field, not zero or a stale amount. Only selected-product catalog failure MAY hide the preview with the summary. Missing/invalid value SHALL still block advancement and submission.
+
+#### Scenario: Rates do not hide the card
+- **WHEN** the selected design is available and product rates are loading, have failed or have no method for the selected country/quantity
+- **THEN** the step 1 summary retains its card preview with a value placeholder and the appropriate loading/error feedback
+- **AND** no prior configuration's value is printed and the product action remains blocked until valid
+
+#### Scenario: Empty or invalid Other amount
+- **WHEN** the buyer selects Other amount and leaves it empty or enters a fractional/out-of-range value
+- **THEN** the selected card design stays visible with a value placeholder, without product configuration wording
+- **AND** existing amount validation blocks Next/add; entering a valid amount updates the same preview's value
 
 ### Requirement: Step-one preview follows the gift summary heading
 
@@ -303,12 +318,26 @@ Pick a date SHALL require a real date from today onward in the selected time zon
 
 ### Requirement: Christmas expires at the latest offered zone cutoff
 
-Christmas morning SHALL send December 25 of the current season at Magento's configured delivery time in the selected zone. On page mount it SHALL be offered only if that time has not yet been reached in at least one offered zone. Live in-page expiry or automatic switching of a selected delivery mode SHALL NOT be required.
+Christmas morning SHALL use one season year for availability, label and payload. On load it SHALL be hidden after that December 25's delivery time in the latest offered zone, including when offered zones span New Year. It SHALL never submit that Christmas after its latest-zone cutoff. Once all offered zones enter the new year, the coming December 25 MAY be offered. Live expiry timers or automatic mode changes SHALL NOT be required.
 
 #### Scenario: Latest zone rather than browser zone
 - **WHEN** the page mounts after December 25 at the delivery time in one offered zone but before it in another
 - **THEN** Christmas remains offered regardless of the browser zone or option order
 - **AND** a page mounted at or after the final offered zone's cutoff does not offer Christmas
+
+#### Scenario: December 31 with mixed offered years
+- **WHEN** the offered zones include America/Los_Angeles and America/New_York and the page loads at `2027-01-01T05:00:00Z` (December 31, 2026 in Los Angeles; January 1, 2027 in New York)
+- **THEN** Christmas remains hidden and no `2026-12-25` Christmas request can be sent
+- **AND** a browser's own year cannot change that result or make label and payload disagree
+
+#### Scenario: January 1 in every offered zone
+- **WHEN** the same offered zones are both in 2027 on a fresh page load, for example `2027-01-01T08:01:00Z`
+- **THEN** the constructor may offer the coming Christmas, and this design uses December 25, 2027 consistently for its label and scheduled payload
+- **AND** no separate fixed campaign-year configuration is required
+
+#### Scenario: Previously selected Christmas has passed
+- **WHEN** a buyer submits a Christmas choice from a tab opened before that season's latest-zone cutoff, but submits after it
+- **THEN** delivery validation feedback blocks the add without sending a past Christmas date or silently changing it to next Christmas
 
 #### Scenario: Clean immediate payload
 - **WHEN** the buyer switches from either scheduled choice to immediate delivery
