@@ -3,9 +3,9 @@
 ## 1. Email-faithful live preview
 
 - [x] 1.1 Preserve the exported optional rendering profile through the app's gift-card image adapter; extend its unit tests to prove profiled and unmarked templates retain their respective semantics and Magento order/titles.
-- [x] 1.2 Ship lossless WOFF2 conversions of Magento's exact four Montserrat source revisions and license in the theme, documenting provenance and preserving glyph metrics; implement the contracted pure text-fitting helper and verify shared golden sizes/lines, 240-character fixtures, many breaks, blank lines, wide names and the $1,000 boundary against the shipped fonts.
+- [x] 1.2 Ship lossless WOFF2 conversions of Magento's exact four Montserrat source revisions and license in the theme, documenting provenance in `docs/gift-card-christmas-preview.md` and preserving glyph metrics; implement the contracted pure text-fitting helper and verify shared golden sizes/lines, 240-character fixtures, many breaks, blank lines, wide names and the $1,000 boundary against the shipped fonts.
 - [x] 1.3 Update the shared constructor preview with the profile's punctuation, final placeholders, plain-text line rendering and browser font measurement; add component/SSR tests for both steps, unknown values, font readiness, stable first-render size and unchanged cart input.
-- [x] 1.4 Verify the real loaded-font browser results against Magento's golden outputs and non-production generated images for all five designs; keep reproducible synthetic inputs and comparison instructions with the preview tests.
+- [x] 1.4 Verify the real loaded-font browser results against Magento's golden outputs and non-production generated images for all five designs; keep reproducible synthetic inputs and comparison instructions in `docs/gift-card-christmas-preview.md`.
 
 ## 2. Step 1 and page-local styling
 
