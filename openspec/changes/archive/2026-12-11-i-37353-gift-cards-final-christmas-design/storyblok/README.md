@@ -4,7 +4,7 @@
 > reviews section and the FAQ as theme components (`components/gift-card-constructor/GiftCards*.vue`), with copy in
 > the theme's translations and this artwork in `assets/giftcards/christmas/`. The page does not read these stories, and
 > the release has no Storyblok step: do not perform the transfer below for #37353. This export, the staging stories and
-> the artwork stay as the starting point for Epic #37452, which adds reusable section-styling capabilities to
+> their staging assets stay as the starting point for Epic #37452, which adds reusable section-styling capabilities to
 > Storyblok and moves these sections back there. The page stylesheet mentioned below (`_stories.scss`) was removed;
 > #37452 replaces its `css_classes` contract with block fields.
 
@@ -19,10 +19,10 @@ that the operator performs or explicitly approves.
 | --- | --- |
 | `gift_cards_page_top.json` | Story `blocks/gift_cards_page_top` (content type `block`): the hero. |
 | `gift_cards_page_bottom.json` | Story `blocks/gift_cards_page_bottom` (content type `block`): How it works, reviews, FAQ. |
-| `artwork/*.png` | The eight images the stories use, exported at 2× from Figma V5 (file `CELJ4HMDBuyOpstG330W60`). |
 
 Staging story ids: top `250981597372210`, bottom `250981620535091`, both in the `blocks` folder (id `336677077`).
-The staging assets are in the asset folder "Gift cards page - Christmas 2026".
+The staging assets are in the asset folder "Gift cards page - Christmas 2026". The eight images are 2× PNG exports from
+Figma V5 (file `CELJ4HMDBuyOpstG330W60`); the PNG files are attached to #37452 and are not stored in the repository.
 
 | Artwork | Figma node | Used by |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ Display field ("mobile-hidden" / "mobile-only").
 ## Transfer to the live space (operator)
 
 1. Confirm the component schemas listed above in the live space.
-2. Upload the eight images from `artwork/` to the live space's asset library (for example a folder
+2. Upload the eight images (from the staging asset folder, the #37452 attachments or a Figma export) to the live space's asset library (for example a folder
    "Gift cards page - Christmas 2026").
 3. In the live space, create the stories `blocks/gift_cards_page_top` and `blocks/gift_cards_page_bottom` (content
    type `block`) in the `blocks` folder, or open them if they exist. Paste the `content` of each JSON file, for example
