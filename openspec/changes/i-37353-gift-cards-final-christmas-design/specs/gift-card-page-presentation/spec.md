@@ -6,21 +6,32 @@ Keep the Budsies gift card page's marketing content replaceable, its styling iso
 
 ### Requirement: Marketing content belongs to Storyblok
 
-The hero SHALL come from `blocks/gift_cards_page_top`; How it works, reviews and FAQ SHALL come from `blocks/gift_cards_page_bottom`. Their copy, artwork and section composition SHALL be editable or replaceable through Storyblok without a code release.
+The hero SHALL come from `blocks/gift_cards_page_top`; How it works, reviews and FAQ SHALL come from `blocks/gift_cards_page_bottom`. Their copy, artwork and section composition SHALL be editable or replaceable through Storyblok without a code release. Both blocks SHALL load for page readiness even when hidden on mobile.
 
 #### Scenario: Replace Christmas content
 - **WHEN** the content team replaces the published top or bottom block using supported Storyblok content
 - **THEN** the storefront shows the replacement through its existing content-refresh process without rebuilding the app
 - **AND** the constructor's purchase state, route and product metadata remain unchanged
 
+#### Scenario: Marketing visibility across steps
+- **WHEN** a buyer views the constructor on mobile or desktop and changes steps
+- **THEN** mobile step 1 shows both marketing blocks and mobile step 2 hides both
+- **AND** desktop shows both blocks in either step
+- **AND** both blocks still load and participate in page readiness regardless of visibility
+
 ### Requirement: Page-specific styling stays local
 
-The gift card page's colors and input styling SHALL apply only within that page. They SHALL NOT change shared controls or other pages. Labels, errors, focus indicators and selected states SHALL remain perceivable and operable.
+The gift card page's colors and input styling SHALL apply only within that page, without changing shared controls or other pages. Text SHALL meet WCAG 2.1 AA contrast: at least 4.5:1 against its background, or 3:1 for large text. Input boundaries, focus indicators and selected states SHALL have at least 3:1 contrast against adjacent colors. Labels, errors, focus indicators and selected states SHALL remain perceivable and operable.
 
 #### Scenario: Local styling does not leak
 - **WHEN** a buyer views either constructor step or selects a gift, design or delivery choice
 - **THEN** the page's buttons, links, prices, step indicators, selected states and input underlines use its local styling
 - **AND** the same controls elsewhere on the site keep their own appearance
+
+#### Scenario: Contrast survives a page-color change
+- **WHEN** the page is rendered with its current or replacement colors
+- **THEN** normal text has at least 4.5:1 contrast and large text at least 3:1 against its background
+- **AND** input boundaries, focus indicators and selected states have at least 3:1 contrast against adjacent colors
 
 ### Requirement: Non-blocking unsupported-character note
 
@@ -44,7 +55,7 @@ When recipient name, message or sender name contains characters the selected car
 
 ### Requirement: Mobile fixed bar leaves page content reachable
 
-The mobile fixed action bar SHALL NOT prevent buyers from viewing or operating page content. This SHALL apply to both steps, including the bottom Storyblok content and whether or not the seasonal Creativity Kit promotion is visible.
+The mobile fixed action bar SHALL NOT prevent buyers from viewing or operating rendered page content. This SHALL apply to both steps, including step 1's bottom Storyblok content, whether or not the seasonal Creativity Kit promotion is visible, and step 2 with both marketing blocks hidden.
 
 #### Scenario: Reach the end of either step
 - **WHEN** a mobile buyer scrolls through either step to the end of the rendered page content
