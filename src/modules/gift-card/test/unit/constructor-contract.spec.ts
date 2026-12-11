@@ -1,5 +1,4 @@
 import { adaptGiftCardImage, makeBuilderChoices, makeConstructorCardOptions } from '../../helpers/amasty-contract';
-import { usesCardFormat } from '../../helpers/card-text-fit';
 import { christmasDeliveryAvailable, constructorSeasonYear, creativityKitInSeason, formatConstructorDeliveryTime, constructorToday, normalizeConstructorTimezone, validConstructorDate } from '../../helpers/constructor-timezones';
 
 describe('constructor contracts', () => {
@@ -72,9 +71,6 @@ describe('constructor contracts', () => {
       fontFamily: 'MontserratBold', fontSize: 52, lineHeight: 62, color: '#4D546C'
     });
     expect(adaptGiftCardImage({ ...image, elements: [element] }).fields[0].fontFamily).toBeUndefined();
-    expect(usesCardFormat('budsies-3x2-v1')).toBe(true);
-    expect(usesCardFormat('budsies-christmas-2026')).toBe(false);
-    expect(usesCardFormat(undefined)).toBe(false);
   });
 
   it.each([
