@@ -21,13 +21,17 @@ export function adaptGiftCardImage (image: GiftCardImage) {
     image: image.image_path,
     width: image.width,
     height: image.height,
-    fields: image.elements.map((field): PreviewField => ({
-      name: field.name === COVERAGE_ELEMENT ? 'coverage' : field.name,
+    fields: image.elements.filter(field => field.name !== COVERAGE_ELEMENT).map((field): PreviewField => ({
+      name: field.name,
       x: field.pos_x, y: field.pos_y,
       width: field.width, height: field.height,
       css: field.custom_css || ''
     }))
   };
+}
+
+export function makeBuilderChoices (productSku: string, quantity: number, upgradeCodes: string[], country: string): GiftCardBuilderChoices {
+  return { product_sku: productSku, quantity, upgrade_codes: upgradeCodes, shipping_country: country };
 }
 
 export interface ConstructorCard {

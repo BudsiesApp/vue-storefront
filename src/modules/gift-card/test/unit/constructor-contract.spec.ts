@@ -1,5 +1,5 @@
-import { adaptGiftCardImage, makeConstructorCardOptions } from '../../helpers/amasty-contract';
-import { christmasDeliveryAvailable, constructorToday, normalizeConstructorTimezone, validConstructorDate } from '../../helpers/constructor-timezones';
+import { adaptGiftCardImage, makeBuilderChoices, makeConstructorCardOptions } from '../../helpers/amasty-contract';
+import { christmasDeliveryAvailable, constructorSeasonYear, constructorToday, normalizeConstructorTimezone, validConstructorDate } from '../../helpers/constructor-timezones';
 
 describe('constructor contracts', () => {
   it('creates a scheduled virtual card or a clean immediate one', () => {
@@ -43,9 +43,33 @@ describe('constructor contracts', () => {
         image_path: '/card.png',
         width: 580,
         height: 259,
-        elements: [{ name: 'covers', pos_x: 1, pos_y: 2, width: 3, height: 4, custom_css: 'color:red' }]
-      }).fields[0]
-    ).toEqual({ name: 'coverage', x: 1, y: 2, width: 3, height: 4, css: 'color:red' });
+        elements: [
+          { name: 'covers', pos_x: 1, pos_y: 2, width: 3, height: 4, custom_css: 'color:red' },
+          { name: 'to', pos_x: 5, pos_y: 6, width: 7, height: 8, custom_css: 'color:blue' }
+        ]
+      }).fields
+    ).toEqual([{ name: 'to', x: 5, y: 6, width: 7, height: 8, css: 'color:blue' }]);
+  });
+
+  it('builds ordered product choices including commission without upgrades', () => {
+    expect(makeBuilderChoices('bundle', 2, ['second', 'first'], 'CA')).toEqual({ product_sku: 'bundle', quantity: 2, upgrade_codes: ['second', 'first'], shipping_country: 'CA' });
+    expect(makeBuilderChoices('commission', 1, [], 'US').upgrade_codes).toEqual([]);
+  });
+
+  it('offers only the October through Christmas local window', () => {
+    const zones = ['America/Los_Angeles', 'America/New_York'].map(value => ({ value, label: value }));
+    expect(constructorSeasonYear(zones, '07:00', new Date('2026-10-25T03:59:59Z'))).toBeUndefined();
+    expect(constructorSeasonYear(zones, '07:00', new Date('2026-10-25T04:00:00Z'))).toBe(2026);
+    expect(constructorSeasonYear(zones.slice().reverse(), '07:00', new Date('2026-10-25T04:00:00Z'))).toBe(2026);
+    expect(christmasDeliveryAvailable(zones, '07:00', new Date('2026-12-25T14:59:59Z'), 2026)).toBe(true);
+    expect(christmasDeliveryAvailable(zones, '07:00', new Date('2026-12-25T15:00:00Z'), 2026)).toBe(false);
+    const mixed = new Date('2027-01-01T05:30:00Z');
+    expect(constructorSeasonYear(zones, '07:00', mixed)).toBeUndefined();
+    expect(christmasDeliveryAvailable(zones, '07:00', mixed, 2026)).toBe(false);
+    const next = new Date('2027-01-01T09:00:00Z');
+    expect(constructorSeasonYear(zones, '07:00', next)).toBeUndefined();
+    expect(christmasDeliveryAvailable(zones, '07:00', next, 2027)).toBe(false);
+    expect(christmasDeliveryAvailable(zones, '07:00', next, 2026)).toBe(false);
   });
 
   it('selects only an exact or equivalent browser zone without defaults', () => {

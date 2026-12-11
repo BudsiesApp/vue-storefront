@@ -23,14 +23,21 @@ export function normalizeConstructorTimezone (options: ConstructorTimezoneOption
 }
 
 /** Christmas is offered until the configured delivery time has passed in every offered zone. */
-export function christmasDeliveryAvailable (options: ConstructorTimezoneOption[], time: string, now: Date): boolean {
-  return options.some(({ value }) => {
+export function constructorSeasonYear (options: ConstructorTimezoneOption[], time: string, now: Date, seasonYear?: number): number | undefined {
+  for (const { value } of options) {
     const parts = new Intl.DateTimeFormat('en-GB', {
-      timeZone: value, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+      timeZone: value, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
     }).formatToParts(now);
     const get = (type: Intl.DateTimeFormatPartTypes) => parts.find(part => part.type === type)?.value || '';
-    return `${get('month')}-${get('day')} ${get('hour')}:${get('minute')}` < `12-25 ${time}`;
-  });
+    const year = Number(get('year'));
+    const local = `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}`;
+    if ((seasonYear === undefined || year === seasonYear) && local >= `${year}-10-25 00:00` && local < `${year}-12-25 ${time}`) return year;
+  }
+  return undefined;
+}
+
+export function christmasDeliveryAvailable (options: ConstructorTimezoneOption[], time: string, now: Date, seasonYear?: number): boolean {
+  return constructorSeasonYear(options, time, now, seasonYear) !== undefined;
 }
 
 export function constructorToday (zone: string, now: Date): string {

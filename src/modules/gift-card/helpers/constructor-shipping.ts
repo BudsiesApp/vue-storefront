@@ -10,7 +10,7 @@ export const shippingCountries = (
 export type ConstructorPlush = 'budsie' | 'selfie';
 export type ConstructorProduct = ConstructorPlush | 'commission';
 
-export const coverageCountryPhrases: Record<string, string> = {
+export const countryPhrases: Record<string, string> = {
   AE: 'the United Arab Emirates', CF: 'the Central African Republic', FK: 'the Falkland Islands',
   FO: 'the Faroe Islands', GB: 'the United Kingdom', GM: 'the Gambia', KY: 'the Cayman Islands',
   MV: 'the Maldives', NL: 'the Netherlands', PH: 'the Philippines', SB: 'the Solomon Islands',
