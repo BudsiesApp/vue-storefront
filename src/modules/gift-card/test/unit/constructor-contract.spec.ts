@@ -1,5 +1,5 @@
 import { adaptGiftCardImage, makeBuilderChoices, makeConstructorCardOptions } from '../../helpers/amasty-contract';
-import { christmasDeliveryAvailable, constructorSeasonYear, constructorToday, normalizeConstructorTimezone, validConstructorDate } from '../../helpers/constructor-timezones';
+import { christmasDeliveryAvailable, constructorSeasonYear, creativityKitInSeason, formatConstructorDeliveryTime, constructorToday, normalizeConstructorTimezone, validConstructorDate } from '../../helpers/constructor-timezones';
 
 describe('constructor contracts', () => {
   it('creates a scheduled virtual card or a clean immediate one', () => {
@@ -50,6 +50,32 @@ describe('constructor contracts', () => {
       }).fields
     ).toEqual([{ name: 'to', x: 5, y: 6, width: 7, height: 8, css: 'color:blue' }]);
   });
+
+  it('keeps the exported rendering profile only on the templates that have one', () => {
+    const image = { id: 4, title: 'Christmas 2026: Snow Day light blue', image_path: '/card.jpg', width: 580, height: 387, elements: [] };
+    expect(adaptGiftCardImage({ ...image, render_profile: 'budsies-christmas-2026' })).toMatchObject({
+      id: 4, title: 'Christmas 2026: Snow Day light blue', renderProfile: 'budsies-christmas-2026'
+    });
+    expect(adaptGiftCardImage(image).renderProfile).toBeUndefined();
+  });
+
+  it.each([
+    ['2026-10-25T03:59:59Z', false],
+    ['2026-10-25T04:00:00Z', true],
+    ['2026-12-16T04:59:59Z', true],
+    ['2026-12-16T05:00:00Z', false],
+    ['2027-01-10T12:00:00Z', false],
+    ['2027-10-25T04:00:00Z', true],
+    ['2027-12-16T05:00:00Z', false]
+  ])('offers the Creativity Kit at %s: %s', (now, shown) => {
+    expect(creativityKitInSeason(new Date(now))).toBe(shown);
+  });
+
+  it.each([['07:00', '7am'], ['07:30', '7:30am'], ['13:30', '1:30pm'], ['00:00', '12am'], ['12:00', '12pm']])(
+    'formats the %s delivery time as %s', (time, label) => {
+      expect(formatConstructorDeliveryTime(time)).toBe(label);
+    }
+  );
 
   it('builds ordered product choices including commission without upgrades', () => {
     expect(makeBuilderChoices('bundle', 2, ['second', 'first'], 'CA')).toEqual({ product_sku: 'bundle', quantity: 2, upgrade_codes: ['second', 'first'], shipping_country: 'CA' });

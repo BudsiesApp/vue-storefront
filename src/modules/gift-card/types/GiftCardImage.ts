@@ -5,7 +5,8 @@ export interface GiftCardImage {
   image_path: string,
   width: number,
   height: number,
-  elements: GiftCardImageElement[]
+  elements: GiftCardImageElement[],
+  render_profile?: string
 }
 
 export interface GiftCardImageElement {

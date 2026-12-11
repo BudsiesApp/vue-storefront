@@ -52,3 +52,16 @@ export function validConstructorDate (date: string, zone: string, now: Date): bo
   const parsed = new Date(`${date}T00:00:00Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date && date >= constructorToday(zone, now);
 }
+
+/** Magento's HH:mm delivery time as a short 12-hour label: 07:00 → 7am, 13:30 → 1:30pm. */
+export function formatConstructorDeliveryTime (time: string): string {
+  const [hour, minute] = time.split(':').map(Number);
+  const suffix = hour < 12 ? 'am' : 'pm';
+  return `${hour % 12 || 12}${minute ? `:${String(minute).padStart(2, '0')}` : ''}${suffix}`;
+}
+
+/** The Creativity Kit still ships by Christmas when ordered from October 25 through December 15, US Eastern. */
+export function creativityKitInSeason (now: Date): boolean {
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', month: '2-digit', day: '2-digit' }).format(now);
+  return date >= '10-25' && date <= '12-15';
+}
