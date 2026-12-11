@@ -1,4 +1,5 @@
 import { adaptGiftCardImage, makeBuilderChoices, makeConstructorCardOptions } from '../../helpers/amasty-contract';
+import { usesCardFormat } from '../../helpers/card-text-fit';
 import { christmasDeliveryAvailable, constructorSeasonYear, creativityKitInSeason, formatConstructorDeliveryTime, constructorToday, normalizeConstructorTimezone, validConstructorDate } from '../../helpers/constructor-timezones';
 
 describe('constructor contracts', () => {
@@ -51,12 +52,29 @@ describe('constructor contracts', () => {
     ).toEqual([{ name: 'to', x: 5, y: 6, width: 7, height: 8, css: 'color:blue' }]);
   });
 
-  it('keeps the exported rendering profile only on the templates that have one', () => {
+  it('keeps the exported card format only on the templates that have one', () => {
     const image = { id: 4, title: 'Christmas 2026: Snow Day light blue', image_path: '/card.jpg', width: 580, height: 387, elements: [] };
-    expect(adaptGiftCardImage({ ...image, render_profile: 'budsies-christmas-2026' })).toMatchObject({
-      id: 4, title: 'Christmas 2026: Snow Day light blue', renderProfile: 'budsies-christmas-2026'
+    expect(adaptGiftCardImage({ ...image, card_format: 'budsies-3x2-v1' })).toMatchObject({
+      id: 4, title: 'Christmas 2026: Snow Day light blue', cardFormat: 'budsies-3x2-v1'
     });
-    expect(adaptGiftCardImage(image).renderProfile).toBeUndefined();
+    expect(adaptGiftCardImage(image).cardFormat).toBeUndefined();
+  });
+
+  it('carries the exported final style of a field and none for legacy fields', () => {
+    const element = { name: 'to', pos_x: 1, pos_y: 2, width: 3, height: 4, custom_css: 'padding:9px' };
+    const image = { id: 4, title: 'Design', image_path: '/card.png', width: 580, height: 387 };
+    expect(adaptGiftCardImage({
+      ...image,
+      card_format: 'budsies-3x2-v1',
+      elements: [{ ...element, font_family: 'MontserratBold', font_size: 52, line_height: 62, color: '#4D546C' }]
+    }).fields[0]).toEqual({
+      name: 'to', x: 1, y: 2, width: 3, height: 4, css: 'padding:9px',
+      fontFamily: 'MontserratBold', fontSize: 52, lineHeight: 62, color: '#4D546C'
+    });
+    expect(adaptGiftCardImage({ ...image, elements: [element] }).fields[0].fontFamily).toBeUndefined();
+    expect(usesCardFormat('budsies-3x2-v1')).toBe(true);
+    expect(usesCardFormat('budsies-christmas-2026')).toBe(false);
+    expect(usesCardFormat(undefined)).toBe(false);
   });
 
   it.each([

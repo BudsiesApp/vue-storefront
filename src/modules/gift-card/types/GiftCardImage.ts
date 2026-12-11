@@ -6,7 +6,7 @@ export interface GiftCardImage {
   width: number,
   height: number,
   elements: GiftCardImageElement[],
-  render_profile?: string
+  card_format?: string
 }
 
 export interface GiftCardImageElement {
@@ -15,5 +15,9 @@ export interface GiftCardImageElement {
   pos_y: number,
   width: number,
   height: number,
-  custom_css?: string
+  custom_css?: string,
+  font_family?: string,
+  font_size?: number,
+  line_height?: number,
+  color?: string
 }
