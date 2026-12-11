@@ -16,7 +16,7 @@ Functional references: [desktop step 1](https://www.figma.com/design/CELJ4HMDBuy
 
 **Goals:** Extend current catalog/form/TaskQueue/cart boundaries with small typed state and pure helpers; make the selected gift kind the authority for value, readiness, visible configuration and outgoing choices.
 
-**Non-Goals:** A generic builder engine, persisted wizard, price/rates service, date scheduler, new cart identity scheme, dependency fork or visual/copy transfer. Petsies `/giftcards/`, payment, ordinary cart formatting, backend code and production operations are unchanged.
+**Non-Goals:** A generic builder engine, persisted wizard, price/rates service, date scheduler, new cart identity scheme, dependency fork or visual/copy transfer beyond the specified step 1 preview placement. Petsies `/giftcards/`, payment, ordinary cart formatting, backend code and production operations are unchanged.
 
 ## Decisions
 
@@ -75,6 +75,8 @@ Amount mode hides quantity, country, upgrades and all associated shipping/tax/up
 Name an amount selection as a gift card in both summaries, showing its value once in the step-one summary. Format the picked date in the preview label as a weekday, month and day without changing the stored or submitted date. Give the fixed mobile bar a solid surface; final visual styling remains separate.
 
 Reuse the indexed preview for both steps, with the selected design and value from the same state. Both steps show localized recipient/message/sender placeholders for empty fields; each nonempty field replaces its own placeholder immediately as edited in step 2, and clearing restores that placeholder in either step. Do not write placeholders into stored personalization or the cart payload. Keep all assigned designs, first default and selected ID across gift-kind changes. Remove coverage props, generated sentence use and outside-template fallback from the constructor; ignore an old `covers` element instead of rendering a generated value. Do not require backend template changes to remove page text. Keep existing geometry/style/SSR safety behavior and text-only rendering; no fitting algorithm or email-template redesign is added here.
+
+For step 1 only, compose the existing preview as the leading content inside `ConstructorSummary` (a leading slot is sufficient), before its gift breakdown, value and Next, rather than as the page grid's separate `_preview` item below the selection form. Keep this same summary grouping for product and amount gifts. Desktop places it at the top of the right summary panel ([V5 summary 3624:3416](https://www.figma.com/design/CELJ4HMDBuyOpstG330W60/Petsies-and-Budsies-Emails?node-id=3624-3416), preview 3624:3418); mobile places it at the top of the Your gift summary following the options ([V5 summary 3624:7139](https://www.figma.com/design/CELJ4HMDBuyOpstG330W60/Petsies-and-Budsies-Emails?node-id=3624-7139), preview 3624:7141), not in a separate block between options and summary. Reuse the same preview props/state; keep step 2's preview, design controls and scroll anchor unchanged. This is a containment/placement change (reuse, cost rung 2), not a new preview or a redesign of the remaining layout.
 
 Apply each indexed element's CSS to its positioned, clipped element box, including its padding, as specified by the product 740 storefront contract. This avoids adding padding outside a template's own padding while retaining its exported geometry and styling.
 

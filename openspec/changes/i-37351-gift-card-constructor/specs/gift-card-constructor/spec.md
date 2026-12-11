@@ -200,6 +200,19 @@ The constructor SHALL offer all designs assigned to product 740, first selected 
 - **THEN** exactly those designs are offered without an ID allowlist and preview updates at the indexed positions/styles
 - **AND** buyer markup-like input remains inert text
 
+### Requirement: Step-one preview leads the gift summary
+
+For every gift kind, the step 1 card preview SHALL be the first content element inside the gift summary, above its breakdown, value and Next. On desktop it SHALL be at the top of the right panel, not below the form. On mobile it SHALL lead the Your gift summary block following the options, not a separate block. Preview content/behavior, step 2 preview placement and the rest of the layout SHALL remain unchanged.
+
+#### Scenario: Desktop summary placement
+- **WHEN** the buyer views step 1 on desktop with a plush, commission or amount selected
+- **THEN** the preview is inside the right-hand gift summary above its breakdown, value and Next, not beneath the left-hand options form
+
+#### Scenario: Mobile summary placement
+- **WHEN** the buyer views step 1 on mobile
+- **THEN** the options are followed by one Your gift summary block containing the preview first, then its applicable breakdown, value and Next
+- **AND** there is no separate preview block between the options and summary
+
 ### Requirement: No generated coverage sentence
 
 The constructor SHALL NOT show generated coverage text under the preview, inside the template or elsewhere, nor send `am_giftcard_covers`. Product builder choices SHALL still be sent as structured data.
