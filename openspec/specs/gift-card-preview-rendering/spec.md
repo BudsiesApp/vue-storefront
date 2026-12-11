@@ -13,7 +13,7 @@ For each offered design, both constructor previews SHALL reproduce the email ima
 #### Scenario: All assigned designs
 - **WHEN** a buyer selects any assigned Magento design and views either step
 - **THEN** the selected background and field treatment match that design's email image, using its exported dimensions, field boxes and styles rather than screenshot text or design-name guesses
-- **AND** card-format rendering follows the shared [Magento contract](https://github.com/GorbunovStudio/budsies-store-m2/blob/486d3ce49d2fb90723c5864d963c012403bc2266/openspec/changes/i-37352-christmas-gift-card-templates/storefront-contract.md)
+- **AND** card-format rendering follows the shared [Magento contract](https://github.com/GorbunovStudio/budsies-store-m2/blob/102565dd050cdbc9203e766d972c3b3a5f9e0fff/openspec/changes/i-37352-christmas-gift-card-templates/storefront-contract.md)
 - **AND** legacy/unmarked designs do not acquire card-format punctuation, fonts or fitting behavior
 - **AND** selecting another design preserves the entered personalization and live value
 
