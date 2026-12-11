@@ -31,10 +31,32 @@ Replace the storefront fonts only together with Magento's, so both sides keep th
 
 3. Check that the conversion is lossless: every table except the reconstructed `glyf`, `loca` and `head` is
    byte-identical to the source, and the glyph set, outlines and `hmtx` advances are unchanged.
-4. Run `components/gift-card-constructor/christmas-text-fit.spec.ts` in the theme. It fits Magento's golden fixtures with
-   the advances read from the WOFF2 files.
-5. If Magento's font coverage changed, regenerate the supported code-point list (theme `components/gift-card-constructor/christmas-charset.ts`) from Dompdf's
-   font metrics, so the preview's missing-glyph boxes and the unprintable-character note stay in step with Magento.
+4. Update the supported code-point list, the `ranges` array in the theme's
+   `components/gift-card-constructor/christmas-charset.ts`. It drives the preview's missing-glyph boxes and the
+   unprintable-character note, and must match the code points the faces map. That is the faces' `cmap`, which is also
+   what Dompdf's font metrics (the `.ufm` files in Magento's `var/giftcard/fonts/`) list, plus U+0000, which Dompdf
+   lists as `.notdef`. From the theme's root, this prints the new array contents:
+
+   ```sh
+   uvx --with brotli --from fonttools python -c '
+   import glob
+   from fontTools.ttLib import TTFont
+   sets = [set(TTFont(f).getBestCmap()) for f in sorted(glob.glob("assets/fonts/gift-card/*.woff2"))]
+   assert all(s == sets[0] for s in sets), "the faces map different code points"
+   codes = sorted({0} | {c for c in sets[0] if c < 0x10000})
+   runs = []
+   for c in codes:
+       if runs and c == runs[-1][1] + 1: runs[-1][1] = c
+       else: runs.append([c, c])
+   print(", ".join(f"0x{a:X}" if a == b else f"[0x{a:X}, 0x{b:X}]" for a, b in runs))
+   '
+   ```
+
+   If the output equals the current array, coverage did not change. The preview needs the faces to map the same code
+   points; if the assertion fails, the faces have to be aligned first.
+5. Run `components/gift-card-constructor/christmas-text-fit.spec.ts` in the theme. It checks the code-point list against
+   every face's `cmap`, so it fails until step 4 matches the new faces, and fits Magento's golden fixtures with the
+   advances read from the WOFF2 files.
 
 ## Comparing the preview with Magento's image
 
