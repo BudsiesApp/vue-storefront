@@ -71,3 +71,8 @@ The preview SHALL preserve the exported card proportions and unknown-value behav
 - **AND** personalized text appears only with the correct loaded font and fit, not a transient fallback-font layout
 - **AND** loading/failed rates or invalid Other amount retain the step 1 card and unknown-value placeholder as before
 - **AND** font loading and text measurement do not access browser globals during SSR
+
+#### Scenario: Sharp background on high-density screens
+- **WHEN** either step's preview is shown on a 2x screen
+- **THEN** its background loads an image at least twice the card's laid-out width
+- **AND** on a 1x screen it loads the card-size image
