@@ -114,3 +114,28 @@ Step 1 SHALL be followed by the V5 Creativity Kit promotion with the live kit im
 - **WHEN** a page is opened at `2026-10-25T03:59:59Z`, `2026-10-25T04:00:00Z`, `2026-12-16T04:59:59Z` or `2026-12-16T05:00:00Z`
 - **THEN** the step 1 kit block is respectively hidden, shown, shown or hidden
 - **AND** the same local-date rule applies in later years regardless of the buyer's browser time zone
+
+### Requirement: Conditional card email destination
+
+Email it to me instead SHALL hide/unrequire recipient email and show/require valid Your email. Otherwise Your email SHALL be hidden and valid recipient email required. Only the active address SHALL receive the card. Names, message, design and delivery SHALL stay as entered; order confirmation SHALL keep today's order-email behavior. Revealing Your email SHALL NOT immediately show a required error; it SHALL appear only after blur or Add to Cart.
+
+#### Scenario: Email to buyer
+- **WHEN** the buyer checks Email it to me, enters a valid Your email and submits
+- **THEN** the card's Amasty recipient email is the buyer-entered address, without requiring the hidden recipient email
+- **AND** recipient name/message/design/schedule are unchanged
+
+#### Scenario: Toggle back and invalid active address
+- **WHEN** the buyer unchecks Email it to me
+- **THEN** the remembered recipient email returns and Your email is hidden, unrequired and unused
+- **AND** missing/invalid active email shows field feedback and blocks addition, while a hidden invalid email does not
+
+#### Scenario: Newly revealed buyer email remains untouched
+- **WHEN** the buyer checks Email it to me and an empty Your email field appears
+- **THEN** no required error is shown merely because the checkbox was ticked
+- **AND** leaving that field empty and moving focus away reveals its required error
+- **AND** entering a valid address clears the error without changing the existing email-destination behavior
+
+#### Scenario: Add to Cart validates an untouched buyer email
+- **WHEN** Your email is visible and empty and the buyer presses regular or fixed mobile Add to Cart without first leaving that field
+- **THEN** the required error appears, the existing first-error navigation applies and no card is added
+- **AND** delaying the displayed error does not weaken the required-email rule

@@ -19,6 +19,19 @@ Budsies `/giftcards/` SHALL match the approved V5 layouts and final copy between
 - **AND** desktop columns retain normal page scrolling, with the full summary and its Next action reachable on short screens
 - **AND** mobile step 2 omits the surrounding hero and bottom marketing sections, as its frame shows, while desktop step 2 retains them
 
+#### Scenario: Accepted differences from the reference
+- **WHEN** the buyer views the page at either reference width
+- **THEN** FAQ rows retain the site's accordion chevron rather than V5's “+”
+- **AND** time zones retain Magento's labels, such as “Eastern Standard Time (America/New_York)”, rather than being renamed to “Eastern Time (ET)”
+- **AND** the green sections use flat green backgrounds without the paper texture
+- **AND** decorative artwork keeps short descriptive alt text required by Storyblok
+
+#### Scenario: Mobile bar clearance follows the complete page content
+- **WHEN** step 1 shows the Creativity Kit followed by How it works on mobile
+- **THEN** those sections retain normal section spacing without an extra fixed-bar-sized gap between them
+- **AND** the fixed bar's reserved space is at the end of the page's content, not between the constructor and bottom marketing sections
+- **AND** the final controls remain reachable and unobscured by the fixed bar, including when the seasonal kit is hidden or step 2 is active
+
 ### Requirement: Accessible colors stay local to the page
 
 The page SHALL use V5's primary green `#10743C` for buttons, links, prices, step circles and selected states, and `#8F967F` for input underlines. Page controls and text SHALL retain the design notes' contrast, without changing colors or inputs elsewhere on the site.
@@ -76,6 +89,11 @@ Gift card questions SHALL be an accordion with the six desktop V5 questions on b
   - “Have additional questions?” — a Contact Us link to the site's existing contact destination
 - **AND** each question can be opened and closed with the site's accessible accordion controls
 
+#### Scenario: Closed FAQ rows occupy only their closed content
+- **WHEN** a FAQ row is initially closed or is closed after opening
+- **THEN** it shows its question and existing chevron without extra bottom space reserved for the hidden answer
+- **AND** opening it still reveals the full answer with normal readable spacing
+
 ### Requirement: Gift-oriented upgrade presentation
 
 Upgrade rows SHALL use the live product upgrade images and approved gift-oriented names/descriptions rather than product-page option descriptions. Mobile SHALL show upgrade names without descriptions. The existing single switch SHALL still include both upgrades together.
@@ -100,6 +118,11 @@ Step 1 SHALL use V5's Your gift summary, What your gift covers heading for produ
 - **THEN** that state follows V5's page-local visual language while retaining existing behavior
 - **AND** an amount explanation reads “Good for anything they dream up at budsies.com: Budsies, Selfies, puppets, pillows and more.”
 - **AND** a commission summary names the gift and reads “Our most detailed plushie — custom pattern, specialty furs, progress photos and two rounds of changes included.”
+
+#### Scenario: Other amount feedback does not stretch price chips
+- **WHEN** the buyer selects Other amount and its input or validation error is visible
+- **THEN** all price chips retain their normal height
+- **AND** the custom amount field and its error sit next to or below the chips without stretching them at desktop or mobile widths
 
 ### Requirement: Personalization layout and copy
 
@@ -146,6 +169,11 @@ Mobile SHALL use the shorter Build / Personalize step labels, ← Back and “Em
 - **THEN** the fixed bar matches the V5 callout for that step and does not obscure the final controls
 - **AND** step 2 shows “↑ See your card preview” after the counter and it scrolls to the existing preview without losing input
 - **AND** an offered time zone selected from the browser is marked “· detected”; a manually changed selection is not falsely marked as browser-detected
+
+#### Scenario: Wrapped detected time-zone label
+- **WHEN** a browser-detected Magento time-zone label wraps onto two lines at 375 px
+- **THEN** the complete label and “· detected” remain readable without clipping or overlapping the dropdown arrow
+- **AND** the dropdown remains operable and the Magento label is not shortened or renamed to make it fit
 
 ### Requirement: Non-blocking unsupported-character note
 

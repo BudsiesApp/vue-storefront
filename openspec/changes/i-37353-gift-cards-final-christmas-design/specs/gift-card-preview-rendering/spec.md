@@ -17,13 +17,18 @@ For each offered design, both constructor previews SHALL reproduce the email ima
 
 ### Requirement: Personalized text and placeholders
 
-Christmas previews SHALL print recipient text as `<name>,`, sender text as `— <name>` and only the entered message. Empty personal fields SHALL show “Their name,”, “Your message will appear here.” and “— Your name” in the card's field style. All buyer text SHALL remain inert plain text; generated punctuation and placeholders SHALL NOT modify submitted input.
+Christmas previews SHALL print recipient text as `<name>,`, sender text as `— <name>` and only the entered message. Each empty personal field SHALL retain its placeholder in both steps: “Their name,”, “Your message will appear here.” or “— Your name”, in the card's field style. This includes the optional message in step 2. All buyer text SHALL remain inert plain text; generated punctuation and placeholders SHALL NOT modify submitted input.
 
 #### Scenario: Placeholders become personal text
 - **WHEN** the buyer enters Sofia, a message and Grandma in step 2
 - **THEN** either step's card shows “Sofia,”, exactly that message and “— Grandma”
 - **AND** clearing any field restores only its placeholder
 - **AND** placeholders and preview-only punctuation are not stored as buyer input or added a second time to the email
+
+#### Scenario: Optional message remains empty on purchase
+- **WHEN** the buyer leaves the optional message empty, including after clearing a previously entered message
+- **THEN** both steps' previews show “Your message will appear here.” while that field is empty
+- **AND** the placeholder only identifies the message area; the submitted message remains empty and the purchased card prints no message
 
 #### Scenario: Literal markup-like content
 - **WHEN** a buyer includes `<`, `>`, `&` or markup-like text in a name or message

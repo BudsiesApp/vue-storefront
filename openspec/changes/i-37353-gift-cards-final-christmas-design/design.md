@@ -46,6 +46,16 @@ Retain a responsive desktop two-column composition and the mobile order from V5,
 
 Recipient-dependent copy is derived from current personalization in the existing copy composable, including a neutral empty-name form. Use the exact approved message examples, amount explanation, commission line and delivery-time label in the page-presentation specification, replacing the older constructor examples without inventing plural variants. Counter formatting changes, not its limit or stored text.
 
+### 2a. Keep field feedback and spacing changes local
+
+Adjust the existing `ConstructorSelection` layout so the custom amount input/error does not determine the price chips' height. In `ConstructorFields`, reuse the existing validation interaction metadata and shared submit path to show a newly revealed Your email required error only after blur or Add to Cart, following the existing Other amount feedback pattern. This changes feedback timing, not required-email validation or any global validation mode.
+
+Adapt `ConstructorDelivery` locally to accommodate the full Magento time-zone label and mobile detected marker beside the existing dropdown arrow. Keep Magento's labels rather than introduce a display-name mapping or change the shared select.
+
+Keep fixed-bar clearance at the end of all rendered page content rather than after the constructor, so the Creativity Kit and How it works retain ordinary section spacing. Remove the hidden-answer spacing from closed FAQ rows through the gift page's existing Storyblok style boundary, preserving open-answer spacing and the shared accordion. These are small page-owned adaptations (rung 4); redesigning shared controls or CMS schemas costs more and is outside this change.
+
+Retain the accepted shared-component presentation: the FAQ chevron, Magento's full time-zone labels, flat green section backgrounds without paper texture, and short descriptive decorative-image alt text required by Storyblok. These are explicit exceptions to V5, not remaining redesign work.
+
 ### 3. Compose marketing sections from existing Storyblok primitives
 
 Keep `MBlockStory` and `useStoryblokReadinessTracker` with `gift_cards_page_top` / `gift_cards_page_bottom`. Compose their content using existing page sections, grids/columns, responsive images, headings, text, `collapsible_block` and `reviews`, with page-local presentation classes. These already support configurable layout, artwork, text, editor preview and collapsible FAQ behavior.
@@ -81,6 +91,8 @@ Implement a pure app helper for the contracted text fit, with browser glyph meas
 This small owned adaptation is rung 4, required because CSS wrapping and the current renderer do not reproduce the server's shrink/break choices. Calling Magento for a generated image per keystroke or adding a shared rendering service would add endpoints, latency and personal-text traffic; forking a text-layout package or patching Dompdf would cost more without meeting parity better.
 
 Use Magento's golden fixtures and metric-identical fonts to keep this implementation aligned. Cover browser text measurement with the real loaded shipped font as well as deterministic helper tests; synthetic width mocks alone cannot prove parity. Unknown balance retains its existing placeholder; the pre-purchase sample code is intentionally not the recipient's eventual real code. The amount and personal fields passed to the cart remain unchanged.
+
+Keep every empty personal field's placeholder in both steps, including the optional empty message in step 2. This only marks the card area in the preview: an empty saved message stays empty, and the purchased card prints none. Reuse the current placeholder/rendering boundary; no backend or email change is needed.
 
 ### 5a. Reuse missing-glyph detection for an advisory, not validation
 

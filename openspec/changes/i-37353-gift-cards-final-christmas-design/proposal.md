@@ -11,7 +11,8 @@ The Budsies gift card constructor has the required purchase behavior but not the
 - Show the Creativity Kit promotion only from October 25 through December 15 in US Eastern time.
 - Reproduce Magento's Christmas rendering profile in both live previews, including its fonts, punctuation and fitted text, while retaining Magento's five design titles and order.
 - Show a non-blocking note beneath recipient name, message or sender name when its text contains characters the card cannot print. Keep Magento-matching boxes in the preview and preserve the entered text unchanged.
-- Preserve the constructor's calculations, validation, scheduling, cart payload and route. Keep the approved conditional buyer-email field and 240-character message limit.
+- Keep amount chips at their normal height during errors, defer a newly shown Your email field's required feedback until blur or Add to Cart, keep wrapped mobile time-zone detection labels readable, and correct closed-FAQ/mobile section spacing locally.
+- Preserve the constructor's calculations, validation rules, scheduling, cart payload and route. Keep the approved conditional buyer-email field and 240-character message limit, and retain each empty-field card placeholder in both steps without submitting it.
 
 ## Capabilities
 
@@ -22,7 +23,7 @@ The Budsies gift card constructor has the required purchase behavior but not the
 
 ### Modified Capabilities
 
-- `gift-card-constructor`: Remove the earlier visual-design exclusion, replace struck regular prices with current-only display, describe the commission link, permit the approved general-use amount explanation, retain full Admin design titles, and update preview placeholders/captions and seasonal Creativity Kit availability.
+- `gift-card-constructor`: Remove the earlier visual-design exclusion, replace struck regular prices with current-only display, describe the commission link, permit the approved general-use amount explanation, retain full Admin design titles, defer newly shown buyer-email required feedback, and update preview placeholders/captions and seasonal Creativity Kit availability.
 
 ## Impact
 
@@ -31,4 +32,5 @@ The Budsies gift card constructor has the required purchase behavior but not the
 - Both branches build on `37350-gift-cards-page-redesign`, which contains constructor PRs [app #609](https://github.com/BudsiesApp/vue-storefront/pull/609) and [theme #804](https://github.com/BudsiesApp/vsf-capybara/pull/804). App CI must select the companion theme branch; `vsf-payment-braintree` remains an unchanged CI companion.
 - Storyblok: build the final `blocks/gift_cards_page_top` and `blocks/gift_cards_page_bottom` content in space `240095` (Budsies - Staging) using the separately supplied write credential through the private secret flow. Deliver the stories/artwork export and transfer instructions; every write to the space read by production, including draft creation and asset upload, is an operator-performed or explicitly approved release step.
 - Fera widgets, branding, review filters and review-card styling remain unchanged. The hero rating stays editable CMS text; automatic synchronization is deferred.
+- Keep the accepted site accordion chevron, full Magento time-zone labels, flat green section backgrounds and short descriptive decorative-image alt text. No shared Storyblok/control redesign or data-label mapping is introduced.
 - Magento's #37352 template/profile/fonts remain the preview source of truth. No Magento, VSF API, payment, dependency, design-assignment or recipient-email-template change is planned here.
