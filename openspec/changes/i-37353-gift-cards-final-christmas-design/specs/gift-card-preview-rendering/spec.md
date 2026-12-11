@@ -45,6 +45,12 @@ Christmas preview text SHALL choose the same size and complete line content as M
 - **AND** many-short-lines and blank-line fixtures produce the same results as Magento without a universal three-line cap or shrinking merely to retain input breaks
 - **AND** the stored message remains unchanged
 
+#### Scenario: Characters the faces lack
+- **WHEN** the message contains characters the shipped faces do not map, such as `Merry Christmas! 🎄 We love you! `
+- **THEN** the preview measures each such character as a space, as Magento does, and keeps that message on one line at 26 master px
+- **AND** it draws them as Magento's image does, as .notdef boxes, not with a browser fallback font
+- **AND** the stored message remains unchanged
+
 ### Requirement: Responsive and first-render preview remain stable
 
 The preview SHALL preserve the exported card proportions and unknown-value behavior from the constructor contract. Browser font loading and measurement SHALL NOT change its reserved height or reveal incorrectly fitted personalized text. Actual gift codes are unavailable before purchase; the preview SHALL retain a sample code in the code field.
