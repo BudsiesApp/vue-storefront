@@ -1,23 +1,35 @@
 ## Purpose
 
-Keep the Budsies gift card page's marketing content replaceable, its styling isolated and its purchase guidance usable on desktop and mobile.
+Keep the Budsies gift card page's marketing sections server-rendered and translatable, its styling isolated and its purchase guidance usable on desktop and mobile.
 
 ## ADDED Requirements
 
-### Requirement: Marketing content belongs to Storyblok
+### Requirement: Marketing sections are rendered by the page
 
-The hero SHALL come from `blocks/gift_cards_page_top`; How it works, reviews and FAQ SHALL come from `blocks/gift_cards_page_bottom`. Their copy, artwork and section composition SHALL be editable or replaceable through Storyblok without a code release. Both blocks SHALL load for page readiness even when hidden on mobile.
+The page SHALL render its hero above the constructor, and How it works, the reviews section and the FAQ below it, from its own theme components, without reading Storyblok stories. Their copy SHALL come from the theme's translation resources and their artwork from the theme's assets, with decorative artwork hidden from assistive technology. Changing these sections requires a code release until they move back to Storyblok (#37452).
 
-#### Scenario: Replace Christmas content
-- **WHEN** the content team replaces the published top or bottom block using supported Storyblok content
-- **THEN** the storefront shows the replacement through its existing content-refresh process without rebuilding the app
-- **AND** the constructor's purchase state, route and product metadata remain unchanged
+#### Scenario: Sections in the server-rendered page
+- **WHEN** the server renders `/giftcards/`
+- **THEN** the HTML contains the hero, How it works, the reviews heading with its link to `/reviews/`, and the FAQ questions
+- **AND** no Storyblok story is requested for them on the server or in the browser
+
+#### Scenario: Existing reviews widget and accordion
+- **WHEN** the page renders the reviews section and the FAQ
+- **THEN** the reviews section embeds the site's existing `testimonial_carousel` Fera widget unchanged
+- **AND** the FAQ uses the site's existing accordion
+
+#### Scenario: Decorative artwork
+- **WHEN** a screen reader user reads the hero or How it works
+- **THEN** the decorative artwork, the hero photo and the step illustrations are not announced, and the headings and texts are
+
+#### Scenario: FAQ answers
+- **WHEN** a buyer opens a FAQ question with a pointer or the keyboard
+- **THEN** its answer shows, and the last question offers a Contact Us link that opens the support site in a new tab
 
 #### Scenario: Marketing visibility across steps
 - **WHEN** a buyer views the constructor on mobile or desktop and changes steps
-- **THEN** mobile step 1 shows both marketing blocks and mobile step 2 hides both
-- **AND** desktop shows both blocks in either step
-- **AND** both blocks still load and participate in page readiness regardless of visibility
+- **THEN** mobile step 1 shows all marketing sections and mobile step 2 hides them
+- **AND** desktop shows them in either step
 
 ### Requirement: Page-specific styling stays local
 
@@ -94,9 +106,9 @@ When recipient name, message or sender name contains characters the selected car
 
 ### Requirement: Mobile fixed bar leaves page content reachable
 
-The mobile fixed action bar SHALL NOT prevent buyers from viewing or operating rendered page content. This SHALL apply to both steps, including step 1's bottom Storyblok content, whether or not the seasonal Creativity Kit promotion is visible, and step 2 with both marketing blocks hidden.
+The mobile fixed action bar SHALL NOT prevent buyers from viewing or operating rendered page content. This SHALL apply to both steps, including step 1's marketing sections below the constructor, whether or not the seasonal Creativity Kit promotion is visible, and step 2 with the marketing sections hidden.
 
 #### Scenario: Reach the end of either step
 - **WHEN** a mobile buyer scrolls through either step to the end of the rendered page content
 - **THEN** the final content and controls can be brought clear of the fixed bar and operated
-- **AND** showing, hiding or replacing the bottom marketing content does not leave the final controls obscured
+- **AND** showing or hiding the marketing sections does not leave the final controls obscured

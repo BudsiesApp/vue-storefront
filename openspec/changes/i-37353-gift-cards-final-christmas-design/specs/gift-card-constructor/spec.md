@@ -2,11 +2,11 @@
 
 ### Requirement: Dedicated responsive constructor page
 
-The Budsies storefront SHALL serve a responsive two-step constructor at `/giftcards/` with product metadata and Storyblok top/bottom content. Gift selection SHALL precede personalization. Petsies `/giftcards/` SHALL remain unchanged.
+The Budsies storefront SHALL serve a responsive two-step constructor at `/giftcards/` with product metadata, a hero above it and the page's marketing sections below it. Gift selection SHALL precede personalization. Petsies `/giftcards/` SHALL remain unchanged.
 
 #### Scenario: Open the constructor
 - **WHEN** a buyer opens Budsies `/giftcards/`
-- **THEN** gift selection precedes personalization between the page's Storyblok blocks at the existing route
+- **THEN** gift selection precedes personalization between the page's hero and its marketing sections at the existing route
 - **AND** title uses product 740's meta title or name and description uses its meta description
 - **AND** both steps fit desktop/mobile without horizontal page scrolling
 
@@ -146,7 +146,37 @@ Email it to me instead SHALL hide/unrequire recipient email and show/require val
 - **THEN** the required error appears, the existing first-error navigation applies and no card is added
 - **AND** delaying the displayed error does not weaken the required-email rule
 
+### Requirement: SSR and hydration remain isolated
+
+Server rendering/first hydration SHALL show default choices and rate placeholders without rates requests, browser-zone detection or customer-prefilled fields. The page SHALL report itself rendered once, after it mounts in the browser.
+
+#### Scenario: Initial render
+- **WHEN** the page renders on the server and first hydrates
+- **THEN** cached HTML contains no rates/customer data, and hydration causes no browser-global error or mismatch
+- **AND** the selected design already has a correctly proportioned preview; browser-dependent defaults and requests start only after hydration
+- **AND** the page-rendered event fires once in the browser and not on the server, and changing steps does not fire it again
+
+## REMOVED Requirements
+
+### Requirement: Gift card constructor identity and content blocks
+
+**Reason**: The page no longer loads the Storyblok blocks `gift_cards_page_top` and `gift_cards_page_bottom`; its marketing sections are rendered by the page (#37353), until #37452 moves them back to Storyblok.
+
+**Migration**: Replaced by "Gift card constructor identity", which keeps the route and identity, and by the `gift-card-page-presentation` requirement "Marketing sections are rendered by the page".
+
 ## ADDED Requirements
+
+### Requirement: Gift card constructor identity
+
+The page SHALL identify as the gift card constructor, distinct from the reserved separate product. Its route SHALL remain `/giftcards/`, named `gift-cards`, with unchanged product metadata and purchase behavior. It SHALL NOT load the Storyblok blocks `gift_cards_page_top` and `gift_cards_page_bottom`.
+
+#### Scenario: Renamed page retains its public route
+- **WHEN** a buyer opens the `gift-cards` route at `/giftcards/`
+- **THEN** it shows the gift card constructor without changing the route, product metadata or purchase behavior
+
+#### Scenario: Page content needs no CMS story
+- **WHEN** the constructor renders on the server or in the browser
+- **THEN** it requests neither `blocks/gift_cards_page_top` nor `blocks/gift_cards_page_bottom`, and the release needs no Storyblok content step for this page
 
 ### Requirement: Recipient-aware guidance
 

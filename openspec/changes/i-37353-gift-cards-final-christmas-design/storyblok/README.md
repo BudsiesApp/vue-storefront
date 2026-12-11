@@ -1,5 +1,13 @@
 # Gift cards page Storyblok blocks: export and transfer
 
+> **Status: not used by the #37353 release.** The `/giftcards/` page now renders the hero, How it works, the
+> reviews section and the FAQ as theme components (`components/gift-card-constructor/GiftCards*.vue`), with copy in
+> the theme's translations and this artwork in `assets/giftcards/christmas/`. The page does not read these stories, and
+> the release has no Storyblok step: do not perform the transfer below for #37353. This export, the staging stories and
+> the artwork stay as the starting point for Epic #37452, which adds reusable section-styling capabilities to
+> Storyblok and moves these sections back there. The page stylesheet mentioned below (`_stories.scss`) was removed;
+> #37452 replaces its `css_classes` contract with block fields.
+
 This folder holds the final Christmas content of the `/giftcards/` page's two Storyblok blocks, as built and
 published in the staging space 240095 "Budsies - Staging" for #37353. The live site reads another space. Every step
 below that touches the live space, including uploading an asset, creating a draft or publishing, is a production step

@@ -55,3 +55,12 @@
 - [x] 7.6 Centre the quantity stepper's minus and plus signs in their buttons by drawing them as bars, since the font's glyphs sit above the middle, and keep them visible in forced-colors mode; inspect at 1440/375 px and with forced colors.
 - [x] 7.7 Show the design thumbnails' focus ring only for keyboard focus, as on the product cards, and give the card preview a double-size image on high-density screens; inspect pointer and keyboard selection and the image chosen at 1x and 2x.
 - [x] 7.8 Hide the message box's own scrollbar, which a sub-pixel difference between its text and its fitted height could show; the box is always sized to its text.
+
+## 8. Marketing sections as page code
+
+Section 4 built the sections as Storyblok content; this section supersedes it for the release. The staging stories and the `storyblok/` export stay for #37452.
+
+- [x] 8.1 Render the hero, How it works, the reviews section and the FAQ as theme components of the page with the current build's look and copy; put the copy in the theme's translations and the artwork in theme assets, hiding decorative artwork from screen readers. Reuse the existing `reviews` block component with `testimonial_carousel` and the shared accordion unchanged.
+- [x] 8.2 Stop reading `gift_cards_page_top` / `gift_cards_page_bottom`, remove `_stories.scss` and the readiness tracker, and report the page rendered once it mounts; update the page tests and cover the sections, their SSR output, the FAQ and the rendered event.
+- [x] 8.3 Compare the page with the previous build at 1440 and 375 px (text geometry, screenshots, open FAQ), and check SSR output, hydration, mobile step 2 and the browser console.
+- [x] 8.4 Update the proposal, design decisions 2–4, the spec deltas and the `storyblok/` README: no Storyblok release step, and editing without a release returns with #37452.
