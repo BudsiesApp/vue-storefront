@@ -18,12 +18,12 @@ The Budsies gift card constructor has the required purchase behavior but not the
 
 ### New Capabilities
 
-- `gift-card-page-presentation`: Approved responsive Christmas page, CMS-managed marketing sections, constructor copy and mobile presentation.
+- `gift-card-page-presentation`: Replaceable CMS marketing sections, page-local styling, unsupported-character guidance and mobile content clearance.
 - `gift-card-preview-rendering`: Storefront reproduction of the existing Magento Christmas card rendering contract.
 
 ### Modified Capabilities
 
-- `gift-card-constructor`: Remove the earlier visual-design exclusion, replace struck regular prices with current-only display, describe the commission link, permit the approved general-use amount explanation, retain full Admin design titles, defer newly shown buyer-email required feedback, and update preview placeholders/captions and seasonal Creativity Kit availability.
+- `gift-card-constructor`: Remove the earlier visual-design exclusion, show current-only prices and gift-oriented upgrade information, describe the commission link and general-use amount explanation, retain all assigned designs and full Admin titles, defer newly shown buyer-email required feedback, and specify recipient-aware guidance, hint-only message examples, configured delivery presentation, preview placement and annual Creativity Kit availability.
 
 ## Impact
 

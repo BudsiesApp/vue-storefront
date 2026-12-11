@@ -6,10 +6,10 @@ Make the card shown while buying a Budsies gift card accurately represent the pe
 
 ### Requirement: Preview follows the exported rendering profile
 
-For each offered design, both constructor previews SHALL reproduce the email image's geometry, fonts, sizes, colors, tilt, fitted text and line breaks for the same recipient, message, sender and USD value. Christmas-profile cards SHALL follow the existing Magento Christmas rendering contract. Cards without that profile SHALL retain their existing rendering semantics.
+For each offered design, both constructor previews SHALL reproduce the email image's geometry, fonts, sizes, colors, tilt, fitted text and line breaks for the same recipient, message, sender and USD value. Cards marked `budsies-christmas-2026` SHALL follow that Magento rendering contract. Cards without that profile SHALL retain their existing rendering semantics.
 
 #### Scenario: All assigned designs
-- **WHEN** a buyer selects each of the five Magento designs and views either step
+- **WHEN** a buyer selects any assigned Magento design and views either step
 - **THEN** the selected background and field treatment match that design's email image, using its exported dimensions, field boxes and styles rather than screenshot text or design-name guesses
 - **AND** Christmas-profile rendering follows the shared [Magento contract](https://github.com/GorbunovStudio/budsies-store-m2/blob/486d3ce49d2fb90723c5864d963c012403bc2266/openspec/changes/i-37352-christmas-gift-card-templates/storefront-contract.md)
 - **AND** legacy/unmarked designs do not acquire Christmas-only punctuation, fonts or fitting behavior
@@ -39,7 +39,7 @@ Christmas previews SHALL print recipient text as `<name>,`, sender text as `— 
 Christmas preview text SHALL choose the same size and complete line content as Magento's height-limited fitting contract, using fonts from identical source revisions with unchanged glyph metrics. All accepted content SHALL stay inside its field without truncation, ellipsis, overlap or moving the fixed signature. Explicit message breaks SHALL be preserved only as allowed by that contract, without changing the saved message.
 
 #### Scenario: Shared golden examples
-- **WHEN** the preview renders the shared Magento golden fixtures using its shipped lossless WOFF2 faces
+- **WHEN** the preview renders the shared Magento golden fixtures using fonts with the contracted glyph metrics
 - **THEN** it chooses the same sizes and line lists, including recipient “Sofia,” at 52 master px, “ALEXANDRIA SMITH,” at 38, and a 20-W sender plus generated prefix at 17
 - **AND** value `$999.99` uses 25 master px and `$1,000.00` uses 20 for the contracted boxes
 - **AND** the four-line message `Merry Christmas!⏎Hope you love it⏎Can't wait to see⏎Love,` keeps 26 master px and becomes three lines, with `Can't wait to see Love,` last

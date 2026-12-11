@@ -2,7 +2,7 @@
 
 ### Requirement: Dedicated responsive constructor page
 
-The Budsies storefront SHALL serve a responsive two-step constructor at `/giftcards/` with existing product metadata and Storyblok top/bottom content, using the approved Christmas presentation. Unchanged purchase behavior SHALL remain as built. Petsies `/giftcards/` SHALL remain unchanged.
+The Budsies storefront SHALL serve a responsive two-step constructor at `/giftcards/` with product metadata and Storyblok top/bottom content. Gift selection SHALL precede personalization. Petsies `/giftcards/` SHALL remain unchanged.
 
 #### Scenario: Open the constructor
 - **WHEN** a buyer opens Budsies `/giftcards/`
@@ -20,6 +20,12 @@ The constructor SHALL offer Budsie, Selfie and Specialty Commission at catalog s
 - **AND** Budsie uses `CustomBudsie1_bundle` and upgrades `faux_furs`/`sneak_peek`; Selfie uses `CustomSelfie_bundle` and `sneak_peek`/`recordable_voice`
 - **AND** both plushes show only their current catalog price, without struck regular prices when a special applies
 
+#### Scenario: Gift-oriented upgrade information
+- **WHEN** a buyer views the selected plush's upgrades
+- **THEN** the rows use catalog upgrade images with gift-oriented names and descriptions rather than product-page option descriptions
+- **AND** mobile rows show names without descriptions
+- **AND** the single switch still includes both configured upgrades at their catalog prices
+
 #### Scenario: Switch plush
 - **WHEN** the buyer selects Selfie and enables upgrades, then selects Budsie
 - **THEN** the selected plush's two upgrades both contribute per unit; no individual-upgrade selector exists
@@ -36,14 +42,14 @@ Cover a Specialty Commission SHALL be a catalog-priced selection link under Othe
 
 #### Scenario: Commission after upgraded plush
 - **WHEN** the buyer selects commission after enabling plush upgrades
-- **THEN** commission uses its catalog price (illustratively $299.00 special/$315.00 regular), the current quantity/country and commission shipping SKU `specialtyCommission`
+- **THEN** commission uses its current catalog price, the current quantity/country and commission shipping SKU `specialtyCommission`
 - **AND** upgrades are hidden, add zero and are not required to purchase; the summary has one brief description line
 - **AND** returning to a plush restores its previous upgrades preference
-- **AND** while commission is selected its link looks selected and neither plush card does; the link price updates from the catalog rather than a fixed $299 label
+- **AND** while commission is selected its link looks selected and neither plush card does; the link price updates from the catalog rather than a fixed label
 
 ### Requirement: Assigned designs and two-step live preview
 
-The constructor SHALL offer all designs assigned to product 740 in Magento's order and titles, first selected by default and retained across gift kinds. Both previews SHALL follow the selected template's rendering contract, live USD value and personal-field placeholders. The design picker SHALL use named thumbnails without limiting the list to V5's four examples. Selected-product catalog failure MAY hide the step 1 summary/preview.
+The constructor SHALL offer all designs assigned to product 740 in Magento's order and titles, first selected by default and retained across gift kinds. Both previews SHALL follow the selected template's rendering contract, live USD value and personal-field placeholders. The design picker SHALL use named thumbnails without a fixed design-count limit. Selected-product catalog failure MAY hide the step 1 summary/preview.
 
 #### Scenario: Placeholder becomes personal text
 - **WHEN** either step's preview is rendered before personalization
@@ -55,26 +61,26 @@ The constructor SHALL offer all designs assigned to product 740 in Magento's ord
 - **WHEN** product 740 lists unfamiliar design IDs and the buyer edits a name/message or changes design/value
 - **THEN** exactly those designs are offered without an ID allowlist and preview updates at the indexed positions/styles and exported rendering profile
 - **AND** buyer markup-like input remains inert text
-- **AND** the current five designs are shown with their Magento titles/order, not renamed or reduced to four to match the mockup
+- **AND** the picker preserves the complete assigned list and Magento titles/order
 
 #### Scenario: Complete Admin titles
-- **WHEN** an assigned design's title is “Christmas 2026: Snow Day light blue” or another long Admin title
+- **WHEN** an assigned design has a long Admin title
 - **THEN** its full title is shown, wrapping within the picker as needed rather than shortening, renaming or truncating it
 - **AND** a later Admin title change is reflected once the updated catalog data reaches the page, without a frontend release
 
 ### Requirement: Amount gifts hide product configuration
 
-While an amount is active, quantity, shipping country and upgrades controls SHALL be hidden. Product-configuration, shipping, tax, upgrades and rounding rows/notes SHALL be absent from step 1, its country hint, step 2 recap and mobile bar. The approved general-use amount explanation SHALL remain, without a product-coverage promise. Only the chosen amount SHALL determine the gift value, independently of rates.
+While an amount is active, quantity, shipping country and upgrades controls SHALL be hidden. Product-configuration, shipping, tax, upgrades and rounding rows/notes SHALL be absent from step 1, its country hint, step 2 recap and mobile bar. The amount explanation SHALL describe general use of the balance without a product-coverage promise. Only the chosen amount SHALL determine the gift value, independently of rates.
 
 #### Scenario: Amount with failed or pending rates
 - **WHEN** an amount is selected while product shipping rates are pending, failed or unavailable
 - **THEN** its value is shown and valid Next/Add to Cart do not wait for those rates
 - **AND** no shipping/tax/upgrades/rounding labels, hints, notes or stale product summary appear in either step or the mobile bar
-- **AND** the step 1 explanation uses the approved general-use text rather than product coverage or calculation wording
+- **AND** the step 1 explanation describes general use of the balance rather than product coverage or calculation wording
 
 ### Requirement: Step-one preview follows the gift summary heading
 
-For any gift kind, the step 1 summary SHALL be one block ordered Your gift heading, card preview instead of a product photo, applicable breakdown, value and Next. It SHALL show no product photo or preview captions. The block SHALL occupy the desktop right panel or follow options on mobile. Card rendering and step 2 presentation SHALL follow their respective preview and page-presentation contracts without changing purchase behavior.
+For any gift kind, the step 1 summary SHALL be one block ordered Your gift heading, card preview instead of a product photo, applicable breakdown, value and Next. It SHALL show no product photo or preview captions. The block SHALL occupy the desktop right panel or follow options on mobile. The summary and Next action SHALL remain reachable on short screens.
 
 #### Scenario: Desktop summary placement
 - **WHEN** the buyer views a rendered step 1 summary on desktop with a plush, commission or amount selected
@@ -90,7 +96,7 @@ For any gift kind, the step 1 summary SHALL be one block ordered Your gift headi
 - **WHEN** a plush, commission or amount summary is rendered on step 1
 - **THEN** it shows the selected gift card design, no summary product photo, no separate product-image block, and no “Card Preview”, email-preview/delivery caption or “Updates as you choose.” line
 - **AND** changing the product does not introduce a sidebar product photo; the card preview continues using the selected design, live value and personal-field placeholders/text
-- **AND** step 2 uses V5's Live card preview and Choose a design headings, compact recap and preview-jump placement
+- **AND** step 2 identifies the live card preview and design picker separately from the editable gift recap
 
 #### Scenario: Amount gift retains its name and value
 - **WHEN** a fixed or Other amount is selected on step 1 after the summary photo is replaced
@@ -104,7 +110,7 @@ For any gift kind, the step 1 summary SHALL be one block ordered Your gift headi
 
 ### Requirement: Step-one Creativity Kit link
 
-Step 1 SHALL be followed by the V5 Creativity Kit promotion with the live kit image and a link to `/gift-box/`, only from October 25 through the end of December 15 each year in `America/New_York`. It SHALL be hidden outside that window and throughout step 2, without a manually maintained season year.
+Step 1 SHALL be followed by a Creativity Kit promotion with the live kit image and a link to `/gift-box/`, only from October 25 through the end of December 15 each year in `America/New_York`, evaluated on page load. It SHALL be hidden outside that window and throughout step 2, without a manually maintained season year.
 
 #### Scenario: Change steps
 - **WHEN** the buyer advances from step 1 to step 2 and returns during the promotion window
@@ -139,3 +145,38 @@ Email it to me instead SHALL hide/unrequire recipient email and show/require val
 - **WHEN** Your email is visible and empty and the buyer presses regular or fixed mobile Add to Cart without first leaving that field
 - **THEN** the required error appears, the existing first-error navigation applies and no card is added
 - **AND** delaying the displayed error does not weaken the required-email rule
+
+## ADDED Requirements
+
+### Requirement: Recipient-aware guidance
+
+The delivery heading, time-zone label/help and balance explanation SHALL use the entered recipient name and update when it changes. Empty names SHALL use neutral wording instead of an example person's name. This guidance SHALL NOT alter the name stored in the form or submitted to the cart.
+
+#### Scenario: Recipient name entered then cleared
+- **WHEN** the buyer enters a recipient name and later clears it
+- **THEN** the delivery and balance guidance first refers to that recipient and then returns to neutral wording
+- **AND** the form and cart retain the buyer's literal input rather than text derived for the guidance
+
+### Requirement: Message examples are hints only
+
+An empty message field SHALL show a gift-specific example appropriate to drawing-based gifts, photo-based gifts or amount gifts. Example text SHALL remain a field hint, not personal input or the card preview's empty-message placeholder.
+
+#### Scenario: Change gift kind with an empty message
+- **WHEN** the buyer changes between Budsie or commission, Selfie and an amount gift while the message is empty
+- **THEN** the message hint changes to the corresponding gift context
+- **AND** the preview retains its empty-message placeholder and submission retains an empty message
+
+### Requirement: Delivery choices describe the configured service
+
+Delivery choices SHALL use radio controls and show Magento's configured time in the Christmas-morning label when that choice is available. The page SHALL NOT promise a printable PDF. Time zones SHALL retain Magento's labels, with a mobile detected-zone annotation for the browser-matched zone, without clipping the label or preventing selection.
+
+#### Scenario: Configured delivery time
+- **WHEN** Christmas morning is available with a configured delivery time
+- **THEN** its label shows December 25 and that time in 12-hour lowercase form, omitting zero minutes
+- **AND** times `07:00`, `07:30`, `13:30` and `00:00` display as `7am`, `7:30am`, `1:30pm` and `12am`
+- **AND** the labels do not change delivery eligibility, validation or the submitted schedule
+
+#### Scenario: Long detected time-zone label on mobile
+- **WHEN** the browser-matched Magento time-zone label wraps on mobile
+- **THEN** the complete label and detected annotation remain readable and clear of the dropdown arrow
+- **AND** another selected zone is not marked as browser-detected, and the dropdown remains operable

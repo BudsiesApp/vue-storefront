@@ -14,7 +14,7 @@ The staging Storyblok space is `240095`, “Budsies - Staging”, already read b
 - [V5 mobile step 1](https://www.figma.com/design/CELJ4HMDBuyOpstG330W60/Petsies-and-Budsies-Emails?node-id=3624-6416) and [step 2](https://www.figma.com/design/CELJ4HMDBuyOpstG330W60/Petsies-and-Budsies-Emails?node-id=3624-8068).
 - [V5 behavior notes](https://www.figma.com/design/CELJ4HMDBuyOpstG330W60/Petsies-and-Budsies-Emails?node-id=3627-1757), [step 1 mobile bar](https://www.figma.com/design/CELJ4HMDBuyOpstG330W60/Petsies-and-Budsies-Emails?node-id=3656-1860) and [step 2 mobile bar](https://www.figma.com/design/CELJ4HMDBuyOpstG330W60/Petsies-and-Budsies-Emails?node-id=3656-1972).
 
-The specs record the confirmed departures: all five catalog designs, conditional buyer email, 240-character message, existing single upgrade switch, amount-only explanations, unchanged existing testimonial carousel, seasonal kit cutoff and the continuation of the cropped mobile summary. Design screenshots are comparison targets, not replacement card artwork or flattened marketing text.
+The deltas specify lasting behavior rather than this release's exact Christmas copy, artwork, colors or visual composition. The V5 references and Storyblok export remain the delivery's design and content sources; layout departures and publishing steps are documented below. Design screenshots are comparison targets, not replacement card artwork or flattened marketing text.
 
 ### Preview contract
 
@@ -44,7 +44,7 @@ Use the page root and constructor-local SCSS/tokens with the existing Gotham Rou
 
 Retain a responsive desktop two-column composition and the mobile order from V5, keeping desktop columns in normal flow as in the existing constructor. Do not add desktop sticky behavior: it is not required for this visual refresh, and an oversized summary must not obstruct Next on short screens. The five-design picker wraps within its column rather than clipping the fifth design or shrinking labels into unreadability. Display complete Admin titles with wrapping rather than shortening, renaming or ellipsizing them; title edits remain catalog data changes, not frontend releases. This is the lowest-cost adaptation of the approved four-example layout to Magento's actual list.
 
-Recipient-dependent copy is derived from current personalization in the existing copy composable, including a neutral empty-name form. Use the exact approved message examples, amount explanation, commission line and delivery-time label in the page-presentation specification, replacing the older constructor examples without inventing plural variants. Counter formatting changes, not its limit or stored text.
+Recipient-dependent copy is derived from current personalization in the existing copy composable, including a neutral empty-name form. This release uses the approved V5 message examples, amount explanation and commission line, with the confirmed gift-specific variants; their exact wording is delivery copy rather than an archived behavior contract. The delivery label reflects Magento's configured time. Counter formatting changes, not its limit or stored text.
 
 ### 2a. Keep field feedback and spacing changes local
 
