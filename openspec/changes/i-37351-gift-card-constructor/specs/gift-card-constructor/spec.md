@@ -202,17 +202,23 @@ The constructor SHALL offer all designs assigned to product 740, first selected 
 
 ### Requirement: Step-one preview follows the gift summary heading
 
-When the step 1 summary is rendered for any gift kind, its preview SHALL directly follow the Your gift heading, before any retained help line, gift block, breakdown, value and Next. This SHALL be inside the desktop right panel or the mobile summary block following the options, never below the desktop form or in a separate mobile block. Preview content/behavior, step 2 placement and the rest of the layout SHALL remain unchanged.
+When rendered for any gift kind, the step 1 summary SHALL be one block ordered Your gift heading, card preview in place of its product photo, then breakdown, value and Next. It SHALL show no product photo or preview captions (“Card Preview”, “What they'll see in their email”, “Updates as you choose.”). The block SHALL occupy the desktop right panel or follow the options on mobile. Card content, step 2 preview/recap and the rest of the page SHALL remain unchanged.
 
 #### Scenario: Desktop summary placement
 - **WHEN** the buyer views a rendered step 1 summary on desktop with a plush, commission or amount selected
-- **THEN** the right-hand summary shows Your gift heading, then the preview, then any retained help line, gift block, breakdown, value and Next in that order
+- **THEN** one right-hand summary box contains Your gift heading, the card preview replacing the product photo, then the existing breakdown, value and Next in that order
 - **AND** the preview is neither above the heading nor beneath the left-hand options form
 
 #### Scenario: Mobile summary placement
 - **WHEN** the buyer views a rendered step 1 summary on mobile
-- **THEN** the options are followed by one summary block ordered Your gift heading, preview, any retained help line, gift block, applicable breakdown, value and Next
+- **THEN** the options are followed by one summary box ordered Your gift heading, card preview replacing the product photo, applicable breakdown, value and Next
 - **AND** there is no separate preview block between the options and summary
+
+#### Scenario: No step-one product photo or preview captions
+- **WHEN** a plush, commission or amount summary is rendered on step 1
+- **THEN** it shows the selected gift card design, no summary product photo, no separate product-image block, and no “Card Preview”, email-preview/delivery caption or “Updates as you choose.” line
+- **AND** changing the product does not introduce a sidebar product photo; the card preview continues using the selected design, live value and personal-field placeholders/text
+- **AND** step 2 keeps its existing preview captions, design controls, recap and scroll behavior
 
 #### Scenario: Selected product catalog failure
 - **WHEN** the selected product's catalog data has failed to load
