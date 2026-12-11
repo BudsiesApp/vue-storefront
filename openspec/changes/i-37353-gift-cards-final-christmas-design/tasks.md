@@ -47,7 +47,7 @@
 
 ## 7. Compact and steady constructor controls
 
-- [x] 7.1 Bound the country and time-zone lists before their first open, so the shared select's scroll to the selected option stays inside the list; check the page position on first and later opens at 1440/375 px.
+- [x] 7.1 Bound the country and time-zone lists before their first open, so the shared select's scroll to the selected option stays inside the list. Once a list has its final size and direction, return the page to where it was and move it only as far as the selected option and the whole list need; check the page position and the selected option on first and later opens, by click and keyboard, with the field high and low on screen at 1440/375 px.
 - [x] 7.2 Tighten step 2 field spacing and the message field's padding, reserve error space only while an error shows, and grow/shrink the message field with its text; add a size test and inspect empty, long and error states at 1440/375 px.
 - [x] 7.3 Keep the commission link's box the same in both states, put the Other amount field on its own row under the chips, and show the product card focus ring only for keyboard focus; inspect pointer and keyboard selection.
 - [x] 7.4 Make mobile step 1 section spacing larger than the spacing within sections, keeping desktop unchanged.
