@@ -182,7 +182,7 @@ Server rendering/first hydration SHALL use default form/catalog state without ra
 #### Scenario: Initial render
 - **WHEN** the page renders on the server and first hydrates
 - **THEN** no rates or customer data enter cached HTML and no browser-global error/hydration mismatch occurs
-- **AND** an available selected design is already visible in the step 1 summary, with a value placeholder until its amount is known
+- **AND** an available selected design is already visible in a correctly proportioned step 1 preview box, without waiting for measurement or rates
 - **AND** browser-only initialization runs after mount
 
 ### Requirement: Assigned designs and two-step live preview
@@ -214,6 +214,20 @@ When a selected design is available, the step 1 preview SHALL render even during
 - **WHEN** the buyer selects Other amount and leaves it empty or enters a fractional/out-of-range value
 - **THEN** the selected card design stays visible with a value placeholder, without product configuration wording
 - **AND** existing amount validation blocks Next/add; entering a valid amount updates the same preview's value
+
+### Requirement: First-render preview reserves its responsive size
+
+The step 1 preview SHALL reserve its responsive box from the selected template's width-to-height ratio in CSS, including SSR and first hydration, without waiting for measurement. Before measurement it MAY show only the fluid selected-template background; the unscaled positioned canvas SHALL NOT be visible. Revealing the measured full preview SHALL NOT change the box height or shift the following summary content.
+
+#### Scenario: Server and first browser render before measurement
+- **WHEN** a selected 580 × 387 template is rendered into a 320 px preview width before browser measurement
+- **THEN** its CSS ratio reserves about 213.52 px of height, not the full template's 387 px
+- **AND** server/first-hydration markup has no full-template pixel height on the viewport, the selected design background fills its box and the unmeasured scale-1 canvas is hidden
+
+#### Scenario: Measurement reveals the full card without resizing
+- **WHEN** the preview first measures its container width
+- **THEN** its positioned text/canvas is revealed at the measured scale without changing the reserved box or shifting the following summary content
+- **AND** unknown balance still uses its placeholder, independently of rates readiness
 
 ### Requirement: Step-one preview follows the gift summary heading
 
