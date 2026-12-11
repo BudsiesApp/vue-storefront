@@ -57,6 +57,21 @@ The constructor SHALL offer all designs assigned to product 740 in Magento's ord
 - **AND** buyer markup-like input remains inert text
 - **AND** the current five designs are shown with their Magento titles/order, not renamed or reduced to four to match the mockup
 
+#### Scenario: Complete Admin titles
+- **WHEN** an assigned design's title is “Christmas 2026: Snow Day light blue” or another long Admin title
+- **THEN** its full title is shown, wrapping within the picker as needed rather than shortening, renaming or truncating it
+- **AND** a later Admin title change is reflected once the updated catalog data reaches the page, without a frontend release
+
+### Requirement: Amount gifts hide product configuration
+
+While an amount is active, quantity, shipping country and upgrades controls SHALL be hidden. Product-configuration, shipping, tax, upgrades and rounding rows/notes SHALL be absent from step 1, its country hint, step 2 recap and mobile bar. The approved general-use amount explanation SHALL remain, without a product-coverage promise. Only the chosen amount SHALL determine the gift value, independently of rates.
+
+#### Scenario: Amount with failed or pending rates
+- **WHEN** an amount is selected while product shipping rates are pending, failed or unavailable
+- **THEN** its value is shown and valid Next/Add to Cart do not wait for those rates
+- **AND** no shipping/tax/upgrades/rounding labels, hints, notes or stale product summary appear in either step or the mobile bar
+- **AND** the step 1 explanation uses the approved general-use text rather than product coverage or calculation wording
+
 ### Requirement: Step-one preview follows the gift summary heading
 
 For any gift kind, the step 1 summary SHALL be one block ordered Your gift heading, card preview instead of a product photo, applicable breakdown, value and Next. It SHALL show no product photo or preview captions. The block SHALL occupy the desktop right panel or follow options on mobile. Card rendering and step 2 presentation SHALL follow their respective preview and page-presentation contracts without changing purchase behavior.

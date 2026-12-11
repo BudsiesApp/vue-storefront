@@ -31,10 +31,10 @@ Christmas previews SHALL print recipient text as `<name>,`, sender text as `— 
 
 ### Requirement: Fitted text matches the delivered image
 
-Christmas preview text SHALL choose the same size and complete line content as Magento's height-limited fitting contract, using identical font-file revisions. All accepted content SHALL stay inside its field without truncation, ellipsis, overlap or moving the fixed signature. Explicit message breaks SHALL be preserved only as allowed by that contract, without changing the saved message.
+Christmas preview text SHALL choose the same size and complete line content as Magento's height-limited fitting contract, using fonts from identical source revisions with unchanged glyph metrics. All accepted content SHALL stay inside its field without truncation, ellipsis, overlap or moving the fixed signature. Explicit message breaks SHALL be preserved only as allowed by that contract, without changing the saved message.
 
 #### Scenario: Shared golden examples
-- **WHEN** the matching-font preview renders the shared Magento golden fixtures
+- **WHEN** the preview renders the shared Magento golden fixtures using its shipped lossless WOFF2 faces
 - **THEN** it chooses the same sizes and line lists, including recipient “Sofia,” at 52 master px, “ALEXANDRIA SMITH,” at 38, and a 20-W sender plus generated prefix at 17
 - **AND** value `$999.99` uses 25 master px and `$1,000.00` uses 20 for the contracted boxes
 - **AND** the four-line message `Merry Christmas!⏎Hope you love it⏎Can't wait to see⏎Love,` keeps 26 master px and becomes three lines, with `Can't wait to see Love,` last

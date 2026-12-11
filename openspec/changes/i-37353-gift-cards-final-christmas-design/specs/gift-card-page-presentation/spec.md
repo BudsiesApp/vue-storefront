@@ -16,7 +16,7 @@ Budsies `/giftcards/` SHALL match the approved V5 layouts and final copy between
 - **AND** Gotham Rounded remains the site font rather than V5's substitute Nunito, allowing font-dependent line-break differences
 - **AND** the existing header, promo bar and footer remain unchanged
 - **AND** mobile step 1 continues beyond the cropped reference with the full summary in desktop order, followed by the seasonal Creativity Kit block when available
-- **AND** desktop step 1's summary and step 2's preview/design column follow V5's sticky placement while the opposite column scrolls
+- **AND** desktop columns retain normal page scrolling, with the full summary and its Next action reachable on short screens
 - **AND** mobile step 2 omits the surrounding hero and bottom marketing sections, as its frame shows, while desktop step 2 retains them
 
 ### Requirement: Accessible colors stay local to the page
@@ -49,18 +49,17 @@ The hero SHALL use V5's Christmas artwork with live heading, subline, delivery l
 
 ### Requirement: Live gift reviews
 
-Families love their Budsies SHALL show the V5 rating line, Read all reviews → linking to `/reviews/`, and live five-star Budsies and Selfies reviews from the site's review widget. Review cards SHALL scroll sideways on mobile. Exact sample reviews in Figma SHALL NOT be hardcoded.
+Families love their Budsies SHALL show the V5 rating line, Read all reviews → linking to `/reviews/`, and the site's existing testimonial carousel unchanged, with its current review selection and appearance. This change SHALL NOT filter reviews, restyle review cards or change Fera widgets/branding. Exact sample reviews in Figma SHALL NOT be hardcoded.
 
-#### Scenario: Widget content and accepted appearance
+#### Scenario: Existing carousel unchanged
 - **WHEN** the review widget loads
-- **THEN** the section displays its five-star Budsies/Selfies review selection and the all-reviews link
-- **AND** cards use V5's photo, stars, title, text, product and name presentation where supported by the widget; its native card appearance is accepted otherwise
-- **AND** mobile users can move horizontally through the review cards without scrolling the whole page sideways
+- **THEN** the section uses the existing testimonial carousel's current reviews and look, with the surrounding V5 section and all-reviews link
+- **AND** the shared widget's selection, card styling, branding and carousel interaction remain unchanged on this and other pages
 
 #### Scenario: Hero rating maintenance
-- **WHEN** a supported existing live-rating integration can supply the hero's rating line
-- **THEN** it may update that line automatically
-- **AND** otherwise the rating line remains editable Storyblok text; automatic synchronization is not required
+- **WHEN** the hero is rendered
+- **THEN** its V5 rating line is editable Storyblok text, not an automatically synchronized rating widget
+- **AND** the content team can update that text without a code release
 
 ### Requirement: Six editable gift card answers
 
@@ -89,7 +88,7 @@ Upgrade rows SHALL use the live product upgrade images and approved gift-oriente
 
 ### Requirement: Mode-aware step-one summary copy
 
-Step 1 SHALL use V5's Your gift summary, What your gift covers heading for product gifts, explanation below the value, Next action and email-delivery reassurance. Amount gifts SHALL show their amount without plush, shipping, tax or rounding wording anywhere in their summary or explanation.
+Step 1 SHALL use V5's Your gift summary, What your gift covers heading for product gifts, explanation below the value, Next action and email-delivery reassurance. Amount gifts SHALL show their amount and the approved general-use explanation, without wording that promises product coverage or adds shipping, tax or rounding.
 
 #### Scenario: Product gift summary
 - **WHEN** a product gift has a valid value
@@ -99,8 +98,8 @@ Step 1 SHALL use V5's Your gift summary, What your gift covers heading for produ
 #### Scenario: Amount and undrawn states
 - **WHEN** an amount is selected, or a selected chip, Other amount field/error, commission summary, loading or error state has no V5 frame
 - **THEN** that state follows V5's page-local visual language while retaining existing behavior
-- **AND** an amount explanation describes only the balance and its use, without product coverage or calculation wording
-- **AND** a commission summary names the gift and uses the approved short description from V5's notes
+- **AND** an amount explanation reads “Good for anything they dream up at budsies.com: Budsies, Selfies, puppets, pillows and more.”
+- **AND** a commission summary names the gift and reads “Our most detailed plushie — custom pattern, specialty furs, progress photos and two rounds of changes included.”
 
 ### Requirement: Personalization layout and copy
 
@@ -112,6 +111,7 @@ Step 2 SHALL place Live card preview and Choose a design before the form on mobi
 - **AND** Your email is shown only when email-to-me is checked; the hidden recipient-email field is not required
 - **AND** the counter shows `<count> / 240`, not the mockup's `/ 80`
 - **AND** delivery shows Right after checkout, Christmas morning with the configured Magento delivery time when available, and Pick a date when available, preserving the existing eligibility rules
+- **AND** the Christmas label is “Christmas morning (Dec 25, {time})”, formatting Magento's time in 12-hour lowercase form without a space: `07:00` → `7am`, `07:30` → `7:30am`, `13:30` → `1:30pm`, `00:00` → `12am`
 - **AND** no delivery-option subtitle or printable-PDF claim is shown
 
 #### Scenario: Short recap for every gift kind
@@ -121,7 +121,7 @@ Step 2 SHALL place Live card preview and Choose a design before the form on mobi
 
 ### Requirement: Recipient-aware text
 
-Delivery heading, time-zone label/help and balance line SHALL use the entered recipient name, updating when it changes. Empty names SHALL use neutral they/their wording rather than an example person's name. Gift-specific message examples SHALL keep their existing drawing/photo/neutral meaning with V5's tone.
+Delivery heading, time-zone label/help and balance line SHALL use the entered recipient name, updating when it changes. Empty names SHALL use neutral they/their wording rather than an example person's name. The message field SHALL use the approved gift-specific example text below, replacing the previous examples without changing its 240-character limit.
 
 #### Scenario: Name entered then cleared
 - **WHEN** the buyer enters Sofia
@@ -129,6 +129,13 @@ Delivery heading, time-zone label/help and balance line SHALL use the entered re
 - **AND** the desktop balance line reads “Sofia gets the full balance — any leftover can be spent on anything at budsies.com.”, while mobile includes the value: “Sofia gets the full {value} balance — any leftover can be spent on anything at budsies.com.”
 - **AND** clearing the name changes these to “When should they get it?”, “Their time zone”, the same help with “they live somewhere else” and the corresponding balance line beginning “They get the full …”
 - **AND** the preview and stored names remain the buyer's literal text
+
+#### Scenario: Approved gift-specific message examples
+- **WHEN** the buyer views an empty message field for the selected gift
+- **THEN** Budsie and Specialty Commission show “Merry Christmas, sweetie! Can't wait to see what you draw. Love you!”
+- **AND** Selfie shows “Merry Christmas, sweetie! Can't wait to see which photo you pick. Love you!”
+- **AND** an amount gift shows “Merry Christmas, sweetie! Can't wait to see what you create. Love you!”
+- **AND** these same examples apply at every quantity; they are field hints, never submitted or substituted for the card preview's empty-message placeholder
 
 ### Requirement: Mobile controls follow the V5 callouts
 
@@ -142,10 +149,12 @@ Mobile SHALL use the shorter Build / Personalize step labels, ← Back and “Em
 
 ### Requirement: Final content is prepared before release
 
-The final top/bottom Storyblok content SHALL first be built in the staging workspace. Before release, both blocks SHALL contain that final content in the space read by the live site. Publication to production SHALL remain an operator-controlled production action.
+The final top/bottom Storyblok content SHALL first be built in space `240095`, “Budsies - Staging”, and delivered as a stories/artwork export with transfer instructions. Before release, the live-read space SHALL hold the final content. Every write there, including asset uploads, copies, drafts and publication, SHALL be performed or explicitly approved by the operator as a production step.
 
 #### Scenario: Coordinated release preparation
 - **WHEN** the Christmas page is prepared for release
-- **THEN** its staging content has been visually checked against V5 and both final blocks are ready in the live site's space
+- **THEN** its staging content has been published, synced to the local Storyblok index and visually checked against V5
+- **AND** the staging export/instructions cover the required live component schemas, asset re-upload/relinking and copying/drafting/publishing both stories
+- **AND** the operator performs or explicitly approves those production writes so both final blocks are ready in the live-read space before release
 - **AND** the FAQ's fee/expiry facts have been confirmed for production by Frankie before publication
 - **AND** no Magento design renaming, reordering or reassignment is needed for this page

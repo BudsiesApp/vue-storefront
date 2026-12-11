@@ -6,7 +6,7 @@ See [proposal.md](proposal.md) for motivation and scope. The existing app [const
 
 The mounted app and theme now contain the merged #37351 constructor: app base `253e1b4184` and theme base `bdec48462` on `37350-gift-cards-page-redesign`. `GiftCardConstructor.vue` already composes the selection, summary, preview, fields, delivery, mobile bar and the two Storyblok blocks. Its current preview places indexed text but does not consume Magento's Christmas profile, punctuation, fonts or fitting rules.
 
-The operator confirmed a separate Budsies staging Storyblok space and write access through the existing local token. Its name/ID has not been supplied. Identify it from the accessible space metadata before writing; do not assume the space currently read by the local storefront is that staging space.
+The staging Storyblok space is `240095`, “Budsies - Staging”, already read by the local storefront. Its local token is a preview/read token, not a write credential; the configured management token is empty. Use the separately supplied staging write credential through the private secret flow for content creation/uploads, without putting its value in source, exports or logs.
 
 ### Design references
 
@@ -14,7 +14,7 @@ The operator confirmed a separate Budsies staging Storyblok space and write acce
 - [V5 mobile step 1](https://www.figma.com/design/CELJ4HMDBuyOpstG330W60/Petsies-and-Budsies-Emails?node-id=3624-6416) and [step 2](https://www.figma.com/design/CELJ4HMDBuyOpstG330W60/Petsies-and-Budsies-Emails?node-id=3624-8068).
 - [V5 behavior notes](https://www.figma.com/design/CELJ4HMDBuyOpstG330W60/Petsies-and-Budsies-Emails?node-id=3627-1757), [step 1 mobile bar](https://www.figma.com/design/CELJ4HMDBuyOpstG330W60/Petsies-and-Budsies-Emails?node-id=3656-1860) and [step 2 mobile bar](https://www.figma.com/design/CELJ4HMDBuyOpstG330W60/Petsies-and-Budsies-Emails?node-id=3656-1972).
 
-The specs record the confirmed departures: all five catalog designs, conditional buyer email, 240-character message, existing single upgrade switch, amount-only explanations, seasonal kit cutoff and the continuation of the cropped mobile summary. Design screenshots are comparison targets, not replacement card artwork or flattened marketing text.
+The specs record the confirmed departures: all five catalog designs, conditional buyer email, 240-character message, existing single upgrade switch, amount-only explanations, unchanged existing testimonial carousel, seasonal kit cutoff and the continuation of the cropped mobile summary. Design screenshots are comparison targets, not replacement card artwork or flattened marketing text.
 
 ### Preview contract
 
@@ -42,9 +42,9 @@ Move the existing recap presentation after delivery and before value/action. Ret
 
 Use the page root and constructor-local SCSS/tokens with the existing Gotham Rounded font and Storefront UI controls. Reuse component styling extension points; do not edit the installed library or global input/brand colors. Keep translated constructor copy in the theme's existing translation resources; marketing copy belongs to Storyblok.
 
-Retain a responsive desktop two-column composition and the mobile order from V5. Desktop step 1 summary and step 2 preview/design column use the reference's sticky behavior. The five-design picker wraps within its column rather than clipping the fifth design or shrinking labels into unreadability. This is the lowest-cost adaptation of the approved four-example layout to Magento's actual list.
+Retain a responsive desktop two-column composition and the mobile order from V5, keeping desktop columns in normal flow as in the existing constructor. Do not add desktop sticky behavior: it is not required for this visual refresh, and an oversized summary must not obstruct Next on short screens. The five-design picker wraps within its column rather than clipping the fifth design or shrinking labels into unreadability. Display complete Admin titles with wrapping rather than shortening, renaming or ellipsizing them; title edits remain catalog data changes, not frontend releases. This is the lowest-cost adaptation of the approved four-example layout to Magento's actual list.
 
-Recipient-dependent copy is derived from current personalization in the existing copy composable, including a neutral empty-name form. Use the existing gift-specific message-example distinction; use V5's drawing example for Budsie/commission and corresponding photo/neutral examples for Selfie/amount. Counter formatting changes, not its limit or stored text.
+Recipient-dependent copy is derived from current personalization in the existing copy composable, including a neutral empty-name form. Use the exact approved message examples, amount explanation, commission line and delivery-time label in the page-presentation specification, replacing the older constructor examples without inventing plural variants. Counter formatting changes, not its limit or stored text.
 
 ### 3. Compose marketing sections from existing Storyblok primitives
 
@@ -58,23 +58,27 @@ This is primarily CMS configuration/reuse (rungs 1–2), with small page-local s
 
 ### 4. Keep reviews inside the maintained widget boundary
 
-Reuse the site's Fera integration and Storyblok `reviews` testimonial carousel. Configure the gift-page widget through Fera's supported configuration for five-star Budsies/Selfies reviews and mobile horizontal movement; do not change another placement's shared filters. The production-facing configuration/publication is an operator release step.
+Reuse the site's Fera integration and Storyblok `reviews` block with `testimonial_carousel` exactly as configured today. Its current selection and card appearance are the approved outcome. Do not add gift-page filters or a new widget, change Fera branding, restyle its cards, or alter any shared widget settings.
 
-Match the surrounding section to V5 and style cards only through supported widget configuration. Native card appearance is explicitly accepted; scraping widget internals or building our own Fera data/rendering pipeline climbs the cost ladder without a required benefit.
+Match only the surrounding section and `/reviews/` link to V5. This is existing-code reuse (rung 2), with no Fera account access. The block has no per-placement product/rating filter, and `/reviews/` shares the same widget type; changing its dashboard selection would affect other pages. A custom review pipeline or widget-instance extension adds cost for an explicitly excluded outcome.
 
-Keep the hero's rating line editable in Storyblok for this release. Existing `WebsiteRating` is a Google-review summary, not the Fera rating source requested here. Building another automatic rating feed solely for the optional synchronization would cost more than maintaining this short CMS line; do not mislabel the Google value as synchronized Fera data.
+Keep the hero's V5 rating line as editable Storyblok text for this release. Considered the existing Fera `overall_rating_banner`: it supplies a live rating without a new feed (rung 1), but embeds the widget's own presentation rather than the specified editable live-text hero line. Choose the exact hero presentation and defer optional automatic synchronization instead of adding or restyling a rating widget. Existing `WebsiteRating` is a Google-review summary and is not a substitute for the Fera value.
+
+The local Fera public key is empty, so local verification covers the existing `data-fera-widget="testimonial_carousel"` container, section layout and link. Do not fake real reviews or change shared configuration to make that check render. Release verification on an environment with the existing Fera integration enabled establishes the live widget output.
 
 ### 5. Adapt the preview once, at its existing data/rendering boundaries
 
 Extend app `GiftCardImage` / `adaptGiftCardImage` to retain the optional exported profile. Reuse `ConstructorPreview` in both steps, including its responsive canvas and reserved first-render size. Branch by the exported profile, not image title, ID, filename or list position; retain the unmarked path without a compatibility migration.
 
-Bundle the four exact Montserrat TTF revisions and OFL license from Magento #37352 as local theme assets. Use their contracted face identities independently of the page's Gotham Rounded. Wait for the required face before measuring/revealing its text; preserve the existing background-only first-render path while waiting, without a fallback-font fit or new font-loading service.
+Ship lossless WOFF2 conversions of the four exact Montserrat source revisions from Magento #37352, with the OFL license and documented source/conversion provenance. Preserve all glyphs and metrics without subsetting; use TTF fallback only if a supported browser needs it. Serving the four original TTFs by default would transfer about 1.82 MB before preview text appears. WOFF2 reduces that cost without changing the contracted face identities or fitting metrics.
+
+Wait for the required shipped face before measuring/revealing its text; preserve the existing background-only first-render path while waiting, without a fallback-font fit or new font-loading service. Verify source-to-shipped metric equivalence and run golden fixtures against the WOFF2 files actually loaded by the browser, not only the source TTFs.
 
 Implement a pure app helper for the contracted text fit, with browser glyph measurement supplied at the preview boundary. Reuse the server's decisions: isolated-glyph advances, largest fitting candidate, whitespace-aware greedy wrapping, baseline size from the space-joined message, and input-order break restoration only when it fits at that same size. Render the resulting line lists as inert text without a second browser wrap. Template geometry, colors and tilt still come from indexed CSS.
 
 This small owned adaptation is rung 4, required because CSS wrapping and the current renderer do not reproduce the server's shrink/break choices. Calling Magento for a generated image per keystroke or adding a shared rendering service would add endpoints, latency and personal-text traffic; forking a text-layout package or patching Dompdf would cost more without meeting parity better.
 
-Use Magento's golden fixtures and identical fonts to keep this implementation aligned. Cover browser text measurement with the real loaded font as well as deterministic helper tests; synthetic width mocks alone cannot prove parity. Unknown balance retains its existing placeholder; the pre-purchase sample code is intentionally not the recipient's eventual real code. The amount and personal fields passed to the cart remain unchanged.
+Use Magento's golden fixtures and metric-identical fonts to keep this implementation aligned. Cover browser text measurement with the real loaded shipped font as well as deterministic helper tests; synthetic width mocks alone cannot prove parity. Unknown balance retains its existing placeholder; the pre-purchase sample code is intentionally not the recipient's eventual real code. The amount and personal fields passed to the cart remain unchanged.
 
 ### 6. Evaluate the kit's season without involving delivery
 
@@ -84,13 +88,14 @@ Because SSR HTML is URL-cached, start with the seasonal promotion hidden until c
 
 ## Risks / Trade-offs
 
-- [Widget styling differs] → Accept native Fera card presentation; the section layout, correct live review selection and mobile scrolling remain required.
+- [Widget differs from the Figma examples] → Use the current testimonial carousel unchanged, as approved; only its surrounding section is restyled. No widget curation or Fera account change is part of this release.
+- [Local Fera integration disabled] → Check the existing embed container and surrounding layout locally; confirm live widget output during release verification where the integration is already enabled.
 - [Hero rating can become stale] → Keep it visibly editable with the CMS content; automatic Fera synchronization is deferred rather than replaced by the unrelated Google rating.
-- [Fonts/fitting drift from email] → Bundle identical files and compare shared golden outputs and real browser rendering against non-production generated images for every offered design.
+- [Fonts/fitting drift from email] → Preserve source metrics in lossless WOFF2 and compare shared golden outputs using the shipped faces and real browser rendering against non-production generated images for every offered design.
 - [Profile/font unavailable during initial render] → Retain the correctly proportioned background until font measurement completes. Do not invent a fallback rendering profile or change purchase validation.
 - [V5's sample values/text differ from reality] → Live catalog/value/profile data win over printed sample prices, `$154.95` card screenshots, four design labels and `/80` counter.
 - [No fee/no expiry is unconfirmed in production] → Frankie confirms the production facts before the operator publishes the FAQ; no expiry/fee setting is changed here.
-- [CMS space identity] → Staging access is confirmed; identify the separate staging space before the first write and record its non-secret identifier in the publishing instructions. If accessible metadata cannot distinguish it, ask the operator rather than use the storefront's current read space. Live-space publication remains a separately approved production step.
+- [Staging credential boundary] → Use the separately supplied write credential for space `240095` through the secret flow, not its local preview token. All live-space writes remain operator-performed or explicitly approved release steps.
 - [Tab remains open across the kit cutoff] → Visibility is evaluated on page load, without a background timer; a fresh page after the cutoff hides the promotion.
 
 ## Migration Plan
@@ -98,6 +103,7 @@ Because SSR HTML is URL-cached, start with the seasonal promotion hidden until c
 1. Keep app and companion theme branches `37353-gift-cards-final-christmas-design` based on and targeting the Epic `37350-gift-cards-page-redesign`. The constructor prerequisite is already merged into that base. Preserve unrelated payment-submodule state.
 2. Push both implementation branches and open the companion theme PR so the app's CI selector uses it. The unchanged payment companion remains at the target's normal selection. Do not change CI selection rules or commit unrelated submodule pointers.
 3. Use the existing #37352 product images/profile and reindex contract. This change requires no new Magento design settings or API deployment; coordinate the backend prerequisite before testing/releasing its profiled preview.
-4. Build the two blocks first in the staging workspace, with the final artwork, FAQ answers and supported Fera widget selection. Check desktop/mobile renders and verify the content team can replace each section with existing blocks.
-5. Prepare the final blocks/assets/widget configuration in the live site's space for operator publication. Document story identifiers, assets, widget selection and the staging-to-live transfer procedure without credentials. Frankie confirms FAQ production facts. Do not publish production content as an implementation shortcut.
-6. Release the app/theme together after the operator publishes the final content. Keep the previous published story versions available through normal CMS history. Rollback uses the normal coordinated app/theme release and operator-approved restoration of those prior story/widget versions; no database or customer-data migration is introduced.
+4. Using the separately supplied staging write credential through the secret flow, build and publish the two blocks in space `240095`, “Budsies - Staging”, with final artwork, FAQ answers and the unchanged `testimonial_carousel` reference. Refresh the local Storyblok index with `docker compose exec app-budsies yarn storyblok:sync:stories` from the VSF API directory, then check desktop/mobile renders and content replacement through existing blocks.
+5. Deliver the staging stories and artwork export plus transfer instructions. They identify story slugs, source assets, the unchanged carousel reference and all required component schemas. They cover re-uploading artwork into the live space, replacing staging asset URLs/IDs with the resulting live asset references, and confirming or copying the required component schemas before copying the stories. The implementer does not write to the live space.
+6. As an operator-performed or explicitly approved production step, confirm/create the necessary live component schemas, upload and relink the artwork, copy/draft the final stories and publish both blocks. Every write to that space, including draft creation, is a production action. Frankie confirms FAQ production facts before publication. Leave Fera widgets and branding untouched.
+7. Release the app/theme together after final content publication. Keep the prior published stories through normal CMS history. Rollback uses the normal coordinated app/theme release and operator-approved restoration of prior story versions; no Fera setting, database or customer-data migration is introduced.
