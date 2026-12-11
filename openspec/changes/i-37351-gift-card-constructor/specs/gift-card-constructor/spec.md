@@ -167,7 +167,7 @@ Product gifts SHALL retain product/aggregate upgrade rows during rates loading/f
 
 #### Scenario: Unshippable quantity
 - **WHEN** a valid rate response has no method for the selected product/quantity
-- **THEN** the summary shows “Sorry, we currently don't ship to {country}.”, hides balance/rounding notes and blocks the product action
+- **THEN** the summary shows “Sorry, we currently don't ship to {country}.”, hides the rounding difference and blocks the product action
 - **AND** selecting another available product/quantity or a valid amount can proceed
 
 #### Scenario: Failure and country revisit
@@ -186,10 +186,10 @@ Server rendering/first hydration SHALL use default form/catalog state without ra
 
 ### Requirement: Assigned designs and two-step live preview
 
-The constructor SHALL offer all designs assigned to product 740, first selected by default, preserving the selected ID across gift kinds. Both steps SHALL preview the selected template and current USD value using existing indexed rendering. Both steps SHALL substitute personal-field placeholders until their corresponding fields are filled.
+The constructor SHALL offer all designs assigned to product 740, first selected by default, preserving the selected ID across gift kinds. Both steps' rendered previews SHALL show the selected template and current USD value using existing indexed rendering, substituting personal-field placeholders until filled. The step 1 preview MAY be hidden with the summary when selected-product catalog data fails to load.
 
 #### Scenario: Placeholder becomes personal text
-- **WHEN** either step is shown before personalization
+- **WHEN** either step's preview is rendered before personalization
 - **THEN** its preview shows placeholders for empty recipient, message and sender fields
 - **AND** entering a field in step 2 immediately replaces its placeholder in the preview; returning to step 1 shows the same current text
 - **AND** clearing a field restores only its placeholder in either step
@@ -200,18 +200,24 @@ The constructor SHALL offer all designs assigned to product 740, first selected 
 - **THEN** exactly those designs are offered without an ID allowlist and preview updates at the indexed positions/styles
 - **AND** buyer markup-like input remains inert text
 
-### Requirement: Step-one preview leads the gift summary
+### Requirement: Step-one preview follows the gift summary heading
 
-For every gift kind, the step 1 card preview SHALL be the first content element inside the gift summary, above its breakdown, value and Next. On desktop it SHALL be at the top of the right panel, not below the form. On mobile it SHALL lead the Your gift summary block following the options, not a separate block. Preview content/behavior, step 2 preview placement and the rest of the layout SHALL remain unchanged.
+When the step 1 summary is rendered for any gift kind, its preview SHALL directly follow the Your gift heading, before any retained help line, gift block, breakdown, value and Next. This SHALL be inside the desktop right panel or the mobile summary block following the options, never below the desktop form or in a separate mobile block. Preview content/behavior, step 2 placement and the rest of the layout SHALL remain unchanged.
 
 #### Scenario: Desktop summary placement
-- **WHEN** the buyer views step 1 on desktop with a plush, commission or amount selected
-- **THEN** the preview is inside the right-hand gift summary above its breakdown, value and Next, not beneath the left-hand options form
+- **WHEN** the buyer views a rendered step 1 summary on desktop with a plush, commission or amount selected
+- **THEN** the right-hand summary shows Your gift heading, then the preview, then any retained help line, gift block, breakdown, value and Next in that order
+- **AND** the preview is neither above the heading nor beneath the left-hand options form
 
 #### Scenario: Mobile summary placement
-- **WHEN** the buyer views step 1 on mobile
-- **THEN** the options are followed by one Your gift summary block containing the preview first, then its applicable breakdown, value and Next
+- **WHEN** the buyer views a rendered step 1 summary on mobile
+- **THEN** the options are followed by one summary block ordered Your gift heading, preview, any retained help line, gift block, applicable breakdown, value and Next
 - **AND** there is no separate preview block between the options and summary
+
+#### Scenario: Selected product catalog failure
+- **WHEN** the selected product's catalog data has failed to load
+- **THEN** the step 1 summary and its preview may be hidden while existing catalog failure feedback remains visible and the product cannot be bought
+- **AND** choosing an amount or a product with available catalog data restores the summary and preview; no fallback summary shell is required
 
 ### Requirement: No generated coverage sentence
 
