@@ -23,13 +23,15 @@
 - [x] 3.4 Match both mobile bar callouts, shorter mobile labels, detected-zone annotation and the preview jump after the counter; verify shared regular/fixed action behavior and error navigation with existing tests.
 - [x] 3.5 Reuse the preview's existing missing-character classification to show the exact localized non-blocking note beneath recipient name, message and sender name independently. Add tests for unsupported emoji/CJK, supported text, per-field removal and unchanged regular/mobile action eligibility and cart input; inspect note placement at desktop/mobile widths without changing the existing box rendering.
 
-## 4. Storyblok Christmas content
+## 4. Storyblok Christmas content (superseded by section 8)
 
-- [x] 4.1 Use the separately supplied staging write credential through the secret flow to build/publish the final hero and illustrated How it works sections in space `240095`, “Budsies - Staging”, using existing Storyblok primitives and exported Figma artwork; run the existing VSF API Storyblok sync and verify local 1440/375 px renders, responsive text and step-2 marketing visibility.
+Superseded for the release by section 8: the page no longer reads these stories, and tasks 4.1, 4.4 and 4.5 are not release steps. Their staging stories, export and transfer instructions stay as the record and starting point for #37452, as the `storyblok/` README says.
+
+- [x] 4.1 (Superseded by section 8; not a release step.) Use the separately supplied staging write credential through the secret flow to build/publish the final hero and illustrated How it works sections in space `240095`, “Budsies - Staging”, using existing Storyblok primitives and exported Figma artwork; run the existing VSF API Storyblok sync and verify local 1440/375 px renders, responsive text and step-2 marketing visibility.
 - [x] 4.2 Compose the review section with the existing unchanged `reviews` / `testimonial_carousel` block and `/reviews/` link; verify its rendered embed container and surrounding layout locally, leaving review selection, card styles, widget settings and branding untouched. Document live widget output as a release check on an already-enabled environment because local Fera is disabled.
 - [x] 4.3 Build the six-question FAQ using the approved answers and existing accordion/contact destination; verify keyboard opening/closing and the same desktop question wording on mobile.
-- [x] 4.4 Deliver the staging stories/artwork export and transfer instructions identifying story slugs, required component schemas and the unchanged carousel reference; cover live-space schema confirmation, asset re-upload/relinking, story copying/drafting and publication as operator-performed or explicitly approved production steps. Verify no-release content replacement in staging and document Frankie fact confirmation without performing any live-space write.
-- [x] 4.5 Verify new or changed Storyblok asset output uses the public CDN helpers in SSR/client/editor updates; add regression tests for any new asset sink, preserving unrelated URLs.
+- [x] 4.4 (Superseded by section 8; not a release step.) Deliver the staging stories/artwork export and transfer instructions identifying story slugs, required component schemas and the unchanged carousel reference; cover live-space schema confirmation, asset re-upload/relinking, story copying/drafting and publication as operator-performed or explicitly approved production steps. Verify no-release content replacement in staging and document Frankie fact confirmation without performing any live-space write.
+- [x] 4.5 (Superseded by section 8; not a release step.) Verify new or changed Storyblok asset output uses the public CDN helpers in SSR/client/editor updates; add regression tests for any new asset sink, preserving unrelated URLs.
 
 ## 5. Integration and visual inspection
 
@@ -43,7 +45,7 @@
 - [x] 6.2 Delay a newly revealed Your email required error until blur or regular/mobile Add to Cart using the existing form validation boundary; add tests for reveal without error, empty blur, untouched submission, valid correction and unchanged destination behavior. Retain the intended empty-message preview placeholder and verify an empty message is still submitted empty.
 - [x] 6.3 Keep the full Magento time-zone label and mobile “· detected” readable when the label wraps to two lines, clear of the dropdown arrow; add a long-label case and inspect it at 375 px without changing shared select behavior or renaming zones.
 - [x] 6.4 Remove the excess bottom space from closed FAQ rows using gift-page-local styling; inspect initially closed and reopened/reclosed rows at desktop/mobile widths, preserving full open answers and the existing chevron.
-- [x] 6.5 Move fixed-bar clearance to the end of the complete page content so no bar-sized gap separates the mobile Creativity Kit and How it works; inspect kit-present/kit-hidden step 1 and step 2, confirming final controls remain unobscured. Keep the accepted flat green backgrounds and decorative-image alt text without shared-component changes.
+- [x] 6.5 Move fixed-bar clearance to the end of the complete page content so no bar-sized gap separates the mobile Creativity Kit and How it works; inspect kit-present/kit-hidden step 1 and step 2, confirming final controls remain unobscured. Keep the accepted flat green backgrounds and the decorative artwork hidden from screen readers.
 
 ## 7. Compact and steady constructor controls
 
@@ -64,3 +66,4 @@ Section 4 built the sections as Storyblok content; this section supersedes it fo
 - [x] 8.2 Stop reading `gift_cards_page_top` / `gift_cards_page_bottom`, remove `_stories.scss` and the readiness tracker, and report the page rendered once it mounts; update the page tests and cover the sections, their SSR output, the FAQ and the rendered event.
 - [x] 8.3 Compare the page with the previous build at 1440 and 375 px (text geometry, screenshots, open FAQ), and check SSR output, hydration, mobile step 2 and the browser console.
 - [x] 8.4 Update the proposal, design decisions 2–4, the spec deltas and the `storyblok/` README: no Storyblok release step, and editing without a release returns with #37452.
+- [x] 8.5 Ship the artwork as AVIF at full dimensions, about the size the former Storyblok pipeline served; let the webpack asset rule accept `.avif` and the static server send `image/avif`. Check the LCP element, transferred sizes and unchanged look at 1440 and 375 px.
