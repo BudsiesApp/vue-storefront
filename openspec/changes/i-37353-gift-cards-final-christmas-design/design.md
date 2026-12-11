@@ -56,6 +56,8 @@ Export decorative Christmas artwork and the three illustrations from the approve
 
 This is primarily CMS configuration/reuse (rungs 1–2), with small page-local styles (4). A new seasonal CMS subsystem or hardcoded marketing sections would add maintenance and would fail no-release replacement. Preserve a staging content export and short publishing instructions with the change's implementation documentation so the release does not depend on a private workstation.
 
+As built, the sections carry CSS classes (`gift-cards-hero`, `gift-cards-how`, `gift-cards-reviews`, `gift-cards-faq` and inner classes such as `_art`, `_copy`, `_steps`) that the page styles in `pages/gift-card-constructor/_stories.scss`. Each section's decoration layer is a transparent Figma export placed as a normal `image` block and positioned by that page style, because `page_section` backgrounds are colours only. Desktop/mobile copy variants use the blocks' existing Display field. The export, artwork and transfer instructions are in this change's `storyblok/` folder.
+
 ### 4. Keep reviews inside the maintained widget boundary
 
 Reuse the site's Fera integration and Storyblok `reviews` block with `testimonial_carousel` exactly as configured today. Its current selection and card appearance are the approved outcome. Do not add gift-page filters or a new widget, change Fera branding, restyle its cards, or alter any shared widget settings.
@@ -74,7 +76,7 @@ Ship lossless WOFF2 conversions of the four exact Montserrat source revisions fr
 
 Wait for the required shipped face before measuring/revealing its text; preserve the existing background-only first-render path while waiting, without a fallback-font fit or new font-loading service. Verify source-to-shipped metric equivalence and run golden fixtures against the WOFF2 files actually loaded by the browser, not only the source TTFs.
 
-Implement a pure app helper for the contracted text fit, with browser glyph measurement supplied at the preview boundary. Reuse the server's decisions: isolated-glyph advances, largest fitting candidate, whitespace-aware greedy wrapping, baseline size from the space-joined message, and input-order break restoration only when it fits at that same size. Render the resulting line lists as inert text without a second browser wrap. Template geometry, colors and tilt still come from indexed CSS.
+Implement a pure app helper for the contracted text fit, with browser glyph measurement supplied at the preview boundary. Reuse the server's decisions: isolated-glyph advances, largest fitting candidate, whitespace-aware greedy wrapping, baseline size from the space-joined message, and input-order break restoration only when it fits at that same size. Render the resulting line lists as inert text without a second browser wrap. Each line is a block `white-space: pre` span (a blank line holds a no-break space), and the profiled field sets `white-space: normal` over its indexed `pre-wrap`, so template whitespace cannot wrap a full-width line onto a blank line. Template geometry, colors and tilt still come from indexed CSS.
 
 This small owned adaptation is rung 4, required because CSS wrapping and the current renderer do not reproduce the server's shrink/break choices. Calling Magento for a generated image per keystroke or adding a shared rendering service would add endpoints, latency and personal-text traffic; forking a text-layout package or patching Dompdf would cost more without meeting parity better.
 

@@ -21,6 +21,7 @@ export function adaptGiftCardImage (image: GiftCardImage) {
     image: image.image_path,
     width: image.width,
     height: image.height,
+    renderProfile: image.render_profile,
     fields: image.elements.filter(field => field.name !== COVERAGE_ELEMENT).map((field): PreviewField => ({
       name: field.name,
       x: field.pos_x, y: field.pos_y,
