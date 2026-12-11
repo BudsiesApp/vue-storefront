@@ -21,6 +21,7 @@
 - [x] 3.2 Match field ordering, conditional buyer email, plain delivery radios, configured-time label and time-zone help; update form/delivery tests proving existing validation/scheduling still works and the old delivery sublines/PDF promise are absent.
 - [x] 3.3 Add recipient-aware/neutral copy, the exact approved gift-specific message examples and delivery-time formatting, the used-character `/ 240` counter and short gift-kind recaps after delivery, followed by value/balance and Add to Cart; update exact-string/time-format tests and the theme's translation resources.
 - [x] 3.4 Match both mobile bar callouts, shorter mobile labels, detected-zone annotation and the preview jump after the counter; verify shared regular/fixed action behavior and error navigation with existing tests.
+- [ ] 3.5 Reuse the preview's existing missing-character classification to show the exact localized non-blocking note beneath recipient name, message and sender name independently. Add tests for unsupported emoji/CJK, supported text, per-field removal and unchanged regular/mobile action eligibility and cart input; inspect note placement at desktop/mobile widths without changing the existing box rendering.
 
 ## 4. Storyblok Christmas content
 

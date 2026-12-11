@@ -10,6 +10,7 @@ The Budsies gift card constructor has the required purchase behavior but not the
 - Build the Christmas hero, illustrated How it works, reviews section using the unchanged existing testimonial carousel, and FAQ in the existing Storyblok top/bottom blocks so the team can replace them without releasing code.
 - Show the Creativity Kit promotion only from October 25 through December 15 in US Eastern time.
 - Reproduce Magento's Christmas rendering profile in both live previews, including its fonts, punctuation and fitted text, while retaining Magento's five design titles and order.
+- Show a non-blocking note beneath recipient name, message or sender name when its text contains characters the card cannot print. Keep Magento-matching boxes in the preview and preserve the entered text unchanged.
 - Preserve the constructor's calculations, validation, scheduling, cart payload and route. Keep the approved conditional buyer-email field and 240-character message limit.
 
 ## Capabilities

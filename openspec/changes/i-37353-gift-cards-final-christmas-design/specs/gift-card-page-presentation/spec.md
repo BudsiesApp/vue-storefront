@@ -147,6 +147,26 @@ Mobile SHALL use the shorter Build / Personalize step labels, ← Back and “Em
 - **AND** step 2 shows “↑ See your card preview” after the counter and it scrolls to the existing preview without losing input
 - **AND** an offered time zone selected from the browser is marked “· detected”; a manually changed selection is not falsely marked as browser-detected
 
+### Requirement: Non-blocking unsupported-character note
+
+When recipient name, message or sender name contains characters the selected card cannot print, the page SHALL show beneath that field: “Emoji and some special characters can't be printed on the card and will show as boxes.” The note SHALL disappear once those characters are removed. It SHALL NOT change input, validation, Next or Add to Cart eligibility.
+
+#### Scenario: Each personal field warns independently
+- **WHEN** a buyer enters a character missing from the card's fonts, such as an emoji or Chinese text, in recipient name, message or sender name
+- **THEN** the exact note appears beneath each affected field and not beneath unaffected fields
+- **AND** the card preview continues showing the same empty boxes as Magento's image, rather than a browser fallback glyph
+- **AND** the entered and submitted text remains exactly as typed
+
+#### Scenario: Correcting the text removes only its note
+- **WHEN** the buyer removes the unprintable characters from one field or clears it
+- **THEN** that field's note disappears without waiting for submission, and any other affected field keeps its note
+- **AND** supported text does not show the note; clearing a required name still follows its existing required-field validation
+
+#### Scenario: Advisory does not prevent purchase
+- **WHEN** the constructor is otherwise valid and a personal field has the note
+- **THEN** regular and fixed mobile Next and Add to Cart actions retain their existing behavior
+- **AND** the note introduces no rejection, character stripping or replacement in the saved message or names
+
 ### Requirement: Final content is prepared before release
 
 The final top/bottom Storyblok content SHALL first be built in space `240095`, “Budsies - Staging”, and delivered as a stories/artwork export with transfer instructions. Before release, the live-read space SHALL hold the final content. Every write there, including asset uploads, copies, drafts and publication, SHALL be performed or explicitly approved by the operator as a production step.

@@ -51,6 +51,11 @@ Christmas preview text SHALL choose the same size and complete line content as M
 - **AND** it draws them as Magento's image does, as .notdef boxes, not with a browser fallback font
 - **AND** the stored message remains unchanged
 
+#### Scenario: Unprintable characters in names
+- **WHEN** the recipient or sender name contains characters the card's fonts lack
+- **THEN** both previews show the same empty boxes as Magento's image for those characters
+- **AND** the original names remain unchanged in the form and cart payload; rendering boxes does not strip, replace or reject the input
+
 ### Requirement: Responsive and first-render preview remain stable
 
 The preview SHALL preserve the exported card proportions and unknown-value behavior from the constructor contract. Browser font loading and measurement SHALL NOT change its reserved height or reveal incorrectly fitted personalized text. Actual gift codes are unavailable before purchase; the preview SHALL retain a sample code in the code field.

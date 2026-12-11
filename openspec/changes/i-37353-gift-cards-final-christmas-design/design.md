@@ -82,6 +82,14 @@ This small owned adaptation is rung 4, required because CSS wrapping and the cur
 
 Use Magento's golden fixtures and metric-identical fonts to keep this implementation aligned. Cover browser text measurement with the real loaded shipped font as well as deterministic helper tests; synthetic width mocks alone cannot prove parity. Unknown balance retains its existing placeholder; the pre-purchase sample code is intentionally not the recipient's eventual real code. The amount and personal fields passed to the cart remain unchanged.
 
+### 5a. Reuse missing-glyph detection for an advisory, not validation
+
+Keep the accepted Magento-matching boxes in both previews. In `ConstructorFields`, reuse the existing pure missing-character classification from `christmasTextParts` / `christmas-charset`, which already drives those boxes, to show the approved localized note independently under recipient name, message and sender name. It needs no canvas measurement or font-loading request, and disappears reactively as the affected text changes.
+
+This is existing-code reuse with small field presentation (rungs 2–4), not another character blacklist or font-support service. Keep the advisory separate from validation errors and purchase readiness: it must neither block regular/mobile actions nor change the text or cart payload. Existing required-field and other validation still apply.
+
+Printing unsupported characters on the card belongs to Magento #37352 and is outside this change. Stripping/replacing or rejecting them is also excluded: the recipient email's live-text message can display them, and preserving that content avoids losing what the buyer typed. The note makes the card-image limitation visible without adding purchase friction.
+
 ### 6. Evaluate the kit's season without involving delivery
 
 Use the browser's current date expressed in `America/New_York` on page load for the annual October 25–December 15 promotion. Keep the existing step-1-only placement and use a small date helper with boundary tests. Do not reuse the delivery Christmas window: that ends later and follows configured recipient zones.
@@ -99,6 +107,7 @@ Because SSR HTML is URL-cached, start with the seasonal promotion hidden until c
 - [No fee/no expiry is unconfirmed in production] → Frankie confirms the production facts before the operator publishes the FAQ; no expiry/fee setting is changed here.
 - [Staging credential boundary] → Use the separately supplied write credential for space `240095` through the secret flow, not its local preview token. All live-space writes remain operator-performed or explicitly approved release steps.
 - [Tab remains open across the kit cutoff] → Visibility is evaluated on page load, without a background timer; a fresh page after the cutoff hides the promotion.
+- [Card fonts lack an entered character] → Preserve Magento's box output in the preview and warn under the affected field without blocking or modifying input. The advisory does not promise that emoji will print on the card.
 
 ## Migration Plan
 
