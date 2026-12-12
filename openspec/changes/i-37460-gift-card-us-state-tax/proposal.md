@@ -6,7 +6,7 @@ US product gifts currently include the highest nationwide tax estimate even when
 
 ## What Changes
 
-- Offer checkout's US regions in step 1 for Budsie, Selfie and Specialty Commission gifts. Default to “I don't know” and keep the nationwide estimate available.
+- Offer checkout's US regions in step 1 for Budsie, Selfie and Specialty Commission gifts. Put “I don't know” first and select it by default for the nationwide estimate.
 - Use Magento's estimate for the selected state in Shipping & taxes and the rounded gift card value. Keep the choice when editing and show the selected state with the country in step 2.
 - Keep the state local to the constructor. It affects the amount, not the saved builder choices or where the card can be redeemed.
 

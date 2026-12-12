@@ -14,7 +14,9 @@ The `gift-card` Vuex action fetches quantities 1–5 after mount for each of thr
 
 ### Reuse checkout identities and page controls
 
-Use `@vue-storefront/i18n/resource/states.json` → `US`, the same options as `o-base-address-form.vue`. Use each entry's `id` for selection and `name` for display. Four of the 65 entries share the code `AE`; neither code nor the list of taxed states can identify the choices. Give “I don't know” a distinct, selectable value, not an empty placeholder. Keep the selection alongside `country` in `useConstructor`, so returning from step 2 retains it. Derive the active region only for US product gifts; a remembered choice has no effect while hidden.
+Use `@vue-storefront/i18n/resource/states.json` → `US`, the same options as `o-base-address-form.vue`. Use each entry's `id` for selection and `name` for display. Four of the 65 entries share the code `AE`; neither code nor the list of taxed states can identify the choices.
+
+Render “I don't know” as the first option before the checkout regions and select it by default. Give it a distinct, selectable value, not an empty placeholder. Keep the selection alongside `country` in `useConstructor`, so returning from step 2 retains it. Derive the active region only for US product gifts; a remembered choice has no effect while hidden.
 
 Wire `GiftCardConstructor.vue` and `ConstructorSelection.vue` like the existing country field. Put a labelled optional `SfSelect` after country, before the shipping hint. Reuse its keyboard, mobile scroll and list reveal behavior, with local styling and translated copy. Append the selected name and country to the product `giftRecap` in `use-constructor-copy.ts`, including commission. Leave the existing recap alone when no region applies. Keep this text out of shared cart labels and builder choices.
 

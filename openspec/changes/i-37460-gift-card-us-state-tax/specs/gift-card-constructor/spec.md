@@ -4,11 +4,11 @@
 
 ### Requirement: Optional US recipient state
 
-For Budsie, Selfie and Specialty Commission gifts shipping to the United States, step 1 SHALL offer a labelled state selector with “I don't know” selected by default and the same regions as checkout. Buyers SHALL be able to advance without choosing a state. Other countries and amount gifts SHALL hide the selector and ignore the US state.
+For Budsie, Selfie and Specialty Commission gifts shipping to the United States, step 1 SHALL offer a labelled state selector. “I don't know” SHALL be the first option, above all US regions offered at checkout, and selected by default. Buyers SHALL be able to advance without choosing a state. Other countries and amount gifts SHALL hide the selector and ignore the US state.
 
 #### Scenario: New US product gift
 - **WHEN** a buyer opens the constructor and the default gift is ready
-- **THEN** “I don't know” is selected, the nationwide estimate applies and Next works without touching the selector
+- **THEN** “I don't know” appears first and is selected, the nationwide estimate applies and Next works without touching the selector
 - **AND** the choices include DC, territories and all distinct military destinations listed at checkout
 
 #### Scenario: Change country or gift kind
