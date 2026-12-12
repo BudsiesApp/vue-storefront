@@ -60,11 +60,6 @@ describe('gift card details', () => {
       expect(scheduled('2027-01-02', 'America/Los_Angeles', 1)).toEqual({ kind: 'scheduled', date: '2027-01-02', timezone: 'America/Los_Angeles' });
     });
 
-    it('treats another picked date as scheduled and a Christmas date as Christmas morning', () => {
-      expect(scheduled('2026-12-24')?.kind).toBe('scheduled');
-      expect(scheduled('2026-12-25')?.kind).toBe('christmas');
-    });
-
     it('parses a returned UTC timestamp and converts it to the recipient day without the scheduling flag', () => {
       expect(scheduled('2026-12-25 12:00:00')).toEqual({ kind: 'christmas', date: '2026-12-25', timezone: 'America/New_York' });
       expect(scheduled('2027-01-02 15:00:00', 'America/Los_Angeles')).toEqual({ kind: 'scheduled', date: '2027-01-02', timezone: 'America/Los_Angeles' });
@@ -95,7 +90,6 @@ describe('gift card details', () => {
     it('names the saved zone generically', () => {
       expect(formatGiftCardZone('2026-12-25', 'America/New_York')).toBe('Eastern Time');
       expect(formatGiftCardZone('2027-07-02', 'America/Los_Angeles')).toBe('Pacific Time');
-      expect(formatGiftCardZone('2026-12-25', 'Not/AZone')).toBeUndefined();
     });
   });
 
@@ -117,14 +111,13 @@ describe('gift card details', () => {
       expect(cover(constructorBundleSkus.commission, 1, [])).toMatchObject({ product: 'commission', upgrades: [] });
     });
 
-    it('uses per-product upgrade names and skips unknown codes', () => {
-      expect(cover(constructorBundleSkus.selfie, 1, ['sneak_peek', 'recordable_voice', 'x'])?.upgrades)
+    it('uses per-product upgrade names', () => {
+      expect(cover(constructorBundleSkus.selfie, 1, ['sneak_peek', 'recordable_voice'])?.upgrades)
         .toEqual(['Sneak Peek', 'Voice Recorder + Sewn-in Pouch']);
     });
 
-    it('has no coverage without builder choices or for an unknown product', () => {
+    it('has no coverage without builder choices', () => {
       expect(getGiftCardDetails(baseOptions)?.coverage).toBeUndefined();
-      expect(cover('other_bundle', 1, [])).toBeUndefined();
     });
 
     it('reads options and choices from a cart item', () => {

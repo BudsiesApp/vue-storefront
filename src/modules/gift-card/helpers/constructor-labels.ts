@@ -39,5 +39,5 @@ export function constructorQuantityPhrase (product: ConstructorProduct, quantity
 
 /** Country as the constructor words it: "the United States" where a phrase exists, otherwise its name. */
 export function constructorCountryPhrase (code: string): string {
-  return countryPhrases[code] || countries.find(country => country.code === code)?.name || code;
+  return countryPhrases[code] || (countries.find(country => country.code === code) as { name: string }).name;
 }

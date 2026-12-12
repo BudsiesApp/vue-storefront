@@ -7,7 +7,6 @@ import { constructorToday } from './constructor-timezones';
 
 const MESSAGE_PREVIEW_THRESHOLD = 100;
 const MESSAGE_PREVIEW_LENGTH = 90;
-const DAY_PATTERN = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}:\d{2}))?$/;
 
 export interface GiftCardDelivery {
   kind: 'immediate' | 'christmas' | 'scheduled',
@@ -38,25 +37,19 @@ function nonEmpty (value?: string): string | undefined {
 }
 
 /** A date-only value is already the recipient's day; a returned Magento timestamp is UTC. */
-function recipientDay (value: string, timezone: string): string | undefined {
-  const match = DAY_PATTERN.exec(value.trim());
-  if (!match) return undefined;
-  const [, day, time] = match;
+function recipientDay (value: string, timezone: string): string {
+  const [day, time] = value.split(/[ T]/);
   if (!time) return day;
-  return constructorToday(timezone, new Date(`${day}T${time}Z`)) || day;
+  return constructorToday(timezone, new Date(`${day}T${time}Z`));
 }
 
 function getDelivery (options: AmGiftCardOptions): GiftCardDelivery {
-  const timezone = options.am_giftcard_date_delivery_timezone || '';
-  const date = options.am_giftcard_date_delivery
-    ? recipientDay(options.am_giftcard_date_delivery, timezone)
-    : undefined;
-  if (!date) return { kind: 'immediate' };
-  return {
-    kind: date.endsWith('-12-25') ? 'christmas' : 'scheduled',
-    date,
-    ...(timezone ? { timezone } : {})
-  };
+  const value = options.am_giftcard_date_delivery;
+  if (!value) return { kind: 'immediate' };
+
+  const timezone = options.am_giftcard_date_delivery_timezone as string;
+  const date = recipientDay(value, timezone);
+  return { kind: date.endsWith('-12-25') ? 'christmas' : 'scheduled', date, timezone };
 }
 
 function getCoverage (choices?: GiftCardBuilderChoices): GiftCardCoverage | undefined {
@@ -65,9 +58,7 @@ function getCoverage (choices?: GiftCardBuilderChoices): GiftCardCoverage | unde
   return {
     product,
     quantity: choices.quantity,
-    upgrades: (choices.upgrade_codes || [])
-      .map(code => constructorUpgradeNames[product]?.[code])
-      .filter(Boolean),
+    upgrades: choices.upgrade_codes.map(code => constructorUpgradeNames[product][code]),
     countryCode: choices.shipping_country
   };
 }
@@ -97,13 +88,9 @@ export function formatGiftCardDay (day: string): string {
 
 /** Generic long name of a saved zone, such as Eastern Time. */
 export function formatGiftCardZone (day: string, timezone: string): string | undefined {
-  try {
-    return new Intl.DateTimeFormat('en-US', { timeZone: timezone, timeZoneName: 'longGeneric' })
-      .formatToParts(new Date(`${day}T12:00:00Z`))
-      .find(part => part.type === 'timeZoneName')?.value;
-  } catch (_) {
-    return undefined;
-  }
+  return new Intl.DateTimeFormat('en-US', { timeZone: timezone, timeZoneName: 'longGeneric' })
+    .formatToParts(new Date(`${day}T12:00:00Z`))
+    .find(part => part.type === 'timeZoneName')?.value;
 }
 
 /** Collapsed text of a message longer than the threshold, or undefined when it shows whole. */
