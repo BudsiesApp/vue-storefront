@@ -156,6 +156,12 @@
 .gcd__email { display: block; }
 .gcd__zone { display: none; color: var(--c-text-muted); white-space: nowrap; }
 .gcd__message { white-space: pre-line; }
+/* Same look as the theme's sf-button--text: text colour, underlined, medium weight */
+.gcd__toggle {
+  display: inline; margin: 0 0 0 0.25em; padding: 4px 0; border: 0; background: none; cursor: pointer;
+  font: inherit; font-weight: 500; color: var(--c-text); text-decoration: underline; white-space: nowrap;
+}
+.gcd__message.-expanded .gcd__toggle { display: block; margin: 2px 0 0; }
 .gcd__upgrades { list-style: none; margin: 4px 0 0; padding: 0; }
 .gcd__upgrades li { display: flex; align-items: baseline; gap: 6px; }
 .gcd__upgrades li + li { margin-top: 2px; }
@@ -209,7 +215,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 const DATA = {
   budsies: [
-    { kind: 'gift', title: 'Gift Card', price: '$595', qty: 1,
+    { kind: 'gift', id: 'emma', title: 'Gift Card', price: '$595', qty: 1,
       to: 'Emma Johnson', email: 'emma.johnson.thebestgranddaughter@example.com', from: 'Grandpa Joe',
       delivery: 'Christmas morning (Dec 25, 2026)', zone: 'Eastern Time',
       covers: '2 Budsies · shipping to Canada', upgrades: ['Faux Fur Fabrics', 'Sneak Peek + Design Guarantee'],
@@ -230,12 +236,32 @@ const DATA = {
     { kind: 'gift', title: 'Gift Card', price: '$75', qty: 1,
       to: 'Olivia Brown', email: 'olivia.brown@example.com', from: 'Ethan',
       delivery: 'Right after checkout', zone: '', covers: '', upgrades: [],
-      message: 'For a Petsie of Biscuit. Merry Christmas!' },
+      id: 'olivia',
+      message: 'Merry Christmas, Olivia! This one is for a Petsie of Biscuit, so he can keep you company while you are away at college. We miss you both!' },
     { kind: 'plush', name: 'Biscuit', title: 'Custom Dog Plush', price: '$219', qty: 1, color: '#d9a066',
       promise: 'Estimated to ship by <b>Feb 3, 2027</b>', selections: 3,
       cfg: ['<b>Size:</b> 12 inch', '<b>Pose:</b> Sitting', '<b>Bandana:</b> Red'] }
   ]
 };
+
+// A message longer than 100 characters starts as a one-paragraph preview of about 90 characters,
+// cut at a word boundary. Shorter messages show whole, with their line breaks and no control.
+const PREVIEW_LIMIT = 100;
+const PREVIEW_LENGTH = 90;
+const expanded = new Set();
+function messagePreview (message) {
+  const flat = message.replace(/\s+/g, ' ').trim();
+  if (flat.length <= PREVIEW_LIMIT) return null;
+  const cut = flat.slice(0, PREVIEW_LENGTH + 1);
+  return cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,.;:!?—-]+$/, '') + '…';
+}
+function messageHtml (c) {
+  const preview = messagePreview(c.message);
+  if (!preview) return esc(c.message);
+  const open = expanded.has(c.id);
+  const button = `<button type="button" class="gcd__toggle" data-toggle="${c.id}" aria-expanded="${open}">${open ? 'Show less' : 'Show more'}</button>`;
+  return open ? esc(c.message) + button : esc(preview) + button;
+}
 
 function giftDetails (c, mode) {
   const row = (label, value, cls = '') => `<div class="gcd__row"><dt class="gcd__label">${label}</dt><dd class="gcd__value ${cls}">${value}</dd></div>`;
@@ -247,7 +273,7 @@ function giftDetails (c, mode) {
       ? `<ul class="gcd__upgrades">${c.upgrades.map((u) => `<li>${CHECK}<span>${esc(u)}</span></li>`).join('')}</ul>` : '';
     h += row('Covers', esc(c.covers) + ups);
   }
-  if (mode === 'cart' && c.message) h += row('Message', esc(c.message), 'gcd__message');
+  if (mode === 'cart' && c.message) h += row('Message', messageHtml(c), 'gcd__message' + (expanded.has(c.id) ? ' -expanded' : ''));
   return `<dl class="gcd gcd-new">${h}</dl>`;
 }
 
@@ -326,8 +352,8 @@ function phoneCheckout (step) {
 }
 
 const CAPTIONS = {
-  'cart-desktop': 'Cart, desktop: full details, visible without expanding. The time zone fits on the delivery line here. The regular plush line keeps its collapsed Customizations section.',
-  'cart-phone': 'Cart, 375 px phone: same fields as on desktop, with the labels inline. The time zone is left out because it would not fit on the delivery line.',
+  'cart-desktop': 'Cart, desktop: every detail is visible without expanding a section. A message over 100 characters starts as a short preview with "Show more" (try it); a shorter one shows whole. The time zone fits on the delivery line here. The regular plush line keeps its collapsed Customizations section.',
+  'cart-phone': 'Cart, 375 px phone: same fields and the same message preview as on desktop, with the labels inline. The time zone is left out because it would not fit on the delivery line.',
   'sidebar-desktop': 'Checkout sidebar (every step on desktop): the shorter summary. It shows the recipient, the delivery and what the card covers, with no sender, message or upgrades. The column is about 171 px wide, so the labels go inline and there is no time zone.',
   'sidebar-phone': 'Phone checkout: there is no item sidebar on phones, so the Review step lists the items (see Review step → Phone).',
   'review-desktop': 'Review step, desktop: the item table shows the same shorter summary. Its description column is wide enough for the label column and the time zone. The sidebar keeps the inline version.',
@@ -368,6 +394,13 @@ for (const [id, prop] of [['seg-screen', 'screen'], ['seg-width', 'width'], ['se
     render();
   });
 }
+document.getElementById('frame').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-toggle]'); if (!b) return;
+  const id = b.dataset.toggle;
+  expanded.has(id) ? expanded.delete(id) : expanded.add(id);
+  render();
+  document.querySelector(`[data-toggle="${id}"]`)?.focus();
+});
 document.getElementById('hl').addEventListener('change', (e) => document.getElementById('mk').classList.toggle('-hide-hl', !e.target.checked));
 window.addEventListener('resize', fit);
 render();
