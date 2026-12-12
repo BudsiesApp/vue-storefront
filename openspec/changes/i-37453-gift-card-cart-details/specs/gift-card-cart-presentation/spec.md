@@ -23,11 +23,11 @@ Each gift-card line on the cart page SHALL show recipient name and destination e
 - **THEN** the destination email shown is the saved card-delivery address, not the checkout contact address or an unsaved recipient address
 
 ### Requirement: Long cart messages start collapsed
-After whitespace folding, cart messages over 100 characters SHALL start as an approximately 90-character preview with Show more. Expansion SHALL reveal the full saved message with original line breaks and Show less on its own line to restore the preview. Messages of 100 characters or fewer SHALL show whole without a control. Disclosure SHALL be independent per line, keyboard accessible and read-only; checkout SHALL show neither messages nor controls.
+After whitespace folding and trimming, cart messages longer than 100 UTF-16 code units SHALL start collapsed with Show more. The preview SHALL cut at the last space within 90 units, or at that limit if none exists, without splitting a surrogate pair, then add an ellipsis. Expansion SHALL reveal the full saved message with line breaks; Show less on its own line SHALL restore the preview. At 100 units or fewer, the message SHALL show whole without a control.
 
 #### Scenario: Long-message preview
-- **WHEN** the cart first displays a card with a 240-character message
-- **THEN** the message starts as a single-paragraph preview of about 90 characters cut at a word boundary, with an ellipsis and an underlined Show more button
+- **WHEN** the cart first displays a card whose folded message exceeds 100 UTF-16 code units and has a word boundary within the first 90
+- **THEN** the message starts as a single-paragraph preview cut at that last boundary, with an ellipsis and an underlined Show more button
 - **AND** recipient, sender, delivery and coverage remain visible
 
 #### Scenario: Expand and collapse a message
@@ -36,13 +36,18 @@ After whitespace folding, cart messages over 100 characters SHALL start as an ap
 - **AND** the control exposes its current expanded state without changing the saved message
 
 #### Scenario: Short-message boundary
-- **WHEN** a saved message contains 100 characters or fewer after whitespace folding
+- **WHEN** a saved message contains 100 UTF-16 code units or fewer after whitespace folding and trimming
 - **THEN** the entire message and any line breaks appear without Show more or Show less
 
 #### Scenario: Independent cart lines and checkout
 - **WHEN** a cart contains two long-message gift cards and the buyer expands one
 - **THEN** only that line expands
 - **AND** checkout still shows neither message nor disclosure controls for either card
+
+#### Scenario: Message without a word boundary
+- **WHEN** a folded message exceeds 100 UTF-16 code units with no space within its first 90
+- **THEN** its preview uses a hard cut at 90 units before the ellipsis, rather than an empty preview
+- **AND** if that cut separates a surrogate pair, it moves back one unit so the displayed text contains the complete character or omits it entirely
 
 ### Requirement: Cart gift-card coverage
 Cards with saved product builder choices SHALL show a Covers summary containing covered quantity, product, selected upgrades and shipping country on the cart page. Quantity SHALL always appear per gift card, distinct from cart-line quantity, using the constructor's product and country phrases. Amount-only cards SHALL have no Covers row.
@@ -106,9 +111,10 @@ Gift-card details SHALL derive from saved card options and builder choices, not 
 - **THEN** its cart and checkout details match the original card, including delivery and coverage, without reopening the constructor
 
 #### Scenario: Petsies amount-only card
-- **WHEN** a buyer adds an immediate Petsies amount-only card and later restores it from Magento
+- **WHEN** a buyer adds an immediate amount-only card with a long message through the existing Petsies gift-card form and later restores it from Magento
 - **THEN** the cart shows recipient, destination email, sender, any message under the disclosure rule and Right after checkout
 - **AND** checkout shows only recipient, destination email and Right after checkout, with no Covers row in either view
+- **AND** the card needs neither the Budsies constructor page nor remembered constructor state
 
 ### Requirement: Optional scheduled time-zone suffix stays compact
 The optional scheduled-zone suffix SHALL use a readable name of the saved zone, muted and separated by " · ". It SHALL appear only where it fits on the delivery line in tablet/desktop cart and desktop review table, not in the sidebar, phone cart or phone review list. Omitting it SHALL NOT hide the date.
