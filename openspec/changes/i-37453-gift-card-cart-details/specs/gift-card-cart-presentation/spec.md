@@ -7,11 +7,11 @@ Let gift-card buyers review the saved recipient, delivery and product coverage b
 ## ADDED Requirements
 
 ### Requirement: Cart gift-card personalization
-Each gift-card line on the cart page SHALL show recipient name and destination email, sender name, delivery and the complete optional message up to the existing 240-character limit. These details SHALL be visible without expanding ordinary product customizations. An empty message SHALL have no message row.
+Each gift-card line on the cart page SHALL show recipient name and destination email, sender name, delivery and an optional message up to the existing 240-character limit, subject to the long-message disclosure rule. These details SHALL be visible without expanding ordinary product customizations. An empty message SHALL have no message row.
 
 #### Scenario: Personalized card in the cart
-- **WHEN** a buyer opens the cart with a personalized gift card and a 240-character message
-- **THEN** its line shows the saved recipient name, destination email, sender name, delivery and entire message without truncation
+- **WHEN** a buyer opens the cart with a personalized gift card and a short message
+- **THEN** its line shows the saved recipient name, destination email, sender name, delivery and entire short message
 - **AND** these details are visible without expanding a section
 
 #### Scenario: Empty message
@@ -22,17 +22,44 @@ Each gift-card line on the cart page SHALL show recipient name and destination e
 - **WHEN** a card was added using Email it to me instead
 - **THEN** the destination email shown is the saved card-delivery address, not the checkout contact address or an unsaved recipient address
 
+### Requirement: Long cart messages start collapsed
+After whitespace folding, cart messages over 100 characters SHALL start as an approximately 90-character preview with Show more. Expansion SHALL reveal the full saved message with original line breaks and Show less on its own line to restore the preview. Messages of 100 characters or fewer SHALL show whole without a control. Disclosure SHALL be independent per line, keyboard accessible and read-only; checkout SHALL show neither messages nor controls.
+
+#### Scenario: Long-message preview
+- **WHEN** the cart first displays a card with a 240-character message
+- **THEN** the message starts as a single-paragraph preview of about 90 characters cut at a word boundary, with an ellipsis and an underlined Show more button
+- **AND** recipient, sender, delivery and coverage remain visible
+
+#### Scenario: Expand and collapse a message
+- **WHEN** the buyer activates Show more and then Show less using a pointer or keyboard
+- **THEN** the first action reveals the complete message with its original line breaks and Show less on its own line, and the second restores its preview
+- **AND** the control exposes its current expanded state without changing the saved message
+
+#### Scenario: Short-message boundary
+- **WHEN** a saved message contains 100 characters or fewer after whitespace folding
+- **THEN** the entire message and any line breaks appear without Show more or Show less
+
+#### Scenario: Independent cart lines and checkout
+- **WHEN** a cart contains two long-message gift cards and the buyer expands one
+- **THEN** only that line expands
+- **AND** checkout still shows neither message nor disclosure controls for either card
+
 ### Requirement: Cart gift-card coverage
-Cards with saved product builder choices SHALL show a Covers summary containing covered quantity, product, selected upgrades and shipping country on the cart page. Covered quantity SHALL be per gift card, distinct from cart-line quantity. Amount-only cards SHALL have no Covers row.
+Cards with saved product builder choices SHALL show a Covers summary containing covered quantity, product, selected upgrades and shipping country on the cart page. Quantity SHALL always appear per gift card, distinct from cart-line quantity, using the constructor's product and country phrases. Amount-only cards SHALL have no Covers row.
 
 #### Scenario: Two upgraded Budsies per card
 - **WHEN** a line with cart quantity 1 covers two Budsies with Faux Fur Fabrics and Sneak Peek + Design Guarantee shipped to Canada
-- **THEN** Covers identifies two Budsies, both selected upgrades and Canada
+- **THEN** Covers identifies 2 Budsies, both selected upgrades and shipping to Canada
 - **AND** the ordinary line quantity remains 1
+
+#### Scenario: Several cards on one line
+- **WHEN** a product-covering gift-card line has cart quantity above 1
+- **THEN** its coverage label remains Covers, not Each card covers
+- **AND** coverage quantity still describes one card rather than multiplying by line quantity
 
 #### Scenario: Selfie without upgrades and commission
 - **WHEN** one card covers a Selfie with no upgrades and another covers a Specialty Commission
-- **THEN** each shows its own quantity, named product and shipping country
+- **THEN** each shows its own quantity, named product and shipping country, using phrases such as 1 Selfie, 1 Specialty Commission and shipping to the United States
 - **AND** neither invents an upgrade or displays internal product/upgrade codes
 
 #### Scenario: Amount-only gift
@@ -52,19 +79,19 @@ Every checkout item listing SHALL show recipient name, destination email and del
 - **THEN** recipient, destination email and delivery appear without Covers, sender, message or upgrades
 
 ### Requirement: Delivery reflects the saved recipient calendar day
-Gift-card delivery SHALL show "Christmas morning ({date})" for December 25, "Scheduled for {date}" for another scheduled day, and "sent right away" only when there is no delivery date. The date SHALL include its year and retain the saved recipient-zone calendar day, independently of browser time zone or the original delivery control.
+Gift-card delivery SHALL show "Christmas morning ({date})" for December 25, "Scheduled for {date}" for another scheduled day, and "Right after checkout" only when there is no delivery date. Dates SHALL use a short month with day and year and retain the saved recipient-zone calendar day, independently of browser time zone or the original delivery control.
 
 #### Scenario: Christmas date from either delivery choice
 - **WHEN** a card is scheduled for December 25, 2026 using Christmas morning or Pick a date
-- **THEN** cart and checkout show Christmas morning with December 25, 2026
+- **THEN** English cart and checkout show Christmas morning (Dec 25, 2026)
 
 #### Scenario: Non-Christmas scheduled date
 - **WHEN** a card is scheduled for January 2, 2027
-- **THEN** cart and checkout show Scheduled for January 2, 2027, never Christmas morning or sent right away
+- **THEN** English cart and checkout show Scheduled for Jan 2, 2027, never Christmas morning or Right after checkout
 
 #### Scenario: Immediate card
 - **WHEN** a card has no delivery date
-- **THEN** cart and checkout show sent right away without a date or time zone
+- **THEN** cart and checkout show Right after checkout without a date or time zone
 
 #### Scenario: Returned UTC instant crosses the calendar boundary
 - **WHEN** Magento returns a scheduled UTC instant whose day differs from the day in the saved recipient time zone
@@ -80,26 +107,37 @@ Gift-card details SHALL derive from saved card options and builder choices, not 
 
 #### Scenario: Petsies amount-only card
 - **WHEN** a buyer adds an immediate Petsies amount-only card and later restores it from Magento
-- **THEN** the cart shows recipient, destination email, sender, any message and sent right away
-- **AND** checkout shows only recipient, destination email and sent right away, with no Covers row in either view
+- **THEN** the cart shows recipient, destination email, sender, any message under the disclosure rule and Right after checkout
+- **AND** checkout shows only recipient, destination email and Right after checkout, with no Covers row in either view
 
 ### Requirement: Optional scheduled time-zone suffix stays compact
-If a scheduled delivery line includes the optional saved time zone, the suffix SHALL identify the buyer's chosen zone and remain on the same line without clipping required delivery details or causing overflow. Omitting the suffix in constrained layouts SHALL NOT hide the delivery date.
+The optional scheduled-zone suffix SHALL use a readable name of the saved zone, muted and separated by " · ". It SHALL appear only where it fits on the delivery line in tablet/desktop cart and desktop review table, not in the sidebar, phone cart or phone review list. Omitting it SHALL NOT hide the date.
 
 #### Scenario: Room for the scheduled zone
-- **WHEN** a Christmas or picked-date delivery line has space for its optional time-zone suffix
-- **THEN** an included suffix identifies the saved zone, not the browser zone, on the same line
+- **WHEN** a Christmas or picked-date delivery line in tablet/desktop cart or the desktop review table has space for its optional time-zone suffix
+- **THEN** an included suffix names the saved zone, such as · Eastern Time, not the browser zone, muted on the same line
 
 #### Scenario: Constrained line
-- **WHEN** including the optional time zone would crowd or overflow the delivery line
-- **THEN** the suffix can be omitted and the required date and delivery label remain readable
+- **WHEN** the buyer views the sidebar, phone cart or phone review list, or including the suffix would crowd another delivery line
+- **THEN** the suffix is omitted and the required date and delivery label remain readable
+
+### Requirement: Detail labels follow available column width
+Gift-card detail labels SHALL occupy a separate column where the component has room and go inline with a colon in narrow columns, including the sidebar and phones. The same field order and detail level SHALL be retained when the layout changes.
+
+#### Scenario: Wide detail column
+- **WHEN** gift-card details render in a sufficiently wide cart panel or desktop review description
+- **THEN** the labels align in their own column beside their values
+
+#### Scenario: Narrow detail column
+- **WHEN** gift-card details render in the narrow sidebar or on a phone
+- **THEN** labels appear inline, such as To: followed by the recipient, with long values wrapping without clipping
 
 ### Requirement: Safe localized details preserve existing cart behavior
 New labels and coverage wording SHALL be translatable. Personal input SHALL remain plain text and readable on desktop/mobile without horizontal page overflow. Displaying gift-card details SHALL NOT mutate stored options, amounts, quantities or delivery, alter other products' options, or add card-detail editing controls.
 
 #### Scenario: Literal personal input and long values
 - **WHEN** a gift card contains markup-like text, a long email and a full multiline message
-- **THEN** the values render as inert text, with the full message and readable wrapping within the cart or checkout column
+- **THEN** the values render as inert text with readable wrapping, and expanding a long message reveals its complete text in the cart
 - **AND** the original stored values remain unchanged
 
 #### Scenario: Translated labels
