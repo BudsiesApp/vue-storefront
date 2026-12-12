@@ -12,10 +12,10 @@
 
 ### Replace only the page's own prefill
 
-`updateSender()` remembers the last name it filled in (initially empty). On each event it computes the current account name, assigns it only when the trimmed field value still equals the remembered prefill, and then remembers the new account name. An empty field counts as untouched, so a buyer who clears the field still gets the account name on a later login.
+`updateSender()` remembers the last name it filled in (initially empty). On each event it assigns the current account name only when the trimmed field is empty or still equals the remembered prefill, and remembers a name only when it assigns one. A typed name therefore never becomes the remembered prefill, even when it equals the account name, so a later logout does not clear it. An empty field always counts as untouched, so a buyer who clears the field gets the account name on a later login.
 
 A "touched" flag set on input was considered. It needs the field component to report edits and still has to decide whether clearing the field resets it; comparing with the last prefill keeps the change inside `updateSender()` and gives the same result.
 
 ## Risks / Trade-offs
 
-- A buyer who types exactly the account name is treated as untouched; the next event then sets the same or the new account name, which is the prefill the page would show anyway.
+- A buyer who edits the field back to exactly the last prefilled name is treated as untouched again; the next event then sets the current account name, which is the prefill the page would show anyway.
