@@ -7,10 +7,10 @@ Let gift-card buyers review the saved recipient, delivery and product coverage b
 ## ADDED Requirements
 
 ### Requirement: Cart gift-card personalization
-Each gift-card line on the cart page SHALL show recipient name and destination email, sender name, delivery and an optional message up to the existing 240-character limit, subject to the long-message disclosure rule. These details SHALL be visible without expanding ordinary product customizations. An empty message SHALL have no message row.
+Each gift-card line on the cart page SHALL show recipient name and destination email, sender name, virtual-card delivery and an optional message up to the existing 240-character limit, subject to the long-message disclosure rule. These details SHALL be visible without expanding ordinary product customizations. An empty message SHALL have no message row.
 
 #### Scenario: Personalized card in the cart
-- **WHEN** a buyer opens the cart with a personalized gift card and a short message
+- **WHEN** a buyer opens the cart with a personalized virtual gift card and a short message
 - **THEN** its line shows the saved recipient name, destination email, sender name, delivery and entire short message
 - **AND** these details are visible without expanding a section
 
@@ -23,12 +23,12 @@ Each gift-card line on the cart page SHALL show recipient name and destination e
 - **THEN** the destination email shown is the saved card-delivery address, not the checkout contact address or an unsaved recipient address
 
 ### Requirement: Long cart messages start collapsed
-After whitespace folding and trimming, cart messages longer than 100 UTF-16 code units SHALL start collapsed with Show more. The preview SHALL cut at the last space within 90 units, or at that limit if none exists, without splitting a surrogate pair, drop any trailing sentence punctuation (. , ; : ! ?), then add an ellipsis. Expansion SHALL reveal the full saved message with line breaks; Show less on its own line SHALL restore the preview. At 100 units or fewer, the message SHALL show whole without a control.
+After whitespace folding and trimming, cart messages longer than 100 UTF-16 code units SHALL start collapsed with Show more. The preview SHALL cut at the last space within 90 units, or at that limit if none exists, without splitting a surrogate pair, drop trailing punctuation (.,;:!?), then add an ellipsis. Expansion SHALL reveal the full saved message with line breaks; Show less on its own line SHALL restore the preview. At 100 units or fewer, the message SHALL show whole without a control.
 
 #### Scenario: Long-message preview
 - **WHEN** the cart first displays a card whose folded message exceeds 100 UTF-16 code units and has a word boundary within the first 90
 - **THEN** the message starts as a single-paragraph preview cut at that last boundary, with an ellipsis and an underlined Show more button
-- **AND** recipient, sender, delivery and coverage remain visible
+- **AND** the card's other applicable details remain visible
 
 #### Scenario: Expand and collapse a message
 - **WHEN** the buyer activates Show more and then Show less using a pointer or keyboard
@@ -68,11 +68,11 @@ Cards with saved product builder choices SHALL show a Covers summary containing 
 - **AND** neither invents an upgrade or displays internal product/upgrade codes
 
 #### Scenario: Amount-only gift
-- **WHEN** a card has no saved builder choices
+- **WHEN** a virtual card has no saved builder choices
 - **THEN** personalization and delivery remain visible and no Covers row or product configuration appears
 
 ### Requirement: One compact gift-card summary throughout checkout
-Every checkout item listing SHALL show recipient name, destination email and delivery, plus covered quantity, product and shipping country when builder choices exist. Sender, message and upgrades SHALL NOT appear in checkout line details. This same summary SHALL be used in the desktop sidebar, review table and mobile review list.
+Every checkout item listing SHALL show recipient name, destination email and virtual-card delivery, plus covered quantity, product and shipping country when builder choices exist. Sender, message and upgrades SHALL NOT appear in checkout line details. This same summary SHALL be used in the desktop sidebar, review table and mobile review list.
 
 #### Scenario: Constructor card throughout checkout
 - **WHEN** the buyer views a product-covering card in the desktop sidebar, desktop review table or mobile review list
@@ -80,11 +80,11 @@ Every checkout item listing SHALL show recipient name, destination email and del
 - **AND** none includes sender, message or upgrades
 
 #### Scenario: Amount-only checkout
-- **WHEN** the buyer views an amount-only card in any checkout listing
+- **WHEN** the buyer views a virtual amount-only card in any checkout listing
 - **THEN** recipient, destination email and delivery appear without Covers, sender, message or upgrades
 
 ### Requirement: Delivery reflects the saved recipient calendar day
-Gift-card delivery SHALL show "Christmas morning ({date})" for December 25, "Scheduled for {date}" for another scheduled day, and "Right after checkout" only when there is no delivery date. Dates SHALL use a short month with day and year and retain the saved recipient-zone calendar day, independently of browser time zone or the original delivery control.
+Virtual gift-card delivery SHALL show "Christmas morning ({date})" for December 25, "Scheduled for {date}" for another scheduled day, and "Right after checkout" only when there is no delivery date. Dates SHALL use a short month with day and year and retain the saved recipient-zone calendar day, independently of browser time zone or the original delivery control.
 
 #### Scenario: Christmas date from either delivery choice
 - **WHEN** a card is scheduled for December 25, 2026 using Christmas morning or Pick a date
@@ -94,14 +94,28 @@ Gift-card delivery SHALL show "Christmas morning ({date})" for December 25, "Sch
 - **WHEN** a card is scheduled for January 2, 2027
 - **THEN** English cart and checkout show Scheduled for Jan 2, 2027, never Christmas morning or Right after checkout
 
-#### Scenario: Immediate card
-- **WHEN** a card has no delivery date
+#### Scenario: Immediate virtual card
+- **WHEN** a virtual card has no delivery date
 - **THEN** cart and checkout show Right after checkout without a date or time zone
 
 #### Scenario: Returned UTC instant crosses the calendar boundary
 - **WHEN** Magento returns a scheduled UTC instant whose day differs from the day in the saved recipient time zone
 - **THEN** the displayed date and Christmas-versus-scheduled label use the recipient-zone day and match the original cart presentation
 - **AND** a missing scheduling flag on the returned card does not turn it into immediate delivery
+
+### Requirement: Physical cards omit the delivery row
+Physical gift cards SHALL have no Delivery row, label, delivery promise or time-zone suffix on the cart page or in any checkout item listing. Their saved card type SHALL determine this exception, not the absence of a date. Other applicable details SHALL retain their existing cart/checkout behavior, including message disclosure and the omission of Covers without builder choices.
+
+#### Scenario: Undated physical card from the existing form
+- **WHEN** a buyer adds an undated physical gift card through the existing gift-card form
+- **THEN** the cart, desktop checkout sidebar, review table and mobile review list omit its Delivery row
+- **AND** none promises Right after checkout or substitutes postal-delivery wording
+- **AND** the cart retains applicable recipient/sender/message details and checkout retains its compact personalization
+
+#### Scenario: Restore a physical card
+- **WHEN** an undated physical card is restored from Magento using its saved type and personalization
+- **THEN** the same physical-card delivery omission and applicable details appear without constructor-page state
+- **AND** an undated virtual card alongside it still shows Right after checkout
 
 ### Requirement: Cart restoration and brand-independent presentation
 Gift-card details SHALL derive from saved card options and builder choices, not constructor-page state. Equivalent local and Magento-restored cards SHALL show the same details on every brand, including Budsies, Education, Petsies, BulkOrders and Waggables.
@@ -111,13 +125,13 @@ Gift-card details SHALL derive from saved card options and builder choices, not 
 - **THEN** its cart and checkout details match the original card, including delivery and coverage, without reopening the constructor
 
 #### Scenario: Petsies amount-only card
-- **WHEN** a buyer adds an immediate amount-only card with a long message through the existing Petsies gift-card form and later restores it from Magento
+- **WHEN** a buyer adds an immediate virtual amount-only card with a long message through the existing Petsies gift-card form and later restores it from Magento
 - **THEN** the cart shows recipient, destination email, sender, any message under the disclosure rule and Right after checkout
 - **AND** checkout shows only recipient, destination email and Right after checkout, with no Covers row in either view
 - **AND** the card needs neither the Budsies constructor page nor remembered constructor state
 
 ### Requirement: Optional scheduled time-zone suffix stays compact
-The optional scheduled-zone suffix SHALL use a readable name of the saved zone, muted and separated by " · ". It SHALL appear only where it fits on the delivery line in tablet/desktop cart and desktop review table, not in the sidebar, phone cart or phone review list. Omitting it SHALL NOT hide the date.
+The optional scheduled-zone suffix for virtual cards SHALL use a readable name of the saved zone, muted and separated by " · ". It SHALL appear only where it fits on the delivery line in tablet/desktop cart and desktop review table, not in the sidebar, phone cart or phone review list. Omitting it SHALL NOT hide the date.
 
 #### Scenario: Room for the scheduled zone
 - **WHEN** a Christmas or picked-date delivery line in tablet/desktop cart or the desktop review table has space for its optional time-zone suffix

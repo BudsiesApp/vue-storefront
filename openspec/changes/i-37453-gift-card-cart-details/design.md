@@ -6,12 +6,14 @@ See [proposal.md](proposal.md) for motivation and [the presentation contract](sp
 
 The [approved cart and checkout mockup](mockups/gift-card-cart-checkout.html) illustrates the existing brand layout, field ordering and responsive label treatment, including the long-message preview and disclosure controls. Its mockup navigation, outlines and sample data are not application requirements.
 
+The illustrated Delivery rows apply to virtual cards. Physical cards retain the same applicable details but omit the entire Delivery row, including its label and time-zone suffix.
+
 - Gift-card data already lives under `product_option.extension_attributes`: `am_giftcard_options` carries personalization/delivery and its sibling `budsies_gift_card_builder_choices` carries product SKU, quantity per card, upgrade codes and shipping country.
 - `src/modules/shared/helpers/get-product-options.function.ts` preserves both attributes. Cart `mergeActions.ts` copies them from server items; `productActions.ts` preserves product options when rebuilding a catalog-backed line. No new transport is needed.
 - `theme/helpers/get-cart-item-options.function.ts` deliberately handles only ordinary custom/configurable options. Gift cards have neither metadata set, so that fallback currently returns no display rows.
 - Detailed cart lines use `pages/DetailedCart/cart-line-item.vue`. Checkout sidebar and desktop review both use `o-cart-items-table.vue` → `o-order-content.vue`; mobile review has a separate configuration slot in `o-confirm-order.vue`.
 - The constructor sends a calendar day (`YYYY-MM-DD`) plus time zone. Magento Amasty `GiftCard\Product\Type\GiftCard` stores `DeliveryDate::toUtc()` as a zone-less **UTC** `YYYY-MM-DD HH:mm:ss` and returns it through `CartItemProcessor::processOptions()`. The scheduling flag can be absent on return. A returned UTC day is not necessarily the recipient's day.
-- The Budsies constructor theme already names Budsie/Selfie/Specialty Commission and has gift-oriented upgrade labels in `use-constructor.ts`. The shared theme does not contain this page; Petsies uses the existing `GiftCards.vue` and `o-gift-card-order-form.vue`. Its Amasty payload contains sender, recipient name/email and message, with neither a delivery date nor builder choices. These are two real producers of the same saved-card presentation.
+- The Budsies constructor theme already names Budsie/Selfie/Specialty Commission and has gift-oriented upgrade labels in `use-constructor.ts`. The shared theme does not contain this page; Petsies uses the existing `GiftCards.vue` and `o-gift-card-order-form.vue`. Its Amasty payload contains sender, recipient name/email and message, with neither a delivery date nor builder choices. It can submit a physical card: a combined product selection is resolved to the existing `AmGiftCardType.PHYSICAL` or `VIRTUAL` value in `am_giftcard_type`. Thus absence of a date alone does not establish immediate email delivery.
 
 ## Goals / Non-Goals
 
@@ -25,7 +27,7 @@ The [approved cart and checkout mockup](mockups/gift-card-cart-checkout.html) il
 
 Add a pure typed adapter under `src/modules/gift-card/helpers/` that reads the existing Amasty options and optional builder choices into a display model. Presence of Amasty options identifies this path; no Budsies store-code or constructor-route gate is permitted. Preserve missing optional fields as absent rather than introducing placeholder personal data.
 
-The adapter exposes saved personalization, normalized delivery and optional coverage. It does not change the source item or persist formatted strings. The theme formats/translates the model, with services obtained from `core/application-services` when Composition API is used.
+The adapter exposes saved personalization, normalized delivery and optional coverage. Extend the existing `GiftCardDelivery.kind` with `physical`, derived from `am_giftcard_type === AmGiftCardType.PHYSICAL` before interpreting a delivery date. This carries the distinction to the theme without duplicating the raw card type or removing the rest of the display model. It does not change the source item or persist formatted strings. The theme formats/translates the model, with services obtained from `core/application-services` when Composition API is used.
 
 **Cost:** rung 2 for existing types/transport, rung 4 for the small pure adapter. Injecting fabricated custom options into `getCartItemOptions()` would break its metadata guard and mix cart-only fields into compact consumers. Rebuilding Magento totals options, changing the API or adding a store/cache would cost more and add no required outcome.
 
@@ -33,7 +35,7 @@ The adapter exposes saved personalization, normalized delivery and optional cove
 
 Treat a date-only value as the selected recipient calendar day, without browser-zone conversion. Parse the returned Magento timestamp explicitly as UTC, then reuse `constructorToday(savedZone, instant)` from the app's `constructor-timezones.ts` to obtain the recipient calendar day. Its implementation already accepts any instant, despite its name; do not duplicate its Intl year/month/day conversion or rename it merely for this caller. Format that calendar day consistently with a short month, day and year in cart and checkout: English examples are `Dec 25, 2026` and `Jan 2, 2027`. Do not feed display normalization back into submission or identity.
 
-Nonempty dates determine scheduled delivery even without `is_date_delivery`. December 25 maps to `Christmas morning ({date})`; another date maps to `Scheduled for {date}`. No date maps to `Right after checkout`, matching the constructor and approved mockup. Use the normalized recipient day for the Christmas decision, not a string prefix from the UTC timestamp, the browser clock, a current-season year or a remembered constructor mode.
+For virtual cards, nonempty dates determine scheduled delivery even without `is_date_delivery`. December 25 maps to `Christmas morning ({date})`; another date maps to `Scheduled for {date}`. No date maps to `Right after checkout`, matching the constructor and approved mockup. Physical cards remain `physical`, not immediate or scheduled; their delivery is not formatted. Use the normalized recipient day for the Christmas decision, not a string prefix from the UTC timestamp, the browser clock, a current-season year or a remembered constructor mode.
 
 **Cost:** rung 2 for the existing recipient-day helper and rung 4 only for parsing the contracted UTC form and assembling display data. Returning UTC data is an observed external boundary and losing the correct date violates restoration parity; a duplicate conversion, new date library, arbitrary-format parser, additional validation/retry layer or backend migration is unnecessary.
 
@@ -60,6 +62,8 @@ Build this component, its cart/checkout integrations and translations from the s
 
 Sender/message/upgrades are a mode decision in this component, not separate sidebar/review data pipelines. The compact mode contains exactly the same fields in all three checkout locations. Do not extend the globally shared customization component, mini cart or order-history mapping.
 
+In `m-gift-card-details.vue`, render and format delivery only when its kind is not `physical`. The same condition omits the label, value and time-zone suffix in cart and checkout modes, so the shared renderer handles the sidebar, review table and mobile review list without separate filters. Preserve all other applicable personalization, message-disclosure and coverage behavior. Do not replace the row with postal wording or add a new shipping estimate.
+
 **Cost:** rung 4 for small owning-layer UI additions using existing layouts. Three separately assembled summaries would be initially easy but drift. A generic detail-rendering framework or a new cart layout is unnecessary.
 
 ### 5. Plain text, wrapping and an optional zone suffix
@@ -83,9 +87,10 @@ For the good-to-have scheduled-zone suffix, use built-in Intl formatting of the 
 - [Catalog-independent wording] → Reuse the constructor's supported product/upgrade labels. No new unknown-SKU compatibility layer is added; adding constructor choices must update their shared metadata.
 - [Scheduled-card identity excludes exact date/zone] → Keep the existing accepted merging behavior. Display the saved card actually present on the line; this feature does not redesign identity.
 - [Space for a time zone varies] → Required delivery details take priority. The optional suffix can be omitted where a simple same-line treatment does not fit.
-- [Brand-specific composition] → Deliver the shared renderer through the shared theme mainline. Test a Budsies constructor card plus the old Petsies form's immediate amount-only payload with a long message, and establish that no store-code gate exists; do not duplicate a five-brand unit-test matrix.
+- [Brand-specific composition] → Deliver the shared renderer through the shared theme mainline. Test a Budsies constructor card plus the old Petsies form's immediate virtual amount-only payload with a long message, and establish that no store-code gate exists; do not duplicate a five-brand unit-test matrix.
 - [Prerequisite app contracts not yet shared] → The shared theme may consume the app's gift-card types, country phrases and display exports only once the constructor app contracts and this presentation module are integrated before or together with it. Never ship a theme import against an older app.
 - [Long messages crowd the cart] → Start them collapsed and expose the complete saved text on demand. Expansion is transient presentation state and resets on remount; do not persist it with gift-card options.
+- [Undated physical card misread as immediate email delivery] → Use the saved Amasty type at the app adapter and omit the Delivery row in the shared renderer. This real legacy-form path needs only a small extension of existing data and rendering, not postal tracking, new settings or a new backend contract.
 
 ## Migration Plan
 
