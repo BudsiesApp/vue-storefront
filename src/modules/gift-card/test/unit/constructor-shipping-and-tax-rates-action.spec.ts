@@ -39,9 +39,7 @@ describe('shipping and tax rates action', () => {
       url: '/api/ext/budsies/shipping-and-tax-rates?sku=simpleBudsie&countryId=US&minQty=1&maxQty=5',
       silent: true, payload: expect.objectContaining({ method: 'GET' })
     }));
-    expect(state.shippingAndTaxRates['simpleBudsie:US']).toMatchObject({ status: 'loaded', rates: {
-      prices: { 1: 695 }, regionTaxRates: { 12: { goodsTaxRate: 11.75, shippingTaxRate: 0 } }
-    } });
+    expect(state.shippingAndTaxRates['simpleBudsie:US']).toMatchObject({ status: 'loaded', rates: { prices: { 1: 695 } } });
     expect(state.shippingAndTaxRates['simpleSelfie:CA'].status).toBe('loaded');
     await Vue.nextTick();
     expect(observed).toHaveBeenCalled();

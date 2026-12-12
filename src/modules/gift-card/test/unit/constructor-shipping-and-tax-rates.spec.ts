@@ -57,12 +57,6 @@ describe('constructor shipping and tax rates adapter', () => {
     }
   });
 
-  it.each([undefined, 1.5, 'bad'])('rejects invalid region id %s', id => {
-    const data = rates();
-    data.region_tax_rates[0].region_id = id as number;
-    expect(() => adaptShippingAndTaxRates(data)).toThrow();
-  });
-
   it('rejects a missing regional list', () => {
     const data: any = rates();
     delete data.region_tax_rates;

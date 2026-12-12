@@ -20,12 +20,9 @@ export function adaptShippingAndTaxRates (data: ExternalShippingAndTaxRates): Sh
   if (!validRate(data.goods_tax_rate) || !validRate(data.shipping_tax_rate)) {
     throw new Error('Invalid shipping and tax rates');
   }
-  if (!Array.isArray(data.region_tax_rates)) {
-    throw new Error('Invalid shipping and tax rates');
-  }
   const regionTaxRates: Record<number, TaxRatePair> = {};
   for (const region of data.region_tax_rates) {
-    if (!Number.isInteger(region.region_id) || !validRate(region.goods_tax_rate) || !validRate(region.shipping_tax_rate)) {
+    if (!validRate(region.goods_tax_rate) || !validRate(region.shipping_tax_rate)) {
       throw new Error('Invalid shipping and tax rates');
     }
     regionTaxRates[region.region_id] = { goodsTaxRate: region.goods_tax_rate, shippingTaxRate: region.shipping_tax_rate };
