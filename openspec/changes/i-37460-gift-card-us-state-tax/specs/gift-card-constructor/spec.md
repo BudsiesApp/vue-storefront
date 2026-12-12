@@ -39,7 +39,12 @@ Both step 1 destination fields SHALL reuse checkout's searchable single-choice c
 
 ### Requirement: Destination search follows checkout interaction
 
-The country and US state lists SHALL follow checkout's keyboard navigation, search focus and mobile scrolling behavior. The fields SHALL retain the gift card page's visible labels, underlines, spacing and focus styling, with the selected names visible on initial render and after hydration.
+The country and US state lists SHALL follow checkout's keyboard navigation, search focus and mobile scrolling behavior. The fields SHALL retain the gift card page's visible labels, underlines, spacing and focus styling, with the selected names visible on initial render and after hydration. The closed state field SHALL expose the same name to assistive technology without appending the code. State SHALL be optional and country required.
+
+#### Scenario: Optional state with a nonempty selection
+- **WHEN** a buyer searches for `NY` and chooses New York
+- **THEN** the closed state field displays and exposes `New York` as its value, without `NY`, and is not marked required for assistive technology
+- **AND** choosing the selected option again cannot leave a blank field; selecting “I don't know” restores the nationwide estimate
 
 #### Scenario: Keyboard selection and dismissal
 - **WHEN** the buyer opens either list and types a query
