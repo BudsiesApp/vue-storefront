@@ -44,14 +44,14 @@ The constructor SHALL offer Budsie, Selfie and Specialty Commission at catalog s
 
 ### Requirement: Specialty Commission selection
 
-Cover a Specialty Commission SHALL be a catalog-priced selection link under Other ways to give, not a third product card. It SHALL select `specialtyCommission_bundle` with normal quantity/country/shipping/tax calculation and no upgrades or upgrade cost. The summary SHALL name it with its price and one short description line. Selecting Budsie or Selfie SHALL switch back.
+Specialty Commission SHALL use the same selectable product card as Budsie and Selfie, with a catalog image, short description and current price. It SHALL appear below Budsie and Selfie as the option for more detailed designs, before a separate amount section. A note below the amounts SHALL explain that the gift card works on anything at budsies.com. Specialty Commission SHALL select `specialtyCommission_bundle` with normal quantity/country/shipping/tax calculation and no upgrades or upgrade cost. The summary SHALL name it with its price and one short description line. Selecting Budsie or Selfie SHALL switch back.
 
 #### Scenario: Commission after upgraded plush
 - **WHEN** the buyer selects commission after enabling plush upgrades
 - **THEN** commission uses its current catalog price, the current quantity/country and commission shipping SKU `specialtyCommission`
 - **AND** upgrades are hidden, add zero and are not required to purchase; the summary has one brief description line
 - **AND** returning to a plush restores its previous upgrades preference
-- **AND** while commission is selected its link looks selected and neither plush card does; the link price updates from the catalog rather than a fixed label
+- **AND** only the commission card looks selected and its price updates from the catalog
 
 ### Requirement: Silent quantity boundary
 
