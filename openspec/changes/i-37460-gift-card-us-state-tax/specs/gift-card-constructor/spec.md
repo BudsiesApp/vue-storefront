@@ -4,7 +4,7 @@
 
 ### Requirement: Optional US recipient state
 
-For Budsie, Selfie and Specialty Commission gifts shipping to the United States, step 1 SHALL offer a labelled state selector. “I don't know” SHALL be the first option, above all US regions offered at checkout, and selected by default. Buyers SHALL be able to advance without choosing a state. Other countries and amount gifts SHALL hide the selector and ignore the US state.
+For Budsie, Selfie and Specialty Commission gifts shipping to the United States, step 1 SHALL offer a labelled state selector. “I don't know” SHALL be selected by default and appear first in the unfiltered list, above all US regions offered at checkout. Buyers SHALL be able to advance without choosing a state. Other countries and amount gifts SHALL hide the selector and ignore the US state.
 
 #### Scenario: New US product gift
 - **WHEN** a buyer opens the constructor and the default gift is ready
@@ -15,6 +15,41 @@ For Budsie, Selfie and Specialty Commission gifts shipping to the United States,
 - **WHEN** a buyer selects a US state and switches the country to Canada
 - **THEN** the selector disappears and the gift uses Canada's shipping and tax estimate
 - **AND** choosing an amount shows neither country nor state and uses only that amount
+
+### Requirement: Searchable shipping country and US state
+
+Both step 1 destination fields SHALL reuse checkout's searchable single-choice control and retain the gift card page's styling and existing options. Typing SHALL filter locally by case-insensitive partial name, and the US state field SHALL also match two-letter region codes regardless of case. Only choosing a listed option SHALL change the destination. Search SHALL NOT change checkout behavior.
+
+#### Scenario: Search by part of a name
+- **WHEN** a buyer types `nAd` in the country field
+- **THEN** Canada appears among the matches and the United States does not
+- **AND** choosing Canada applies the normal country change and hides the US state field
+- **WHEN** the buyer selects the United States and types `yOr` in the state field
+- **THEN** New York appears among the matches and selecting it applies its regional estimate
+
+#### Scenario: Search by abbreviation without collapsing regions
+- **WHEN** the buyer types `ny` in the state field
+- **THEN** New York is selectable by its full name with the same estimate as a name search
+- **AND** searching for `AE` offers each matching military destination separately
+- **AND** clearing the search restores the full list with “I don't know” first
+
+#### Scenario: Search text is not a destination
+- **WHEN** the buyer types unmatched text in either field and dismisses the list without choosing an option
+- **THEN** the previous selection and gift value remain, no option is added and no rate request is sent for the search text
+
+### Requirement: Destination search follows checkout interaction
+
+The country and US state lists SHALL follow checkout's keyboard navigation, search focus and mobile scrolling behavior. The fields SHALL retain the gift card page's visible labels, underlines, spacing and focus styling, with the selected names visible on initial render and after hydration.
+
+#### Scenario: Keyboard selection and dismissal
+- **WHEN** the buyer opens either list and types a query
+- **THEN** the search input has focus, arrow keys navigate matches and Enter selects the highlighted option
+- **AND** Escape dismisses an open list without committing the query
+
+#### Scenario: Mobile selection
+- **WHEN** the buyer opens either field on mobile
+- **THEN** the search input takes focus as in checkout and the list can scroll while the page behind it is locked
+- **AND** tapping a result selects it, closes the list and restores page scrolling
 
 ### Requirement: State selection refines product value
 

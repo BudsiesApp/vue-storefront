@@ -6,7 +6,7 @@ The `gift-card` Vuex action fetches quantities 1–5 after mount for each of thr
 
 ## Goals / Non-Goals
 
-**Goals:** Use checkout's complete list and Magento's estimates with immediate state changes, consistent values and editable in-page choices on desktop and mobile.
+**Goals:** Make the existing destination lists searchable using checkout's control, with immediate state changes, consistent values and editable in-page choices on desktop and mobile.
 
 **Non-goals:** A second tax calculator, changes to shipping prices, state persistence, changes to the cart payload structure, other countries' regions or another brand's page.
 
@@ -16,9 +16,19 @@ The `gift-card` Vuex action fetches quantities 1–5 after mount for each of thr
 
 Use `@vue-storefront/i18n/resource/states.json` → `US`, the same options as `o-base-address-form.vue`. Use each entry's `id` for selection and `name` for display. Four of the 65 entries share the code `AE`; neither code nor the list of taxed states can identify the choices.
 
-Render “I don't know” as the first option before the checkout regions and select it by default. Give it a distinct, selectable value, not an empty placeholder. Keep the selection alongside `country` in `useConstructor`, so returning from step 2 retains it. Derive the active region only for US product gifts; a remembered choice has no effect while hidden.
+Keep `useConstructor`'s Table Rates `countryOptions` and the existing state options: “I don't know” (`unknown`) first and selected by default, then the checkout regions with stringified IDs as `value`. Carry each region's `code` alongside `name` and `value` for search only. Keep the selection alongside `country` in `useConstructor`, so returning from step 2 retains it. Derive the active region only for US product gifts; a remembered choice has no effect while hidden.
 
-Wire `GiftCardConstructor.vue` and `ConstructorSelection.vue` like the existing country field. Put a labelled optional `SfSelect` after country, before the shipping hint. Reuse its keyboard, mobile scroll and list reveal behavior, with local styling and translated copy. Append the selected name and country to the product `giftRecap` in `use-constructor-copy.ts`, including commission. Leave the existing recap alone when no region applies. Keep this text out of shared cart labels and builder choices.
+Append the selected name and country to the product `giftRecap` in `use-constructor-copy.ts`, including commission. Leave the existing recap alone when no region applies. Keep this text out of shared cart labels and builder choices.
+
+### Search within the existing destination lists
+
+In `ConstructorSelection.vue`, replace both destination `SfSelect` controls with the theme's `MMultiselect`, as used by `o-base-address-form.vue`. Bind the existing models with `id-field="code"` for countries, `id-field="value"` for states and `label-field="name"` for both. Use `labelled-by` with the existing external labels. Keep free text off and a selection present: the optional state already has the explicit “I don't know” choice. Only a selected value reaches the constructor, never the transient search text.
+
+The wrapper sorts `allOptions` by label. Give the constructor an opt-in way to keep the supplied order so “I don't know” stays first when the search is empty. Keep the wrapper's existing sorting and name matching by default. `stateCodeAutocompleteOptionSearch` handles browser autofill, not typed queries. For the gift card state field only, expose the installed `vue-multiselect` fork's `custom-label` hook to include the name and code in its case-insensitive substring search. Use its `option` and `singleLabel` slots in this mode to display just the name. The unknown option has no code. Checkout keeps its current search and autofill behavior.
+
+This reuses checkout's search, focus, keyboard navigation and mobile body scroll lock (rung 2). The opt-in wrapper changes (rungs 3–4) avoid implementing filtering and focus management in `SfSelect` or changing the dependency. Search requires no Magento or VSF API changes.
+
+Keep the state field after country and before the hint. Scope the underline, chevron, spacing, focus and long-label styles to the constructor. Render the selected labels directly during SSR and hydration, retiring the `SfSelect`-specific initial overlay and reveal handlers for these two fields. Keep the time-zone selector's existing `SfSelect` behavior. Verify that opening either destination list reveals it without excessive page movement and leaves the search input focused, including when a mobile keyboard opens.
 
 ### Select a pair, not a new request
 

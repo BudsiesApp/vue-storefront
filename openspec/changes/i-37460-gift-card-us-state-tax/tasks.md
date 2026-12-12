@@ -14,3 +14,10 @@
 
 - [x] 3.1 With the paired app and theme branches, run the related constructor tests, lint, type checks and applicable project checks in the UI container. Strictly validate this change and verify no submodule pointer is staged.
 - [x] 3.2 Inspect local Budsies `/giftcards/` in a browser at desktop and mobile widths. Check keyboard operation, list positioning, long region names, the updated hint, summary, preview, fixed bar and editable recap for clipping or stale values.
+
+## 4. Searchable destinations in the Budsies theme
+
+- [ ] 4.1 Add opt-in supplied order and name-plus-code search to `MMultiselect` using the existing fork's hooks. Test typed filtering and displayed names with the real control, including `ny`, all `AE` matches and clearing the query. Verify default consumers retain their current sorting, name search and autofill behavior.
+- [ ] 4.2 Replace the two destination controls in `ConstructorSelection.vue`, carry state codes through `useConstructor` and preserve the existing models, labels and page-local styling. Adapt the constructor test helpers and SSR tests to check the selected country and first/default “I don't know” before and after hydration. Keep the time-zone tests on `SfSelect`.
+- [ ] 4.3 Cover partial mixed-case names in both fields, listed choices only, dismissal, country changes and valuation after state selection in constructor tests. Verify typing does not change the estimate or request rates. Run the affected theme and app tests, lint and type checks with the paired branches and strictly validate this change.
+- [ ] 4.4 Inspect both fields on local Budsies `/giftcards/` at desktop and mobile widths. Check existing styling, accessible labels, long names, focus on open, arrows, Enter, Escape, touch selection, list positioning and mobile scroll lock and release. Compare with checkout's keyboard and mobile behavior.
