@@ -23,7 +23,7 @@ Each gift-card line on the cart page SHALL show recipient name and destination e
 - **THEN** the destination email shown is the saved card-delivery address, not the checkout contact address or an unsaved recipient address
 
 ### Requirement: Long cart messages start collapsed
-After whitespace folding and trimming, cart messages longer than 100 UTF-16 code units SHALL start collapsed with Show more. The preview SHALL cut at the last space within 90 units, or at that limit if none exists, without splitting a surrogate pair, then add an ellipsis. Expansion SHALL reveal the full saved message with line breaks; Show less on its own line SHALL restore the preview. At 100 units or fewer, the message SHALL show whole without a control.
+After whitespace folding and trimming, cart messages longer than 100 UTF-16 code units SHALL start collapsed with Show more. The preview SHALL cut at the last space within 90 units, or at that limit if none exists, without splitting a surrogate pair, drop any trailing sentence punctuation (. , ; : ! ?), then add an ellipsis. Expansion SHALL reveal the full saved message with line breaks; Show less on its own line SHALL restore the preview. At 100 units or fewer, the message SHALL show whole without a control.
 
 #### Scenario: Long-message preview
 - **WHEN** the cart first displays a card whose folded message exceeds 100 UTF-16 code units and has a word boundary within the first 90

@@ -157,6 +157,10 @@ describe('gift card details', () => {
       expect(getGiftCardMessagePreview(`${'a'.repeat(100)}b`)).toBe(`${'a'.repeat(90)}…`);
     });
 
+    it('drops trailing sentence punctuation before the ellipsis', () => {
+      expect(getGiftCardMessagePreview(`${'word '.repeat(16)}end. ${'x'.repeat(40)}`)).toBe(`${'word '.repeat(16)}end…`);
+    });
+
     it('folds line breaks into one paragraph', () => {
       expect(getGiftCardMessagePreview(`first line\nsecond line ${'x'.repeat(100)}`)).toBe('first line second line…');
     });

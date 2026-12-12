@@ -104,5 +104,5 @@ export function getGiftCardMessagePreview (message: string): string | undefined 
   if (lastSpace <= 0 && lastUnit >= 0xD800 && lastUnit <= 0xDBFF) {
     end -= 1;
   }
-  return `${folded.slice(0, end).trimEnd()}…`;
+  return `${folded.slice(0, end).replace(/[\s.,;:!?]+$/, '')}…`;
 }
