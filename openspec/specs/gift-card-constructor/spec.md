@@ -29,7 +29,7 @@ The constructor SHALL offer Budsie, Selfie and Specialty Commission at catalog s
 #### Scenario: Gift-oriented upgrade information
 - **WHEN** a buyer views the selected plush's upgrades
 - **THEN** the rows use catalog upgrade images with gift-oriented names and descriptions rather than product-page option descriptions
-- **AND** mobile rows show names without descriptions
+- **AND** mobile rows show the same names and descriptions as desktop
 - **AND** the single switch still includes both configured upgrades at their catalog prices
 
 #### Scenario: Switch plush
@@ -319,7 +319,7 @@ Email it to me instead SHALL hide/unrequire recipient email and show/require val
 
 ### Requirement: Personal fields preserve existing limits and prefill
 
-Recipient/sender names SHALL remain required and editable. The optional message SHALL retain its 240-character limit and counter. Sender prefill SHALL appear only in the browser and follow the current customer session. Buyer-email prefill and mobile detected-zone annotation MAY be added.
+Recipient/sender names SHALL remain required and editable. The optional message SHALL retain its 240-character limit and counter. Sender prefill SHALL appear only in the browser and follow the current customer session. Buyer-email prefill MAY be added.
 
 #### Scenario: Names and message
 - **WHEN** a required name is empty or a message is typed/pasted beyond the limit
@@ -337,7 +337,7 @@ Delivery SHALL default to Right after checkout. Valid delivery settings SHALL ad
 #### Scenario: Default and zone visibility
 - **WHEN** the page opens with configured delivery time and zones
 - **THEN** Right after checkout is selected with no time-zone field
-- **AND** choosing Christmas or Pick a date shows zones in Magento order/labels and uses the detected matching browser zone, or an empty required selection if unmatched
+- **AND** choosing Christmas or Pick a date shows zones in Magento order and uses the detected matching browser zone, or an empty required selection if unmatched
 - **AND** country and email destination changes do not alter the selected zone or delivery
 
 #### Scenario: No scheduling settings
@@ -402,7 +402,7 @@ On load, Christmas morning SHALL be offered only while at least one offered zone
 
 ### Requirement: Editable recap and retained in-page choices
 
-Step 2 SHALL recap a plush with quantity/upgrades, commission with quantity, or amount, together with the value. The recap and a top back link SHALL both return to step 1 without losing either step's inputs. No cross-reload persistence SHALL be required.
+Step 2 SHALL recap a plush with quantity/upgrades, commission with quantity, or amount, together with the value. Both desktop and mobile SHALL show the gift card value in its own row above the balance explanation, without repeating the value in that explanation. The recap and a top back link SHALL both return to step 1 without losing either step's inputs. No cross-reload persistence SHALL be required.
 
 #### Scenario: Edit any gift kind
 - **WHEN** the buyer uses either back path after filling personal fields
@@ -503,7 +503,7 @@ An empty message field SHALL show a gift-specific example appropriate to drawing
 
 ### Requirement: Delivery choices describe the configured service
 
-Delivery choices SHALL use radio controls and show Magento's configured time in the Christmas-morning label when that choice is available. The page SHALL NOT promise a printable PDF. Time zones SHALL retain Magento's labels, with a mobile detected-zone annotation for the browser-matched zone, without clipping the label or preventing selection.
+Delivery choices SHALL use radio controls and show Magento's configured send time in both the Pick a date and Christmas morning labels whenever each choice is available. The page SHALL NOT promise a printable PDF. Time-zone labels SHALL use readable names and cities (for example, `Eastern Time (New York)`) without a detected-zone annotation. Scheduling SHALL use Magento's original time-zone identifier.
 
 #### Scenario: Configured delivery time
 - **WHEN** Christmas morning is available with a configured delivery time
@@ -513,5 +513,5 @@ Delivery choices SHALL use radio controls and show Magento's configured time in 
 
 #### Scenario: Long detected time-zone label on mobile
 - **WHEN** the browser-matched Magento time-zone label wraps on mobile
-- **THEN** the complete label and detected annotation remain readable and clear of the dropdown arrow
-- **AND** another selected zone is not marked as browser-detected, and the dropdown remains operable
+- **THEN** the complete label remains readable and clear of the dropdown arrow
+- **AND** the dropdown remains operable
