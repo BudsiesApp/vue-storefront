@@ -6,20 +6,20 @@ Make the card shown while buying a Budsies gift card accurately represent the pe
 
 ## Requirements
 
-### Requirement: Preview follows the exported rendering profile
+### Requirement: Preview follows the exported card format
 
-For each offered design, both constructor previews SHALL reproduce the email image's geometry, fonts, sizes, colors, tilt, fitted text and line breaks for the same recipient, message, sender and USD value. Cards marked `budsies-christmas-2026` SHALL follow that Magento rendering contract. Cards without that profile SHALL retain their existing rendering semantics.
+For each offered design, both constructor previews SHALL reproduce the email image's geometry, fonts, sizes, colors, tilt, fitted text and line breaks for the same recipient, message, sender and USD value. Cards exported with `card_format: "budsies-3x2-v1"` SHALL follow that Magento rendering contract and take each drawn element's font, starting size, line height and colour from the export, not from a storefront table. Cards without that format SHALL retain their existing rendering semantics.
 
 #### Scenario: All assigned designs
 - **WHEN** a buyer selects any assigned Magento design and views either step
 - **THEN** the selected background and field treatment match that design's email image, using its exported dimensions, field boxes and styles rather than screenshot text or design-name guesses
-- **AND** Christmas-profile rendering follows the shared [Magento contract](https://github.com/GorbunovStudio/budsies-store-m2/blob/486d3ce49d2fb90723c5864d963c012403bc2266/openspec/changes/i-37352-christmas-gift-card-templates/storefront-contract.md)
-- **AND** legacy/unmarked designs do not acquire Christmas-only punctuation, fonts or fitting behavior
+- **AND** card-format rendering follows the shared [Magento contract](https://github.com/GorbunovStudio/budsies-store-m2/blob/102565dd050cdbc9203e766d972c3b3a5f9e0fff/openspec/changes/i-37352-christmas-gift-card-templates/storefront-contract.md)
+- **AND** legacy/unmarked designs do not acquire card-format punctuation, fonts or fitting behavior
 - **AND** selecting another design preserves the entered personalization and live value
 
 ### Requirement: Personalized text and placeholders
 
-Christmas previews SHALL print recipient text as `<name>,`, sender text as `— <name>` and only the entered message. Each empty personal field SHALL retain its placeholder in both steps: “Their name,”, “Your message will appear here.” or “— Your name”, in the card's field style. This includes the optional message in step 2. All buyer text SHALL remain inert plain text; generated punctuation and placeholders SHALL NOT modify submitted input.
+Card-format previews SHALL print recipient text as `<name>,`, sender text as `— <name>` and only the entered message. Each empty personal field SHALL retain its placeholder in both steps: “Their name,”, “Your message will appear here.” or “— Your name”, in the card's field style. This includes the optional message in step 2. All buyer text SHALL remain inert plain text; generated punctuation and placeholders SHALL NOT modify submitted input.
 
 #### Scenario: Placeholders become personal text
 - **WHEN** the buyer enters Sofia, a message and Grandma in step 2
@@ -38,7 +38,7 @@ Christmas previews SHALL print recipient text as `<name>,`, sender text as `— 
 
 ### Requirement: Fitted text matches the delivered image
 
-Christmas preview text SHALL choose the same size and complete line content as Magento's height-limited fitting contract, using fonts from identical source revisions with unchanged glyph metrics. All accepted content SHALL stay inside its field without truncation, ellipsis, overlap or moving the fixed signature. Explicit message breaks SHALL be preserved only as allowed by that contract, without changing the saved message.
+Card-format preview text SHALL choose the same size and complete line content as Magento's height-limited fitting contract, using fonts from identical source revisions with unchanged glyph metrics. All accepted content SHALL stay inside its field without truncation, ellipsis, overlap or moving the fixed signature. Explicit message breaks SHALL be preserved only as allowed by that contract, without changing the saved message.
 
 #### Scenario: Shared golden examples
 - **WHEN** the preview renders the shared Magento golden fixtures using fonts with the contracted glyph metrics

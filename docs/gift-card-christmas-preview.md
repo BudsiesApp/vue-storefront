@@ -1,10 +1,14 @@
-# Gift card Christmas preview
+# Gift card preview (card format `budsies-3x2-v1`)
 
-The gift card constructor (`/giftcards/`) previews Christmas cards, the designs Magento exports with
-`render_profile: "budsies-christmas-2026"`, the way Magento's email image draws them: same faces, sizes, line breaks,
-punctuation and missing-glyph boxes. Magento's module `Budsies_GiftCard` owns that rendering contract
-(`Service/ChristmasTextFitter.php`, `Plugin/ChristmasText.php`, `view/base/web/fonts/`). The storefront side is the
-app helper `src/modules/gift-card/helpers/christmas-text-fit.ts` and the theme's `ConstructorPreview.vue`.
+The gift card constructor (`/giftcards/`) previews the designs Magento exports with `card_format: "budsies-3x2-v1"`
+(the file keeps its name because the archived #37353 change links to it), the way Magento's email image draws them: same
+faces, sizes, line breaks, punctuation and missing-glyph boxes. Magento's module `Budsies_GiftCard` owns that rendering
+contract (`Service/CardTextFitter.php`, `Service/CardFormat.php`, `Service/CardStyleResolver.php`,
+`view/base/web/fonts/`). Magento sends each drawn element's final `font_family`, `font_size`, `line_height` and `color`,
+so the storefront keeps no table of default styles; padding, rotation and the full-canvas background are fixed by the
+format. The storefront side is the app helper `src/modules/gift-card/helpers/card-text-fit.ts` and the theme's
+`ConstructorPreview.vue`. A new design is created entirely in Magento Admin: it needs no storefront change as long as it
+uses the bundled faces.
 
 ## Fonts
 
@@ -32,7 +36,7 @@ Replace the storefront fonts only together with Magento's, so both sides keep th
 3. Check that the conversion is lossless: every table except the reconstructed `glyf`, `loca` and `head` is
    byte-identical to the source, and the glyph set, outlines and `hmtx` advances are unchanged.
 4. Update the supported code-point list, the `ranges` array in the theme's
-   `components/gift-card-constructor/christmas-charset.ts`. It drives the preview's missing-glyph boxes and the
+   `components/gift-card-constructor/card-charset.ts`. It drives the preview's missing-glyph boxes and the
    unprintable-character note, and must match the code points the faces map. That is the faces' `cmap`, which is also
    what Dompdf's font metrics (the `.ufm` files in Magento's `var/giftcard/fonts/`) list, plus U+0000, which Dompdf
    lists as `.notdef`. From the theme's root, this prints the new array contents:
@@ -54,14 +58,14 @@ Replace the storefront fonts only together with Magento's, so both sides keep th
 
    If the output equals the current array, coverage did not change. The preview needs the faces to map the same code
    points; if the assertion fails, the faces have to be aligned first.
-5. Run `components/gift-card-constructor/christmas-text-fit.spec.ts` in the theme. It checks the code-point list against
+5. Run `components/gift-card-constructor/card-text-fit.spec.ts` in the theme. It checks the code-point list against
    every face's `cmap`, so it fails until step 4 matches the new faces, and fits Magento's golden fixtures with the
    advances read from the WOFF2 files.
 
 ## Comparing the preview with Magento's image
 
 The unit tests check the fitter against Magento's golden fixtures. This manual check compares the rendered preview
-with images Magento generates, for every Christmas design. Run it after a change to the fitter, the preview, the fonts
+with images Magento generates, for every design of the format. Run it after a change to the fitter, the preview, the fonts
 or a design's field layout, in a development environment only: it creates gift card accounts.
 
 ### Inputs
