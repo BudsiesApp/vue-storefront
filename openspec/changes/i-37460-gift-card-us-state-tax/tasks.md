@@ -2,7 +2,7 @@
 
 ## 1. App rate adapter
 
-- [ ] 1.1 Adapt Magento's regional list by region ID alongside the existing country rates and quantity prices. Extend the gift-card adapter and action fixtures and run their unit tests for distinct rates, zero shipping or both zero, malformed rates, empty non-US lists and reuse by SKU/country.
+- [x] 1.1 Adapt Magento's regional list by region ID alongside the existing country rates and quantity prices. Extend the gift-card adapter and action fixtures and run their unit tests for distinct rates, zero shipping or both zero, malformed rates, empty non-US lists and reuse by SKU/country.
 
 ## 2. Budsies theme
 

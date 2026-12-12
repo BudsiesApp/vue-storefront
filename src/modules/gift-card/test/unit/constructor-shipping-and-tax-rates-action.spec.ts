@@ -11,6 +11,7 @@ jest.mock('config', () => ({ budsies: { endpoint: '/api/ext/budsies' } }));
 
 const response = () => ({
   goods_tax_rate: 11.75, shipping_tax_rate: 0,
+  region_tax_rates: [{ region_id: 12, goods_tax_rate: 11.75, shipping_tax_rate: 0 }],
   shipping_rates: Array.from({ length: 5 }, (_, i) => ({ qty: i + 1, methods: [{ price: 6.95 }] }))
 });
 
@@ -38,7 +39,9 @@ describe('shipping and tax rates action', () => {
       url: '/api/ext/budsies/shipping-and-tax-rates?sku=simpleBudsie&countryId=US&minQty=1&maxQty=5',
       silent: true, payload: expect.objectContaining({ method: 'GET' })
     }));
-    expect(state.shippingAndTaxRates['simpleBudsie:US']).toMatchObject({ status: 'loaded', rates: { prices: { 1: 695 } } });
+    expect(state.shippingAndTaxRates['simpleBudsie:US']).toMatchObject({ status: 'loaded', rates: {
+      prices: { 1: 695 }, regionTaxRates: { 12: { goodsTaxRate: 11.75, shippingTaxRate: 0 } }
+    } });
     expect(state.shippingAndTaxRates['simpleSelfie:CA'].status).toBe('loaded');
     await Vue.nextTick();
     expect(observed).toHaveBeenCalled();
