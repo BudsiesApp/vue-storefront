@@ -82,6 +82,17 @@ describe('gift card details', () => {
       }
     });
 
+    it('does not promise delivery for an undated physical card and keeps its other details', () => {
+      const physical = { ...baseOptions, am_giftcard_type: AmGiftCardType.PHYSICAL };
+      const details = getGiftCardDetails(physical);
+
+      expect(details?.delivery).toEqual({ kind: 'physical' });
+      expect(details).toMatchObject({ recipientName: 'Emma', recipientEmail: 'emma@example.com', senderName: 'Grandpa Joe', message: 'Merry Christmas' });
+      expect(getGiftCardDetails(JSON.parse(JSON.stringify(physical)))).toEqual(details);
+      expect(getGiftCardDetails(baseOptions)?.delivery).toEqual({ kind: 'immediate' });
+      expect(physical.am_giftcard_type).toBe(AmGiftCardType.PHYSICAL);
+    });
+
     it('formats short month, day and year', () => {
       expect(formatGiftCardDay('2026-12-25')).toBe('Dec 25, 2026');
       expect(formatGiftCardDay('2027-01-02')).toBe('Jan 2, 2027');

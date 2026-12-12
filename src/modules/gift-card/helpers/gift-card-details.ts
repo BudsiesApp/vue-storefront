@@ -1,4 +1,5 @@
 import Product from '@vue-storefront/core/modules/catalog/types/Product';
+import { AmGiftCardType } from '../types/AmGiftCard.type';
 import { AmGiftCardOptions } from '../types/AmGiftCardOptions';
 import { GiftCardBuilderChoices } from '../types/GiftCardBuilderChoices';
 import { constructorProductBySku, constructorUpgradeNames } from './constructor-labels';
@@ -9,7 +10,7 @@ const MESSAGE_PREVIEW_THRESHOLD = 100;
 const MESSAGE_PREVIEW_LENGTH = 90;
 
 export interface GiftCardDelivery {
-  kind: 'immediate' | 'christmas' | 'scheduled',
+  kind: 'immediate' | 'christmas' | 'scheduled' | 'physical',
   /** Recipient calendar day, YYYY-MM-DD. */
   date?: string,
   timezone?: string
@@ -44,6 +45,8 @@ function recipientDay (value: string, timezone: string): string {
 }
 
 function getDelivery (options: AmGiftCardOptions): GiftCardDelivery {
+  if (options.am_giftcard_type === AmGiftCardType.PHYSICAL) return { kind: 'physical' };
+
   const value = options.am_giftcard_date_delivery;
   if (!value) return { kind: 'immediate' };
 
