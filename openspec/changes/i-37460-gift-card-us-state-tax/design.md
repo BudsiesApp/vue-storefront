@@ -1,0 +1,36 @@
+# Design
+
+## Context
+
+The `gift-card` Vuex action fetches quantities 1–5 after mount for each of three shipping SKUs and reuses pending or loaded entries by `sku:countryId`. The Budsies theme's `useConstructor` feeds the selected entry's shipping price and two tax rates to `constructorValuation`. This one result drives the summary, preview, fixed bar and submitted amount. The companion Magento change adds regional estimates to these same responses.
+
+## Goals / Non-Goals
+
+**Goals:** Use checkout's complete list and Magento's estimates with immediate state changes, consistent values and editable in-page choices on desktop and mobile.
+
+**Non-goals:** A second tax calculator, changes to shipping prices, state persistence, changes to the cart payload structure, other countries' regions or another brand's page.
+
+## Decisions
+
+### Reuse checkout identities and page controls
+
+Use `@vue-storefront/i18n/resource/states.json` → `US`, the same options as `o-base-address-form.vue`. Use each entry's `id` for selection and `name` for display. Four of the 65 entries share the code `AE`; neither code nor the list of taxed states can identify the choices. Give “I don't know” a distinct, selectable value, not an empty placeholder. Keep the selection alongside `country` in `useConstructor`, so returning from step 2 retains it. Derive the active region only for US product gifts; a remembered choice has no effect while hidden.
+
+Wire `GiftCardConstructor.vue` and `ConstructorSelection.vue` like the existing country field. Put a labelled optional `SfSelect` after country, before the shipping hint. Reuse its keyboard, mobile scroll and list reveal behavior, with local styling and translated copy. Append the selected name and country to the product `giftRecap` in `use-constructor-copy.ts`, including commission. Leave the existing recap alone when no region applies. Keep this text out of shared cart labels and builder choices.
+
+### Select a pair, not a new request
+
+The existing VSF API route forwards the response without projecting fields. Extend `adaptShippingAndTaxRates` with `region_tax_rates`: a list of `{ region_id, goods_tax_rate, shipping_tax_rate }` for US and `[]` elsewhere. Adapt the regional pairs by ID and reuse the current finite, nonnegative rate validation at this boundary. A malformed response uses the existing failed-rates behavior; missing data is not a tax exemption.
+
+Read the selected region's pair from the current product entry, otherwise the top-level pair for “I don't know” or other countries. Pass it to `constructorValuation` with the same shipping cents. Magento already returns `0/0` outside collection regions, the nationwide pair for collecting states without rates, and independent maxima otherwise. Use those values directly, including zero shipping tax. The existing nationwide pair is the country maximum in **both** fields, not separate US rule maxima.
+
+This reuses the control, checkout data, Vuex request and arithmetic (rung 2) with small adapter and selection changes (rung 4). A per-state request would require a new key and repeat shipping collection. Hard-coded rates or collection rules would require storefront releases for tax changes.
+
+## Risks / Trade-offs
+
+- All three US SKU responses include the regional list. In return, changing the state requires no request or new loading state. Rates refresh through the existing page lifecycle.
+- App CI selects theme PRs targeting default themes. A companion PR targeting `37350-gift-cards-page-redesign` does not match that filter, so local checks need the paired `vsf-capybara` branch. The payment submodule is unrelated.
+
+## Migration Plan
+
+Release Magento's additive field first, then the app and Budsies theme together. No VSF API change or frontend tax data step is needed. Roll back the app and theme together before reverting Magento.
