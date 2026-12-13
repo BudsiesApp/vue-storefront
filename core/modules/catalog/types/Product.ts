@@ -1,5 +1,5 @@
 import { Customization } from 'src/modules/customization-system';
-import { AmGiftCardOptions, GiftCardImage } from 'src/modules/gift-card';
+import { AmGiftCardOptions, GiftCardBuilderChoices, GiftCardImage } from 'src/modules/gift-card';
 
 import { ProductOption } from './ProductConfiguration';
 import { ConfigurableItemOption } from './ConfigurableOption';
@@ -117,6 +117,7 @@ export interface ProductOptions {
     custom_options: any[],
     configurable_item_options: ConfigurableItemOption[],
     bundle_options: SelectedBundleOption[],
-    am_giftcard_options?: AmGiftCardOptions
+    am_giftcard_options?: AmGiftCardOptions,
+    budsies_gift_card_builder_choices?: GiftCardBuilderChoices
   }
 }

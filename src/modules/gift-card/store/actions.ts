@@ -2,6 +2,10 @@ import Vue from 'vue';
 import { currentStoreView } from '@vue-storefront/core/lib/multistore';
 import { Dictionary } from 'src/modules/budsies';
 import { ActionTree } from 'vuex';
+import config from 'config';
+import { processURLAddress } from '@vue-storefront/core/helpers';
+import { TaskQueue } from '@vue-storefront/core/lib/sync';
+import { adaptShippingAndTaxRates } from '../helpers/constructor-shipping-and-tax-rates';
 
 import { GiftCardService } from '../gift-card.service';
 import GiftCard from '../types/GiftCard';
@@ -10,6 +14,25 @@ import GiftCardTemplate from '../types/GiftCardTemplate.interface';
 import { REMOVE_APPLIED_GIFT_CARD, SET_APPLIED_GIFT_CARD, SET_APPLIED_GIFT_CARDS, SET_IS_GIFT_CARD_PROCESSING, UPDATE_GIFT_CARD_TEMPLATE, UPDATE_GIFT_CARD_TEMPLATE_IDS_BY_STORE_ID } from '../types/StoreMutations';
 
 export const actions: ActionTree<GiftCardState, any> = {
+  async loadShippingAndTaxRates ({ state, commit }, { sku, countryId }: { sku: string; countryId: string }): Promise<void> {
+    const key = `${sku}:${countryId}`;
+    if (state.shippingAndTaxRates[key]?.status === 'loading' || state.shippingAndTaxRates[key]?.status === 'loaded') return;
+    commit('setShippingAndTaxRates', { key, entry: { status: 'loading' } });
+    try {
+      const params = new URLSearchParams({ sku, countryId, minQty: '1', maxQty: '5' });
+      const url = processURLAddress(`${config.budsies.endpoint}/shipping-and-tax-rates?${params.toString()}`);
+      const { result, resultCode } = await TaskQueue.execute({
+        url,
+        payload: { method: 'GET', mode: 'cors', headers: { Accept: 'application/json' } },
+        silent: true
+      });
+      if (resultCode !== 200) throw new Error('Shipping and tax rates failed');
+      const rates = adaptShippingAndTaxRates(result);
+      commit('setShippingAndTaxRates', { key, entry: { status: 'loaded', rates } });
+    } catch (error) {
+      commit('setShippingAndTaxRates', { key, entry: { status: 'failed' } });
+    }
+  },
   async applyGiftCardCode ({ commit, dispatch, rootGetters }, payload: string): Promise<GiftCard> {
     const cartId = rootGetters['cart/getCartToken'];
     const userToken = rootGetters['user/getToken'];

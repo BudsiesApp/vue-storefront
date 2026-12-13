@@ -142,7 +142,7 @@ const config: webpack.Configuration = {
         ]
       },
       {
-        test: /\.(png|jpg|gif|svg)$/,
+        test: /\.(png|jpg|gif|svg|avif)$/,
         type: 'asset/resource'
       },
       {
