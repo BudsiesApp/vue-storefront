@@ -2,7 +2,7 @@
 
 ### Requirement: Personal fields preserve existing limits and prefill
 
-Recipient/sender names SHALL remain required and editable. The optional message SHALL retain its 240-character limit and counter. Sender prefill SHALL appear only in the browser and follow the current customer session while the field is empty or still holds the prefilled name; a non-empty sender name the buyer typed or edited SHALL NOT be replaced by session start, login or logout, even when it equals the account name. Buyer-email prefill and mobile detected-zone annotation MAY be added.
+Recipient/sender names SHALL remain required and editable. The optional message SHALL retain its 240-character limit and counter. Sender prefill SHALL appear only in the browser and follow the current customer session while the field is empty or still holds the prefilled name; a non-empty sender name the buyer typed or edited SHALL NOT be replaced by session start, login or logout, even when it equals the account name. Buyer-email prefill MAY be added.
 
 #### Scenario: Names and message
 - **WHEN** a required name is empty or a message is typed/pasted beyond the limit
