@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#37453 Gift card details in the cart and on the checkout — mockup</title>
+<style>
+/* ---------- Mockup chrome (not part of the design) ---------- */
+.mk { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; color: #222; }
+.mk-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 0 0 12px; }
+.mk-seg { display: inline-flex; border: 1px solid #c9c9c9; border-radius: 8px; overflow: hidden; }
+.mk-seg button { font: inherit; border: 0; background: #fff; padding: 6px 12px; cursor: pointer; color: #333; }
+.mk-seg button + button { border-left: 1px solid #c9c9c9; }
+.mk-seg button[aria-pressed="true"] { background: #2f3b40; color: #fff; }
+.mk-label { font-size: 12px; color: #666; margin-right: 4px; }
+.mk-stage { position: relative; overflow: hidden; border-radius: 6px; background: #f2f2f2; }
+.mk-frame { transform-origin: 0 0; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+.mk-notes { margin: 12px 0 0; padding-left: 18px; color: #444; line-height: 1.45; }
+.mk-notes li + li { margin-top: 4px; }
+.mk-caption { font-size: 12px; color: #666; margin: 6px 0 0; }
+
+/* ---------- Brand tokens (from css/base/_variables.scss of each brand) ---------- */
+.brand-budsies {
+  --font-family-primary: "Gotham Rounded", "Nunito", "Varela Round", Helvetica, sans-serif;
+  --c-text: #232631; --c-text-muted: #747683; --c-divider: #e0e0e1;
+  --c-primary: #618031; --c-light: #e9f0d8; --c-dark-btn: #303b40; --c-title: #232631;
+}
+.brand-petsies {
+  --font-family-primary: "Avenir", "Nunito Sans", Helvetica, sans-serif;
+  --c-text: #535353; --c-text-muted: #8d8f9a; --c-divider: #e0e0e1;
+  --c-primary: #43c5e4; --c-light: #e5f9ff; --c-dark-btn: #003e6b; --c-title: #003e6b;
+}
+.site {
+  --font-xs: 0.844rem; --font-sm: 0.984rem; --font-base: 1.125rem; --font-lg: 1.266rem;
+  --spacer-2xs: 4px; --spacer-xs: 8px; --spacer-sm: 16px; --spacer-base: 24px; --spacer-lg: 32px;
+  font-family: var(--font-family-primary); font-size: 16px; font-weight: 300; line-height: 1.34;
+  color: var(--c-text); background: #fff;
+}
+.site * { box-sizing: border-box; }
+.site h1, .site h2, .site h3 { font-weight: 600; margin: 0; color: var(--c-title); }
+
+/* Header */
+.hdr { display: flex; align-items: center; gap: 32px; height: 72px; padding: 0 24px; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+.hdr__logo { font-weight: 700; font-size: 26px; letter-spacing: -0.5px; }
+.brand-budsies .hdr__logo span:nth-child(1){color:#f2a12a}.brand-budsies .hdr__logo span:nth-child(2){color:#5bb3e0}.brand-budsies .hdr__logo span:nth-child(3){color:#e84c8b}.brand-budsies .hdr__logo span:nth-child(4){color:#8fc23f}
+.brand-petsies .hdr__logo { color: #003e6b; font-family: "Roselina", "Brush Script MT", cursive; font-weight: 400; font-size: 30px; }
+.hdr__nav { display: flex; gap: 40px; font-weight: 600; font-size: 15px; text-transform: uppercase; color: var(--c-text); flex: 1; }
+.hdr__cart { font-size: 13px; color: var(--c-text-muted); }
+.site.-phone .hdr { height: 56px; padding: 0 16px; }
+.site.-phone .hdr__nav { display: none; }
+.site.-phone .hdr__logo { flex: 1; font-size: 22px; }
+
+/* Buttons and atoms */
+.btn { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; font: inherit; font-weight: 600; text-transform: uppercase; color: #fff; background: var(--c-dark-btn); padding: 8px 16px; font-size: 13.5px; }
+.btn.-primary { background: var(--c-primary); font-size: 18px; padding: 16px 24px; width: 100%; }
+.qty { display: inline-flex; border: 1px solid #232631; height: 32px; }
+.qty span { width: 32px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.qty span + span { border-left: 1px solid #232631; }
+.thumb { display: block; width: 100%; height: auto; }
+
+/* ---------- Detailed cart (pages/DetailedCart) ---------- */
+.cart { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 48px; padding: 24px 48px 48px; }
+.cart__items { display: flex; flex-direction: column; gap: 32px; }
+.totals { background: var(--c-light); padding: 40px 40px 32px; align-self: start; }
+.totals h2 { font-size: 26px; margin-bottom: 48px; }
+.totals__row { display: flex; justify-content: space-between; font-size: 20px; margin: 12px 0; }
+.totals__row b { font-weight: 600; }
+.totals hr { border: 0; border-top: 1px solid #fff; margin: 16px 0; }
+.site.-phone .cart { grid-template-columns: 1fr; padding: 16px; gap: 24px; }
+.site.-phone .totals { padding: 24px; }
+.site.-phone .totals h2 { margin-bottom: 16px; font-size: 22px; }
+.site.-phone .totals__row { font-size: 16px; }
+
+.cli { border: 1.5px solid #d2d2d2; padding: var(--spacer-sm); }
+.cli__grid { display: grid; grid-template-columns: 9rem minmax(0, 1fr); grid-template-areas: "aside main" "aside configuration" "aside actions"; column-gap: var(--spacer-sm); }
+.cli__aside { grid-area: aside; }
+.cli__main { grid-area: main; display: flex; gap: 16px; }
+.cli__details { flex: 1; display: flex; flex-direction: column; }
+.cli__name { font-size: var(--font-sm); font-weight: 600; }
+.cli__title { font-weight: 600; margin-top: var(--spacer-xs); }
+.cli__promise { margin-top: var(--spacer-xs); font-size: var(--font-xs); }
+.cli__price { font-size: 20px; font-weight: 600; }
+.cli__configuration { grid-area: configuration; max-width: 26rem; }
+.cli__sections { display: flex; flex-direction: column; gap: var(--spacer-lg); margin-top: var(--spacer-lg); }
+.cli__expand { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.cli__expand small { font-size: var(--font-sm); color: var(--c-text-muted); font-weight: 300; }
+.cli__expand i { font-style: normal; font-size: 12px; }
+.cli__actions { display: flex; align-items: center; gap: var(--spacer-xs); }
+.site.-phone .cli__grid { grid-template-areas: "aside main" "configuration configuration" "configuration configuration"; }
+.site.-phone .cli__main { flex-direction: column; gap: 0; }
+.site.-phone .cli__price { margin-top: 16px; font-size: 18px; }
+.site.-phone .cli__configuration { max-width: none; }
+.site.-phone .cli__actions .btn { flex: 1; }
+
+/* ---------- Checkout ---------- */
+.co { display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 56px; padding: 0 48px 48px; }
+.steps { display: flex; justify-content: space-around; border-bottom: 2px solid var(--c-light); margin-bottom: 40px; }
+.steps span { padding: 18px 0 14px; font-size: 22px; color: var(--c-text-muted); }
+.steps span.-on { color: var(--c-text); font-weight: 400; border-bottom: 2px solid var(--c-text); margin-bottom: -2px; }
+.form h2 { font-size: 30px; margin-bottom: 40px; }
+.field { border-bottom: 1px solid var(--c-divider); padding: 10px 0; font-size: 20px; color: var(--c-text-muted); margin-bottom: 28px; }
+.fields2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+
+/* o-order-content (sidebar: no header) */
+.oc { width: 100%; border-collapse: collapse; }
+.oc td { vertical-align: middle; padding: 16px; border-bottom: 2px solid var(--c-light); }
+.oc .oc__img { width: 8.125rem; padding-left: 0; }
+.oc .oc__desc { text-align: left; }
+.oc .oc__title { font-weight: 600; font-size: 15.7px; margin-bottom: var(--spacer-xs); }
+.oc .oc__qty { text-align: center; width: 5rem; }
+.oc .oc__price { text-align: right; width: 5rem; font-weight: 600; font-size: 18px; }
+.sidebar .oc__desc { width: 171px; }
+.sidebar .oc tr { display: grid; grid-template-columns: 8.125rem 171px 1fr; grid-template-rows: auto auto; }
+.sidebar .oc td { border: 0; }
+.sidebar .oc tr { border-bottom: 2px solid var(--c-light); }
+.sidebar .oc .oc__img { grid-row: 1 / span 2; }
+.sidebar .oc .oc__price { grid-column: 3; text-align: right; padding-top: 0; }
+.sidebar .oc .oc__qty { text-align: left; }
+.sidebar .totals { margin-top: 24px; }
+
+/* o-order-content with header (desktop review) */
+.review h3 { font-size: 26px; margin: 0 0 16px; }
+.oc.-head th { font-weight: 300; color: var(--c-text-muted); padding: 16px; font-size: 16px; border-bottom: 2px solid var(--c-light); }
+.oc.-head th:nth-child(2) { text-align: left; }
+.oc.-head th:last-child { text-align: right; }
+.oc.-head .oc__img { width: 5.125rem; padding-left: 16px; }
+
+/* Mobile review: SfCollectedProduct inside the "Order details" accordion */
+.acc { border-top: 1px solid var(--c-divider); }
+.acc__h { display: flex; justify-content: space-between; padding: 16px; font-weight: 600; border-bottom: 1px solid var(--c-divider); }
+.acc__h.-open { background: var(--c-light); }
+.cp { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 0 16px; padding: 16px; border-bottom: 1px solid var(--c-divider); }
+.cp__title { font-weight: 600; font-size: var(--font-sm); }
+.cp__price { font-weight: 600; margin: 4px 0 8px; }
+.cp__qty { font-size: var(--font-xs); margin-top: 8px; }
+
+/* Regular products keep their existing configuration rendering */
+.cfg { font-size: var(--font-xs); }
+.cfg div { margin-bottom: var(--spacer-xs); }
+.cfg b { font-weight: 700; }
+
+/* ================================================================
+   PROPOSED: gift-card details component (one component, two modes)
+   ================================================================ */
+.gcd {
+  container-type: inline-size;
+  margin: 0;
+  font-size: var(--font-xs);
+  line-height: 1.4;
+  color: var(--c-text);
+}
+.gcd__row + .gcd__row { margin-top: var(--spacer-xs); }
+.gcd__label { display: inline; font-weight: 700; margin-right: 0.25em; }
+.gcd__label::after { content: ":"; }
+.gcd__value { display: inline; margin: 0; overflow-wrap: anywhere; }
+.gcd__email { display: block; }
+.gcd__zone { display: none; color: var(--c-text-muted); white-space: nowrap; }
+.gcd__message { white-space: pre-line; }
+/* Same look as the theme's sf-button--text: text colour, underlined, medium weight */
+.gcd__toggle {
+  display: inline; margin: 0 0 0 0.25em; padding: 4px 0; border: 0; background: none; cursor: pointer;
+  font: inherit; font-weight: 500; color: var(--c-text); text-decoration: underline; white-space: nowrap;
+}
+.gcd__message.-expanded .gcd__toggle { display: block; margin: 2px 0 0; }
+.gcd__upgrades { list-style: none; margin: 4px 0 0; padding: 0; }
+.gcd__upgrades li { display: flex; align-items: baseline; gap: 6px; }
+.gcd__upgrades li + li { margin-top: 2px; }
+.gcd__check { flex: none; width: 9px; height: 9px; color: var(--c-primary); }
+
+/* Wide enough for a label column (cart on tablet/desktop, desktop review table) */
+@container (min-width: 20rem) {
+  .gcd__row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); column-gap: var(--spacer-xs); }
+  .gcd__label { margin-right: 0; }
+  .gcd__label::after { content: none; }
+  .gcd__value { display: block; }
+}
+/* G1: the chosen time zone only where it fits on the delivery line */
+@container (min-width: 22rem) {
+  .gcd__zone { display: inline; }
+}
+.gcd-new { outline: 2px dashed rgba(240, 120, 0, .55); outline-offset: 4px; border-radius: 2px; }
+.mk.-hide-hl .gcd-new { outline: none; }
+</style>
+</head>
+<body>
+<div class="mk" id="mk">
+  <div class="mk-bar">
+    <span><span class="mk-label">Screen</span>
+      <span class="mk-seg" id="seg-screen">
+        <button data-v="cart" aria-pressed="true">Cart</button>
+        <button data-v="sidebar">Checkout sidebar</button>
+        <button data-v="review">Review step</button>
+      </span></span>
+    <span><span class="mk-label">Width</span>
+      <span class="mk-seg" id="seg-width">
+        <button data-v="desktop" aria-pressed="true">Desktop</button>
+        <button data-v="phone">Phone</button>
+      </span></span>
+    <span><span class="mk-label">Brand</span>
+      <span class="mk-seg" id="seg-brand">
+        <button data-v="budsies" aria-pressed="true">Budsies</button>
+        <button data-v="petsies">Petsies</button>
+      </span></span>
+    <label style="font-size:12px;color:#555"><input type="checkbox" id="hl" checked> Outline new details</label>
+  </div>
+  <div class="mk-stage" id="stage"><div class="mk-frame" id="frame"></div></div>
+  <p class="mk-caption" id="caption"></p>
+</div>
+
+<script>
+const CHECK = '<svg class="gcd__check" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5.2 3.8 8 9 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const GIFT = '<svg class="thumb" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="62" fill="#f6cf3d"/><rect x="28" y="62" width="84" height="16" fill="#e8463a"/><rect x="34" y="78" width="72" height="34" fill="#d7362e"/><rect x="63" y="62" width="14" height="50" fill="#f59a1c"/><path d="M70 62c-8-16-26-16-24-4 1 6 14 5 24 4zm0 0c8-16 26-16 24-4-1 6-14 5-24 4z" fill="none" stroke="#f59a1c" stroke-width="5"/></svg>';
+const PLUSH = (c) => `<svg class="thumb" viewBox="0 0 140 140" aria-hidden="true"><rect width="140" height="140" fill="#f4f1ea"/><ellipse cx="70" cy="86" rx="38" ry="34" fill="${c}"/><circle cx="70" cy="50" r="28" fill="${c}"/><circle cx="48" cy="28" r="10" fill="${c}"/><circle cx="92" cy="28" r="10" fill="${c}"/><circle cx="60" cy="48" r="4" fill="#222"/><circle cx="80" cy="48" r="4" fill="#222"/><path d="M62 60q8 7 16 0" stroke="#222" stroke-width="3" fill="none"/></svg>`;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const DATA = {
+  budsies: [
+    { kind: 'gift', id: 'emma', title: 'Gift Card', price: '$595', qty: 1,
+      to: 'Emma Johnson', email: 'emma.johnson.thebestgranddaughter@example.com', from: 'Grandpa Joe',
+      delivery: 'Christmas morning (Dec 25, 2026)', zone: 'Eastern Time',
+      covers: '2 Budsies · shipping to Canada', upgrades: ['Faux Fur Fabrics', 'Sneak Peek + Design Guarantee'],
+      message: 'Merry Christmas, Emma!\nDraw the wildest creature you can imagine and we will turn it into a real plushie. Grandma and I cannot wait to see what you dream up this year.\nLove you to the moon and back, sweetheart!\n— Grandpa Joe & Grandma Rose' },
+    { kind: 'gift', title: 'Gift Card', price: '$165', qty: 1,
+      to: 'Liam Carter', email: 'liam.carter@example.com', from: 'Aunt Sarah',
+      delivery: 'Scheduled for Jan 2, 2027', zone: 'Pacific Time',
+      covers: '1 Selfie · shipping to the United States', upgrades: [], message: '' },
+    { kind: 'gift', title: 'Gift Card', price: '$100', qty: 1,
+      to: 'Noah Smith', email: 'noah.smith@example.com', from: 'Mia',
+      delivery: 'Right after checkout', zone: '', covers: '', upgrades: [],
+      message: 'Happy holidays, Noah! Pick anything you like <3' },
+    { kind: 'plush', name: 'Sir Fluffington', title: 'Custom Budsie', price: '$139', qty: 1, color: '#9fc5e8',
+      promise: 'Estimated to ship by <b>Jan 22, 2027</b>', selections: 4,
+      cfg: ['<b>Size:</b> 15 inch', '<b>Fabric:</b> Minky', '<b>Rush:</b> No rush'] }
+  ],
+  petsies: [
+    { kind: 'gift', title: 'Gift Card', price: '$75', qty: 1,
+      to: 'Olivia Brown', email: 'olivia.brown@example.com', from: 'Ethan',
+      delivery: 'Right after checkout', zone: '', covers: '', upgrades: [],
+      id: 'olivia',
+      message: 'Merry Christmas, Olivia! This one is for a Petsie of Biscuit, so he can keep you company while you are away at college. We miss you both!' },
+    { kind: 'plush', name: 'Biscuit', title: 'Custom Dog Plush', price: '$219', qty: 1, color: '#d9a066',
+      promise: 'Estimated to ship by <b>Feb 3, 2027</b>', selections: 3,
+      cfg: ['<b>Size:</b> 12 inch', '<b>Pose:</b> Sitting', '<b>Bandana:</b> Red'] }
+  ]
+};
+
+// A message longer than 100 characters starts as a one-paragraph preview of about 90 characters,
+// cut at a word boundary. Shorter messages show whole, with their line breaks and no control.
+const PREVIEW_LIMIT = 100;
+const PREVIEW_LENGTH = 90;
+const expanded = new Set();
+function messagePreview (message) {
+  const flat = message.replace(/\s+/g, ' ').trim();
+  if (flat.length <= PREVIEW_LIMIT) return null;
+  const cut = flat.slice(0, PREVIEW_LENGTH + 1);
+  return cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,.;:!?—-]+$/, '') + '…';
+}
+function messageHtml (c) {
+  const preview = messagePreview(c.message);
+  if (!preview) return esc(c.message);
+  const open = expanded.has(c.id);
+  const button = `<button type="button" class="gcd__toggle" data-toggle="${c.id}" aria-expanded="${open}">${open ? 'Show less' : 'Show more'}</button>`;
+  return open ? esc(c.message) + button : esc(preview) + button;
+}
+
+function giftDetails (c, mode) {
+  const row = (label, value, cls = '') => `<div class="gcd__row"><dt class="gcd__label">${label}</dt><dd class="gcd__value ${cls}">${value}</dd></div>`;
+  let h = row('To', `${esc(c.to)}<span class="gcd__email">${esc(c.email)}</span>`);
+  if (mode === 'cart') h += row('From', esc(c.from));
+  h += row('Delivery', esc(c.delivery) + (c.zone ? `<span class="gcd__zone"> · ${esc(c.zone)}</span>` : ''));
+  if (c.covers) {
+    const ups = mode === 'cart' && c.upgrades.length
+      ? `<ul class="gcd__upgrades">${c.upgrades.map((u) => `<li>${CHECK}<span>${esc(u)}</span></li>`).join('')}</ul>` : '';
+    h += row('Covers', esc(c.covers) + ups);
+  }
+  if (mode === 'cart' && c.message) h += row('Message', messageHtml(c), 'gcd__message' + (expanded.has(c.id) ? ' -expanded' : ''));
+  return `<dl class="gcd gcd-new">${h}</dl>`;
+}
+
+function regularCfg (p) { return `<div class="cfg"><div>${p.promise}</div>${p.cfg.map((x) => `<div>${x}</div>`).join('')}</div>`; }
+
+function header () {
+  return `<div class="hdr"><div class="hdr__logo">${state.brand === 'budsies' ? '<span>Bu</span><span>d</span><span>si</span><span>es</span>' : 'Petsies'}</div>
+    <div class="hdr__nav"><span>Products</span><span>Gift cards</span><span>Reviews</span></div><div class="hdr__cart">🛒 ${DATA[state.brand].length}</div></div>`;
+}
+
+function totals (extra = '') {
+  const n = DATA[state.brand].length;
+  const sum = DATA[state.brand].reduce((s, i) => s + Number(i.price.slice(1)), 0).toLocaleString('en-US');
+  return `<div class="totals"><h2>Totals</h2>
+    <div class="totals__row"><span>Products:</span><b>${n}</b></div>
+    <div class="totals__row"><span>Subtotal:</span><b>$${sum}</b></div><hr>
+    <div class="totals__row"><span>Grand Total:</span><b>$${sum}</b></div>${extra}</div>`;
+}
+
+function cartPage () {
+  const lines = DATA[state.brand].map((i) => {
+    const thumb = i.kind === 'gift' ? GIFT : PLUSH(i.color);
+    const sections = i.kind === 'gift'
+      ? giftDetails(i, 'cart')
+      : `<div class="cli__expand">Customizations <small>${i.selections} selections</small> <i>▾</i></div>`;
+    const actions = `<span class="qty"><span>-</span><span>${i.qty}</span><span>+</span></span>${i.kind === 'plush' ? '<span class="btn">Edit</span>' : ''}<span class="btn">Remove</span>`;
+    return `<div class="cli"><div class="cli__grid">
+      <div class="cli__aside">${thumb}</div>
+      <div class="cli__main"><div class="cli__details">${i.name ? `<span class="cli__name">${i.name}</span>` : ''}<span class="cli__title">${i.title}</span>${i.promise ? `<span class="cli__promise">${i.promise}</span>` : ''}</div><div class="cli__price">${i.price}</div></div>
+      <div class="cli__configuration"><div class="cli__sections">${sections}<div class="cli__actions">${actions}</div></div></div>
+    </div></div>`;
+  }).join('');
+  return `${header()}<div class="cart"><div class="cart__items">${lines}<div><span class="btn" style="font-size:16px;padding:14px 28px">Order more</span></div></div>${totals('<div style="margin-top:32px"><span class="btn -primary">Go to checkout</span></div>')}</div>`;
+}
+
+function sidebarList () {
+  return `<table class="oc"><tbody>${DATA[state.brand].map((i) => `<tr>
+    <td class="oc__img">${i.kind === 'gift' ? GIFT : PLUSH(i.color)}</td>
+    <td class="oc__desc"><div class="oc__title">${i.title}</div>${i.kind === 'gift' ? giftDetails(i, 'checkout') : regularCfg(i)}</td>
+    <td class="oc__qty">x ${i.qty}</td><td class="oc__price">${i.price}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function steps (on) {
+  return `<div class="steps">${['Contact', 'Billing address', 'Review'].map((s) => `<span class="${s === on ? '-on' : ''}">${s}</span>`).join('')}</div>`;
+}
+
+function checkoutSidebar () {
+  return `${header()}<div class="co"><div>${steps('Contact')}<div class="form"><h2>Contact</h2>
+    <div class="field">Email address *</div><div class="fields2"><div class="field">First name</div><div class="field">Last name</div></div>
+    <span class="btn -primary" style="width:auto">Continue to payment</span></div></div>
+    <div class="sidebar">${sidebarList()}${totals()}</div></div>`;
+}
+
+function reviewDesktop () {
+  const rows = DATA[state.brand].map((i) => `<tr>
+    <td class="oc__img">${i.kind === 'gift' ? GIFT : PLUSH(i.color)}</td>
+    <td class="oc__desc"><div class="oc__title">${i.title}</div>${i.kind === 'gift' ? giftDetails(i, 'checkout') : regularCfg(i)}</td>
+    <td class="oc__qty">${i.qty}</td><td class="oc__price">${i.price}</td></tr>`).join('');
+  return `${header()}<div class="co"><div class="review">${steps('Review')}
+    <h3>Order details</h3>
+    <table class="oc -head"><thead><tr><th>Thumbnail</th><th>Description</th><th>Quantity</th><th>Price</th></tr></thead><tbody>${rows}</tbody></table>
+    <h3 style="margin-top:32px">Payment method</h3><div class="field">○ Credit card</div></div>
+    <div class="sidebar">${sidebarList()}${totals()}</div></div>`;
+}
+
+function phoneCheckout (step) {
+  if (step === 'sidebar') {
+    return `${header()}<div style="padding:16px">${steps('Contact')}<div class="form"><h2 style="font-size:22px;margin-bottom:24px">Contact</h2><div class="field">Email address *</div><div class="field">First name</div><div class="field">Last name</div><span class="btn -primary">Continue to payment</span></div>
+      <p style="font-size:13px;color:var(--c-text-muted);margin-top:24px">On phones the checkout has no item sidebar. The items are listed on the Review step.</p></div>`;
+  }
+  const items = DATA[state.brand].map((i) => `<div class="cp"><div>${i.kind === 'gift' ? GIFT : PLUSH(i.color)}</div>
+    <div><div class="cp__title">${i.title}</div><div class="cp__price">${i.price}</div>${i.kind === 'gift' ? giftDetails(i, 'checkout') : regularCfg(i)}<div class="cp__qty">Quantity: ${i.qty}</div></div></div>`).join('');
+  return `${header()}<div style="padding:0 0 24px">${steps('Review')}
+    <div class="acc"><div class="acc__h"><span>Contact</span><span>+</span></div><div class="acc__h"><span>Billing address</span><span>+</span></div>
+    <div class="acc__h -open"><span>Order details</span><span>−</span></div>${items}<div class="acc__h"><span>Totals</span><span>+</span></div></div></div>`;
+}
+
+const CAPTIONS = {
+  'cart-desktop': 'Cart, desktop: every detail is visible without expanding a section. A message over 100 characters starts as a short preview with "Show more" (try it); a shorter one shows whole. The time zone fits on the delivery line here. The regular plush line keeps its collapsed Customizations section.',
+  'cart-phone': 'Cart, 375 px phone: same fields and the same message preview as on desktop, with the labels inline. The time zone is left out because it would not fit on the delivery line.',
+  'sidebar-desktop': 'Checkout sidebar (every step on desktop): the shorter summary. It shows the recipient, the delivery and what the card covers, with no sender, message or upgrades. The column is about 171 px wide, so the labels go inline and there is no time zone.',
+  'sidebar-phone': 'Phone checkout: there is no item sidebar on phones, so the Review step lists the items (see Review step → Phone).',
+  'review-desktop': 'Review step, desktop: the item table shows the same shorter summary. Its description column is wide enough for the label column and the time zone. The sidebar keeps the inline version.',
+  'review-phone': 'Review step, phone: the "Order details" accordion shows the same shorter summary.'
+};
+
+const state = { screen: 'cart', width: 'desktop', brand: 'budsies' };
+function render () {
+  const key = `${state.screen}-${state.width}`;
+  const phone = state.width === 'phone';
+  let html;
+  if (state.screen === 'cart') html = cartPage();
+  else if (phone) html = phoneCheckout(state.screen);
+  else html = state.screen === 'sidebar' ? checkoutSidebar() : reviewDesktop();
+  const frame = document.getElementById('frame');
+  frame.className = 'mk-frame';
+  frame.innerHTML = `<div class="site brand-${state.brand}${phone ? ' -phone' : ''}">${html}</div>`;
+  frame.style.width = (phone ? 375 : 1280) + 'px';
+  document.getElementById('caption').textContent = CAPTIONS[key] + (state.brand === 'petsies' ? ' Petsies: an amount-only card sent right after checkout, with no Covers row.' : '');
+  fit();
+}
+function fit () {
+  const stage = document.getElementById('stage');
+  const frame = document.getElementById('frame');
+  const w = frame.offsetWidth;
+  const avail = stage.clientWidth - 24;
+  const scale = Math.min(1, avail / w);
+  frame.style.transform = `scale(${scale})`;
+  frame.style.marginLeft = Math.max(12, (stage.clientWidth - w * scale) / 2) + 'px';
+  frame.style.marginTop = '12px';
+  stage.style.height = (frame.offsetHeight * scale + 24) + 'px';
+}
+for (const [id, prop] of [['seg-screen', 'screen'], ['seg-width', 'width'], ['seg-brand', 'brand']]) {
+  document.getElementById(id).addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    state[prop] = b.dataset.v;
+    for (const x of e.currentTarget.querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b));
+    render();
+  });
+}
+document.getElementById('frame').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-toggle]'); if (!b) return;
+  const id = b.dataset.toggle;
+  expanded.has(id) ? expanded.delete(id) : expanded.add(id);
+  render();
+  document.querySelector(`[data-toggle="${id}"]`)?.focus();
+});
+document.getElementById('hl').addEventListener('change', (e) => document.getElementById('mk').classList.toggle('-hide-hl', !e.target.checked));
+window.addEventListener('resize', fit);
+render();
+</script>
+</body>
+</html>

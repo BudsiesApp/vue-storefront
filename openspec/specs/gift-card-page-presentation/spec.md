@@ -17,7 +17,7 @@ The page SHALL render its hero above the constructor, and How it works, the revi
 
 #### Scenario: Existing reviews widget and accordion
 - **WHEN** the page renders the reviews section and the FAQ
-- **THEN** the reviews section embeds the site's existing `testimonial_carousel` Fera widget unchanged
+- **THEN** the reviews section embeds the site's existing `testimonial_carousel` Fera widget at full page width, with the heading and link aligned to the FAQ
 - **AND** the FAQ uses the site's existing accordion
 
 #### Scenario: Decorative artwork
@@ -30,8 +30,9 @@ The page SHALL render its hero above the constructor, and How it works, the revi
 
 #### Scenario: Marketing visibility across steps
 - **WHEN** a buyer views the constructor on mobile or desktop and changes steps
-- **THEN** mobile step 1 shows all marketing sections and mobile step 2 hides them
-- **AND** desktop shows them in either step
+- **THEN** both steps show the hero, How it works, reviews and FAQ on mobile and desktop
+- **AND** mobile uses the desktop hero subtitle, introduction, Creativity Kit and How it works copy, with the shorter rating and no hero delivery paragraph
+- **AND** both step labels wrap to two lines on mobile without abbreviations
 
 ### Requirement: Page-specific styling stays local
 
@@ -108,9 +109,8 @@ When recipient name, message or sender name contains characters the selected car
 
 ### Requirement: Mobile fixed bar leaves page content reachable
 
-The mobile fixed action bar SHALL NOT prevent buyers from viewing or operating rendered page content. This SHALL apply to both steps, including step 1's marketing sections below the constructor, whether or not the seasonal Creativity Kit promotion is visible, and step 2 with the marketing sections hidden.
+The mobile fixed action bar SHALL NOT prevent buyers from viewing or operating rendered page content. This SHALL apply to both steps, including the marketing sections below the constructor, whether or not the seasonal Creativity Kit promotion is visible.
 
 #### Scenario: Reach the end of either step
 - **WHEN** a mobile buyer scrolls through either step to the end of the rendered page content
 - **THEN** the final content and controls can be brought clear of the fixed bar and operated
-- **AND** showing or hiding the marketing sections does not leave the final controls obscured
