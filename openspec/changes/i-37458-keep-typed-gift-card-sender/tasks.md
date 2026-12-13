@@ -6,4 +6,4 @@
 ## 2. Validation
 
 - [x] 2.1 Run the gift card constructor unit tests, ESLint on the changed theme files and the type check; confirm the new tests fail without the fix.
-- [ ] 2.2 Reproduce on the local storefront with saved storefront state: type the sender immediately after Next and confirm it stays in the field and preview.
+- [x] 2.2 Reproduce on the local storefront with saved storefront state: type the sender immediately after Next and confirm it stays in the field and preview.
