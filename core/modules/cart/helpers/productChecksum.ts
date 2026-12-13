@@ -5,6 +5,7 @@ import flow from 'lodash-es/flow'
 import cloneDeep from 'lodash-es/cloneDeep';
 import ServerItem from '../types/Servertem';
 import { isEmailCustomization, isFileUploadValue } from 'src/modules/customization-system';
+import { giftCardBuilderChoicesIdentity, giftCardDeliveryIdentity } from 'src/modules/gift-card/helpers/amasty-contract';
 
 const replaceNumberToString = obj => {
   Object.keys(obj).forEach(key => {
@@ -77,14 +78,18 @@ const getDataToHash = (product: CartItem | ServerItem): any => {
   const giftCardOptions = product.product_option?.extension_attributes?.am_giftcard_options;
 
   if (giftCardOptions) {
+    const predefinedAmount = Number(giftCardOptions.am_giftcard_amount);
+    const amount = predefinedAmount || Number(giftCardOptions.am_giftcard_amount_custom);
     return {
-      amount: (giftCardOptions.am_giftcard_amount || giftCardOptions.am_giftcard_amount_custom).toString(),
+      amount: String(Math.round(amount * 100) / 100),
       image: giftCardOptions.am_giftcard_image.toString(),
       message: giftCardOptions.am_giftcard_message || '',
       recipient_name: giftCardOptions.am_giftcard_recipient_name || '',
       recipient_email: giftCardOptions.am_giftcard_recipient_email || '',
       sender: giftCardOptions.am_giftcard_sender_name || '',
-      type: giftCardOptions.am_giftcard_type.toString()
+      type: giftCardOptions.am_giftcard_type.toString(),
+      ...giftCardDeliveryIdentity(giftCardOptions),
+      ...giftCardBuilderChoicesIdentity(product.product_option.extension_attributes?.budsies_gift_card_builder_choices)
     };
   }
 

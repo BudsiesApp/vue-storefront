@@ -1,0 +1,856 @@
+{
+ "name": "Gift Cards Page - Bottom",
+ "slug": "gift_cards_page_bottom",
+ "full_slug": "blocks/gift_cards_page_bottom",
+ "content": {
+  "_uid": "48a858eb-dd28-422a-8bc8-fd5f04045c2b",
+  "body": [
+   {
+    "_uid": "6099cd2d-2314-4ab4-8f59-d9e07e39c437",
+    "items": [
+     {
+      "_uid": "aa039cb3-3bc4-433d-ad7b-c6551557b013",
+      "image": {
+       "alt": "Christmas ornaments, a snowman and a Christmas tree",
+       "title": "",
+       "filename": "https://a.storyblok.com/f/240095/2749x936/c2e45c4793/gift-cards-christmas-2026-how-deco-desktop.png",
+       "fieldtype": "asset"
+      },
+      "width": "",
+      "alt_tag": "Christmas ornaments, a snowman and a Christmas tree",
+      "display": "",
+      "alignment": "",
+      "component": "image",
+      "title_tag": "",
+      "css_classes": "_art",
+      "has_lightbox": false,
+      "mobile_image": {
+       "alt": "Christmas ornaments, a snowman and a Christmas tree",
+       "title": "",
+       "filename": "https://a.storyblok.com/f/240095/750x872/bbf84caed2/gift-cards-christmas-2026-how-deco-mobile.png",
+       "fieldtype": "asset"
+      },
+      "delay_image_load": false,
+      "spacing_settings": []
+     },
+     {
+      "_uid": "63226d56-94d8-496d-a1e6-d7f5637694e9",
+      "title": "How it works",
+      "display": "",
+      "link_url": {
+       "id": "",
+       "url": "",
+       "linktype": "url",
+       "fieldtype": "multilink",
+       "cached_url": ""
+      },
+      "alignment": "center",
+      "component": "heading",
+      "intro_text": "",
+      "css_classes": "_title",
+      "heading_type": "2",
+      "is_custom_styled": false,
+      "spacing_settings": []
+     },
+     {
+      "_uid": "10ab225c-d854-4a06-a634-9648d761b66d",
+      "items": [
+       {
+        "_uid": "cb330bb2-d292-469e-9de0-de88e255f3dd",
+        "span": {
+         "plugin": "grid-columns-count-plugin",
+         "xsmall": "1"
+        },
+        "items": [
+         {
+          "_uid": "b23b48ba-3208-42b8-9fdf-58761429860e",
+          "image": {
+           "alt": "An envelope with a gift card",
+           "title": "",
+           "filename": "https://a.storyblok.com/f/240095/260x260/67fd5cafb5/gift-cards-christmas-2026-icon-envelope.png",
+           "fieldtype": "asset"
+          },
+          "width": "",
+          "alt_tag": "An envelope with a gift card",
+          "display": "",
+          "alignment": "",
+          "component": "image",
+          "title_tag": "",
+          "css_classes": "_icon",
+          "has_lightbox": false,
+          "mobile_image": {
+           "alt": "An envelope with a gift card",
+           "title": "",
+           "filename": "",
+           "fieldtype": "asset"
+          },
+          "delay_image_load": false,
+          "spacing_settings": []
+         },
+         {
+          "_uid": "49fd7992-e370-47a0-92c7-58a86f8cd92a",
+          "title": "You send the surprise",
+          "display": "",
+          "link_url": {
+           "id": "",
+           "url": "",
+           "linktype": "url",
+           "fieldtype": "multilink",
+           "cached_url": ""
+          },
+          "alignment": "center",
+          "component": "heading",
+          "intro_text": "",
+          "css_classes": "_step-title",
+          "heading_type": "3",
+          "is_custom_styled": false,
+          "spacing_settings": []
+         },
+         {
+          "_uid": "b5ea2c05-7ed6-4daf-b11c-2c5bf62c1949",
+          "content": {
+           "type": "doc",
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "text": "Pick a gift card design, add your note, and we'll deliver it by email — right away or on Christmas morning.",
+               "type": "text"
+              }
+             ]
+            }
+           ]
+          },
+          "display": "mobile-hidden",
+          "alignment": "",
+          "component": "textarea",
+          "css_classes": "_step-text",
+          "spacing_settings": []
+         },
+         {
+          "_uid": "e057e3b9-9510-447b-9ddd-1e550a18639f",
+          "content": {
+           "type": "doc",
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "text": "By email — right away or on Christmas morning.",
+               "type": "text"
+              }
+             ]
+            }
+           ]
+          },
+          "display": "mobile-only",
+          "alignment": "",
+          "component": "textarea",
+          "css_classes": "_step-text",
+          "spacing_settings": []
+         }
+        ],
+        "comment": "",
+        "display": "",
+        "alignment": "",
+        "component": "column",
+        "background": {
+         "plugin": "native-color-picker"
+        },
+        "css_classes": "_step",
+        "spacing_settings": []
+       },
+       {
+        "_uid": "3dbed282-9953-43df-85aa-0cdf6b822de1",
+        "span": {
+         "plugin": "grid-columns-count-plugin",
+         "xsmall": "1"
+        },
+        "items": [
+         {
+          "_uid": "e3c5dbf2-744e-4b07-8d8f-e9c0e2b5ec68",
+          "image": {
+           "alt": "A child's drawing of a monster",
+           "title": "",
+           "filename": "https://a.storyblok.com/f/240095/260x260/d2842bde27/gift-cards-christmas-2026-icon-drawing.png",
+           "fieldtype": "asset"
+          },
+          "width": "",
+          "alt_tag": "A child's drawing of a monster",
+          "display": "",
+          "alignment": "",
+          "component": "image",
+          "title_tag": "",
+          "css_classes": "_icon",
+          "has_lightbox": false,
+          "mobile_image": {
+           "alt": "A child's drawing of a monster",
+           "title": "",
+           "filename": "",
+           "fieldtype": "asset"
+          },
+          "delay_image_load": false,
+          "spacing_settings": []
+         },
+         {
+          "_uid": "a0e4e648-4e65-4e68-8862-e151a05142d1",
+          "title": "Your artist creates",
+          "display": "",
+          "link_url": {
+           "id": "",
+           "url": "",
+           "linktype": "url",
+           "fieldtype": "multilink",
+           "cached_url": ""
+          },
+          "alignment": "center",
+          "component": "heading",
+          "intro_text": "",
+          "css_classes": "_step-title",
+          "heading_type": "3",
+          "is_custom_styled": false,
+          "spacing_settings": []
+         },
+         {
+          "_uid": "ba61b858-37c9-48f5-88e3-0013270831ac",
+          "content": {
+           "type": "doc",
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "text": "They can either draw something new, or pick a favorite photo. Then use the gift card to turn it into a plushie.",
+               "type": "text"
+              }
+             ]
+            }
+           ]
+          },
+          "display": "mobile-hidden",
+          "alignment": "",
+          "component": "textarea",
+          "css_classes": "_step-text",
+          "spacing_settings": []
+         },
+         {
+          "_uid": "18bb2697-38a5-427b-928b-e1cc9005a9b5",
+          "content": {
+           "type": "doc",
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "text": "They can either draw something new, or pick a favorite photo. Then use the gift card to turn it into a plush.",
+               "type": "text"
+              }
+             ]
+            }
+           ]
+          },
+          "display": "mobile-only",
+          "alignment": "",
+          "component": "textarea",
+          "css_classes": "_step-text",
+          "spacing_settings": []
+         }
+        ],
+        "comment": "",
+        "display": "",
+        "alignment": "",
+        "component": "column",
+        "background": {
+         "plugin": "native-color-picker"
+        },
+        "css_classes": "_step",
+        "spacing_settings": []
+       },
+       {
+        "_uid": "33dbc538-683d-48dd-a695-5fa4194de861",
+        "span": {
+         "plugin": "grid-columns-count-plugin",
+         "xsmall": "1"
+        },
+        "items": [
+         {
+          "_uid": "ec87ed00-c62e-4ac8-aa02-a7c19b071f01",
+          "image": {
+           "alt": "The monster drawing made into a plushie",
+           "title": "",
+           "filename": "https://a.storyblok.com/f/240095/260x260/65a19f435d/gift-cards-christmas-2026-icon-plush.png",
+           "fieldtype": "asset"
+          },
+          "width": "",
+          "alt_tag": "The monster drawing made into a plushie",
+          "display": "",
+          "alignment": "",
+          "component": "image",
+          "title_tag": "",
+          "css_classes": "_icon",
+          "has_lightbox": false,
+          "mobile_image": {
+           "alt": "The monster drawing made into a plushie",
+           "title": "",
+           "filename": "",
+           "fieldtype": "asset"
+          },
+          "delay_image_load": false,
+          "spacing_settings": []
+         },
+         {
+          "_uid": "cb3e4c64-4387-4776-bb9d-bbd372e2aabc",
+          "title": "Voilà! Plushie magic!",
+          "display": "",
+          "link_url": {
+           "id": "",
+           "url": "",
+           "linktype": "url",
+           "fieldtype": "multilink",
+           "cached_url": ""
+          },
+          "alignment": "center",
+          "component": "heading",
+          "intro_text": "",
+          "css_classes": "_step-title",
+          "heading_type": "3",
+          "is_custom_styled": false,
+          "spacing_settings": []
+         },
+         {
+          "_uid": "cb2a42ca-521e-44f3-b4c3-a4e1d9817aa4",
+          "content": {
+           "type": "doc",
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "text": "Budsies designers sew each plushie by hand and ship it right to the door — their very own idea, made huggable.",
+               "type": "text"
+              }
+             ]
+            }
+           ]
+          },
+          "display": "mobile-hidden",
+          "alignment": "",
+          "component": "textarea",
+          "css_classes": "_step-text",
+          "spacing_settings": []
+         },
+         {
+          "_uid": "c662d925-62a2-48fd-aedc-5e3f27a7f6b1",
+          "content": {
+           "type": "doc",
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "text": "Sewn by hand by Budsies designers and shipped to the door — made huggable.",
+               "type": "text"
+              }
+             ]
+            }
+           ]
+          },
+          "display": "mobile-only",
+          "alignment": "",
+          "component": "textarea",
+          "css_classes": "_step-text",
+          "spacing_settings": []
+         }
+        ],
+        "comment": "",
+        "display": "",
+        "alignment": "",
+        "component": "column",
+        "background": {
+         "plugin": "native-color-picker"
+        },
+        "css_classes": "_step",
+        "spacing_settings": []
+       }
+      ],
+      "comment": "",
+      "display": "",
+      "alignment": "",
+      "component": "grid",
+      "background": {
+       "plugin": "native-color-picker"
+      },
+      "css_classes": "_steps",
+      "is_collapsed": false,
+      "columns_count": {
+       "medium": 3,
+       "plugin": "grid-columns-count-plugin",
+       "xsmall": 1
+      },
+      "is_cards_mode": true,
+      "card_background": {
+       "color": "#FFFFFF",
+       "plugin": "native-color-picker"
+      },
+      "spacing_settings": [],
+      "vertical_alignment": ""
+     }
+    ],
+    "width": "full",
+    "comment": "",
+    "display": "",
+    "alignment": "",
+    "component": "page_section",
+    "background": {
+     "color": "#10743C",
+     "plugin": "native-color-picker"
+    },
+    "css_classes": "gift-cards-how",
+    "spacing_settings": []
+   },
+   {
+    "_uid": "47b98d10-8c98-47cf-9b8d-15d3a096cf59",
+    "items": [
+     {
+      "_uid": "66007923-ffed-4e93-b8f8-60c36b238875",
+      "items": [
+       {
+        "_uid": "e09b89f3-5f6a-4655-a257-839ad86d1291",
+        "span": {
+         "medium": 8,
+         "plugin": "grid-columns-count-plugin",
+         "xsmall": "1"
+        },
+        "items": [
+         {
+          "_uid": "c8c2dc61-60ee-4faf-9c8d-24f515e4772b",
+          "title": "Families love their Budsies",
+          "display": "",
+          "link_url": {
+           "id": "",
+           "url": "",
+           "linktype": "url",
+           "fieldtype": "multilink",
+           "cached_url": ""
+          },
+          "alignment": "left",
+          "component": "heading",
+          "intro_text": "",
+          "css_classes": "_title",
+          "heading_type": "2",
+          "is_custom_styled": false,
+          "spacing_settings": []
+         },
+         {
+          "_uid": "840d813d-ad25-4893-8f30-649ef66c40d1",
+          "content": {
+           "type": "doc",
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "text": "4.7 ",
+               "type": "text",
+               "marks": [
+                {
+                 "type": "bold"
+                }
+               ]
+              },
+              {
+               "text": "★★★★★",
+               "type": "text",
+               "marks": [
+                {
+                 "type": "textStyle",
+                 "attrs": {
+                  "color": "#F5B301"
+                 }
+                }
+               ]
+              },
+              {
+               "text": " · Thousands of reviews",
+               "type": "text",
+               "marks": [
+                {
+                 "type": "bold"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          "display": "",
+          "alignment": "",
+          "component": "textarea",
+          "css_classes": "_rating",
+          "spacing_settings": []
+         }
+        ],
+        "comment": "",
+        "display": "",
+        "alignment": "",
+        "component": "column",
+        "background": {
+         "plugin": "native-color-picker"
+        },
+        "css_classes": "",
+        "spacing_settings": []
+       },
+       {
+        "_uid": "c52450a9-b10f-4505-883a-692239b69153",
+        "span": {
+         "medium": 4,
+         "plugin": "grid-columns-count-plugin",
+         "xsmall": "1"
+        },
+        "items": [
+         {
+          "_uid": "69d7b2ed-3a5c-429e-a23f-ea5e03f59bfa",
+          "content": {
+           "type": "doc",
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "text": "Read all reviews →",
+               "type": "text",
+               "marks": [
+                {
+                 "type": "bold"
+                },
+                {
+                 "type": "link",
+                 "attrs": {
+                  "href": "/reviews/",
+                  "uuid": null,
+                  "anchor": null,
+                  "target": null,
+                  "linktype": "url"
+                 }
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          "display": "",
+          "alignment": "",
+          "component": "textarea",
+          "css_classes": "_all-reviews",
+          "spacing_settings": []
+         }
+        ],
+        "comment": "",
+        "display": "",
+        "alignment": "",
+        "component": "column",
+        "background": {
+         "plugin": "native-color-picker"
+        },
+        "css_classes": "",
+        "spacing_settings": []
+       }
+      ],
+      "comment": "",
+      "display": "",
+      "alignment": "",
+      "component": "grid",
+      "background": {
+       "plugin": "native-color-picker"
+      },
+      "css_classes": "_header",
+      "is_collapsed": false,
+      "columns_count": {
+       "medium": 12,
+       "plugin": "grid-columns-count-plugin",
+       "xsmall": 1
+      },
+      "is_cards_mode": false,
+      "card_background": {
+       "plugin": "native-color-picker"
+      },
+      "spacing_settings": [],
+      "vertical_alignment": "bottom"
+     },
+     {
+      "_uid": "f0899db5-eebc-4eb7-bbc9-572f9f0948a6",
+      "widget": "testimonial_carousel",
+      "display": "",
+      "alignment": "",
+      "component": "reviews",
+      "css_classes": "_carousel",
+      "spacing_settings": []
+     }
+    ],
+    "width": "full",
+    "comment": "",
+    "display": "",
+    "alignment": "",
+    "component": "page_section",
+    "background": {
+     "plugin": "native-color-picker"
+    },
+    "css_classes": "gift-cards-reviews",
+    "spacing_settings": []
+   },
+   {
+    "_uid": "b285edcd-e5a7-41c2-80d4-6cca8ac9ef27",
+    "items": [
+     {
+      "_uid": "b746be29-0a89-4d92-abbb-42014a871a9c",
+      "title": "Gift card questions",
+      "display": "",
+      "link_url": {
+       "id": "",
+       "url": "",
+       "linktype": "url",
+       "fieldtype": "multilink",
+       "cached_url": ""
+      },
+      "alignment": "left",
+      "component": "heading",
+      "intro_text": "",
+      "css_classes": "_title",
+      "heading_type": "2",
+      "is_custom_styled": false,
+      "spacing_settings": []
+     },
+     {
+      "_uid": "b807f017-5294-49c4-a1fe-027c03cb02e6",
+      "body": [
+       {
+        "_uid": "b29fc727-b5b2-40d1-b450-c66f45a45fa8",
+        "content": {
+         "type": "doc",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "text": "By email, right after checkout, on Christmas morning, or on a date you pick.",
+             "type": "text"
+            }
+           ]
+          }
+         ]
+        },
+        "display": "",
+        "alignment": "",
+        "component": "textarea",
+        "css_classes": "",
+        "spacing_settings": []
+       }
+      ],
+      "title": "How do gift cards get delivered?",
+      "display": "",
+      "alignment": "",
+      "component": "collapsible_block",
+      "css_classes": "_question",
+      "heading_type": "3",
+      "spacing_settings": []
+     },
+     {
+      "_uid": "e6611ab4-8c86-4064-b995-72b93c0d5025",
+      "body": [
+       {
+        "_uid": "e0c632ef-b5ee-40d8-88d6-ddb3b468f239",
+        "content": {
+         "type": "doc",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "text": "Yes — Budsies, Selfies, Specialty Commissions, pillows and more. If the chosen creation costs more, the difference is simply paid at checkout.",
+             "type": "text"
+            }
+           ]
+          }
+         ]
+        },
+        "display": "",
+        "alignment": "",
+        "component": "textarea",
+        "css_classes": "",
+        "spacing_settings": []
+       }
+      ],
+      "title": "Can the gift card be used on any product?",
+      "display": "",
+      "alignment": "",
+      "component": "collapsible_block",
+      "css_classes": "_question",
+      "heading_type": "3",
+      "spacing_settings": []
+     },
+     {
+      "_uid": "e25e7c6f-ea3e-4a30-9429-55926423123a",
+      "body": [
+       {
+        "_uid": "e8b031c3-9246-4a74-bf66-0955e744c64f",
+        "content": {
+         "type": "doc",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "text": "The card holds a dollar balance. If the chosen creation costs more, the difference is paid at checkout.",
+             "type": "text"
+            }
+           ]
+          }
+         ]
+        },
+        "display": "",
+        "alignment": "",
+        "component": "textarea",
+        "css_classes": "",
+        "spacing_settings": []
+       }
+      ],
+      "title": "What if prices change before it’s used?",
+      "display": "",
+      "alignment": "",
+      "component": "collapsible_block",
+      "css_classes": "_question",
+      "heading_type": "3",
+      "spacing_settings": []
+     },
+     {
+      "_uid": "97d582e6-f39f-4323-a24f-40f718188711",
+      "body": [
+       {
+        "_uid": "a555ef3a-b83c-4e4a-8764-d35d0a337d10",
+        "content": {
+         "type": "doc",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "text": "It stays on the card for their next order.",
+             "type": "text"
+            }
+           ]
+          }
+         ]
+        },
+        "display": "",
+        "alignment": "",
+        "component": "textarea",
+        "css_classes": "",
+        "spacing_settings": []
+       }
+      ],
+      "title": "What happens to any leftover balance?",
+      "display": "",
+      "alignment": "",
+      "component": "collapsible_block",
+      "css_classes": "_question",
+      "heading_type": "3",
+      "spacing_settings": []
+     },
+     {
+      "_uid": "a51de05e-9b71-43f8-a35c-48ce9e067e06",
+      "body": [
+       {
+        "_uid": "ba4e14e6-3c62-4a3e-99ed-04e5f6448837",
+        "content": {
+         "type": "doc",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "text": "No fees, and the card doesn't expire.",
+             "type": "text"
+            }
+           ]
+          }
+         ]
+        },
+        "display": "",
+        "alignment": "",
+        "component": "textarea",
+        "css_classes": "",
+        "spacing_settings": []
+       }
+      ],
+      "title": "Is there a fee? What’s the fine print?",
+      "display": "",
+      "alignment": "",
+      "component": "collapsible_block",
+      "css_classes": "_question",
+      "heading_type": "3",
+      "spacing_settings": []
+     },
+     {
+      "_uid": "ceb124bf-707f-4f62-9f33-51d0dc61f1fb",
+      "body": [
+       {
+        "_uid": "45437ea1-bd6c-4f28-b29d-a4929b1f30f6",
+        "content": {
+         "type": "doc",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "text": "Contact Us",
+             "type": "text",
+             "marks": [
+              {
+               "type": "link",
+               "attrs": {
+                "href": "https://support.budsies.com/support/home",
+                "uuid": null,
+                "anchor": null,
+                "target": "_blank",
+                "linktype": "url"
+               }
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        "display": "",
+        "alignment": "",
+        "component": "textarea",
+        "css_classes": "",
+        "spacing_settings": []
+       }
+      ],
+      "title": "Have additional questions?",
+      "display": "",
+      "alignment": "",
+      "component": "collapsible_block",
+      "css_classes": "_question",
+      "heading_type": "3",
+      "spacing_settings": []
+     }
+    ],
+    "width": "full",
+    "comment": "",
+    "display": "",
+    "alignment": "",
+    "component": "page_section",
+    "background": {
+     "plugin": "native-color-picker"
+    },
+    "css_classes": "gift-cards-faq",
+    "spacing_settings": []
+   }
+  ],
+  "component": "block"
+ }
+}
