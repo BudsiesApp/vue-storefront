@@ -98,7 +98,7 @@ export function serverHarness (render: (ctx: any) => any, tagging = true, enable
   };
   const config = {
     server: {
-      useOutputCache: enabled, useOutputCacheTagging: tagging,
+      useOutputCache: enabled, useOutputCacheTagging: tagging, storyblokPreviewQueryPrefix: '_storyblok',
       availableCacheTags: ['page', 'redirect'],
       invalidateCacheKey: 'synthetic-secret'
     },
@@ -132,6 +132,7 @@ export function serverHarness (render: (ctx: any) => any, tagging = true, enable
       errorHandler, logFinalFailure: logger.error,
       onMiss: () => {
         const ctx = context(req, res);
+        ctx.url = decodeURI(cacheRequest.cleanUrl);
         return renderSsrResponse({
           render: () => renderer.renderToString(ctx),
           renderHandler: createRenderResponseHandler({

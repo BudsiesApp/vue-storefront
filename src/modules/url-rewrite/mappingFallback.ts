@@ -11,6 +11,7 @@ import { setServerRedirect } from '@vue-storefront/core/request-services';
 import { Context } from '@vue-storefront/core/scripts/utils/types';
 
 import { getUrlRewriteRouteData } from './helpers/get-url-rewrite-route-data.function';
+import { buildUrlRewriteDestination } from './helpers/build-url-rewrite-destination';
 import { UrlRewrite } from './store/types/url-rewrite.interface';
 
 export const mappingFallbackForUrlRewrite = async (
@@ -49,13 +50,7 @@ export const mappingFallbackForUrlRewrite = async (
     );
   }
 
-  let query = queryString.stringify(params);
-
-  if (query) {
-    query = `?${query}`;
-  }
-
-  const ssrRedirectFullPath = `/${targetPath}/${query}`;
+  const ssrRedirectFullPath = buildUrlRewriteDestination(targetPath, queryString.stringify(params));
 
   // serverPrefetch case, AsyncDataLoader is not used
   if (redirect) {

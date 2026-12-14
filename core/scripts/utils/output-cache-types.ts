@@ -18,7 +18,7 @@ export interface OutputCacheStorage {
 }
 
 export interface OutputCacheConfig {
-  server: { useOutputCache: boolean; useOutputCacheTagging: boolean };
+  server: { useOutputCache: boolean; useOutputCacheTagging: boolean; storyblokPreviewQueryPrefix: string };
   abTesting?: { cookieKey?: string };
 }
 
@@ -28,6 +28,7 @@ export interface CacheLogger {
 }
 
 export interface CacheRequest extends PageCacheUrl {
+  preview?: boolean;
   key: string;
   cookieHeader?: string;
   abCookie?: string;

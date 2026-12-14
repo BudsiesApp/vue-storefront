@@ -72,6 +72,26 @@ describe('traffic attribution raw capture helpers', () => {
     expect(window.location.search).toContain('password=synthetic');
   });
 
+  it('excludes repeated customization values under shipped and fallback settings', () => {
+    const settings = config.trafficAttribution as any;
+    const original = settings.sensitiveQueryKeys;
+    const template = fs.readFileSync('config/local.json.template', 'utf8');
+    const shipped = JSON.parse(template.match(/"sensitiveQueryKeys":\s*(\[[\s\S]*?\])/)[1]);
+    window.history.pushState({}, '', '/landing?customization=front.paw&customization=back.heart&utm_source=test');
+    try {
+      for (const keys of [undefined, shipped]) {
+        settings.sensitiveQueryKeys = keys;
+        const touch = getTrafficAttributionDataFromRoute({
+          query: { customization: ['front.paw', 'back.heart'], utm_source: 'test' }
+        } as any);
+        expect(touch.query_params).toEqual({ utm_source: 'test' });
+        expect(window.location.search).toContain('customization=front.paw');
+      }
+    } finally {
+      settings.sensitiveQueryKeys = original;
+    }
+  });
+
   it('builds a raw touch from the browser landing context and filtered route query', () => {
     const touch = getTrafficAttributionDataFromRoute({
       query: {

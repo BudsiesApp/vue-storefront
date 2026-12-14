@@ -61,8 +61,8 @@ describe('Country-independent output shares a single response', () => {
       expect(response.body).not.toMatch(/United States|International|Christmas/);
     }
     expect(h.renderer.renderToString).toHaveBeenCalledTimes(1);
-    expect([...h.cache.entries.keys()]).toEqual(['page:main:/holiday/']);
-    expect(h.cache.entries.get('page:main:/holiday/').entry.kind).toBe('response');
+    expect([...h.cache.entries.keys()]).toEqual(['page:main:%2Fholiday%2F']);
+    expect(h.cache.entries.get('page:main:%2Fholiday%2F').entry.kind).toBe('response');
     h.cache.now += 900;
     expect((await h.visit('/holiday/', 'detected_country=FR')).get('x-vs-cache')).toBe('Miss');
   });

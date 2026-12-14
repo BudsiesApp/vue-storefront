@@ -137,7 +137,7 @@ describe('Response and cleanup failures are contained', () => {
     expect(h.cache.entries.size).toBe(0);
     release();
     await settleWrites();
-    expect(h.cache.entries.get('page:main:/pending/').entry).toMatchObject({ kind: 'response', body: 'country HTML' });
+    expect(h.cache.entries.get('page:main:%2Fpending%2F').entry).toMatchObject({ kind: 'response', body: 'country HTML' });
     expect(h.cache.set.mock.calls[0][2]).toEqual(['page']);
     expect(res.get('x-vs-cache-tags')).toContain('page');
     expect(res.redirect).not.toHaveBeenCalled();
