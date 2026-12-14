@@ -21,13 +21,28 @@ it('gives the rewrite target precedence over conflicting legacy selections on bo
   const request = 'front_design=phrasePetsiesForeverInHeart&back_design=heart&utm_source=test';
   const converted = convertLegacyCustomizationQuery(new URLSearchParams(request)).toString();
   const server = buildUrlRewriteDestination(target, converted);
-  const browser = getUrlRewriteRouteData('/pet-paw-custom-pillow/', target, request).params.targetPath;
+  const cachedTarget = getUrlRewriteRouteData('/pet-paw-custom-pillow/', target).params.targetPath;
+  const browser = buildUrlRewriteDestination(cachedTarget, request);
   for (const destination of [server, browser]) {
     const url = new URL(destination, 'https://example.test');
     expect(url.searchParams.get('front_design')).toBe('phrasepetsiesfoundpaw');
     expect(url.searchParams.getAll('customization')).not.toContain('front_design.phrasePetsiesForeverInHeart');
     expect(url.searchParams.get('utm_source')).toBe('test');
     expect(url.searchParams.get('back_design') || url.searchParams.get('customization')).toMatch(/heart/);
+  }
+});
+
+it('merges independent wrapper selections for new and converted legacy requests', () => {
+  const target = '/create?customization=front_design.paw&x=target#details';
+  for (const request of [
+    'customization=back_design.heart&customization=front_design.other&x=request&utm_source=test',
+    convertLegacyCustomizationQuery(new URLSearchParams('back_design=heart&front_design=other&x=request&utm_source=test')).toString()
+  ]) {
+    const url = new URL(buildUrlRewriteDestination(target, request), 'https://example.test');
+    expect(url.searchParams.getAll('customization')).toEqual(['front_design.paw', 'back_design.heart']);
+    expect(url.searchParams.get('x')).toBe('target');
+    expect(url.searchParams.get('utm_source')).toBe('test');
+    expect(url.hash).toBe('#details');
   }
 });
 

@@ -17,7 +17,7 @@ The customization form's existing query composable runs for all customization la
 
 Use a small browser-independent helper in `src/modules/customization-system/helpers/` to read and build pairs and convert old parameters. Keep the six legacy names together in a separate array used by the conversion and the browser fallback. Split each decoded value on its first dot, discarding entries with a missing separator or an empty side. For mixed links, a well-formed new pair takes precedence for its option. The format is readable and the existing router supports repeated keys and literal dots without a new parser or schema.
 
-Adapt `use-selected-option-value-url-query.ts` at its existing read and write points. Only options flagged `showInUrlQuery` and their available values participate. Resolve value SKUs case-insensitively and write catalog SKUs in customization order, retaining the existing selection, availability and form-state flow. Build a fresh list from current selections on browser writes, remove recognized legacy keys, and preserve unrelated query entries and the fragment. Compare the resulting query by value so repeated pairs do not trigger a no-op router replacement. Reading during SSR must apply selections without issuing a client-style URL update.
+Adapt `use-selected-option-value-url-query.ts` at its existing read and write points. Only options flagged `showInUrlQuery` and their available values participate. Resolve value SKUs case-insensitively, deduplicate resolved value IDs in URL order, and apply the option's selection limit. Keep a single selection as a scalar so the design preview receives the value shape it expects. On browser writes, build a fresh list using catalog SKUs in customization order, remove recognized legacy keys, and preserve unrelated query entries and the fragment. Compare the resulting query by value so repeated pairs do not trigger a no-op router replacement. Reading during SSR must apply selections without issuing a client-style URL update.
 
 ### Convert legacy page requests before shared caching
 
@@ -33,7 +33,9 @@ Detect any decoded query name starting with the configured `_storyblok` prefix a
 
 ### Share destination construction between server and browser rewrites
 
-Use one destination builder for `mappingFallback.ts` and `get-url-rewrite-route-data.function.ts`. Split target pathname, query and fragment before slash normalization, including where the target is read from the index. Keep the destination query as supplied; merge request pairs only for absent keys, consistent with the server's existing stripped-query append logic. Treat a legacy target key and a converted request pair for the same option as the same destination selection, so conversion before SSR does not change precedence. Continue to record redirects for the server using the current request-services path and retain the configured rewrite status. A rewrite destination with legacy keys can then go through the full-page converter or be read directly by the browser form.
+The SSR fallback builds the redirect destination from the indexed target and the clean request query. The URL dispatcher caches browser route data by pathname, so `get-url-rewrite-route-data.function.ts` stores only the indexed target as `targetPath`, including the target's own query. The theme's `url-rewrite` guard calls the same destination builder with the current navigation's query each time the rewrite is followed.
+
+Split target pathname, query and fragment before slash normalization. Keep the destination query as supplied. Merge design pairs separately by option SKU across new and legacy formats: retain destination values and add request selections for options absent from the destination. An early legacy conversion on a full page load therefore gives the same selections as in-app navigation. For ordinary parameters, add request pairs only for names absent from the destination. Continue to record redirects for the server using the current request-services path and retain the configured rewrite status. A rewrite destination with legacy keys can then go through the full-page converter or be read directly by the browser form.
 
 ### Update producers and existing filtering
 
@@ -46,6 +48,7 @@ Remove `productDesign: route.query.product_design` from the 11 Petsies routes. `
 - Different ordering or case of otherwise equivalent selections can still make separate cache entries. Keep incoming pair order; a catalog lookup or extra canonicalization in the cache layer would add complexity without being needed to remove tracking-based fragmentation.
 - Compatibility only covers the six shipped legacy names. Leave that list in use until historical links are migrated; unknown keys can still reach the browser but are not interpreted as legacy choices.
 - The fixed query policy narrows what SSR can see. The category filter/sort UI is currently disabled and the URL dispatcher for `childSku` is disabled; enabled server-rendered query features would need an explicit cache-policy decision.
+- Existing category links with filter or sort parameters now show the unfiltered category in its default sort order.
 
 ## Migration Plan
 

@@ -16,15 +16,22 @@ export function buildUrlRewriteDestination (target: string, query = ''): string 
   for (const name of legacyCustomizationQueryNames) {
     if (Object.prototype.hasOwnProperty.call(parsedTarget, name)) targetOptions.add(name);
   }
+  const customizationPairs: string[] = [];
   const requestQuery = query.replace(/^\?/, '').split('&').filter(pair => {
     const parsed = queryString.parse(`?${pair}`);
     const name = Object.keys(parsed)[0];
     if (legacyCustomizationQueryNames.includes(name) && targetOptions.has(name)) return false;
     if (name !== 'customization') return true;
     const selections = readCustomizationRouteQuery(parsed);
-    return !selections.length || !targetOptions.has(selections[0][0]);
+    if (selections.length && targetOptions.has(selections[0][0])) return false;
+    if (Object.prototype.hasOwnProperty.call(parsedTarget, 'customization')) {
+      if (selections.length) customizationPairs.push(pair);
+      return false;
+    }
+    return true;
   }).join('&');
   const normalizedPath = pathname.replace(/^\/+|\/+$/g, '');
   const path = normalizedPath ? `/${normalizedPath}/` : '/';
-  return appendStrippedQuery(`${path}${targetQuery}${hash}`, requestQuery);
+  const destination = appendStrippedQuery(`${path}${targetQuery}`, requestQuery);
+  return `${destination}${customizationPairs.length ? `&${customizationPairs.join('&')}` : ''}${hash}`;
 }

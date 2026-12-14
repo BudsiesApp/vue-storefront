@@ -10,13 +10,19 @@ Carry selected product designs in a stable storefront URL format so shared links
 
 The storefront SHALL represent each selected value for a URL-enabled option as `customization=<option_sku>.<value_sku>`. A multi-select option SHALL use a separate pair for each selected value. The first dot SHALL separate the option SKU from the value SKU. The form SHALL pre-select matching available values during SSR and in-app navigation, matching the option SKU exactly and the value SKU without regard to letter case. Malformed pairs and unavailable selections SHALL be ignored.
 
+For each option, repeated matches for the same value SHALL count once, including case variants. The form SHALL keep the first distinct matching values in URL order up to the option's selection limit. A single-select option SHALL receive only the first match as a single selection.
+
 #### Scenario: Open a shared link to a configured product
 - **WHEN** a product page is opened with `?customization=front_design.paw&customization=back_design.heart`, both values are available, and one supplied value SKU differs from its stored SKU in letter case only
 - **THEN** the matching front and back designs are already selected in the server-rendered page
 
 #### Scenario: Open a link with multiple selections for one option
-- **WHEN** an in-app navigation supplies `?customization=bad-pair&customization=style.first&customization=style.second` for a multi-select option with both values available
-- **THEN** the malformed pair has no effect and the form selects both values for `style`
+- **WHEN** an in-app navigation supplies `?customization=bad-pair&customization=style.first&customization=style.FIRST&customization=style.second&customization=style.third` for a multi-select option with a limit of two and all three values available
+- **THEN** the malformed and duplicate pairs have no effect, and the form selects `first` and `second` for `style`
+
+#### Scenario: Repeated front-design values leave the single-select preview intact
+- **WHEN** a single-select front-design option receives available values `paw`, `PAW` and `star` in that order
+- **THEN** the form selects only `paw` and displays its design preview
 
 ### Requirement: Form updates write only current customization selections
 
@@ -50,8 +56,20 @@ Storefront category links for customizable blankets and phrase pillows SHALL use
 
 ### Requirement: Magento rewrite targets preserve their query
 
-When following a Magento URL rewrite through a server redirect or in-app navigation, the storefront SHALL normalize the slash on the target pathname, retain the target's query and merge in request pairs for keys absent from the target query. Target pairs SHALL retain their values and repetitions. The customization form SHALL apply design selections in the destination URL using the same new and legacy rules as for direct links.
+When following a Magento URL rewrite through a server redirect or in-app navigation, the storefront SHALL normalize the slash on the target pathname and merge the destination query with the query from the current visit. It SHALL merge customization selections by option SKU across the new and recognized legacy formats. If both queries select values for the same option, the destination's values SHALL win; selections for other options from the request SHALL be retained even if the destination already uses `customization`. For ordinary query parameters, the storefront SHALL merge by parameter name, retaining the destination's values and repetitions when names match. The customization form SHALL apply the merged selections using the same new and legacy rules as for direct links.
 
 #### Scenario: Follow an existing Magento rewrite to a design
 - **WHEN** the request opens a rewrite such as `/pet-paw-custom-pillow/` with an unrelated query parameter and the indexed target is a customization page with a lowercase legacy value SKU
 - **THEN** the target pathname ends with a slash before the query, the target design and unrelated request parameter survive navigation, and the matching design is pre-selected
+
+#### Scenario: An independent request selection survives a destination using customization
+- **WHEN** a full page load or in-app navigation follows a rewrite whose destination contains `customization=front_design.paw`, and the request supplies `customization=back_design.heart` or legacy `back_design=heart`
+- **THEN** the destination page pre-selects `paw` in front and `heart` in back
+
+#### Scenario: Destination values win across formats
+- **WHEN** a rewrite destination specifies legacy `front_design=paw` and `page=2`, and the request supplies `customization=front_design.star` and `page=3`
+- **THEN** the destination page pre-selects `paw`, and the destination URL keeps `page=2`
+
+#### Scenario: Two in-app visits to the same rewrite select different designs
+- **WHEN** a shopper visits the same rewrite twice in the app, first with `customization=back_design.heart` and then with `customization=back_design.star`, and the destination specifies no back design
+- **THEN** the first visit pre-selects `heart` and the second pre-selects `star`

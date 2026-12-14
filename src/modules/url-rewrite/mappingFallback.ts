@@ -43,11 +43,7 @@ export const mappingFallbackForUrlRewrite = async (
   const redirectCode = urlRewriteForRequestPath.redirectCode;
 
   if (!isServer) {
-    return getUrlRewriteRouteData(
-      url,
-      targetPath,
-      queryString.stringify(params)
-    );
+    return getUrlRewriteRouteData(url, targetPath);
   }
 
   const ssrRedirectFullPath = buildUrlRewriteDestination(targetPath, queryString.stringify(params));

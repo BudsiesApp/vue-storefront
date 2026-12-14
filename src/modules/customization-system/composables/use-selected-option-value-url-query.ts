@@ -144,7 +144,8 @@ export function useSelectedOptionValueUrlQuery (
       for (const sku of selectedValuesSkus) {
         const optionValue = customization.optionData.values?.find((value) => value.sku?.toLowerCase() === sku.toLowerCase());
 
-        if (optionValue && !!availableOptionValueDictionary.value[optionValue.id]) {
+        if (optionValue && availableOptionValueDictionary.value[optionValue.id] &&
+          !relatedOptionValues.some(value => value.id === optionValue.id)) {
           relatedOptionValues.push(optionValue);
         }
       }
@@ -153,9 +154,10 @@ export function useSelectedOptionValueUrlQuery (
         continue;
       }
 
-      const value = relatedOptionValues.length > 1
-        ? relatedOptionValues.map((item) => item.id)
-        : relatedOptionValues[0].id;
+      const maxValuesCount = customization.optionData.maxValuesCount;
+      const selectedIds = relatedOptionValues.map(item => item.id);
+      const limitedIds = maxValuesCount > 0 ? selectedIds.slice(0, maxValuesCount) : selectedIds;
+      const value = limitedIds.length > 1 ? limitedIds : limitedIds[0];
 
       if (!value) {
         continue;

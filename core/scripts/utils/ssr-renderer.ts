@@ -105,8 +105,11 @@ function initTemplatesCache (config, compileOptions) {
  * cache-ignored query parameters so rendered output matches its cache key.
  */
 function initSSRRequestContext (app, req, res, config, renderUrl: string = req.url): Context {
+  const queryIndex = renderUrl.indexOf('?');
+  const pathname = queryIndex < 0 ? renderUrl : renderUrl.slice(0, queryIndex);
+  const query = queryIndex < 0 ? '' : renderUrl.slice(queryIndex);
   return {
-    url: decodeURI(renderUrl),
+    url: decodeURI(pathname) + query,
     output: {
       prepend: (context) => { return ''; },
       append: (context) => { return ''; },

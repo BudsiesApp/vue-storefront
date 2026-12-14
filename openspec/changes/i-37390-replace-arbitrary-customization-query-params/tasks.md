@@ -3,7 +3,7 @@
 ## 1. Customization format and compatibility
 
 - [x] 1.1 Add the shared pair helper and separate legacy-name list. Test repeated values, first-dot splitting, malformed entries and new-pair precedence for mixed links.
-- [x] 1.2 Update the form query composable to read the new and legacy formats and write current selections only. Extend its tests for case-insensitive value matching, multi-select, stale-pair and legacy-key removal, and unrelated query preservation.
+- [x] 1.2 Update the form query composable to read the new and legacy formats and write current selections only. Test case-insensitive matching, duplicate and excess values in URL order, stale-pair and legacy-key removal, and unrelated query preservation.
 - [x] 1.3 Add and test the pre-render legacy HTTP 301, covering conversion before cache lookup, a missing trailing slash, repeated values and unrelated query preservation.
 
 ## 2. SSR output cache and redirects
@@ -11,7 +11,7 @@
 - [x] 2.1 Switch shared SSR URL and key generation to the `page`/`customization` allowlist. Update the cache tests for allowed-value differences, repeat order, non-allowlisted key reuse, clean SSR and raw query forwarding on fresh and cached redirects.
 - [x] 2.2 Implement Storyblok preview bypass at the cache-request boundary. Test that a prefixed query reaches rendering, a preview redirect reattaches only that request's excluded credential pairs, and neither response reads or writes the cache, even with a warm public entry.
 - [x] 2.3 Preserve the raw query in the regular trailing-slash redirect. Verify a 301 keeps all repeated customization pairs and unrelated encoded pairs unchanged.
-- [x] 2.4 Share Magento rewrite destination construction between the SSR fallback and browser route helper. Test pathname normalization, preserved target and request query pairs, destination-key precedence, and legacy selections in a target.
+- [x] 2.4 Share Magento rewrite destination construction between the SSR fallback and the browser route guard. Cache only the indexed target in browser route data and merge the current query in the guard on each visit. Test pathname normalization, merge precedence across both formats, and two visits to the same rewrite with different selections.
 
 ## 3. Link producers and attribution
 
