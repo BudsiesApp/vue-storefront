@@ -8,8 +8,19 @@ import { SET_PRODUCT_DISCOUNTED_PRICE_MUTATION } from '@vue-storefront/core/modu
 
 import { PromotionPlatformService } from '../promotion-platform.service';
 import PromotionPlatformState from '../types/PromotionPlatformState';
+import { CampaignContent } from '../types/CampaignContent.interface';
 import CampaignsGetAPIResponse from '../types/CampaignsGetAPIResponse';
 import * as types from '../types/StoreMutations';
+import { CAMPAIGN_CONTENT } from '../types/local-storage-key';
+import { applyAfterAppMount } from '../helpers/wait-for-app-mount';
+
+function saveCampaignContent (campaignContent: CampaignContent): Promise<void> {
+  return StorageManager.get(types.SN_PROMOTION_PLATFORM)
+    .setItem(CAMPAIGN_CONTENT, campaignContent)
+    .catch((reason) => {
+      Logger.error(reason)()
+    });
+}
 
 export const actions: ActionTree<PromotionPlatformState, any> = {
   async updateActiveCampaign ({ commit, getters }, data: { dataParam?: string, cartId?: string }): Promise<void> {
@@ -17,7 +28,8 @@ export const actions: ActionTree<PromotionPlatformState, any> = {
 
     const content = await PromotionPlatformService.updateActiveCampaign(campaignToken, data.dataParam, data.cartId);
 
-    commit(types.SET_CAMPAIGN_CONTENT, content.campaignContent);
+    saveCampaignContent(content.campaignContent);
+    applyAfterAppMount(() => commit(types.SET_CAMPAIGN_CONTENT, content.campaignContent));
     commit(types.SET_CAMPAIGN_TOKEN, content.campaignToken);
   },
   async fetchActiveCampaign (
@@ -26,7 +38,8 @@ export const actions: ActionTree<PromotionPlatformState, any> = {
   ): Promise<CampaignsGetAPIResponse> {
     const content = await PromotionPlatformService.fetchActiveCampaign(cartId, userToken);
 
-    commit(types.SET_CAMPAIGN_CONTENT, content.campaignContent);
+    saveCampaignContent(content.campaignContent);
+    applyAfterAppMount(() => commit(types.SET_CAMPAIGN_CONTENT, content.campaignContent));
     commit(types.SET_CAMPAIGN_TOKEN, content.campaignToken);
 
     return content;

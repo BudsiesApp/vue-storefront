@@ -75,15 +75,20 @@ const invokeClientEntry = async () => {
       !(router as any).history.pending && // there is no pending in router history
       !(app as any)._isMounted // it's not mounted before
 
-    if (canBeMounted()) {
+    const mountApp = () => {
+      if (!canBeMounted()) {
+        return
+      }
+
       app.$mount('#app')
+      coreHooksExecutors.afterAppMounted()
     }
+
+    mountApp()
     router.beforeResolve((to, from, next) => {
       if (!from.name) {
         next()
-        if (canBeMounted()) {
-          app.$mount('#app')
-        }
+        mountApp()
         return // do not resolve asyncData on server render - already been done
       }
       if (!Vue.prototype.$cacheTags) Vue.prototype.$cacheTags = new Set<string>()
