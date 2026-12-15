@@ -7,9 +7,9 @@ jest.mock('@vue-storefront/core/application-services', () => ({
 }));
 
 function deferred () {
-  let resolve!: () => void;
-  const promise = new Promise<void>((resolvePromise) => { resolve = resolvePromise; });
-  return { promise, resolve };
+  let resolveLater: () => void = () => undefined;
+  const promise = new Promise<void>((resolve) => { resolveLater = resolve; });
+  return { promise, resolve: () => resolveLater() };
 }
 
 describe('useTextDirectives', () => {
