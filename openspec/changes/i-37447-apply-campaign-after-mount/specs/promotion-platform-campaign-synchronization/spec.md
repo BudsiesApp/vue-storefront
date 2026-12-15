@@ -1,0 +1,69 @@
+# Spec Delta
+
+## Purpose
+
+Keep the server-rendered page usable while the browser receives the customer's campaign, then keep the banner and campaign prices in sync across tabs.
+
+## ADDED Requirements
+
+### Requirement: Campaign requests proceed independently of mount
+
+The storefront SHALL start campaign requests at their existing session, login and cart recovery triggers. Each operation SHALL complete for its caller with its existing return value and make the campaign token available for cart creation as soon as the response arrives, without waiting for the app to mount.
+
+#### Scenario: Returning customer needs a second request
+- **WHEN** a signed-in customer with a cart and no campaign link receives an empty cart campaign before mount
+- **THEN** the storefront starts the follow-up campaign update immediately, even if the app has not mounted
+- **AND** the empty response does not replace the server campaign during hydration
+
+#### Scenario: Cart creation needs an early token
+- **WHEN** a campaign response supplies a token before mount and the browser starts cart creation before mount
+- **THEN** cart creation uses the received token while the page still uses the server campaign
+
+### Requirement: Initial hydration preserves the server campaign
+
+The storefront SHALL hydrate with the server campaign and its discounts. Campaign responses, including failed requests treated as empty campaigns, and changes from another tab MUST NOT cause a hydration mismatch, interrupt mounting or temporarily remove visible server-rendered Storyblok blocks.
+
+#### Scenario: Blocked campaign update on a content page
+- **WHEN** a fresh browser session loads `/gift-box/` in development with `active-campaign-update-requests` blocked
+- **THEN** the console shows no campaign hydration mismatch warning and the top Storyblok block keeps its server-rendered height throughout page initialization
+- **AND** after mount the empty campaign hides the banner and removes campaign discounts
+
+#### Scenario: Customer campaign adds a banner or timer
+- **WHEN** the server renders no visible banner or a banner without a timer and the browser receives a campaign adding that missing banner or timer before mount
+- **THEN** the app mounts and links work even with development-only hydration checks disabled
+- **AND** the new banner or running timer appears after mount
+
+#### Scenario: Customer campaign removes the title and timer
+- **WHEN** the server renders a titled countdown and an early campaign supplies a visible description without a title and with the timer disabled
+- **THEN** the loaded page shows the new description without the old title or timer
+
+### Requirement: Banner and prices follow the latest campaign
+
+Immediately after mount the storefront SHALL apply the latest campaign content received across requests and other tabs, including a removal. The banner, title, timer and eligible product and cart prices SHALL reflect that campaign under the existing display and pricing rules. Subsequent responses and cross-tab changes SHALL apply immediately.
+
+#### Scenario: Another tab changes the campaign during startup
+- **WHEN** an early request completes and another tab then saves a different campaign with discounts before this tab mounts
+- **THEN** this tab hydrates without a mismatch and shows the latest saved banner and discounted product and cart prices after mount
+- **AND** the earlier response does not overwrite that campaign in storage
+
+#### Scenario: A request completes after an early storage change
+- **WHEN** this tab receives a campaign from another tab and then receives a newer request result before mount
+- **THEN** the banner and eligible product and cart prices reflect the request result after mount
+
+#### Scenario: Campaign changes after mount
+- **WHEN** a mounted tab receives a campaign response or a campaign change from another tab
+- **THEN** it updates the banner and campaign discounts immediately without navigation or reload
+
+### Requirement: Clearing storage resets promotions without disabling later saves
+
+When another tab clears `localStorage`, the receiving tab SHALL clear its campaign token, last closed banner version and production spot countdown expiration immediately. It SHALL clear campaign content and both sets of campaign discounts at the same mount boundary as any other campaign change, without errors or loss of subsequent persistence.
+
+#### Scenario: Clear supersedes pending content
+- **WHEN** another tab clears storage after this tab receives a campaign but before it mounts
+- **THEN** this tab hydrates with the server campaign and finishes mounting without a visible banner or campaign discounts
+- **AND** the pending campaign does not return to storage
+
+#### Scenario: Clear and save again in a mounted tab
+- **WHEN** another tab clears storage while this tab has campaign data and discounts
+- **THEN** this tab immediately clears all campaign data, hides the banner and removes campaign discounts from product and cart prices without a console error
+- **AND** it saves a subsequent campaign and a later banner dismissal to storage without a reload
