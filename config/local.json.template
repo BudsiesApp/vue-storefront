@@ -8,6 +8,7 @@
     "devServiceWorker": false,
     "useOutputCacheTagging": ${SSR_OUTPUT_CACHE_ENABLE},
     "useOutputCache": ${SSR_OUTPUT_CACHE_ENABLE},
+    "storyblokPreviewQueryPrefix": "_storyblok",
     "outputCacheDefaultTtl": ${SSR_OUTPUT_CACHE_TTL},
     "availableCacheTags": [
       "redirect",
@@ -182,7 +183,8 @@
       "existing_plushie_id",
       "plushie_id",
       "customization_values",
-      "product_design"
+      "product_design",
+      "customization"
     ]
   },
   "address": {

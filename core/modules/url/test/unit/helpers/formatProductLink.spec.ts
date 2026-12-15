@@ -50,6 +50,17 @@ jest.mock('@vue-storefront/core/lib/logger', () => ({
 
 let expectedProductLink: LocalizedRoute | string;
 
+it.each([
+  [80, 'phrase-pillow-customize', 'front_design.example'],
+  [114, 'cut-out-blankets', 'product_design.example'],
+  [115, 'renaissance-blankets', 'product_design.example']
+])('uses a customization pair for category %s', (category, name, pair) => {
+  expect(formatProductLink({ ...data.product, sku: 'example', category_ids: [category] }, '')).toEqual({
+    name,
+    query: { customization: pair }
+  });
+});
+
 describe('formatProductLink helper with useUrlDispatcher set to true', () => {
   beforeEach(() => {
     jest.clearAllMocks();

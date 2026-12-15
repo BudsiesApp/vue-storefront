@@ -44,7 +44,7 @@ describe('Each visitor receives their own stripped values on redirects', () => {
           expect(res.get('location')).toBe(expectedLocation(policy, visitorQuery(email)));
         }
         expect(h.renderer.renderToString).toHaveBeenCalledTimes(1);
-        const stored = h.cache.entries.get('page:main:/source/').entry;
+        const stored = h.cache.entries.get('page:main:%2Fsource%2F').entry;
         expect(JSON.stringify(stored)).not.toMatch(/alice|bob/);
       }
     }

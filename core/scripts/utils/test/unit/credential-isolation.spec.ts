@@ -4,8 +4,8 @@ import { createSsrErrorHandler } from '../../ssr-response';
 it('isolates decoded semantic names while preserving current-request pairs', () => {
   const url = new URL('https://example.test/p/?%70assword=synthetic&x=1&DIRECT_CRM_TICKET=other&password=');
   expect(splitPageCacheUrl(url)).toEqual({
-    cleanUrl: '/p/?x=1',
-    strippedQuery: '%70assword=synthetic&DIRECT_CRM_TICKET=other&password='
+    cleanUrl: '/p/',
+    strippedQuery: '%70assword=synthetic&x=1&DIRECT_CRM_TICKET=other&password='
   });
 });
 

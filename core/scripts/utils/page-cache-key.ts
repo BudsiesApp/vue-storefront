@@ -1,66 +1,6 @@
 import { isCredentialQueryName } from '../../helpers/credential-query';
 
-const ignoredQueryKeys = [
-  'srsltid',
-  'utm_source',
-  'utm_medium',
-  'utm_campaign',
-  '_kx',
-  'fbclid',
-  'utm_term',
-  'utm_content',
-  'utm_id',
-  'gad_source',
-  'gclid',
-  'id',
-  'gbraid',
-  'dclid',
-  'campaign',
-  'data',
-  'content',
-  'msclkid',
-  'uri',
-  'url',
-  'dest',
-  'redirect',
-  'file',
-  'target',
-  'mc_cid',
-  'mc_eid',
-  'sscid',
-  'gad_campaignid',
-  'gQT',
-  'wbraid',
-  'ttclid',
-  'li_fat_id',
-  'twclid',
-  'sccid',
-  'rdt_cid',
-  'irclickid',
-  'awc',
-  'aleid',
-  'alart',
-  'm-message-click-id',
-  'pp',
-  'audience',
-  'ref',
-  'continueFlag',
-  'hc_location',
-  'qty',
-  'email',
-  'epik',
-  'user',
-  'SID',
-  'referral_code',
-  'newsletter-subscription-form-email-input',
-  'redirect-target',
-  'coupon_code',
-  'applyPromoCode',
-  'image-url',
-  'order_item_id'
-];
-
-const ignoredQueryKeySet = new Set(ignoredQueryKeys);
+const allowedQueryKeys = new Set(['page', 'customization']);
 
 export interface PageCacheUrl {
   /** Path and query without ignored parameters: the page cache key and the SSR render URL. */
@@ -69,32 +9,35 @@ export interface PageCacheUrl {
   strippedQuery: string;
 }
 
-function isIgnoredQueryPair (pair: string): boolean {
-  const name = new URLSearchParams(pair).keys().next().value;
-
-  return name !== undefined && (ignoredQueryKeySet.has(name) || isCredentialQueryName(name));
-}
-
 function getQueryPairs (search: string): string[] {
-  return search.replace(/^\?/, '').split('&').filter(Boolean);
+  return search.split('&').filter(Boolean);
 }
 
-export function splitPageCacheUrl (url: URL): PageCacheUrl {
-  const cleanUrl = new URL(url.href);
+function queryPairName (pair: string): string {
+  const raw = pair.split('=', 1)[0].replace(/\+/g, ' ');
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
 
-  ignoredQueryKeys.forEach((key) => cleanUrl.searchParams.delete(key));
-  Array.from(cleanUrl.searchParams.keys()).forEach((key) => {
-    if (isCredentialQueryName(key)) cleanUrl.searchParams.delete(key);
-  });
-
+export function splitPageCacheUrl (url: URL, preview = false): PageCacheUrl {
+  const kept: string[] = [];
+  const stripped: string[] = [];
+  for (const pair of getQueryPairs(url.search.slice(1))) {
+    const name = queryPairName(pair);
+    if (!isCredentialQueryName(name) && (preview || allowedQueryKeys.has(name))) kept.push(pair);
+    else stripped.push(pair);
+  }
   return {
-    cleanUrl: `${cleanUrl.pathname}${cleanUrl.search}`,
-    strippedQuery: getQueryPairs(url.search).filter(isIgnoredQueryPair).join('&')
+    cleanUrl: url.pathname + (kept.length ? `?${kept.join('&')}` : ''),
+    strippedQuery: stripped.join('&')
   };
 }
 
 export function buildPageCacheKey (site: string, cleanUrl: string): string {
-  return `page:${site}:${cleanUrl}`;
+  return `page:${encodeURIComponent(site)}:${encodeURIComponent(cleanUrl)}`;
 }
 
 export function generatePageCacheKey (site: string, requestUrl: string): string {
@@ -115,10 +58,10 @@ export function appendStrippedQuery (location: string, strippedQuery: string): s
   const withoutHash = hashIndex >= 0 ? location.slice(0, hashIndex) : location;
   const queryIndex = withoutHash.indexOf('?');
   const path = queryIndex >= 0 ? withoutHash.slice(0, queryIndex) : withoutHash;
-  const locationPairs = getQueryPairs(queryIndex >= 0 ? withoutHash.slice(queryIndex) : '');
-  const locationKeys = new URLSearchParams(locationPairs.join('&'));
+  const locationPairs = getQueryPairs(queryIndex >= 0 ? withoutHash.slice(queryIndex + 1) : '');
+  const locationKeys = new Set(locationPairs.map(queryPairName));
   const appendedPairs = getQueryPairs(strippedQuery).filter((pair) => {
-    return !locationKeys.has(new URLSearchParams(pair).keys().next().value);
+    return !locationKeys.has(queryPairName(pair));
   });
 
   if (!appendedPairs.length) {

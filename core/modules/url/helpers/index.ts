@@ -13,7 +13,7 @@ const getBlanketProductUrl: CustomProductUrlFunction = (product: any) => {
   return {
     name: product.category_ids.includes(115) ? 'renaissance-blankets' : 'cut-out-blankets',
     query: {
-      product_design: product.sku
+      customization: `product_design.${product.sku}`
     }
   }
 };
@@ -22,7 +22,7 @@ const getPhrasePillowProductUrl: CustomProductUrlFunction = (product: any) => {
   return {
     name: 'phrase-pillow-customize',
     query: {
-      front_design: product.sku
+      customization: `front_design.${product.sku}`
     }
   }
 }

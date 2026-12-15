@@ -8,6 +8,8 @@ import { CustomizationStateItem } from '../types/customization-state-item.interf
 import { Customization } from '../types/customization.interface';
 import { isFileUploadValue } from '../types/is-file-upload-value.typeguard';
 import { OptionValue } from '../types/option-value.interface';
+import { readCustomizationRouteQuery } from '../helpers/customization-query';
+import { legacyCustomizationQueryNames } from '../helpers/legacy-customization-query-names';
 
 export function useSelectedOptionValueUrlQuery (
   customizations: Ref<Customization[]>,
@@ -100,47 +102,50 @@ export function useSelectedOptionValueUrlQuery (
   }
 
   function updateQuery () {
-    if (!currentProduct.value) {
+    if (!currentProduct.value || !customizations.value.length || typeof window === 'undefined') {
       return;
     }
 
-    const _showInUrlQueryData = showInUrlQueryData.value;
-
-    const isChanged = Object.keys(_showInUrlQueryData).some((key) => {
-      return _showInUrlQueryData[key] !== currentRoute.query[key];
-    });
-
-    if (!isChanged) {
-      return;
+    const pairs: string[] = [];
+    for (const [option, selected] of Object.entries(showInUrlQueryData.value)) {
+      for (const value of Array.isArray(selected) ? selected : [selected]) {
+        if (value) pairs.push(`${option}.${value}`);
+      }
     }
-
-    applicationRouter.replace({ query: { ...currentRoute.query, ..._showInUrlQueryData } });
+    const query = { ...currentRoute.query };
+    for (const name of legacyCustomizationQueryNames) delete query[name];
+    for (const name of Object.keys(showInUrlQueryData.value)) delete query[name];
+    if (pairs.length) query.customization = pairs;
+    else delete query.customization;
+    const currentPairs = currentRoute.query.customization;
+    const normalized = currentPairs == null ? [] : Array.isArray(currentPairs) ? currentPairs : [currentPairs];
+    if (JSON.stringify(normalized) === JSON.stringify(pairs) &&
+      ![...legacyCustomizationQueryNames, ...Object.keys(showInUrlQueryData.value)].some((name) => name in currentRoute.query)) return;
+    applicationRouter.replace({ query, hash: currentRoute.hash });
   }
 
   function updateCustomizationOptionValueFromQuery (): void {
     const customizationStateItemsForUpdate: CustomizationStateItem[] = [];
+    const selections = readCustomizationRouteQuery(currentRoute.query);
 
     for (const customization of showInUrlQueryCustomizations.value) {
       if (!customization.optionData?.sku) {
         continue;
       }
 
-      const selectedValuesSkus = currentRoute.query[customization.optionData?.sku];
+      const selectedValuesSkus = selections.filter(([option]) => option === customization.optionData?.sku).map(([, value]) => value);
 
-      if (!selectedValuesSkus) {
+      if (!selectedValuesSkus.length) {
         continue;
       }
 
       const relatedOptionValues: OptionValue[] = [];
 
-      for (const sku of Array.isArray(selectedValuesSkus) ? selectedValuesSkus : [selectedValuesSkus]) {
-        if (sku === null) {
-          continue;
-        }
+      for (const sku of selectedValuesSkus) {
+        const optionValue = customization.optionData.values?.find((value) => value.sku?.toLowerCase() === sku.toLowerCase());
 
-        const optionValue = customization.optionData.values?.find((value) => value.sku === sku);
-
-        if (optionValue && !!availableOptionValueDictionary.value[optionValue.id]) {
+        if (optionValue && availableOptionValueDictionary.value[optionValue.id] &&
+          !relatedOptionValues.some(value => value.id === optionValue.id)) {
           relatedOptionValues.push(optionValue);
         }
       }
@@ -149,9 +154,10 @@ export function useSelectedOptionValueUrlQuery (
         continue;
       }
 
-      const value = relatedOptionValues.length > 1
-        ? relatedOptionValues.map((item) => item.id)
-        : relatedOptionValues[0].id;
+      const maxValuesCount = customization.optionData.maxValuesCount;
+      const selectedIds = relatedOptionValues.map(item => item.id);
+      const limitedIds = maxValuesCount > 0 ? selectedIds.slice(0, maxValuesCount) : selectedIds;
+      const value = limitedIds.length > 1 ? limitedIds : limitedIds[0];
 
       if (!value) {
         continue;
