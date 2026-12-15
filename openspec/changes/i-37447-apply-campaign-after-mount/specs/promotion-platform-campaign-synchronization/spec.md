@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Protect root hydration while the browser receives the customer's campaign, then keep the banner and product and cart discounts in sync across tabs. Price display inside Storyblok blocks that hydrate later is outside this guarantee, even for blocks visible at load.
+Protect root hydration while the browser receives the customer's campaign, then keep the banner and product and cart discounts in sync across tabs. Storyblok blocks that hydrate later, even those visible at load, are outside this guarantee only when the campaign adds or removes the discount on a product they show. A discount that only changes its amount is safe there.
 
 ## ADDED Requirements
 

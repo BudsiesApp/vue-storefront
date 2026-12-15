@@ -10,7 +10,7 @@ Root mount hydrates the layout, banner and synchronous page content. Preserving 
 
 **Goal:** Defer only browser campaign content at these entry points, keeping session start, cart synchronization, request selection and root mount in their current order.
 
-**Non-goals:** Editing `Banner.vue`, `MBlockStory` or lazy hydration; addressing price mismatches in Storyblok blocks that hydrate after root mount, unrelated mismatches such as currency, or stale cached HTML.
+**Non-goals:** Editing `Banner.vue`, `MBlockStory` or lazy hydration; addressing mismatches in Storyblok blocks that hydrate after root mount when a discount is added or removed, unrelated mismatches such as currency, or stale cached HTML.
 
 ## Decisions
 
@@ -35,7 +35,7 @@ In `helpers/get-local-storage-items.function.ts`, defer only campaign content, i
 ## Risks / Trade-offs
 
 - The default banner and prices may visibly change after root hydration. Applying the pending change directly on mount keeps this interval short without delaying requests.
-- Storyblok blocks visible at load and those reached by scrolling can hydrate after the campaign changes. If a discount changes the price markup, the block can mismatch and keep the server price. We accept this limitation because the root hook does not control block hydration.
+- Storyblok blocks visible at load and those reached by scrolling can hydrate after the campaign changes. If the campaign adds a discount on a product shown there, the block can mismatch and keep the full price. If it removes one, the final price is correct but the crossed-out regular price can stay. A discount that only changes its amount causes no mismatch. We accept this limitation because the root hook does not control block hydration.
 - If the default banner description fetches a product or `orderedPlushiesCount`, its asynchronous directive processing can finish after the new campaign arrives and overwrite the new description. We accept this existing race without adding a guard to banner rendering.
 - A deferred storage commit runs outside the lock and can write the same value back once. Reading the latest value and discarding superseded callbacks avoids replaying stale writes. Equal storage writes do not trigger another event.
 - Development hydration checks can mask a failed mount by rebuilding the page. Simulate the missing-banner and missing-timer cases locally with those checks disabled in the browser and edited server HTML matching the initial campaign state. Verify working navigation as well as the new content; this needs no production build or committed runtime patch.
