@@ -2,14 +2,14 @@
 
 ## 1. Mount and request timing
 
-- [ ] 1.1 Add `afterAppMounted` in `core/hooks.ts` and share the mount function in `core/client-entry.ts`. Verify both initial routing paths signal once after `$mount` returns and subsequent navigation does not signal again.
+- [ ] 1.1 Add `afterAppMounted` in `core/hooks.ts` and share the mount function in `core/client-entry.ts`. Verify by code inspection that both initial routing paths signal once after `$mount` returns and subsequent navigation does not signal again. Use the browser checks in 3.2 and 3.3 to confirm the signal works.
 - [ ] 1.2 Register the client-only promotion helper and use it in both active campaign actions. Test that tokens and action results are available before mount, content waits, post-mount responses apply immediately and the SSR default action still applies content and discounts without a mount.
 - [ ] 1.3 Exercise the returning-customer session flow with an empty cart campaign. Assert the follow-up update starts before the mount signal and its early result wins over the empty response.
 
 ## 2. Cross-tab changes and pricing
 
 - [ ] 2.1 Route campaign storage changes and clears through the same helper. Test both arrival orders with a request, a pending clear and reading the latest stored value at mount. Verify post-mount events commit synchronously without writing back.
-- [ ] 2.2 Handle missing content in the promotion subscriber. Test that a full clear resets content, token, last closed banner version and countdown expiration without throwing, removes product and cart discounts, and allows a new campaign and banner dismissal to persist.
+- [ ] 2.2 Handle missing content in the promotion subscriber. In the same test, assert that a discounted campaign received before mount updates both product and cart discounts only after mount. Then verify that a full clear resets content, token, last closed banner version and countdown expiration without throwing, removes both discounts, and allows a new campaign and banner dismissal to persist.
 
 ## 3. Hydration and browser inspection
 

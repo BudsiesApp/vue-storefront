@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Keep the server-rendered page usable while the browser receives the customer's campaign, then keep the banner and campaign prices in sync across tabs.
+Protect root hydration while the browser receives the customer's campaign, then keep the banner and product and cart discounts in sync across tabs. Price display inside Storyblok blocks that hydrate later is outside this guarantee, even for blocks visible at load.
 
 ## ADDED Requirements
 
@@ -13,15 +13,15 @@ The storefront SHALL start campaign requests at their existing session, login an
 #### Scenario: Returning customer needs a second request
 - **WHEN** a signed-in customer with a cart and no campaign link receives an empty cart campaign before mount
 - **THEN** the storefront starts the follow-up campaign update immediately, even if the app has not mounted
-- **AND** the empty response does not replace the server campaign during hydration
+- **AND** the empty response does not replace the server campaign during root hydration
 
 #### Scenario: Cart creation needs an early token
 - **WHEN** a campaign response supplies a token before mount and the browser starts cart creation before mount
 - **THEN** cart creation uses the received token while the page still uses the server campaign
 
-### Requirement: Initial hydration preserves the server campaign
+### Requirement: Root hydration preserves the server campaign
 
-The storefront SHALL hydrate with the server campaign and its discounts. Campaign responses, including failed requests treated as empty campaigns, and changes from another tab MUST NOT cause a hydration mismatch, interrupt mounting or temporarily remove visible server-rendered Storyblok blocks.
+The layout, banner and page content that hydrate during root mount SHALL use the server campaign and its discounts. Campaign responses, including failed requests treated as empty campaigns, and changes from another tab MUST NOT cause a mismatch during root hydration or interrupt root mount. The storefront SHALL keep server-rendered Storyblok blocks visible during page initialization.
 
 #### Scenario: Blocked campaign update on a content page
 - **WHEN** a fresh browser session loads `/gift-box/` in development with `active-campaign-update-requests` blocked
@@ -39,16 +39,16 @@ The storefront SHALL hydrate with the server campaign and its discounts. Campaig
 
 ### Requirement: Banner and prices follow the latest campaign
 
-Immediately after mount the storefront SHALL apply the latest campaign content received across requests and other tabs, including a removal. The banner, title, timer and eligible product and cart prices SHALL reflect that campaign under the existing display and pricing rules. Subsequent responses and cross-tab changes SHALL apply immediately.
+Immediately after root mount the storefront SHALL apply the latest campaign content received across requests and other tabs, including a removal. In content hydrated during root mount, the banner, title, timer and eligible product and cart prices SHALL reflect that campaign under the existing display and pricing rules. Subsequent responses and cross-tab changes SHALL apply immediately.
 
 #### Scenario: Another tab changes the campaign during startup
 - **WHEN** an early request completes and another tab then saves a different campaign with discounts before this tab mounts
-- **THEN** this tab hydrates without a mismatch and shows the latest saved banner and discounted product and cart prices after mount
+- **THEN** root hydration completes without a mismatch and the content hydrated during root mount shows the latest saved banner and discounted product and cart prices
 - **AND** the earlier response does not overwrite that campaign in storage
 
 #### Scenario: A request completes after an early storage change
 - **WHEN** this tab receives a campaign from another tab and then receives a newer request result before mount
-- **THEN** the banner and eligible product and cart prices reflect the request result after mount
+- **THEN** the banner and eligible product and cart prices in the content hydrated during root mount reflect the request result
 
 #### Scenario: Campaign changes after mount
 - **WHEN** a mounted tab receives a campaign response or a campaign change from another tab
@@ -60,7 +60,7 @@ When another tab clears `localStorage`, the receiving tab SHALL clear its campai
 
 #### Scenario: Clear supersedes pending content
 - **WHEN** another tab clears storage after this tab receives a campaign but before it mounts
-- **THEN** this tab hydrates with the server campaign and finishes mounting without a visible banner or campaign discounts
+- **THEN** this tab uses the server campaign during root hydration and finishes mounting without a visible banner or active campaign discounts
 - **AND** the pending campaign does not return to storage
 
 #### Scenario: Clear and save again in a mounted tab
