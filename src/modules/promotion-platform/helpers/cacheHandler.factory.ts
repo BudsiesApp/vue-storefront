@@ -3,8 +3,6 @@ import { StorageManager } from '@vue-storefront/core/lib/storage-manager'
 import { MutationPayload } from 'vuex';
 import { CAMPAIGN_TOKEN, LAST_BANNER_VERSION, PRODUCTION_SPOT_COUNTDOWN_EXPIRATION_DATE } from '../types/local-storage-key';
 
-import { isPendingChangeApplying } from './wait-for-app-mount';
-import { persistCampaignContent } from './persist-campaign-content';
 import PromotionPlatformState from '../types/PromotionPlatformState';
 import * as types from '../types/StoreMutations'
 
@@ -44,14 +42,6 @@ export function cacheHandlerFactory () {
         .catch((reason) => {
           Logger.error(reason)()
         })
-    }
-
-    if (type.endsWith(types.SET_CAMPAIGN_CONTENT)) {
-      if (isPendingChangeApplying()) {
-        return;
-      }
-
-      return persistCampaignContent((state.promotionPlatform as PromotionPlatformState).campaignContent);
     }
 
     if (type.endsWith(types.CLEAR_PRODUCTION_SPOT_COUNTDOWN_EXPIRATION_DATE)) {

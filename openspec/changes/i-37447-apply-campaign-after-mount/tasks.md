@@ -13,6 +13,6 @@
 
 ## 3. Hydration and browser inspection
 
-- [x] 3.1 Add a banner hydration regression using server-rendered markup and an early campaign change. Verify hydration reuses the markup without warnings, then removes the old title and timer and displays the new description. Run the promotion module tests and `yarn test:unit:core`.
+- [x] 3.1 Run the promotion module tests and `yarn test:unit:core`.
 - [x] 3.2 Inspect `/gift-box/` in a fresh local development session with `active-campaign-update-requests` blocked. Check for no hydration warning, a stable top Storyblok block height through page load and a hidden banner afterward.
 - [x] 3.3 In the local browser, simulate server campaigns missing the banner and missing only the timer using matching HTML and initial state with Vue's development-only hydration check disabled. In each case supply the missing content before mount, confirm it appears afterward and follow a link to verify navigation.

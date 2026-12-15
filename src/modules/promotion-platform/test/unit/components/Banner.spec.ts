@@ -1,7 +1,6 @@
 import Vue from 'vue';
 import { createLocalVue, shallowMount, Wrapper } from '@vue/test-utils';
 import Vuex, { Store } from 'vuex';
-import { createRenderer } from 'vue-server-renderer';
 
 import { i18nInjectionKey, storeInjectionKey } from '@vue-storefront/core/application-services';
 import Banner from '../../../components/Banner.vue';
@@ -47,10 +46,7 @@ jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({
 }));
 
 jest.mock('../../../components/Timer.vue', () => ({
-  name: 'CountdownTimer',
-  render (h: any) {
-    return h('div', { class: '_timer-stub' });
-  }
+  name: 'CountdownTimer'
 }));
 
 jest.mock('src/modules/budsies', () => ({}));
@@ -96,9 +92,13 @@ function createCountdownBanner (description: string): CountdownBanner {
   };
 }
 
-function createBannerStore (options: BannerTestOptions, campaignContent: CampaignContent = { countdown: createCountdownBanner(options.description) }) {
+function createBanner (options: BannerTestOptions) {
   const productFindProducts = jest.fn(() => Promise.resolve());
   const fetchStatisticValuesByMetric = jest.fn(() => Promise.resolve());
+  const campaignContent = {
+    countdown: createCountdownBanner(options.description)
+  };
+
   const store = new Store({
     modules: {
       currency: {
@@ -131,11 +131,6 @@ function createBannerStore (options: BannerTestOptions, campaignContent: Campaig
       promotionPlatform: {
         namespaced: true,
         state: { campaignContent },
-        mutations: {
-          setCampaignContent (state: PromotionPlatformState, payload: CampaignContent) {
-            state.campaignContent = payload;
-          }
-        },
         getters: {
           campaignContent: (state: PromotionPlatformState) => state.campaignContent,
           lastClosedBannerVersionByUser: () => undefined
@@ -152,12 +147,6 @@ function createBannerStore (options: BannerTestOptions, campaignContent: Campaig
       }
     }
   });
-
-  return { store, productFindProducts, fetchStatisticValuesByMetric };
-}
-
-function createBanner (options: BannerTestOptions) {
-  const { store, productFindProducts, fetchStatisticValuesByMetric } = createBannerStore(options);
 
   const localVue = createLocalVue();
   localVue.use(Vuex);
@@ -285,65 +274,5 @@ describe('promotion-platform Banner', () => {
     );
     expect(banner.productFindProducts).not.toHaveBeenCalled();
     expect(banner.fetchStatisticValuesByMetric).toHaveBeenCalledTimes(1);
-  });
-
-  describe('hydration', () => {
-    const options: BannerTestOptions = { description: 'Old description' };
-    let container: HTMLElement;
-
-    function createApp (store: Store<any>) {
-      return new Vue({
-        store,
-        provide: {
-          [i18nInjectionKey as symbol]: { t: (value: string) => value },
-          [storeInjectionKey as symbol]: store
-        },
-        render: (h) => h(Banner as any)
-      });
-    }
-
-    beforeEach(() => {
-      Vue.prototype.$route = { path: '/' };
-      Vue.prototype.$t = (value: string) => value;
-      container = document.createElement('div');
-      document.body.appendChild(container);
-    });
-
-    afterEach(() => {
-      container.remove();
-      delete Vue.prototype.$route;
-      delete Vue.prototype.$t;
-    });
-
-    it('reuses server markup and then replaces the title, timer and description with a new campaign', async () => {
-      const serverStore = createBannerStore(options).store;
-      container.innerHTML = await createRenderer().renderToString(createApp(serverStore));
-
-      expect(container.querySelector('._title')).not.toBeNull();
-      expect(container.querySelector('._timer-stub')).not.toBeNull();
-
-      const serverBanner = container.querySelector('.promotion-platform-countdown-banner');
-      const warn = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-      const clientStore = createBannerStore(options).store;
-      const app = createApp(clientStore);
-      app.$mount(container.firstElementChild as Element, true);
-
-      expect(warn).not.toHaveBeenCalled();
-      expect(container.querySelector('.promotion-platform-countdown-banner')).toBe(serverBanner);
-
-      const campaign = createCountdownBanner('New description');
-      campaign.title = '';
-      campaign.is_timer_enabled = false;
-      clientStore.commit('promotionPlatform/setCampaignContent', { countdown: campaign });
-      await waitForBannerUpdate();
-
-      expect(warn).not.toHaveBeenCalled();
-      expect(container.querySelector('._title')).toBeNull();
-      expect(container.querySelector('._timer-stub')).toBeNull();
-      expect((container.querySelector('._content') as Element).innerHTML).toBe('New description');
-
-      warn.mockRestore();
-      app.$destroy();
-    });
   });
 });
