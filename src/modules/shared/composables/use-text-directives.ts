@@ -67,6 +67,7 @@ export function useTextDirectives (
 ) {
   const applicationStore = useStore();
   const isDirectivesProcessing = ref<boolean>(false);
+  let latestProcessingRun = 0;
 
   const productBySkuDictionary = computed<Record<string, Product>>(() => {
     return applicationStore.getters['product/getProductBySkuDictionary'];
@@ -256,6 +257,9 @@ export function useTextDirectives (
   }
 
   async function processDirectivesInText (text: string): Promise<void> {
+    const processingRun = ++latestProcessingRun;
+    const isLatestRun = () => processingRun === latestProcessingRun;
+
     isDirectivesProcessing.value = true;
 
     try {
@@ -268,9 +272,15 @@ export function useTextDirectives (
         await promise;
       }
 
+      if (!isLatestRun()) {
+        return;
+      }
+
       processTextPartsFunction(parts);
     } finally {
-      isDirectivesProcessing.value = false;
+      if (isLatestRun()) {
+        isDirectivesProcessing.value = false;
+      }
     }
   }
 

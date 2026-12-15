@@ -28,6 +28,10 @@ One callback avoids a queue of promise continuations: replaying an older respons
 
 Both actions save the response content to storage when it arrives, before and after mount, and then pass only the Vuex commit to the helper. Commits never write campaign content: the cache handler has no content branch. Storage therefore always holds the latest campaign, and applying a pending change at mount cannot overwrite a newer value that another tab saved just before mount, which that tab's still-queued storage event would otherwise read. A pending clear commits without removing storage for the same reason. The service always returns content (`{}` when empty), so the save needs no removal branch. The server default action never runs in the browser and needs no save.
 
+### Discard outdated directive processing
+
+`processDirectivesInText` in `src/modules/shared/composables/use-text-directives.ts` numbers each invocation. When the awaited product or statistic loading finishes, a run that is no longer the latest neither passes its parts to the caller nor resets `isDirectivesProcessing`. Without it, the server banner's description can finish loading after a campaign applied at mount and overwrite the new description while the new title stays. The guard serves every caller of the composable and leaves `Banner.vue` unchanged.
+
 ### Preserve synchronous storage handling after mount
 
 In `helpers/get-local-storage-items.function.ts`, defer only campaign content, including its removal and the content part of a full clear. For a keyed change, read and parse the current value at commit time using the existing matched key. Keep token, last closed banner version and production spot expiration updates synchronous.
@@ -38,6 +42,5 @@ In `helpers/get-local-storage-items.function.ts`, defer only campaign content, i
 
 - The default banner and prices may visibly change after root hydration. Applying the pending change directly on mount keeps this interval short without delaying requests.
 - Storyblok blocks visible at load and those reached by scrolling can hydrate after the campaign changes. If the campaign adds a discount on a product shown there, the block can mismatch and keep the full price. If it removes one, the final price is correct but the crossed-out regular price can stay. A discount that only changes its amount causes no mismatch. We accept this limitation because the root hook does not control block hydration.
-- If the default banner description fetches a product or `orderedPlushiesCount`, its asynchronous directive processing can finish after the new campaign arrives and overwrite the new description. We accept this existing race without adding a guard to banner rendering.
 - The storage handler and the mount-time commit never write content, so a stale value cannot return to storage. Reading the latest stored value at commit time and discarding superseded callbacks avoids replaying stale content.
 - Development hydration checks can mask a failed mount by rebuilding the page. Simulate the missing-banner and missing-timer cases locally with those checks disabled in the browser and edited server HTML matching the initial campaign state. Verify working navigation as well as the new content; this needs no production build or committed runtime patch.
