@@ -12,8 +12,14 @@ const CONTENT_MUTATION = 'promotionPlatform/promotionPlatform/SET_CAMPAIGN_CONTE
 
 const mockStorage = {
   getItem: jest.fn(() => Promise.resolve(null)),
-  setItem: jest.fn(() => Promise.resolve()),
-  removeItem: jest.fn(() => Promise.resolve())
+  setItem: jest.fn((key: string, value: any) => {
+    localStorage.setItem(`shop/promotionPlatform/${key}`, JSON.stringify(value));
+    return Promise.resolve();
+  }),
+  removeItem: jest.fn((key: string) => {
+    localStorage.removeItem(`shop/promotionPlatform/${key}`);
+    return Promise.resolve();
+  })
 };
 const mockService = {
   fetchActiveCampaign: jest.fn(),
@@ -65,6 +71,8 @@ describe('promotion campaign application after app mount', () => {
   let eventBus: any;
   let mountApp: () => void;
   let discountCommits: string[];
+  let productDiscounts: any[];
+  let cartDiscounts: any[];
 
   const storageListeners: EventListener[] = [];
   const addEventListener = window.addEventListener.bind(window);
@@ -87,6 +95,8 @@ describe('promotion campaign application after app mount', () => {
     jest.clearAllMocks();
     localStorage.clear();
     discountCommits = [];
+    productDiscounts = [];
+    cartDiscounts = [];
 
     const { PromotionPlatformModule } = require('../../index');
     eventBus = require('@vue-storefront/core/compatibility/plugins/event-bus').default;
@@ -95,8 +105,8 @@ describe('promotion campaign application after app mount', () => {
 
     store = new Store({
       mutations: {
-        [PRODUCT_DISCOUNTS_MUTATION]: () => discountCommits.push('product'),
-        [CART_DISCOUNTS_MUTATION]: () => discountCommits.push('cart')
+        [PRODUCT_DISCOUNTS_MUTATION]: (_: any, payload: any) => { discountCommits.push('product'); productDiscounts.push(payload); },
+        [CART_DISCOUNTS_MUTATION]: (_: any, payload: any) => { discountCommits.push('cart'); cartDiscounts.push(payload); }
       },
       getters: { 'cart/getCartToken': () => 'cart-1' }
     });
@@ -110,9 +120,17 @@ describe('promotion campaign application after app mount', () => {
 
   const content = () => store.state.promotionPlatform.campaignContent;
   const contentWrites = () => mockStorage.setItem.mock.calls.filter(call => (call as any[])[0] === 'campaign-content');
+  const storedTitle = () => {
+    const stored = localStorage.getItem(CONTENT_KEY);
+    return stored ? JSON.parse(stored).image_banner.title : undefined;
+  };
+  const lastDiscounts = () => [productDiscounts[productDiscounts.length - 1], cartDiscounts[cartDiscounts.length - 1]];
   const storageChange = (key: string | null, value?: CampaignContent) => {
     if (key && value) {
       localStorage.setItem(key, JSON.stringify(value));
+    }
+    if (!key) {
+      localStorage.clear();
     }
     window.dispatchEvent(new StorageEvent('storage', { key }));
   };
@@ -130,7 +148,8 @@ describe('promotion campaign application after app mount', () => {
     mountApp();
 
     expect(content().image_banner.title).toBe('early');
-    expect(discountCommits).toEqual(['product', 'cart']);
+    expect(lastDiscounts()).toEqual([discounts, discounts]);
+    expect(storedTitle()).toBe('early');
   });
 
   it('applies responses immediately after mount', async () => {
@@ -174,7 +193,8 @@ describe('promotion campaign application after app mount', () => {
     mountApp();
 
     expect(content().image_banner.title).toBe('request');
-    expect(discountCommits).toEqual(['product', 'cart']);
+    expect(lastDiscounts()).toEqual([{}, {}]);
+    expect(storedTitle()).toBe('request');
   });
 
   it('reads the latest stored campaign at mount and does not overwrite it with an earlier response', async () => {
@@ -186,7 +206,34 @@ describe('promotion campaign application after app mount', () => {
     mountApp();
 
     expect(content().image_banner.title).toBe('second');
-    expect(discountCommits).toEqual(['product', 'cart']);
+    expect(lastDiscounts()).toEqual([discounts, discounts]);
+    expect(storedTitle()).toBe('second');
+  });
+
+  it('keeps another tab\'s newer campaign when its storage event arrives after mount', async () => {
+    mockService.updateActiveCampaign.mockResolvedValue({ campaignContent: campaign('request', { 1: { regular: 10, special: 39 } } as any), campaignToken: 't' });
+    await store.dispatch('promotionPlatform/updateActiveCampaign', {});
+    localStorage.setItem(CONTENT_KEY, JSON.stringify(campaign('other tab', discounts)));
+
+    mountApp();
+    storageChange(CONTENT_KEY);
+
+    expect(content().image_banner.title).toBe('other tab');
+    expect(lastDiscounts()).toEqual([discounts, discounts]);
+    expect(storedTitle()).toBe('other tab');
+  });
+
+  it('keeps another tab\'s clear when its storage event arrives after mount', async () => {
+    mockService.updateActiveCampaign.mockResolvedValue({ campaignContent: campaign('request', discounts), campaignToken: 't' });
+    await store.dispatch('promotionPlatform/updateActiveCampaign', {});
+    localStorage.clear();
+
+    mountApp();
+    storageChange(null);
+
+    expect(content()).toBeUndefined();
+    expect(lastDiscounts()).toEqual([{}, {}]);
+    expect(storedTitle()).toBeUndefined();
   });
 
   it('commits post-mount storage changes synchronously without writing back', () => {
@@ -195,7 +242,7 @@ describe('promotion campaign application after app mount', () => {
     storageChange(CONTENT_KEY, campaign('other tab', discounts));
 
     expect(content().image_banner.title).toBe('other tab');
-    expect(discountCommits).toEqual(['product', 'cart']);
+    expect(lastDiscounts()).toEqual([discounts, discounts]);
     expect(contentWrites()).toEqual([]);
   });
 
@@ -211,16 +258,16 @@ describe('promotion campaign application after app mount', () => {
     mountApp();
 
     expect(content()).toBeUndefined();
-    expect(discountCommits).toEqual(['product', 'cart']);
-    expect(contentWrites()).toEqual([]);
+    expect(lastDiscounts()).toEqual([{}, {}]);
+    expect(storedTitle()).toBeUndefined();
   });
 
   it('clears a mounted tab completely and keeps persisting later changes', () => {
     mountApp();
     store.commit(CONTENT_MUTATION, campaign('old', discounts));
+    expect(lastDiscounts()).toEqual([discounts, discounts]);
     store.commit('promotionPlatform/promotionPlatform/SET_LAST_BANNER_VERSION_CLOSED_BY_USER', 'v1');
     store.commit('promotionPlatform/promotionPlatform/SET_PRODUCTION_SPOT_COUNTDOWN_EXPIRATION_DATE', 123);
-    discountCommits.length = 0;
     mockStorage.setItem.mockClear();
 
     expect(() => storageChange(null)).not.toThrow();
@@ -230,12 +277,12 @@ describe('promotion campaign application after app mount', () => {
     expect(state.campaignToken).toBeUndefined();
     expect(state.lastClosedBannerVersionByUser).toBeUndefined();
     expect(state.productionSpotCountdownExpirationDate).toBeUndefined();
-    expect(discountCommits).toEqual(['product', 'cart']);
+    expect(lastDiscounts()).toEqual([{}, {}]);
 
     store.commit(CONTENT_MUTATION, campaign('new'));
     store.commit('promotionPlatform/promotionPlatform/SET_LAST_BANNER_VERSION_CLOSED_BY_USER', 'v2');
 
-    expect(mockStorage.setItem).toHaveBeenCalledWith('campaign-content', expect.anything());
+    expect(storedTitle()).toBe('new');
     expect(mockStorage.setItem).toHaveBeenCalledWith('last-closed-by-user-version', 'v2');
   });
 });

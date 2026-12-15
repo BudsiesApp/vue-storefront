@@ -26,6 +26,8 @@ In `store/actions.ts`, `fetchActiveCampaign` and `updateActiveCampaign` commit t
 
 One callback avoids a queue of promise continuations: replaying an older response would persist stale content and could overwrite a later cross-tab value before reading it. Fixing the banner alone would leave the price updates exposed.
 
+A request response also writes its content to storage when it arrives, through the same call that registers the pending change (`persistCampaignContent`), so storage always holds the latest campaign. Applying the pending change at mount does not write: the cache handler skips content writes while the mount callback runs. Otherwise a pending response would overwrite a newer value another tab saved just before mount, and that tab's still-queued storage event would then read the overwritten key. A pending clear commits without removing storage for the same reason. Changes after mount persist as before.
+
 ### Preserve synchronous storage handling after mount
 
 In `helpers/get-local-storage-items.function.ts`, defer only campaign content, including its removal and the content part of a full clear. For a keyed change, read and parse the current value at commit time using the existing matched key. Keep token, last closed banner version and production spot expiration updates synchronous.
@@ -37,5 +39,5 @@ In `helpers/get-local-storage-items.function.ts`, defer only campaign content, i
 - The default banner and prices may visibly change after root hydration. Applying the pending change directly on mount keeps this interval short without delaying requests.
 - Storyblok blocks visible at load and those reached by scrolling can hydrate after the campaign changes. If the campaign adds a discount on a product shown there, the block can mismatch and keep the full price. If it removes one, the final price is correct but the crossed-out regular price can stay. A discount that only changes its amount causes no mismatch. We accept this limitation because the root hook does not control block hydration.
 - If the default banner description fetches a product or `orderedPlushiesCount`, its asynchronous directive processing can finish after the new campaign arrives and overwrite the new description. We accept this existing race without adding a guard to banner rendering.
-- A deferred storage commit runs outside the lock and can write the same value back once. Reading the latest value and discarding superseded callbacks avoids replaying stale writes. Equal storage writes do not trigger another event.
+- The pending commit at mount runs outside the synchronization lock, so the cache handler skips its content write instead. Storage already holds the latest value, and reading it at commit time plus discarding superseded callbacks avoids replaying stale content.
 - Development hydration checks can mask a failed mount by rebuilding the page. Simulate the missing-banner and missing-timer cases locally with those checks disabled in the browser and edited server HTML matching the initial campaign state. Verify working navigation as well as the new content; this needs no production build or committed runtime patch.

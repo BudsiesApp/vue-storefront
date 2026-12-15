@@ -10,6 +10,7 @@ import { PromotionPlatformService } from '../promotion-platform.service';
 import PromotionPlatformState from '../types/PromotionPlatformState';
 import CampaignsGetAPIResponse from '../types/CampaignsGetAPIResponse';
 import * as types from '../types/StoreMutations';
+import { persistCampaignContent } from '../helpers/persist-campaign-content';
 import { applyAfterAppMount } from '../helpers/wait-for-app-mount';
 
 export const actions: ActionTree<PromotionPlatformState, any> = {
@@ -18,7 +19,10 @@ export const actions: ActionTree<PromotionPlatformState, any> = {
 
     const content = await PromotionPlatformService.updateActiveCampaign(campaignToken, data.dataParam, data.cartId);
 
-    applyAfterAppMount(() => commit(types.SET_CAMPAIGN_CONTENT, content.campaignContent));
+    applyAfterAppMount(
+      () => commit(types.SET_CAMPAIGN_CONTENT, content.campaignContent),
+      () => persistCampaignContent(content.campaignContent)
+    );
     commit(types.SET_CAMPAIGN_TOKEN, content.campaignToken);
   },
   async fetchActiveCampaign (
@@ -27,7 +31,10 @@ export const actions: ActionTree<PromotionPlatformState, any> = {
   ): Promise<CampaignsGetAPIResponse> {
     const content = await PromotionPlatformService.fetchActiveCampaign(cartId, userToken);
 
-    applyAfterAppMount(() => commit(types.SET_CAMPAIGN_CONTENT, content.campaignContent));
+    applyAfterAppMount(
+      () => commit(types.SET_CAMPAIGN_CONTENT, content.campaignContent),
+      () => persistCampaignContent(content.campaignContent)
+    );
     commit(types.SET_CAMPAIGN_TOKEN, content.campaignToken);
 
     return content;
