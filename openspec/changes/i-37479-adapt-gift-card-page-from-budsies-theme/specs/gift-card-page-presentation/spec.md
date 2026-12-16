@@ -33,7 +33,7 @@ On both Budsies and Petsies the page SHALL render its hero above the constructor
 
 ### Requirement: Page-specific styling stays local
 
-The gift card page's colors and input styling SHALL apply only within that page, without changing shared controls or other pages. Text SHALL meet WCAG 2.1 AA contrast: at least 4.5:1 against its background, or 3:1 for large text, except three Petsies colors taken from the design: error text, which uses the same color as the customization system widgets (`#f53f00`, 3.75:1 on white); the How it works eyebrow (`#14809F`, 4.18:1 on its background); and the review rating line (`#F5B301`, 1.85:1 on white). The page's colors follow the Figma design where it differs from the theme; the boundaries of selectable cards, amount buttons and the off switch keep the theme's darker gray for 3:1. Input boundaries, focus indicators and selected states SHALL have at least 3:1 contrast against adjacent colors. Labels, errors, focus indicators and selected states SHALL remain perceivable and operable.
+The gift card page's colors and input styling SHALL apply only within that page, without changing shared controls or other pages. Text SHALL meet WCAG 2.1 AA contrast: at least 4.5:1 against its background, or 3:1 for large text, except three Petsies colors taken from the design: error text, which uses the same color as the customization system widgets (`#f53f00`, 3.75:1 on white); the How it works eyebrow (`#14809F`, 4.18:1 on its background); and the review rating line (`#F5B301`, 1.85:1 on white). The page's colors follow the Figma design where it differs from the theme; the boundaries of the delivery radios and the checkbox keep the theme's darker gray for 3:1. Input boundaries, focus indicators and selected states SHALL have at least 3:1 contrast against adjacent colors, except the design's pale border (`#C9CCD5`, 1.61:1 on white) of unselected product cards, amount buttons and the switched-off upgrade toggle. Labels, errors, focus indicators and selected states SHALL remain perceivable and operable.
 
 #### Scenario: Local styling does not leak
 - **WHEN** a buyer views either constructor step or selects a gift, design or delivery choice
@@ -43,7 +43,7 @@ The gift card page's colors and input styling SHALL apply only within that page,
 #### Scenario: Contrast survives a page-color change
 - **WHEN** the page is rendered with its current or replacement colors
 - **THEN** normal text has at least 4.5:1 contrast and large text at least 3:1 against its background, except the error text, eyebrow and rating colors taken from the design
-- **AND** input boundaries, focus indicators and selected states have at least 3:1 contrast against adjacent colors
+- **AND** input boundaries, focus indicators and selected states have at least 3:1 contrast against adjacent colors, except the pale borders taken from the design
 
 ## ADDED Requirements
 
@@ -68,7 +68,7 @@ On both steps Petsies SHALL render a Christmas hero above the constructor and Ho
 #### Scenario: Explain the gift
 - **WHEN** the page renders on either screen size
 - **THEN** “For your favorite pet person” accompanies the snowy Petsies hero and pet photo, with overlapping card artwork on desktop
-- **AND** the page explains that no photo is needed to give the card; “From a favorite photo to a familiar face” illustrates sending the card, choosing and uploading a pet photo, and handcrafting and shipping the plush with the envelope, photo and plush artwork respectively
+- **AND** the page explains that no photo is needed to give the card; “From a favorite photo to a familiar face” illustrates sending the card, the friend picking a pet photo and entering the gift card code at checkout, and the plush being handcrafted by Petsies artists with the envelope, photo and plush artwork respectively
 - **AND** delivery copy only promises choices available under the store's settings
 
 #### Scenario: Reviews and help
