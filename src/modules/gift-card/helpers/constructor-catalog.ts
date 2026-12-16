@@ -3,6 +3,7 @@ import { getProductDefaultPrice, ProductPrice } from '@vue-storefront/core/helpe
 import { OptionValue } from 'src/modules/customization-system/types/option-value.interface';
 import { ConstructorProduct } from './constructor-shipping';
 import { constructorTax } from './constructor-money';
+import { PetsiesConstructorProduct } from './petsies-constructor-products';
 
 export const constructorUpgradeSkus: Record<ConstructorProduct, string[]> = {
   budsie: ['faux_furs', 'sneak_peek'],
@@ -26,17 +27,17 @@ export function getCatalogPrice (product?: Product): ProductPrice | undefined {
   return getProductDefaultPrice(product, {});
 }
 
-export function adaptConstructorProduct (
-  plush: ConstructorProduct,
+function adaptCatalogItem (
   product: Product | undefined,
+  price: ProductPrice | undefined,
+  upgradeSkus: string[],
   products: Record<string, Product>,
   prices: Record<string, ProductPrice>
 ): ConstructorCatalogItem | undefined {
-  const price = getCatalogPrice(product);
   if (!product || !price) return undefined;
   const values = (product.customizations || []).flatMap(item => item.optionData?.values || []);
   const upgrades: ConstructorUpgrade[] = [];
-  for (const sku of constructorUpgradeSkus[plush]) {
+  for (const sku of upgradeSkus) {
     const option = values.find(value => value.sku === sku);
     const upgrade = products[sku];
     const productPrice = upgrade?.id != null ? prices[upgrade.id] : undefined;
@@ -44,6 +45,30 @@ export function adaptConstructorProduct (
     upgrades.push({ option, price: productPrice });
   }
   return { product, price, upgrades };
+}
+
+export function adaptConstructorProduct (
+  plush: ConstructorProduct,
+  product: Product | undefined,
+  products: Record<string, Product>,
+  prices: Record<string, ProductPrice>
+): ConstructorCatalogItem | undefined {
+  return adaptCatalogItem(product, getCatalogPrice(product), constructorUpgradeSkus[plush], products, prices);
+}
+
+/** The bundle supplies photos and upgrade options; the variant supplies the price. */
+export function adaptPetsiesConstructorProduct (
+  definition: PetsiesConstructorProduct,
+  products: Record<string, Product>,
+  prices: Record<string, ProductPrice>
+): ConstructorCatalogItem | undefined {
+  return adaptCatalogItem(
+    products[definition.bundleSku],
+    getCatalogPrice(products[definition.variantSku]),
+    definition.upgradeSku ? [definition.upgradeSku] : [],
+    products,
+    prices
+  );
 }
 
 export function constructorValuation (

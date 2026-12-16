@@ -1,0 +1,26 @@
+# Tasks
+
+## 1. Catalog and saved choices
+
+- [x] 1.1 Add the eight ordered Petsies definitions and adapt bundle, variant and upgrade inputs to the existing catalog and valuation helpers. Extend catalog tests to show different Forevers prices from one bundle, special-price selection, product-specific Sneak Peek and unavailable required prices.
+- [x] 1.2 Extend saved coverage decoding and translated quantity phrases for the variant SKUs in `design.md`. Verify with gift-card details tests that restored variants retain their size, quantity and country, with the right upgrade in cart only and no Covers on amount gifts.
+
+## 2. Carry over the constructor
+
+- [x] 2.1 Port the Budsies page, components, composables, preview fonts/license and relevant fixtures to the Petsies theme. Keep `gift-cards` and redirects, remove the kit and old page-story loads, and delete `GiftCards.vue`, `o-gift-card-order-form.vue` and `gift-card-order-form-data.interface.ts`. Check for stale imports and verify the SSR fixture renders the constructor with gift-card metadata and no browser-only requests.
+- [x] 2.2 Bring over the opt-in quantity cap and multiselect behavior. Verify the fifth increment cannot exceed five, state search matches codes, and dismissing a search keeps the prior destination with the existing control and destination tests.
+- [x] 2.3 Load the Petsies card, bundles, variants and upgrades via `product/findProducts`; connect both radio groups, quantity, eligible switch and amounts to the ported selection state. Adapt selection tests for the eight choices, default selection, retained preferences and valid amounts independent of product failures.
+- [x] 2.4 Connect physical shipping SKUs to the existing rates action and use one valuation for the summary, recap, preview, fixed actions and submission. Verify the worked two-unit estimate, pajama and blanket shipping keys, state changes, unavailable rates and exact amount-only values with the ported tests.
+- [x] 2.5 Wire assigned designs, personal fields and Petsies delivery settings into the shared submit flow. Verify the active email, 240-character limit, sender edits, immediate and configured schedules, variant choices versus amount-only payloads, single-card quantity and retained inputs on rejection in page tests.
+
+## 3. Petsies presentation
+
+- [x] 3.1 Apply Petsies typography and page-scoped colors to the Budsies controls and two-column/stacked layout. Replace plain image tags with `BaseImage` and move sizing and state styles to its root or wrapper. Request and display uncropped picker thumbnails at each design's ratio. Verify preview tests cover wide unmarked Petsies cards and the existing profiled format, complete design titles and live fields.
+- [x] 3.2 Resize and encode the Petsies hero and How it works assets as optimized AVIFs. Add the common desktop/mobile copy including the full rating and delivery paragraph, site reviews, FAQ and support destination. Update product, quantity, upgrade, amount, message and delivery guidance on both steps. Verify section tests show the Petsies story and links without drawing, kit or unavailable scheduling promises.
+- [x] 3.3 Run `yarn update-i18n-files` and check `resource/i18n/en-US.csv` for the new phrases, including dynamic variant and coverage labels; keep the translation diff scoped to the change.
+
+## 4. Integration checks
+
+- [x] 4.1 Adapt the gift-card browser page model and its product and checkout test callers to the new flow. Check that callers use the new fields, actions and available delivery options instead of the old form and physical-card selectors.
+- [x] 4.2 Run the affected maintained Jest suites for the module, theme constructor, shared controls and cart presentation, and lint changed TypeScript and Vue files. Resolve failures introduced by the port.
+- [x] 4.3 Inspect both steps in a browser at desktop and mobile widths against the linked frames and Budsies layout. Check all eight cards, upgrade images, long labels, active email and error placement, preview scaling and live value. Confirm complete 580 × 259 picker thumbnails, visible selection and keyboard focus, hero and illustration crops, identical wording and access to content above the fixed bar. Correct any clipping, layout shifts or misleading copy.

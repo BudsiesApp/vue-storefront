@@ -127,6 +127,30 @@ describe('gift card details', () => {
         .toEqual(['Sneak Peek', 'Voice Recorder + Sewn-in Pouch']);
     });
 
+    it('names the saved Petsies variant, quantity, country and upgrade', () => {
+      expect(cover('simpleForeversDog_medium', 2, ['sneak_peek'], 'CA')).toEqual({
+        product: 'forevers_16',
+        quantity: 2,
+        upgrades: ['Sneak Peek + Design Guarantee'],
+        countryCode: 'CA'
+      });
+      expect(cover('simpleGolfHeadCoversDog', 1, ['golf_cover_sneak_peek'])?.upgrades).toEqual(['Sneak Peek']);
+      expect(cover('simplePetsiesHuggables', 1, ['sneak_peek_huggables'])?.upgrades).toEqual(['Sneak Peek']);
+    });
+
+    it('phrases each Petsies variant without internal codes', () => {
+      const phrase = (sku: string, quantity: number) =>
+        constructorQuantityPhrase(cover(sku, quantity, [])?.product as string, quantity).key;
+      expect(phrase('simpleForeversDog_small', 2)).toBe('{quantity} Forevers 10"');
+      expect(phrase('simpleForeversDog_large', 1)).toBe('{quantity} Forevers 24"');
+      expect(phrase('pajamas_short_set', 1)).toBe('{quantity} Pajamas · Short Shirt & Shorts set');
+      expect(phrase('simplePillow_large', 1)).toBe('{quantity} Pet Pillow · 18"');
+      expect(phrase('simplePillow_large', 3)).toBe('{quantity} Pet Pillows · 18"');
+      expect(phrase('petsies_blankets_woven_size_50x60', 2)).toBe('{quantity} Pet Photo Blankets · woven 50" × 60"');
+      expect(phrase('simpleGolfHeadCoversDog', 2)).toBe('{quantity} Golf Head Covers');
+      expect(phrase('simplePetsiesHuggables', 1)).toBe('{quantity} Huggable');
+    });
+
     it('has no coverage without builder choices', () => {
       expect(getGiftCardDetails(baseOptions)?.coverage).toBeUndefined();
     });
