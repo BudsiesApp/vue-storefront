@@ -24,3 +24,9 @@
 - [x] 4.1 Adapt the gift-card browser page model and its product and checkout test callers to the new flow. Check that callers use the new fields, actions and available delivery options instead of the old form and physical-card selectors.
 - [x] 4.2 Run the affected maintained Jest suites for the module, theme constructor, shared controls and cart presentation, and lint changed TypeScript and Vue files. Resolve failures introduced by the port.
 - [x] 4.3 Inspect both steps in a browser at desktop and mobile widths against the linked frames and Budsies layout. Check all eight cards, upgrade images, long labels, active email and error placement, preview scaling and live value. Confirm complete 580 × 259 picker thumbnails, visible selection and keyboard focus, hero and illustration crops, identical wording and access to content above the fixed bar. Correct any clipping, layout shifts or misleading copy.
+
+## 5. Card fonts
+
+- [x] 5.1 Ship `PlayfairDisplaySemiBold`, `MontserratRegular` and `LaBelleAurore` (static OFL faces, WOFF2 made from the TTFs Magento prints with) beside the existing card fonts with their licenses; add them to the preview's `@font-face` rules and to `cardFamilies`. Verify the WOFF2 character maps and advances in the text-fit spec.
+- [x] 5.2 Make the preview's missing-character boxes and the form's unsupported-character note follow each field's own face, with a per-face character list generated from Dompdf's metrics. Verify preview, charset and note specs with a design that uses the three faces.
+- [x] 5.3 Use the Playfair Display project's own static SemiBold file for the preview and Magento. Bundle the three faces in Magento with their licenses, add the families to `CardFonts::FACES`, and give `CardFormat` a baseline shift per face. Verify with the module's unit tests and by comparing Magento's rendered card with the preview for each Petsies design.

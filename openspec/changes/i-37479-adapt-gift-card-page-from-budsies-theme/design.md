@@ -61,3 +61,9 @@ Keep the two-column radio grid, spanning Huggables and Pet Photo Blankets across
 - The representative variants, saved phrases and country snapshot are maintained with the storefront. If pet-type pricing, shipping weights or product options diverge, revisit the mapping. Live prices and rates remain catalog and Magento data.
 - Eight shipping SKUs mean eight requests per new country. Reusing the existing prefetch and deduplication keeps product changes immediate without a new backend batch API.
 - The app and Petsies theme need to ship together. The app's CI also pairs it with Budsies, Education and Waggables themes and `optimuspro` payment; keeping the existing helper signatures usable avoids unrelated changes there. No payment, cache, VSF API or Magento repository changes are needed.
+
+### Judge printable characters per field font
+
+Magento exports one `font_family` per field, and the faces differ in coverage (La Belle Aurore has no Cyrillic, Playfair Display has no U+01FD). The preview keeps one generated character list per non-Montserrat face, and the Montserrat list serves every Montserrat face and any family it does not know. The page passes each field's family from the selected design to the form, so the form's note and the preview's boxes use the same rule (cost rung 3: extend the existing helper by a family argument).
+
+Magento also positions each face's text by the face's own baseline: Dompdf places the first baseline of a line differently for faces with other ascent and descent, so `CardFormat` carries a baseline shift per family, with Montserrat's value unchanged. A face that is shipped but has no shift would print displaced from the preview.

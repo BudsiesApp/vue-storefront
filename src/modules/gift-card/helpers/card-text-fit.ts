@@ -28,7 +28,15 @@ export interface CardFit {
   lines: string[]
 }
 
-export const cardFamilies = ['MontserratExtraBold', 'MontserratMediumItalic', 'MontserratSemiBold', 'MontserratBold'];
+export const cardFamilies = [
+  'MontserratExtraBold',
+  'MontserratMediumItalic',
+  'MontserratSemiBold',
+  'MontserratBold',
+  'MontserratRegular',
+  'PlayfairDisplaySemiBold',
+  'LaBelleAurore'
+];
 
 /** Text printed for a field; recipient and sender use their trimmed value, as stored in the order. */
 export function cardFieldText (name: string, value: string): string {
