@@ -27,6 +27,6 @@
 
 ## 5. Card fonts
 
-- [x] 5.1 Ship `PlayfairDisplaySemiBold`, `MontserratRegular` and `LaBelleAurore` (static OFL faces, WOFF2 made from the TTFs Magento prints with) beside the existing card fonts with their licenses; add them to the preview's `@font-face` rules and to `cardFamilies`. Verify the WOFF2 character maps and advances in the text-fit spec.
+- [x] 5.1 Ship `PlayfairDisplaySemiBold`, `MontserratRegular` and `LaBelleAuroreRegular` (static OFL faces, WOFF2 made from the TTFs Magento prints with) beside the existing card fonts with their licenses; add them to the preview's `@font-face` rules and to `cardFamilies`. Verify the WOFF2 character maps and advances in the text-fit spec.
 - [x] 5.2 Make the preview's missing-character boxes and the form's unsupported-character note follow each field's own face, with a per-face character list generated from Dompdf's metrics. Verify preview, charset and note specs with a design that uses the three faces.
 - [x] 5.3 Use the Playfair Display project's own static SemiBold file for the preview and Magento. Bundle the three faces in Magento with their licenses, add the families to `CardFonts::FACES`, and give `CardFormat` a baseline shift per face. Verify with the module's unit tests and by comparing Magento's rendered card with the preview for each Petsies design.

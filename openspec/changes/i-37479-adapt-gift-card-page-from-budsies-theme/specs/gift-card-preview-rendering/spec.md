@@ -33,7 +33,7 @@ Card-format preview text SHALL choose the same size and complete line content as
 
 ### Requirement: Each card field is drawn in its design's font
 
-A card-format preview SHALL draw each field in the `font_family` Magento exports for it. The preview SHALL ship the faces `MontserratExtraBold`, `MontserratMediumItalic`, `MontserratSemiBold`, `MontserratBold`, `MontserratRegular`, `PlayfairDisplaySemiBold` and `LaBelleAurore`, as the same font files and licenses Magento prints with and with unchanged glyph metrics. A character is missing when the field's own face does not map it: the preview's empty boxes and the form's note about characters the card cannot print SHALL follow the font of the field the character is typed in, not one shared character list.
+A card-format preview SHALL draw each field in the `font_family` Magento exports for it. The preview SHALL ship the faces `MontserratExtraBold`, `MontserratMediumItalic`, `MontserratSemiBold`, `MontserratBold`, `MontserratRegular`, `PlayfairDisplaySemiBold` and `LaBelleAuroreRegular`, as the same font files and licenses Magento prints with and with unchanged glyph metrics. A character is missing when the field's own face does not map it: the preview's empty boxes and the form's note about characters the card cannot print SHALL follow the font of the field the character is typed in, not one shared character list.
 
 #### Scenario: Petsies card with three faces
 - **WHEN** the selected design exports Playfair Display SemiBold for the recipient, Montserrat Regular for the message and La Belle Aurore for the sender
