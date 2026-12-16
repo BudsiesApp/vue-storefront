@@ -53,24 +53,23 @@ export function cardFieldText (name: string, value: string): string {
 
 /**
  * The style Magento exported for the field plus the format's fixed behaviour: single lines, a message limited by its
- * box height and smaller starting sizes (as ratios of the exported size) for long names and values from $1,000.
+ * box height and, in the Budsies format only, smaller starting sizes (as ratios of the exported size) for long names and
+ * values from $1,000.
  */
 export function cardFieldStyle (field: PreviewField, value: string, balance?: number, format?: string): CardFieldStyle | undefined {
   const { fontFamily: family, fontSize: size, lineHeight } = field;
   if (!family || !size || !lineHeight) return undefined;
-  if (isPetsiesCardFormat(format) && ['to', 'message', 'from', 'balance', 'code'].includes(field.name)) {
-    return { family, start: size, size, lineHeight, maxLines: field.name === 'message' ? Infinity : 1 };
-  }
+  const reduce = !isPetsiesCardFormat(format);
   switch (field.name) {
     case 'to':
-      return { family, start: Array.from(value.trim()).length > 12 ? Math.max(1, Math.round(size * 40 / 52)) : size, size, lineHeight, maxLines: 1 };
+      return { family, start: reduce && Array.from(value.trim()).length > 12 ? Math.max(1, Math.round(size * 40 / 52)) : size, size, lineHeight, maxLines: 1 };
     case 'message':
       return { family, start: size, size, lineHeight, maxLines: Infinity };
     case 'from':
     case 'code':
       return { family, start: size, size, lineHeight, maxLines: 1 };
     case 'balance':
-      return { family, start: balance !== undefined && balance >= 100000 ? Math.max(1, Math.round(size * 20 / 25)) : size, size, lineHeight, maxLines: 1 };
+      return { family, start: reduce && balance !== undefined && balance >= 100000 ? Math.max(1, Math.round(size * 20 / 25)) : size, size, lineHeight, maxLines: 1 };
   }
   return undefined;
 }
