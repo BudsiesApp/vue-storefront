@@ -11,11 +11,13 @@ export interface PetsiesConstructorProduct {
   /** Physical item whose weight Magento rates. */
   shippingSku: string,
   upgradeSku?: string,
+  /** Translation key of a highlight shown on the product card. */
+  badge?: string,
   /** Translation keys of the covered quantity: one unit, several units. */
   quantityPhrases: { one: string, many: string }
 }
 
-function forevers (size: 'small' | 'medium' | 'large', inches: number): PetsiesConstructorProduct {
+function forevers (size: 'small' | 'medium' | 'large', inches: number, badge?: string): PetsiesConstructorProduct {
   const name = `Forevers ${inches}"`;
   return {
     id: `forevers_${inches}`,
@@ -24,13 +26,14 @@ function forevers (size: 'small' | 'medium' | 'large', inches: number): PetsiesC
     variantSku: `simpleForeversDog_${size}`,
     shippingSku: `simpleForeversDog_${size}`,
     upgradeSku: 'sneak_peek',
+    badge,
     quantityPhrases: { one: `{quantity} ${name}`, many: `{quantity} ${name}` }
   };
 }
 
 export const petsiesConstructorProducts: readonly PetsiesConstructorProduct[] = [
   forevers('small', 10),
-  forevers('medium', 16),
+  forevers('medium', 16, 'Most Popular'),
   forevers('large', 24),
   {
     id: 'golf_head_covers',
