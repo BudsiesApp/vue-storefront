@@ -509,6 +509,7 @@ describe('add_to_cart through the cart addItem action', () => {
       const card = createGiftCard({}, choices('CustomBudsie1_bundle', ['faux_furs']));
       const event = await addToCart(card);
 
+      expect(pushes).toEqual([{ ecommerce: null }, expect.objectContaining({ event: 'add_to_cart' })]);
       expect(event.ecommerce.custom_fields).toEqual({
         gift_card_type: 'budsie', gift_card_upgrades: true, gift_card_design: 'Snowy', gift_card_delivery: 'immediate'
       });
