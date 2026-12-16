@@ -482,4 +482,80 @@ describe('add_to_cart through the cart addItem action', () => {
     });
     expect(store.state.cart.cartItems[0].category).toBeUndefined();
   });
+  describe('gift card details', () => {
+    const designs = [{ id: 4, title: 'Snowy' }];
+
+    function createGiftCard (options: Record<string, unknown>, choices?: Record<string, unknown>): CartItem {
+      return {
+        ...createProduct(1),
+        sku: 'am_gift_card',
+        gift_card_images_data: designs,
+        product_option: { extension_attributes: {
+          am_giftcard_options: {
+            am_giftcard_image: 4, am_giftcard_amount: 0, am_giftcard_amount_custom: 75, am_giftcard_type: 1,
+            am_giftcard_recipient_name: 'Alex', am_giftcard_recipient_email: 'alex@example.com', am_giftcard_message: 'Hi', ...options
+          },
+          ...(choices ? { budsies_gift_card_builder_choices: choices } : {})
+        } }
+      } as unknown as CartItem;
+    }
+
+    const choices = (sku: string, upgradeCodes: string[]) => ({
+      product_sku: sku, quantity: 1, upgrade_codes: upgradeCodes, shipping_country: 'US'
+    });
+    const customFields = async (card: CartItem) => (await addToCart(card))?.ecommerce.custom_fields;
+
+    it('reports an upgraded Budsie with the first design and immediate delivery', async () => {
+      const card = createGiftCard({}, choices('CustomBudsie1_bundle', ['faux_furs']));
+      const event = await addToCart(card);
+
+      expect(event.ecommerce.custom_fields).toEqual({
+        gift_card_type: 'budsie', gift_card_upgrades: true, gift_card_design: 'Snowy', gift_card_delivery: 'immediate'
+      });
+    });
+
+    it('reports a commission without upgrades whatever the face value', async () => {
+      expect(await customFields(createGiftCard({}, choices('specialtyCommission_bundle', [])))).toMatchObject({
+        gift_card_type: 'commission', gift_card_upgrades: false
+      });
+    });
+
+    it.each([[50, 'amount_preset'], [75, 'amount_custom']])(
+      'reports an amount of %s as %s without upgrades, even typed into Other amount',
+      async (amount, type) => {
+        const fields = await customFields(createGiftCard({ am_giftcard_amount_custom: amount }));
+
+        expect(fields).toMatchObject({ gift_card_type: type });
+        expect(fields).not.toHaveProperty('gift_card_upgrades');
+      }
+    );
+
+    it('reads a listed amount from the standard amount field', async () => {
+      expect(await customFields(createGiftCard({ am_giftcard_amount: 100, am_giftcard_amount_custom: 0 }))).toMatchObject({ gift_card_type: 'amount_preset' });
+    });
+
+    it.each([
+      ['2026-12-25', 'christmas'],
+      ['2027-02-01', 'scheduled']
+    ])('reports delivery on %s as %s', async (date, delivery) => {
+      const options = { is_date_delivery: 1, am_giftcard_date_delivery: date, am_giftcard_date_delivery_timezone: 'America/New_York' };
+
+      const fields = await customFields(createGiftCard(options));
+
+      expect(fields.gift_card_delivery).toBe(delivery);
+      expect(JSON.stringify(fields)).not.toMatch(/2026-12|2027|New_York/);
+    });
+
+    it('uses the design ID when its title is unavailable', async () => {
+      expect(await customFields(createGiftCard({ am_giftcard_image: 9 }))).toMatchObject({ gift_card_design: '9' });
+    });
+
+    it('keeps the monetary fields and sends no gift fields for an ordinary add after a card', async () => {
+      await addToCart(createGiftCard({}));
+      const event = await addToCart(createProduct(1));
+
+      expect(event.ecommerce).not.toHaveProperty('custom_fields');
+      expect(event.ecommerce).toMatchObject({ value: 999, items: [{ item_id: 'PLUSH-1' }] });
+    });
+  });
 });
