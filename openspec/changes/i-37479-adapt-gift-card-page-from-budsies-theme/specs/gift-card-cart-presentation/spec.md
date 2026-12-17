@@ -33,12 +33,17 @@ Gift-card details SHALL derive from saved card options and builder choices, not 
 
 ### Requirement: Petsies coverage names the saved variant
 
-Petsies product gifts SHALL identify the covered quantity per card, product including its size or fixed variant, and shipping country in the existing Covers text in cart and every checkout listing. Only the cart SHALL include the chosen upgrade. Coverage SHALL derive from saved builder choices without constructor state, new detail rows or visible internal codes.
+Petsies product gifts SHALL identify the covered quantity per card, product including its size or fixed variant, and shipping country in the existing Covers text in cart and every checkout listing. Only the cart SHALL name each saved upgrade once, in saved order. Coverage SHALL derive from saved builder choices without constructor state, new detail rows or visible internal codes.
 
 #### Scenario: Different Forevers sizes
 - **WHEN** a buyer adds separate gift cards for different Forevers sizes
 - **THEN** the lines remain distinct and each keeps its own size after restoration and cart quantity changes
-- **AND** a card covering two upgraded Forevers 16" to Canada names two Forevers 16" and Canada in the cart, checkout sidebar, review table and mobile review list, with Sneak Peek + Design Guarantee only in cart
+- **AND** a card covering two Forevers 16" with Sneak Peek alone to Canada names two Forevers 16" and Canada in the cart, checkout sidebar, review table and mobile review list, with Sneak Peek + Design Guarantee only in cart
+
+#### Scenario: Restore a partial upgrade selection
+- **WHEN** a Forevers 16" gift with saved codes `toe_beans` and `weighted_plushies` is added and later restored from Magento
+- **THEN** both cart views name Toe Beans and Weighted Plush without Sneak Peek or “Add most popular”
+- **AND** every checkout listing retains the variant, covered quantity and country without upgrade names
 
 #### Scenario: Restore a fixed variant
 - **WHEN** a Pajamas, Pet Pillows or Pet Photo Blankets gift is restored from Magento

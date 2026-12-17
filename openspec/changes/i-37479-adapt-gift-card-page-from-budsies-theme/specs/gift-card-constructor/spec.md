@@ -4,7 +4,7 @@
 
 ### Requirement: Dedicated responsive constructor page
 
-The Budsies and Petsies storefronts SHALL serve a responsive two-step constructor at `/giftcards/` with product metadata, a hero above it and the page's marketing sections below it. Gift selection SHALL precede personalization. Petsies SHALL follow the same selection, destination search, valuation, preview, personalization, delivery, navigation and cart rules, with the Petsies catalog, upgrades, copy and configuration specified below. Budsies product choices, the Creativity Kit promotion and the #37352 release settings apply only to Budsies.
+Budsies and Petsies SHALL serve a responsive two-step constructor at `/giftcards/` with product metadata, a hero above and marketing sections below. Gift selection SHALL precede personalization. Petsies SHALL follow the same constructor rules except for its catalog, upgrades, copy and configuration specified below. The Budsies products, single switch for paired upgrades, Creativity Kit promotion and #37352 release settings apply only to Budsies.
 
 #### Scenario: Open the constructor
 - **WHEN** a buyer opens Budsies `/giftcards/`
@@ -26,9 +26,9 @@ Petsies SHALL offer exactly eight mutually exclusive product cards, each with a 
 
 #### Scenario: Product groups and defaults
 - **WHEN** the buyer starts a new Petsies gift
-- **THEN** the first group shows Forevers 10", Forevers 16", Forevers 24", Golf Head Covers and Huggables, in order
-- **AND** “Looking for something different?” groups Pajamas (Short Shirt & Shorts set), Pet Pillows (18") and Pet Photo Blankets (Woven 50" × 60") in that order, before the amount choices
-- **AND** Forevers 10", quantity one, United States, “I don't know” for state, upgrade off and the first assigned design are selected
+- **THEN** the first product group shows Forevers 10", Forevers 16", Forevers 24" and Huggables, in order
+- **AND** “Looking for something different?” groups Golf Head Covers, Pajamas (Short Shirt & Shorts set), Pet Pillows (18") and Pet Photo Blankets (Woven 50" × 60") in that order
+- **AND** Forevers 10", quantity one, United States, “I don't know” for state and the first assigned design are selected, with all upgrades off
 
 #### Scenario: Price the named variant
 - **WHEN** a buyer changes from Forevers 10" to 24" or chooses one of the three fixed alternatives
@@ -40,29 +40,57 @@ Petsies SHALL offer exactly eight mutually exclusive product cards, each with a 
 - **THEN** the constructor reports unavailable gift options and prevents proceeding or adding that product without substituting a price
 - **AND** another complete product or a valid amount remains usable when the gift card and design are available
 
-### Requirement: Petsies Sneak Peek
+### Requirement: Petsies upgrade selection
 
-The only optional upgrade SHALL be a single Sneak Peek switch for each Forevers size, Golf Head Covers and Huggables. The selection SHALL show the applicable catalog name, image, price and a gift-oriented description of the service. When enabled it SHALL cover every unit, with one aggregate upgrade row and the chosen upgrade identified in the recap.
+Petsies SHALL offer each eligible upgrade independently, initially off, with its own switch, name, catalog image, current per-unit catalog price and gift-oriented description. Eligibility SHALL depend on the product and size alone, independently of any memorable option. With two or more eligible upgrades, “Add most popular” SHALL switch all eligible upgrades on or off together and SHALL be on exactly when all of them are selected. Individual switches SHALL remain usable in every selection state.
 
-#### Scenario: Change eligible product
-- **WHEN** the buyer enables Sneak Peek on Forevers and switches to Golf Head Covers or Huggables
-- **THEN** the switch stays on but the name, description, per-unit charge and saved upgrade follow the newly selected product
+#### Scenario: Eligible upgrades by variant
+- **WHEN** a buyer browses the Petsies products
+- **THEN** Forevers 16" and 24" offer Sneak Peek + Design Guarantee, Toe Beans and Weighted Plush
+- **AND** Forevers 10" offers Sneak Peek + Design Guarantee and Weighted Plush, and Huggables offers its own Sneak Peek and Weighted Plush
+- **AND** Golf Head Covers shows only its individual Sneak Peek switch, without “Add most popular”
+
+#### Scenario: Adjust the shortcut selection
+- **WHEN** the buyer turns on “Add most popular” for Forevers 16" and then turns off Sneak Peek
+- **THEN** Toe Beans and Weighted Plush stay on, and the shortcut turns off
+- **AND** turning Sneak Peek back on individually turns the shortcut back on
+- **AND** turning the shortcut off clears all three
+- **AND** selecting Toe Beans alone and then turning the shortcut on selects all three without charging twice
+
+#### Scenario: Change size or product
+- **WHEN** the buyer selects all three upgrades on Forevers 24" and switches to Forevers 10" or Huggables
+- **THEN** Sneak Peek and Weighted Plush stay selected and the shortcut stays on; Toe Beans is hidden, uncharged and absent from the recap and saved codes
+- **AND** Sneak Peek uses the current product's name, description, price and code, including when switching to Golf Head Covers
 - **AND** Forevers describes Sneak Peek + Design Guarantee, Golf describes the finished cover preview and revisions, and Huggables distinguishes the finished plush preview from its included artwork preview
+- **AND** turning off the shortcut on Huggables and returning to Forevers 24" restores only Toe Beans, with the shortcut off
 
 #### Scenario: Switch to a product without upgrades
-- **WHEN** the buyer chooses Pajamas, Pet Pillows or Pet Photo Blankets after enabling Sneak Peek
-- **THEN** no upgrade control, line, charge or selected upgrade code applies to that product
-- **AND** returning to an eligible product restores the switch preference
+- **WHEN** the buyer chooses Pajamas, Pet Pillows, Pet Photo Blankets or an amount after selecting upgrades
+- **THEN** no upgrade controls, line, charge or recap names appear; product gifts save an empty upgrade list and amount gifts omit builder choices
+- **AND** returning to an eligible product restores the individual preferences, as does returning from personalization
 
 ### Requirement: Petsies gift value and purchase
 
-Petsies SHALL value 1–5 units of one selected variant using its price and enabled upgrade per unit, the cheapest returned shipping for that physical product, quantity and country, and the existing cent-based goods and shipping tax calculation. The USD total SHALL round up to a multiple of $5, leaving exact multiples intact. Both steps, the fixed mobile bar, preview and submitted amount SHALL use that valuation under the existing display-currency rules. Each successful submission SHALL add one virtual Petsies gift card.
+Petsies SHALL value 1–5 units of one variant at its price plus selected eligible upgrades per unit, with the cheapest applicable shipping and existing cent-based taxes. Round USD up to a multiple of $5, keeping exact multiples. Both steps, the fixed mobile bar, preview and submission SHALL use that valuation under existing display-currency rules. Each successful submission SHALL add one virtual Petsies gift card.
+
+#### Scenario: Change the selected upgrades
+- **WHEN** a buyer adds or removes an upgrade
+- **THEN** taxable goods reflect the selection, with no new rate request or change to the cheapest returned shipping for the physical product, quantity and country
+- **AND** one breakdown row shows the combined upgrade cost for all units and disappears when none are selected
+- **AND** the recap names each selected eligible upgrade and product gifts save exactly their codes, once each in display order
 
 #### Scenario: Two upgraded Forevers with a known state
-- **GIVEN** a Forevers 16" costs $249, its upgrade costs $89, shipping for two is $18.95 and the selected US state taxes goods at 11.75% and shipping at zero
-- **WHEN** the buyer covers two with Sneak Peek
-- **THEN** the breakdown shows $498.00 for the products, $178.00 for the upgrade, $98.38 for shipping and taxes, $0.62 rounding and $775.00 value
+- **GIVEN** a Forevers 16" costs $249, Sneak Peek costs $89, shipping for two is $18.95 and the selected US state taxes goods at 11.75% and shipping at zero
+- **WHEN** the buyer covers two with Sneak Peek alone
+- **THEN** the breakdown shows $498.00 for the products, $178.00 for Sneak Peek, $18.95 shipping, $79.43 estimated taxes and $775.00 value
 - **AND** the recap names the state and country and submission sends USD 775 with the 16" product code, quantity 2, one upgrade code and US, without a state field
+
+#### Scenario: Two Forevers with a partial selection
+- **GIVEN** two Forevers 16" at $249 each, Toe Beans at $10, Weighted Plush at $25, $18.95 shipping and zero tax
+- **WHEN** the buyer selects all eligible upgrades and removes Sneak Peek
+- **THEN** the breakdown shows one $70.00 aggregate upgrade row and the recap names only Toe Beans and Weighted Plush as upgrades
+- **AND** the $586.95 subtotal yields a $590 gift value and submission sends USD 590 with `upgrade_codes: ["toe_beans", "weighted_plushies"]`
+- **AND** choosing those two individually in reverse order gives the same value and saved choices
 
 #### Scenario: Destination and rate availability
 - **WHEN** the browser mounts or the buyer changes shipping country

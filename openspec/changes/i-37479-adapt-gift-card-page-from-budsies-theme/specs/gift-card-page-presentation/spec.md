@@ -33,7 +33,13 @@ On both Budsies and Petsies the page SHALL render its hero above the constructor
 
 ### Requirement: Page-specific styling stays local
 
-The gift card page's colors and input styling SHALL apply only within that page, without changing shared controls or other pages. Text SHALL meet WCAG 2.1 AA contrast: at least 4.5:1 against its background, or 3:1 for large text, except three Petsies colors taken from the design: error text, which uses the same color as the customization system widgets (`#f53f00`, 3.75:1 on white); the How it works eyebrow (`#14809F`, 4.18:1 on its background); and the review rating line (`#F5B301`, 1.85:1 on white). The page's colors follow the Figma design where it differs from the theme; the boundaries of the delivery radios and the checkbox keep the theme's darker gray for 3:1. Input boundaries, focus indicators and selected states SHALL have at least 3:1 contrast against adjacent colors, except the design's pale border (`#C9CCD5`, 1.61:1 on white) of unselected product cards, amount buttons and the switched-off upgrade toggle. Labels, errors, focus indicators and selected states SHALL remain perceivable and operable.
+The gift card page's colors and input styling SHALL apply only within that page, without changing shared controls or other pages. Text SHALL meet WCAG 2.1 AA contrast and input boundaries, focus indicators and selected states SHALL have at least 3:1 contrast against adjacent colors, subject to the Petsies exceptions below. Labels, errors, focus indicators and selected states SHALL remain perceivable and operable.
+
+#### Scenario: Petsies design colors
+- **WHEN** the Petsies design differs from the theme
+- **THEN** the page follows the design, except that delivery radios and the checkbox keep the theme's darker gray for 3:1 boundaries
+- **AND** the text exceptions are the customization system's error color (`#f53f00`, 3.75:1 on white), the How it works eyebrow (`#14809F`, 4.18:1 on its background) and the review rating line (`#F5B301`, 1.85:1 on white)
+- **AND** the pale border exception (`#C9CCD5`, 1.61:1 on white) applies to unselected product cards, amount buttons and switched-off upgrade switches
 
 #### Scenario: Local styling does not leak
 - **WHEN** a buyer views either constructor step or selects a gift, design or delivery choice
@@ -53,8 +59,14 @@ Petsies SHALL use the Budsies constructor layout and standard form controls in P
 
 #### Scenario: Browse the eight choices
 - **WHEN** a buyer views step one on desktop
-- **THEN** each product group uses two columns of radio cards with its last unpaired card spanning the row, and the secondary group has its own full-width heading
+- **THEN** each group displays its four radio cards in two columns, and the secondary group has its own full-width heading
 - **AND** the right panel shows Your gift, the selected card preview, applicable breakdown, value and Next, reachable even on short screens
+
+#### Scenario: Compare and adjust upgrade prices
+- **WHEN** a buyer views eligible upgrades on desktop or mobile
+- **THEN** each row pairs the upgrade's image, name and description with its own price and labeled, keyboard-operable switch, indicating the price is for each unit when quantity exceeds one
+- **AND** when present, the “Add most popular” switch appears above the individual switches, which remain visible with their own checked states and focus indicators
+- **AND** long names and prices remain readable without clipping or horizontal scrolling
 
 #### Scenario: Narrow screen
 - **WHEN** a buyer uses either step on a phone

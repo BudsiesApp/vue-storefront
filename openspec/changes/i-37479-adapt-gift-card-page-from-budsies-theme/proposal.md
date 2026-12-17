@@ -7,8 +7,9 @@ Petsies buyers currently have to guess how much to put on a gift card. The Budsi
 ## What Changes
 
 - Replace the Petsies form at `/giftcards/` with the Budsies two-step constructor, adapted to Petsies on desktop and mobile.
-- Offer three Forevers sizes, Golf Head Covers, Huggables and one named variant each of Pajamas, Pet Pillows and Pet Photo Blankets. Include the applicable Sneak Peek, quantity, shipping and estimated taxes in the calculation. Keep the preset and custom amount paths.
-- Use the Petsies gift card's assigned designs, limits and delivery settings. Carry the selected product and variant through to cart and checkout.
+- Offer three Forevers sizes, Huggables, Golf Head Covers and one named variant each of Pajamas, Pet Pillows and Pet Photo Blankets. Calculate the gift value from quantity, selected upgrades, shipping and estimated taxes. Keep the preset and custom amount paths.
+- Let Petsies buyers control the cost of each upgrade. Keep product-specific Sneak Peek, offer Weighted Plush on Forevers and Huggables, and offer Toe Beans on 16" and 24" Forevers. Each has its own price and switch, off by default. Where several apply, “Add most popular” selects them all and buyers can still adjust each one.
+- Use the Petsies gift card's assigned designs, limits and delivery settings. Carry the selected product and variant through to cart and checkout, with selected upgrades named in cart.
 - Explain the photo-to-plush gift with Petsies artwork, reviews and help content.
 
 ## Capabilities
@@ -20,8 +21,8 @@ None.
 ### Modified Capabilities
 
 - `gift-card-constructor`: Extend the existing two-step purchase contract to Petsies with its own catalog, upgrades and shipping inputs.
-- `gift-card-page-presentation`: Define the Petsies content, eight-card layout and responsive presentation.
-- `gift-card-cart-presentation`: Identify Petsies coverage by the saved variant, including after cart restoration.
+- `gift-card-page-presentation`: Define the Petsies content, eight-card layout and responsive upgrade controls.
+- `gift-card-cart-presentation`: Identify Petsies coverage by the saved variant and selected upgrades, including after cart restoration.
 
 ## Impact
 
