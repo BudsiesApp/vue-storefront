@@ -36,15 +36,6 @@ export const petsiesConstructorProducts: readonly PetsiesConstructorProduct[] = 
   forevers('medium', 16, 'Most Popular'),
   forevers('large', 24),
   {
-    id: 'golf_head_covers',
-    name: 'Golf Head Covers',
-    bundleSku: 'golfHeadCoversDog_bundle',
-    variantSku: 'simpleGolfHeadCoversDog',
-    shippingSku: 'simpleGolfHeadCoversDog',
-    upgradeSku: 'golf_cover_sneak_peek',
-    quantityPhrases: { one: '{quantity} Golf Head Cover', many: '{quantity} Golf Head Covers' }
-  },
-  {
     id: 'huggables',
     name: 'Huggables',
     bundleSku: 'petsiesHuggables_bundle',
@@ -52,6 +43,15 @@ export const petsiesConstructorProducts: readonly PetsiesConstructorProduct[] = 
     shippingSku: 'simplePetsiesHuggables',
     upgradeSku: 'sneak_peek_huggables',
     quantityPhrases: { one: '{quantity} Huggable', many: '{quantity} Huggables' }
+  },
+  {
+    id: 'golf_head_covers',
+    name: 'Golf Head Covers',
+    bundleSku: 'golfHeadCoversDog_bundle',
+    variantSku: 'simpleGolfHeadCoversDog',
+    shippingSku: 'simpleGolfHeadCoversDog',
+    upgradeSku: 'golf_cover_sneak_peek',
+    quantityPhrases: { one: '{quantity} Golf Head Cover', many: '{quantity} Golf Head Covers' }
   },
   {
     id: 'pajamas',
