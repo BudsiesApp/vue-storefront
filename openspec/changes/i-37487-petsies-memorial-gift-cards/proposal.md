@@ -7,7 +7,7 @@ Petsies buyers can estimate the cost of a plush but cannot include memorial upgr
 ## What Changes
 
 - Ask the optional question first, before choosing an amount or product. After Yes, append eligible Memory Pocket and Heartbeat Sound Insert rows to the same list, switched off and freely combinable with regular upgrades.
-- Carry Magento's memorial design flag into the picker. Only Petsies prioritizes marked designs after Yes, keeping the selected design.
+- On Petsies, show marked designs first after Yes. Both previews follow the first design in the current order until the buyer explicitly picks a design, even if they pick the one already shown.
 - Carry a separate per-card answer for calculated, preset and custom amounts through cart writes and reconciliation. Keep the answer out of customer-facing cart and checkout details.
 
 ## Capabilities

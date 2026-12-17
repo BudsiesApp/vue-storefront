@@ -22,7 +22,7 @@ The theme filters the resulting eligible list by selected preferences. Existing 
 
 ### Keep the two signals separate
 
-Carry optional boolean `is_memorial` from `GiftCardImage` through `adaptGiftCardImage` as `isMemorial` without changing the array order. An absent flag is unmarked. The theme can reorder its picker without changing shared defaults, titles, preview inputs or other brands.
+Carry optional boolean `is_memorial` from `GiftCardImage` through `adaptGiftCardImage` as `isMemorial` without changing the array order. An absent flag is unmarked. The Petsies theme derives the automatic selection from its picker order until the buyer explicitly picks a design. Both previews and the existing cart image field use the resulting ID. Whether the buyer picked it stays local to the page.
 
 Type `budsies_gift_card_memorial_answer` as an optional `'yes' | 'no' | 'unanswered'` on product option extension attributes. It is a sibling of `am_giftcard_options` and `budsies_gift_card_builder_choices`. The latter remains product-only; the image flag cannot stand for an answer because every design is always selectable.
 
@@ -33,7 +33,7 @@ This uses existing helpers (cost rung 2) with small additions (rung 4) where the
 ## Risks / Trade-offs
 
 - The regular list is variant-specific while neither memorial option currently has a size rule. If the catalog later restricts a keepsake by size, update the variant mapping as for Toe Beans.
-- The first assigned design is the default even after Yes. Magento publishes A3 Snowfall first for December and moves B3 Turquoise first manually in January, keeping A1 and A2 last. No date or artwork identifier belongs in the picker. Keep an interleaved fixture to exercise stable ordering beyond this particular assignment.
+- With no manual pick, Yes previews A1 in either season. No returns to Magento's first design: A3 Snowfall in December or B3 Turquoise after the January reorder. Derive these defaults from order and flags alone. Keep an interleaved fixture to exercise stable ordering beyond this particular assignment.
 - Two modified Petsies requirements originate in the active #37479 change. Sync/archive that change before this one so the replacements apply to their original blocks.
 
 ## Migration Plan

@@ -13,4 +13,4 @@
 
 ## 3. App and theme integration
 
-- [x] 3.1 Pin the companion Petsies theme revision after its implementation. Check the gitlink and run the paired gift card tests and app type checks against that revision, including the first question on amount-only paths, single upgrade list and answer-independent design selection.
+- [ ] 3.1 Pin the Petsies theme revision implementing automatic selection until a manual pick. Check the gitlink and run the paired gift card tests and app type checks against that revision. Verify the first question on amount-only paths, single upgrade list and matching design in both previews and the cart after answer changes.

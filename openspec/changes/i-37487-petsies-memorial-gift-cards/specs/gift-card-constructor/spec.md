@@ -92,7 +92,7 @@ Each upgrade SHALL start off with its own switch, name, catalog image, per-unit 
 
 ### Requirement: Assigned designs and two-step live preview
 
-The constructor SHALL offer all designs assigned to product 740 with Magento titles and order, except for Petsies memorial prioritization after Yes. The first assigned design SHALL be selected by default and retained across gift kinds. Both previews SHALL follow the selected template's rendering contract, live USD value and personal-field placeholders. The picker SHALL use named thumbnails without a fixed count limit. Selected-product catalog failure MAY hide the step 1 summary/preview.
+The picker SHALL show all product 740 designs as named thumbnails without a count limit, in Magento order except for Petsies after Yes. The default SHALL be the first design in picker order. Changing gift kinds alone SHALL preserve the selection. Both previews SHALL use the selected template's rendering contract, live USD value and personal-field placeholders. Selected-product catalog failure MAY hide the step 1 summary/preview.
 
 #### Scenario: Placeholder becomes personal text
 - **WHEN** either step's preview is rendered before personalization
@@ -113,13 +113,28 @@ The constructor SHALL offer all designs assigned to product 740 with Magento tit
 
 ### Requirement: Petsies personalization and delivery
 
-Petsies SHALL offer all assigned Magento designs with full titles, selecting the first exported design by default and honoring the existing `gift-card-preview-rendering` contract. Only after Yes SHALL the picker move `is_memorial: true` designs first, preserving order within both groups and the selected ID. The two steps SHALL share the chosen design, value and personal fields. Delivery choices SHALL reflect Petsies settings and the constructor's scheduling rules.
+Only after Yes SHALL Petsies show `is_memorial: true` designs first, preserving order within each group. Selection SHALL follow the first design in picker order until a manual pick. Answer changes SHALL preserve any manual pick, including the current design. Both previews, the picker and either submit action SHALL share the selection. Both steps SHALL share value and personal fields. Delivery SHALL follow Petsies settings and the constructor's scheduling rules.
 
-#### Scenario: Reorder an interleaved list on any amount path
-- **GIVEN** the published order is A, B, C, D with B and D marked and A selected by default
-- **WHEN** the buyer answers Yes
-- **THEN** the picker shows B, D, A, C with A still selected
-- **AND** after choosing C, going back and answering No, the picker shows A, B, C, D and both previews and the submitted card still use C
+#### Scenario: Update the live preview before a manual pick
+- **GIVEN** Magento lists A, B, C, D with B and D marked and the unanswered gift previews A
+- **WHEN** the buyer answers Yes in step 1
+- **THEN** the step 1 preview immediately shows B and step 2 shows B selected and previewed in the order B, D, A, C
+- **AND** both previews honor `gift-card-preview-rendering` on calculated, preset and custom amount paths
+- **AND** returning without picking a design and answering No restores A in both previews and the order A, B, C, D
+- **AND** answering Yes again and submitting without a manual pick sends B
+
+#### Scenario: No marked design
+- **WHEN** the buyer answers Yes with no assigned design marked as memorial
+- **THEN** the order stays the same and both previews keep showing the selected design; a missing flag counts as unmarked
+
+#### Scenario: Explicitly choose the automatic selection
+- **GIVEN** Yes automatically selected the first memorial design B instead of the usual first design A
+- **WHEN** the buyer activates B in step 2, returns via Edit and answers No
+- **THEN** A appears first again but B stays selected in the picker, both previews and the submitted card
+
+#### Scenario: Choose another design
+- **WHEN** the buyer picks C, uses Back and changes the answer from Yes to No and back to Yes
+- **THEN** the picker reorders each time while both previews, the selected thumbnail and the submitted card keep C
 
 #### Scenario: Choose a design without cropping
 - **WHEN** the buyer browses the design picker on desktop or mobile
@@ -130,7 +145,6 @@ Petsies SHALL offer all assigned Magento designs with full titles, selecting the
 - **WHEN** a buyer selects an assigned design, enters names and a message, then uses Back or Edit
 - **THEN** both previews reflect that design's actual dimensions, field positions, personal text and USD value, with placeholders for empty fields and no generated coverage sentence
 - **AND** changing the gift or answer and advancing again preserves the design and both steps' inputs, without relying on fixed design IDs, names or counts
-- **AND** No or no answer shows the exported order; a missing flag is unmarked
 
 #### Scenario: Personal fields and address switch
 - **WHEN** the buyer personalizes the gift
