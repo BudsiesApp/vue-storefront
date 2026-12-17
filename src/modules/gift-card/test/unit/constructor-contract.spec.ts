@@ -59,6 +59,13 @@ describe('constructor contracts', () => {
     expect(adaptGiftCardImage(image).cardFormat).toBeUndefined();
   });
 
+  it('carries the memorial flag only where it is exactly true', () => {
+    const image = { id: 4, title: 'Design', image_path: '/card.png', width: 580, height: 387, elements: [], card_format: 'petsies-3x2-v1' };
+    expect(adaptGiftCardImage({ ...image, is_memorial: true })).toMatchObject({ isMemorial: true, title: 'Design', image: '/card.png', cardFormat: 'petsies-3x2-v1' });
+    expect(adaptGiftCardImage({ ...image, is_memorial: false }).isMemorial).toBe(false);
+    expect(adaptGiftCardImage(image).isMemorial).toBe(false);
+  });
+
   it('carries the exported final style of a field and none for legacy fields', () => {
     const element = { name: 'to', pos_x: 1, pos_y: 2, width: 3, height: 4, custom_css: 'padding:9px' };
     const image = { id: 4, title: 'Design', image_path: '/card.png', width: 580, height: 387 };

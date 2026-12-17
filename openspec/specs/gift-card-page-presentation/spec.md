@@ -157,7 +157,7 @@ On both steps Petsies SHALL render a Christmas hero above the constructor and Ho
 #### Scenario: Explain the gift
 - **WHEN** the page renders on either screen size
 - **THEN** “For your favorite pet person” accompanies the snowy Petsies hero and pet photo, with overlapping card artwork on desktop
-- **AND** the page explains that no photo is needed to give the card; “From a favorite photo to a familiar face” illustrates sending the card, the friend picking a pet photo and entering the gift card code at checkout, and the plush being handcrafted by Petsies artists with the envelope, photo and plush artwork respectively
+- **AND** the page explains that no photo is needed to give the card; “From favorite photos to a familiar face” illustrates sending the card, the friend uploading photos of their pet and entering the gift card code at checkout, and the plush being handcrafted by Petsies artists with the envelope, photo and plush artwork respectively
 - **AND** delivery copy only promises choices available under the store's settings
 
 #### Scenario: Reviews and help
