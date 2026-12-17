@@ -123,7 +123,8 @@ describe('constructor catalog valuation', () => {
 
 describe('Petsies constructor catalog', () => {
   const forevers = { ...product(10, 'ForeversDog_bundle', 199), customizations: [{ optionData: { values: [
-    { sku: 'sneak_peek', name: 'Sneak Peek + Design Guarantee', description: 'Preview', thumbnailUrl: '/peek', price: 89 }
+    { sku: 'sneak_peek', name: 'Sneak Peek + Design Guarantee', description: 'Preview', thumbnailUrl: '/peek', price: 89 },
+    { sku: 'weighted_plushies' }, { sku: 'toe_beans' }
   ] } }] };
   const petsiesProducts = {
     ForeversDog_bundle: forevers,
@@ -131,9 +132,11 @@ describe('Petsies constructor catalog', () => {
     simpleForeversDog_large: product(12, 'simpleForeversDog_large', 499, 449),
     pajamas_short_set: product(13, 'pajamas_short_set', 74, 59),
     customPajamas_bundle: product(14, 'customPajamas_bundle', 20),
-    sneak_peek: { ...products.sneak_peek, id: 15 }
+    sneak_peek: { ...products.sneak_peek, id: 15 },
+    toe_beans: product(16, 'toe_beans', 10),
+    weighted_plushies: product(17, 'weighted_plushies', 25)
   } as any;
-  const petsiesPrices = { 15: { regular: 89, special: null } };
+  const petsiesPrices = { 15: { regular: 89, special: null }, 16: { regular: 10, special: null }, 17: { regular: 25, special: null } };
   const definition = (id: string) => petsiesProductById(id) as any;
 
   it('prices the variant of one bundle and keeps its upgrade', () => {
@@ -142,7 +145,11 @@ describe('Petsies constructor catalog', () => {
     expect(small?.price).toEqual({ regular: 199, special: null });
     expect(large?.price).toEqual({ regular: 499, special: 449 });
     expect(large?.product.sku).toBe('ForeversDog_bundle');
-    expect(large?.upgrades.map(upgrade => upgrade.price.regular)).toEqual([89]);
+    expect(small?.upgrades.map(upgrade => upgrade.price.regular)).toEqual([89, 25]);
+    expect(large?.upgrades.map(upgrade => upgrade.price.regular)).toEqual([89, 10, 25]);
+    const missing = { ...petsiesProducts, toe_beans: undefined };
+    expect(adaptPetsiesConstructorProduct(definition('forevers_24'), missing, petsiesPrices)).toBeUndefined();
+    expect(adaptPetsiesConstructorProduct(definition('forevers_10'), missing, petsiesPrices)).toEqual(small);
   });
 
   it('uses a variant special even when the bundle price differs and has no upgrade for fixed variants', () => {

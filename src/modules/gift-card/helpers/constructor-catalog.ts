@@ -65,7 +65,7 @@ export function adaptPetsiesConstructorProduct (
   return adaptCatalogItem(
     products[definition.bundleSku],
     getCatalogPrice(products[definition.variantSku]),
-    definition.upgradeSku ? [definition.upgradeSku] : [],
+    definition.upgradeSkus,
     products,
     prices
   );

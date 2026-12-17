@@ -128,10 +128,10 @@ describe('gift card details', () => {
     });
 
     it('names the saved Petsies variant, quantity, country and upgrade', () => {
-      expect(cover('simpleForeversDog_medium', 2, ['sneak_peek'], 'CA')).toEqual({
+      expect(cover('simpleForeversDog_medium', 2, ['sneak_peek', 'toe_beans', 'weighted_plushies'], 'CA')).toEqual({
         product: 'forevers_16',
         quantity: 2,
-        upgrades: ['Sneak Peek + Design Guarantee'],
+        upgrades: ['Sneak Peek + Design Guarantee', 'Toe Beans', 'Weighted Plush'],
         countryCode: 'CA'
       });
       expect(cover('simpleGolfHeadCoversDog', 1, ['golf_cover_sneak_peek'])?.upgrades).toEqual(['Sneak Peek']);
