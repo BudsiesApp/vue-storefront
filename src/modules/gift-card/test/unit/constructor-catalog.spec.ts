@@ -165,7 +165,7 @@ describe('Petsies constructor catalog', () => {
   });
 
   describe('memorial keepsakes', () => {
-    const values = (...skus: string[]) => ({ customizations: [{ optionData: { values: skus.map(sku => ({ sku, name: sku, thumbnailUrl: `/${sku}` })) } }] });
+    const values = (...skus: string[]) => ({ customizations: [{ isEnabled: true, optionData: { values: skus.map(sku => ({ sku, name: sku, thumbnailUrl: `/${sku}`, isEnabled: true })) } }] });
     const memorialProducts = {
       ...petsiesProducts,
       ForeversDog_bundle: { ...forevers, ...values('sneak_peek', 'toe_beans', 'weighted_plushies', 'memory_pocket', 'heartbeat_insert') },
@@ -216,6 +216,17 @@ describe('Petsies constructor catalog', () => {
       expect(skus('forevers_24', true, withoutPocket)).toEqual(['sneak_peek', 'toe_beans', 'weighted_plushies', 'heartbeat_insert']);
       expect(skus('forevers_24', true, { ...memorialProducts, heartbeat_insert: undefined })).toEqual(['sneak_peek', 'toe_beans', 'weighted_plushies', 'memory_pocket']);
       expect(skus('forevers_24', true, { ...memorialProducts, toe_beans: undefined })).toBeUndefined();
+    });
+
+    it('skips a keepsake whose bundle value or customization is disabled although its SKU still has a price', () => {
+      const disabledValue = { ...values('sneak_peek_huggables', 'weighted_plushies', 'heartbeat_insert') };
+      disabledValue.customizations[0].optionData.values[2].isEnabled = false;
+      const huggables = { ...memorialProducts.petsiesHuggables_bundle, ...disabledValue };
+      expect(skus('huggables', true, { ...memorialProducts, petsiesHuggables_bundle: huggables })).toEqual(['sneak_peek_huggables', 'weighted_plushies']);
+      const disabledCustomization = values('sneak_peek', 'toe_beans', 'weighted_plushies', 'memory_pocket', 'heartbeat_insert');
+      disabledCustomization.customizations[0].isEnabled = false;
+      const forevers24 = { ...forevers, ...disabledCustomization };
+      expect(skus('forevers_24', true, { ...memorialProducts, ForeversDog_bundle: forevers24 })).toEqual(['sneak_peek', 'toe_beans', 'weighted_plushies']);
     });
 
     it('loads both keepsake SKUs once and names them for saved cart codes', () => {

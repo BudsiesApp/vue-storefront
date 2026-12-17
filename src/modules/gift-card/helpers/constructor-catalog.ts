@@ -37,9 +37,13 @@ function adaptCatalogItem (
 ): ConstructorCatalogItem | undefined {
   if (!product || !price) return undefined;
   const values = (product.customizations || []).flatMap(item => item.optionData?.values || []);
+  const enabledValues = (product.customizations || [])
+    .filter(item => item.isEnabled)
+    .flatMap(item => item.optionData?.values || [])
+    .filter(value => value.isEnabled);
   const upgrades: ConstructorUpgrade[] = [];
-  const upgradeFor = (sku: string): ConstructorUpgrade | undefined => {
-    const option = values.find(value => value.sku === sku);
+  const upgradeFor = (sku: string, candidates = values): ConstructorUpgrade | undefined => {
+    const option = candidates.find(value => value.sku === sku);
     const upgrade = products[sku];
     const productPrice = upgrade?.id != null ? prices[upgrade.id] : undefined;
     return option && upgrade && productPrice ? { option, price: productPrice } : undefined;
@@ -50,7 +54,7 @@ function adaptCatalogItem (
     upgrades.push(upgrade);
   }
   for (const sku of optionalSkus) {
-    const upgrade = upgradeFor(sku);
+    const upgrade = upgradeFor(sku, enabledValues);
     if (upgrade) upgrades.push(upgrade);
   }
   return { product, price, upgrades };
