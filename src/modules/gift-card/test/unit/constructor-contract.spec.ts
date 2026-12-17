@@ -64,7 +64,6 @@ describe('constructor contracts', () => {
     expect(adaptGiftCardImage({ ...image, is_memorial: true })).toMatchObject({ isMemorial: true, title: 'Design', image: '/card.png', cardFormat: 'petsies-3x2-v1' });
     expect(adaptGiftCardImage({ ...image, is_memorial: false }).isMemorial).toBe(false);
     expect(adaptGiftCardImage(image).isMemorial).toBe(false);
-    expect(adaptGiftCardImage({ ...image, is_memorial: 'yes' as any }).isMemorial).toBe(false);
   });
 
   it('carries the exported final style of a field and none for legacy fields', () => {

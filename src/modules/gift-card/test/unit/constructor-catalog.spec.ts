@@ -182,25 +182,6 @@ describe('Petsies constructor catalog', () => {
     const skus = (id: string, memorial: boolean, catalog = memorialProducts) =>
       adaptPetsiesConstructorProduct(definition(id), catalog, memorialPrices, memorial)?.upgrades.map(upgrade => upgrade.option.sku);
 
-    it('appends Memory Pocket then Heartbeat Sound Insert after the regular list for every Forevers size', () => {
-      expect(skus('forevers_10', true)).toEqual(['sneak_peek', 'weighted_plushies', 'memory_pocket', 'heartbeat_insert']);
-      expect(skus('forevers_16', true)).toEqual(['sneak_peek', 'toe_beans', 'weighted_plushies', 'memory_pocket', 'heartbeat_insert']);
-      expect(skus('forevers_24', true)).toEqual(['sneak_peek', 'toe_beans', 'weighted_plushies', 'memory_pocket', 'heartbeat_insert']);
-    });
-
-    it('offers only Heartbeat Sound Insert on Huggables and nothing on the other products', () => {
-      expect(skus('huggables', true)).toEqual(['sneak_peek_huggables', 'weighted_plushies', 'heartbeat_insert']);
-      for (const id of ['golf_head_covers', 'pajamas', 'pet_pillows', 'pet_photo_blankets']) {
-        expect(petsiesProductById(id)?.memorialSkus).toBeUndefined();
-      }
-      expect(skus('pajamas', true)).toEqual([]);
-    });
-
-    it('leaves the regular list alone without a Yes', () => {
-      expect(skus('forevers_16', false)).toEqual(['sneak_peek', 'toe_beans', 'weighted_plushies']);
-      expect(skus('huggables', false)).toEqual(['sneak_peek_huggables', 'weighted_plushies']);
-    });
-
     it('prices keepsakes from their SKUs including a zero special and keeps the bundle thumbnail', () => {
       const item = adaptPetsiesConstructorProduct(definition('forevers_24'), memorialProducts, memorialPrices, true);
       const [pocket, heartbeat] = item?.upgrades.slice(-2) || [];

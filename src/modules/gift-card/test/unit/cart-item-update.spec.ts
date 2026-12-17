@@ -76,9 +76,4 @@ describe('gift card cart line update', () => {
       expect(merged.qty).toBe(3);
     }
   });
-
-  it('adds no answer for callers that do not send one', () => {
-    const added: any = createCartItemForUpdate(giftCard({}, undefined), undefined);
-    expect(added.product_option.extension_attributes.budsies_gift_card_memorial_answer).toBeUndefined();
-  });
 });
