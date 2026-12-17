@@ -7,6 +7,7 @@ import { AMASTY_GIFT_CARD_SKU } from './types/AmastyGiftCardSku';
 import { AmGiftCardType } from './types/AmGiftCard.type';
 import { AmGiftCardOptions } from './types/AmGiftCardOptions';
 import { GiftCardBuilderChoices } from './types/GiftCardBuilderChoices';
+import { GiftCardMemorialAnswer } from './types/GiftCardMemorialAnswer';
 import { GiftCardImage } from './types/GiftCardImage';
 import GiftCardOptions from './types/GiftCardOptions';
 import { SET_APPLIED_GIFT_CARDS } from './types/StoreMutations';
@@ -32,6 +33,7 @@ export {
 export type {
   AmGiftCardOptions,
   GiftCardBuilderChoices,
+  GiftCardMemorialAnswer,
   GiftCardImage,
   GiftCardOptions
 }

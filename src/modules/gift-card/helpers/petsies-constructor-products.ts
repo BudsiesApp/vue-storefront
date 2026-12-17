@@ -11,6 +11,8 @@ export interface PetsiesConstructorProduct {
   /** Physical item whose weight Magento rates. */
   shippingSku: string,
   upgradeSkus: (keyof typeof petsiesUpgradePreferences)[],
+  /** Ordered keepsakes added to the upgrade list after a Yes, where the catalog offers them for this product. */
+  memorialSkus?: (keyof typeof petsiesUpgradePreferences)[],
   /** Translation key of a highlight shown on the product card. */
   badge?: string,
   /** Translation keys of the covered quantity: one unit, several units. */
@@ -26,6 +28,7 @@ function forevers (size: 'small' | 'medium' | 'large', inches: number, badge?: s
     variantSku: `simpleForeversDog_${size}`,
     shippingSku: `simpleForeversDog_${size}`,
     upgradeSkus: size === 'small' ? ['sneak_peek', 'weighted_plushies'] : ['sneak_peek', 'toe_beans', 'weighted_plushies'],
+    memorialSkus: ['memory_pocket', 'heartbeat_insert'],
     badge,
     quantityPhrases: { one: `{quantity} ${name}`, many: `{quantity} ${name}` }
   };
@@ -42,6 +45,7 @@ export const petsiesConstructorProducts: readonly PetsiesConstructorProduct[] = 
     variantSku: 'simplePetsiesHuggables',
     shippingSku: 'simplePetsiesHuggables',
     upgradeSkus: ['sneak_peek_huggables', 'weighted_plushies'],
+    memorialSkus: ['heartbeat_insert'],
     quantityPhrases: { one: '{quantity} Huggable', many: '{quantity} Huggables' }
   },
   {
@@ -96,14 +100,23 @@ export const petsiesUpgradePreferences = {
   golf_cover_sneak_peek: 'sneakPeek',
   sneak_peek_huggables: 'sneakPeek',
   toe_beans: 'toeBeans',
-  weighted_plushies: 'weightedPlush'
+  weighted_plushies: 'weightedPlush',
+  memory_pocket: 'memoryPocket',
+  heartbeat_insert: 'heartbeatInsert'
 } as const;
 
 export type UpgradePreference = typeof petsiesUpgradePreferences[keyof typeof petsiesUpgradePreferences];
 
+export const memorialUpgradePreferences: readonly UpgradePreference[] = [
+  petsiesUpgradePreferences.memory_pocket,
+  petsiesUpgradePreferences.heartbeat_insert
+];
+
 export const petsiesUpgradeNames: Record<string, string> = {
   toe_beans: 'Toe Beans',
   weighted_plushies: 'Weighted Plush',
+  memory_pocket: 'Memory Pocket',
+  heartbeat_insert: 'Heartbeat Sound Insert',
   sneak_peek: 'Sneak Peek + Design Guarantee',
   golf_cover_sneak_peek: 'Sneak Peek',
   sneak_peek_huggables: 'Sneak Peek'
@@ -120,6 +133,6 @@ export function petsiesProductByVariantSku (sku: string): PetsiesConstructorProd
 /** Unique SKUs to load: the gift card's catalog inputs for every product. */
 export function petsiesConstructorSkus (): string[] {
   return [...new Set(petsiesConstructorProducts.flatMap(product =>
-    [product.bundleSku, product.variantSku, ...product.upgradeSkus]
+    [product.bundleSku, product.variantSku, ...product.upgradeSkus, ...(product.memorialSkus || [])]
   ))];
 }

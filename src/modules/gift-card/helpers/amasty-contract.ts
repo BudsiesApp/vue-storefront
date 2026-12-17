@@ -2,6 +2,7 @@ import { AmGiftCardOptions } from '../types/AmGiftCardOptions';
 import { AmGiftCardType } from '../types/AmGiftCard.type';
 import { GiftCardBuilderChoices } from '../types/GiftCardBuilderChoices';
 import { GiftCardImage } from '../types/GiftCardImage';
+import { GiftCardMemorialAnswer } from '../types/GiftCardMemorialAnswer';
 
 const COVERAGE_ELEMENT = 'covers';
 
@@ -26,6 +27,7 @@ export function adaptGiftCardImage (image: GiftCardImage) {
     width: image.width,
     height: image.height,
     cardFormat: image.card_format,
+    isMemorial: image.is_memorial === true,
     fields: image.elements.filter(field => field.name !== COVERAGE_ELEMENT).map((field): PreviewField => ({
       name: field.name,
       x: field.pos_x, y: field.pos_y,
@@ -85,6 +87,11 @@ export function giftCardDeliveryIdentity (options: AmGiftCardOptions): Record<st
     identity.scheduled = '1';
   }
   return identity;
+}
+
+/** The memorial answer as an identity member; absent for callers that do not collect it, so older checksums hold. */
+export function giftCardMemorialAnswerIdentity (answer?: GiftCardMemorialAnswer): Record<string, string> {
+  return answer ? { memorial_answer: answer } : {};
 }
 
 /** Builder choices as one identity value, so a returned card matches the line that sent the same choices. */

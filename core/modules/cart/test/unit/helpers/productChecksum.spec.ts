@@ -62,6 +62,21 @@ describe('Cart productChecksum', () => {
     expect(productChecksum(giftCard({}, choices()))).not.toBe(productChecksum(giftCard()));
   });
 
+  it('separates otherwise identical cards by memorial answer and keeps legacy identity without one', () => {
+    const answered = (answer?: string, builder?: any) => {
+      const item: any = giftCard({}, builder);
+      item.product_option.extension_attributes.budsies_gift_card_memorial_answer = answer;
+      return item as CartItem;
+    };
+    for (const builder of [undefined, choices(), choices({ upgrade_codes: [] })]) {
+      const sums = ['yes', 'no', 'unanswered', undefined].map(answer => productChecksum(answered(answer, builder)));
+      expect(new Set(sums).size).toBe(4);
+      expect(sums[3]).toBe(productChecksum(giftCard({}, builder)));
+      expect(productsEquals(answered('yes', builder), answered('yes', builder))).toBe(true);
+      expect(productsEquals(answered('yes', builder), answered('no', builder))).toBe(false);
+    }
+  });
+
   it('retains legacy identity for disabled scheduling and cards without choices', () => {
     expect(productChecksum(giftCard())).toBe(productChecksum(giftCard({ is_date_delivery: '0', am_giftcard_date_delivery: '', am_giftcard_date_delivery_timezone: 'Europe/London', am_giftcard_amount_custom: '468.90' })));
     expect(productsEquals(giftCard(), giftCard({ am_giftcard_amount_custom: '468.9000' }))).toBe(true);

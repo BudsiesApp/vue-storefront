@@ -32,17 +32,30 @@ function adaptCatalogItem (
   price: ProductPrice | undefined,
   upgradeSkus: string[],
   products: Record<string, Product>,
-  prices: Record<string, ProductPrice>
+  prices: Record<string, ProductPrice>,
+  optionalSkus: string[] = []
 ): ConstructorCatalogItem | undefined {
   if (!product || !price) return undefined;
   const values = (product.customizations || []).flatMap(item => item.optionData?.values || []);
+  const enabledValues = (product.customizations || [])
+    .filter(item => item.isEnabled)
+    .flatMap(item => item.optionData?.values || [])
+    .filter(value => value.isEnabled);
   const upgrades: ConstructorUpgrade[] = [];
-  for (const sku of upgradeSkus) {
-    const option = values.find(value => value.sku === sku);
+  const upgradeFor = (sku: string, candidates = values): ConstructorUpgrade | undefined => {
+    const option = candidates.find(value => value.sku === sku);
     const upgrade = products[sku];
     const productPrice = upgrade?.id != null ? prices[upgrade.id] : undefined;
-    if (!option || !upgrade || !productPrice) return undefined;
-    upgrades.push({ option, price: productPrice });
+    return option && upgrade && productPrice ? { option, price: productPrice } : undefined;
+  };
+  for (const sku of upgradeSkus) {
+    const upgrade = upgradeFor(sku);
+    if (!upgrade) return undefined;
+    upgrades.push(upgrade);
+  }
+  for (const sku of optionalSkus) {
+    const upgrade = upgradeFor(sku, enabledValues);
+    if (upgrade) upgrades.push(upgrade);
   }
   return { product, price, upgrades };
 }
@@ -56,18 +69,23 @@ export function adaptConstructorProduct (
   return adaptCatalogItem(product, getCatalogPrice(product), constructorUpgradeSkus[plush], products, prices);
 }
 
-/** The bundle supplies photos and upgrade options; the variant supplies the price. */
+/**
+ * The bundle supplies photos and upgrade options; the variant supplies the price.
+ * With `memorial`, the keepsakes the catalog offers for the product follow the regular upgrades.
+ */
 export function adaptPetsiesConstructorProduct (
   definition: PetsiesConstructorProduct,
   products: Record<string, Product>,
-  prices: Record<string, ProductPrice>
+  prices: Record<string, ProductPrice>,
+  memorial = false
 ): ConstructorCatalogItem | undefined {
   return adaptCatalogItem(
     products[definition.bundleSku],
     getCatalogPrice(products[definition.variantSku]),
     definition.upgradeSkus,
     products,
-    prices
+    prices,
+    memorial ? definition.memorialSkus : []
   );
 }
 
