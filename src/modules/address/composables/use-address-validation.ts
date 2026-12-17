@@ -367,7 +367,7 @@ export function useAddressValidation (
         responseId = result.responseId;
       }
 
-      return handleValidationResult(result, addressRef);
+      return await handleValidationResult(result, addressRef);
     } catch (error) {
       const hash = await getAddressHash(currentAddressRef.value);
 
