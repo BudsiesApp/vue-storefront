@@ -20,6 +20,7 @@ const createCartItemForUpdate = (clientItem: CartItem, serverItem: any, updateId
   if (item_id && productOption.extension_attributes.am_giftcard_options) {
     delete productOption.extension_attributes.am_giftcard_options;
     delete productOption.extension_attributes.budsies_gift_card_builder_choices;
+    delete productOption.extension_attributes.budsies_gift_card_memorial_answer;
   }
 
   const cartItem = {

@@ -1,5 +1,5 @@
 import { adaptConstructorProduct, adaptPetsiesConstructorProduct, constructorValuation, getCatalogPrice } from '../../helpers/constructor-catalog';
-import { petsiesProductById } from '../../helpers/petsies-constructor-products';
+import { petsiesConstructorSkus, petsiesProductById, petsiesUpgradeNames } from '../../helpers/petsies-constructor-products';
 import { constructorTax } from '../../helpers/constructor-money';
 
 jest.mock('@vue-storefront/core/modules/catalog/helpers', () => ({
@@ -162,5 +162,68 @@ describe('Petsies constructor catalog', () => {
     expect(adaptPetsiesConstructorProduct(definition('forevers_16'), petsiesProducts, petsiesPrices)).toBeUndefined();
     expect(adaptPetsiesConstructorProduct(definition('forevers_10'), { ...petsiesProducts, ForeversDog_bundle: undefined }, petsiesPrices)).toBeUndefined();
     expect(adaptPetsiesConstructorProduct(definition('forevers_10'), petsiesProducts, {})).toBeUndefined();
+  });
+
+  describe('memorial keepsakes', () => {
+    const values = (...skus: string[]) => ({ customizations: [{ optionData: { values: skus.map(sku => ({ sku, name: sku, thumbnailUrl: `/${sku}` })) } }] });
+    const memorialProducts = {
+      ...petsiesProducts,
+      ForeversDog_bundle: { ...forevers, ...values('sneak_peek', 'toe_beans', 'weighted_plushies', 'memory_pocket', 'heartbeat_insert') },
+      petsiesHuggables_bundle: { ...product(20, 'petsiesHuggables_bundle', 99), ...values('sneak_peek_huggables', 'weighted_plushies', 'heartbeat_insert') },
+      simpleForeversDog_medium: product(25, 'simpleForeversDog_medium', 299),
+      simplePetsiesHuggables: product(21, 'simplePetsiesHuggables', 99),
+      sneak_peek_huggables: product(22, 'sneak_peek_huggables', 20),
+      memory_pocket: product(23, 'memory_pocket', 20, 15),
+      heartbeat_insert: product(24, 'heartbeat_insert', 30, 0)
+    } as any;
+    const memorialPrices = {
+      ...petsiesPrices, 22: { regular: 20, special: null }, 23: { regular: 20, special: 15 }, 24: { regular: 30, special: 0 }
+    };
+    const skus = (id: string, memorial: boolean, catalog = memorialProducts) =>
+      adaptPetsiesConstructorProduct(definition(id), catalog, memorialPrices, memorial)?.upgrades.map(upgrade => upgrade.option.sku);
+
+    it('appends Memory Pocket then Heartbeat Sound Insert after the regular list for every Forevers size', () => {
+      expect(skus('forevers_10', true)).toEqual(['sneak_peek', 'weighted_plushies', 'memory_pocket', 'heartbeat_insert']);
+      expect(skus('forevers_16', true)).toEqual(['sneak_peek', 'toe_beans', 'weighted_plushies', 'memory_pocket', 'heartbeat_insert']);
+      expect(skus('forevers_24', true)).toEqual(['sneak_peek', 'toe_beans', 'weighted_plushies', 'memory_pocket', 'heartbeat_insert']);
+    });
+
+    it('offers only Heartbeat Sound Insert on Huggables and nothing on the other products', () => {
+      expect(skus('huggables', true)).toEqual(['sneak_peek_huggables', 'weighted_plushies', 'heartbeat_insert']);
+      for (const id of ['golf_head_covers', 'pajamas', 'pet_pillows', 'pet_photo_blankets']) {
+        expect(petsiesProductById(id)?.memorialSkus).toBeUndefined();
+      }
+      expect(skus('pajamas', true)).toEqual([]);
+    });
+
+    it('leaves the regular list alone without a Yes', () => {
+      expect(skus('forevers_16', false)).toEqual(['sneak_peek', 'toe_beans', 'weighted_plushies']);
+      expect(skus('huggables', false)).toEqual(['sneak_peek_huggables', 'weighted_plushies']);
+    });
+
+    it('prices keepsakes from their SKUs including a zero special and keeps the bundle thumbnail', () => {
+      const item = adaptPetsiesConstructorProduct(definition('forevers_24'), memorialProducts, memorialPrices, true);
+      const [pocket, heartbeat] = item?.upgrades.slice(-2) || [];
+      expect(pocket.price).toEqual({ regular: 20, special: 15 });
+      expect(pocket.option.thumbnailUrl).toBe('/memory_pocket');
+      expect(heartbeat.price).toEqual({ regular: 30, special: 0 });
+      const upgrades = item?.upgrades.filter(upgrade => ['memory_pocket', 'heartbeat_insert'].includes(upgrade.option.sku as string)) || [];
+      expect(constructorValuation({ ...(item as any), upgrades }, 1, true, 0, 0, 0).upgradeCents).toEqual([1500, 0]);
+    });
+
+    it('skips a keepsake the bundle does not offer or the catalog cannot price, but still requires regular upgrades', () => {
+      const withoutPocket = { ...memorialProducts, ForeversDog_bundle: { ...forevers, ...values('sneak_peek', 'toe_beans', 'weighted_plushies', 'heartbeat_insert') } };
+      expect(skus('forevers_24', true, withoutPocket)).toEqual(['sneak_peek', 'toe_beans', 'weighted_plushies', 'heartbeat_insert']);
+      expect(skus('forevers_24', true, { ...memorialProducts, heartbeat_insert: undefined })).toEqual(['sneak_peek', 'toe_beans', 'weighted_plushies', 'memory_pocket']);
+      expect(skus('forevers_24', true, { ...memorialProducts, toe_beans: undefined })).toBeUndefined();
+    });
+
+    it('loads both keepsake SKUs once and names them for saved cart codes', () => {
+      const requested = petsiesConstructorSkus();
+      expect(requested.filter(sku => sku === 'memory_pocket')).toHaveLength(1);
+      expect(requested.filter(sku => sku === 'heartbeat_insert')).toHaveLength(1);
+      expect(petsiesUpgradeNames.memory_pocket).toBe('Memory Pocket');
+      expect(petsiesUpgradeNames.heartbeat_insert).toBe('Heartbeat Sound Insert');
+    });
   });
 });
