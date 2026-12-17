@@ -8,6 +8,8 @@ jest.mock('@vue-storefront/core/lib/storage-manager', () => jest.fn())
 jest.mock('@vue-storefront/core/app', () => jest.fn())
 jest.mock('@vue-storefront/core/lib/multistore', () => jest.fn())
 jest.mock('@vue-storefront/core/store', () => ({}))
+jest.mock('src/modules/customization-system', () => ({ isEmailCustomization: () => false, isFileUploadValue: () => false }));
+jest.mock('src/modules/shared', () => ({ getProductOptions: jest.fn() }));
 jest.mock('@vue-storefront/core/helpers', () => ({
   onlineHelper: {
     get isOnline () {
@@ -253,8 +255,8 @@ describe('Cart getters', () => {
   it('isVirtualCart returns true given only virtual items in cart', () => {
     const stateMock = {
       cartItems: [
-        { type_id: 'virtual' },
-        { type_id: 'downloadable' }
+        { extension_attributes: { is_virtual_item: true } },
+        { extension_attributes: { is_virtual_item: true } }
       ]
     };
     const wrapper = (getters: any) => getters.isVirtualCart(stateMock);
@@ -265,8 +267,8 @@ describe('Cart getters', () => {
   it('isVirtualCart returns false given any non virtual items in cart', () => {
     const stateMock = {
       cartItems: [
-        { type_id: 'virtual' },
-        { type_id: 'definitely-not-virtual' }
+        { extension_attributes: { is_virtual_item: true } },
+        { extension_attributes: { is_virtual_item: false } }
       ]
     };
     const wrapper = (getters: any) => getters.isVirtualCart(stateMock);
