@@ -25,13 +25,13 @@ const choices = {
   shipping_country: 'US'
 };
 
-const giftCard = (extra = {}, answer?: string, builder: any = choices) => ({
+const giftCard = (extra = {}, answer?: string, builder: typeof choices | null = choices) => ({
   sku: 'am_gift_card',
   qty: 2,
   product_option: {
     extension_attributes: {
       am_giftcard_options: returnedOptions,
-      budsies_gift_card_builder_choices: builder,
+      ...(builder && { budsies_gift_card_builder_choices: builder }),
       budsies_gift_card_memorial_answer: answer
     }
   },
@@ -65,14 +65,19 @@ describe('gift card cart line update', () => {
   });
 
   it.each([['yes'], ['no'], ['unanswered']])('keeps the %s answer on a first add and drops it from a quantity-only update', (answer) => {
-    for (const builder of [choices, undefined]) {
+    for (const builder of [choices, null]) {
       const added: any = createCartItemForUpdate(giftCard({}, answer, builder), undefined);
+      expect(added.product_option.extension_attributes.am_giftcard_options).toEqual(returnedOptions);
+      expect(added.product_option.extension_attributes.budsies_gift_card_builder_choices).toEqual(builder ?? undefined);
       expect(added.product_option.extension_attributes.budsies_gift_card_memorial_answer).toBe(answer);
 
       const matched: any = createCartItemForUpdate(giftCard({ server_item_id: 50, server_cart_id: 20 }, answer, builder), undefined);
       expect(matched.product_option.extension_attributes.budsies_gift_card_memorial_answer).toBeUndefined();
+      expect(matched.product_option.extension_attributes.am_giftcard_options).toBeUndefined();
+      expect(matched.qty).toBe(2);
       const merged: any = createCartItemForUpdate(giftCard({}, answer, builder), { item_id: 50, quote_id: 20, qty: 1 }, false, true);
       expect(merged.product_option.extension_attributes.budsies_gift_card_memorial_answer).toBeUndefined();
+      expect(merged.product_option.extension_attributes.am_giftcard_options).toBeUndefined();
       expect(merged.qty).toBe(3);
     }
   });

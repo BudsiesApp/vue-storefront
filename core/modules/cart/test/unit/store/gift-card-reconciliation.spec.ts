@@ -26,11 +26,13 @@ const options = (overrides = {}) => ({
 });
 const budsies = { product_sku: 'CustomBudsie1_bundle', quantity: 2, upgrade_codes: ['faux_furs'], shipping_country: 'US' };
 const selfie = { product_sku: 'CustomSelfie_bundle', quantity: 1, upgrade_codes: [], shipping_country: 'US' };
-const card = (extra = {}, choices: any = budsies, answer?: string) => ({
+const card = (extra = {}, choices: typeof budsies | null = budsies, answer?: string) => ({
   sku: 'am_gift_card',
   qty: 1,
   product_option: { extension_attributes: {
-    am_giftcard_options: options(extra), budsies_gift_card_builder_choices: choices, budsies_gift_card_memorial_answer: answer
+    am_giftcard_options: options(extra),
+    ...(choices && { budsies_gift_card_builder_choices: choices }),
+    budsies_gift_card_memorial_answer: answer
   } }
 });
 
@@ -68,7 +70,7 @@ describe('gift card first sync', () => {
     expect(productsEquals(state.cartItems[1], returned as any)).toBe(false);
   });
 
-  it.each([[undefined], [budsies]])('matches each memorial answer to its own returned line without a duplicate add', async (builder) => {
+  it.each([['amount-only', null], ['calculated', budsies]] as const)('matches each %s memorial answer to its own returned line without a duplicate add', async (_, builder) => {
     const answers = ['yes', 'no', 'unanswered'];
     const sent = answers.map(answer => card({}, builder, answer));
     const state: any = { cartItems: sent.map(item => ({ ...item, checksum: productChecksum(item as any) })) };
@@ -77,6 +79,11 @@ describe('gift card first sync', () => {
       item_id: id, quote_id: 20, product_type: 'amgiftcard'
     });
     const serverItems = answers.map((answer, index) => returned(answer, 50 + index));
+    if (!builder) {
+      for (const item of [...sent, ...serverItems]) {
+        expect(item.product_option.extension_attributes).not.toHaveProperty('budsies_gift_card_builder_choices');
+      }
+    }
     const dispatch = jest.fn(async (name: string, payload: any) => {
       if (name === 'synchronizeServerItem') return { isEmpty: () => true };
       if (name === 'updateItem') return (mutations as any)[types.CART_UPD_ITEM_PROPS](state, payload);
