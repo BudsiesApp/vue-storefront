@@ -42,11 +42,12 @@ Petsies SHALL offer exactly eight mutually exclusive product cards, each with a 
 
 ### Requirement: Petsies upgrade selection
 
-Petsies SHALL offer each eligible upgrade independently, initially off, with its own switch, name, catalog image, current per-unit catalog price and gift-oriented description. Eligibility SHALL depend on the product and size alone, independently of any memorable option. With two or more eligible upgrades, “Add most popular” SHALL switch all eligible upgrades on or off together and SHALL be on exactly when all of them are selected. Individual switches SHALL remain usable in every selection state.
+Each upgrade SHALL start off with its own switch, name, catalog image, per-unit price and gift-oriented description. Only product and size determine eligibility. For two or more eligible upgrades, “Add most popular” SHALL be checked exactly when all eligible upgrades are on. Turning it on SHALL enable all eligible upgrades without changing hidden preferences. Turning it off SHALL clear every preference, including hidden ones. Individual switches SHALL remain independently usable.
 
 #### Scenario: Eligible upgrades by variant
 - **WHEN** a buyer browses the Petsies products
 - **THEN** Forevers 16" and 24" offer Sneak Peek + Design Guarantee, Toe Beans and Weighted Plush
+- **AND** each upgrade uses its current catalog price and is independent of any memorable option
 - **AND** Forevers 10" offers Sneak Peek + Design Guarantee and Weighted Plush, and Huggables offers its own Sneak Peek and Weighted Plush
 - **AND** Golf Head Covers shows only its individual Sneak Peek switch, without “Add most popular”
 
@@ -62,7 +63,22 @@ Petsies SHALL offer each eligible upgrade independently, initially off, with its
 - **THEN** Sneak Peek and Weighted Plush stay selected and the shortcut stays on; Toe Beans is hidden, uncharged and absent from the recap and saved codes
 - **AND** Sneak Peek uses the current product's name, description, price and code, including when switching to Golf Head Covers
 - **AND** Forevers describes Sneak Peek + Design Guarantee, Golf describes the finished cover preview and revisions, and Huggables distinguishes the finished plush preview from its included artwork preview
-- **AND** turning off the shortcut on Huggables and returning to Forevers 24" restores only Toe Beans, with the shortcut off
+
+#### Scenario: Turning the shortcut off clears hidden preferences
+- **GIVEN** the buyer selected all three upgrades on Forevers 24" and switched to Huggables, where Toe Beans is hidden
+- **WHEN** the buyer turns off “Add most popular” and returns to Forevers 24"
+- **THEN** all three upgrades and the shortcut are off, with no upgrade charge, recap names or saved upgrade codes
+
+#### Scenario: Turning the shortcut on selects only currently eligible upgrades
+- **GIVEN** all upgrades are off on a new Forevers 10" gift
+- **WHEN** the buyer turns on “Add most popular” and switches to Forevers 16" or 24"
+- **THEN** Sneak Peek and Weighted Plush stay on, but Toe Beans and the shortcut are off
+- **AND** Toe Beans contributes no charge, recap name or saved code until selected
+
+#### Scenario: An individual edit does not clear other preferences
+- **GIVEN** the buyer selected all three upgrades on Forevers 24" and switched to Huggables
+- **WHEN** the buyer turns off Weighted Plush individually and returns to Forevers 24"
+- **THEN** Sneak Peek and Toe Beans stay selected, while Weighted Plush and the shortcut are off
 
 #### Scenario: Switch to a product without upgrades
 - **WHEN** the buyer chooses Pajamas, Pet Pillows, Pet Photo Blankets or an amount after selecting upgrades
