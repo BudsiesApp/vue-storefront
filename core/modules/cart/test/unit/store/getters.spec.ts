@@ -213,6 +213,18 @@ describe('Cart getters', () => {
     });
   });
 
+  it.each([null, '', undefined])('coupon returns false given empty coupon_code %p in cart totals', (couponCode) => {
+    const stateMock = {
+      platformTotals: {
+        coupon_code: couponCode,
+        discount_amount: 0
+      }
+    };
+    const wrapper = (getters: any) => getters.getCoupon(stateMock);
+
+    expect(wrapper(cartGetters)).toBe(false);
+  });
+
   it('coupon returns false given no coupons applied to the cart', () => {
     const stateMock = {};
     const wrapper = (getters: any) => getters.getCoupon(stateMock);
