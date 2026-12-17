@@ -1,5 +1,22 @@
 # Spec Delta
 
+## ADDED Requirements
+
+### Requirement: Optional memorial answer for every Petsies gift
+
+Step 1 SHALL start with one optional “Is this gift for someone who has lost a pet?” question above “Already have a budget in mind?” for every product, preset and custom amount. Neither Yes nor No SHALL be preselected. Buyers SHALL be able to skip it or switch between answers without a separate clear control. Both submit actions SHALL send the current answer independently of any builder choices.
+
+#### Scenario: Skip the question
+- **WHEN** a buyer proceeds without answering on any path
+- **THEN** the buyer can personalize and submit an otherwise valid card with `budsies_gift_card_memorial_answer: "unanswered"`
+- **AND** neither option is selected on returning to step 1
+
+#### Scenario: Answer on one path and buy on another
+- **WHEN** the buyer answers Yes and changes product, switches amount paths or returns via Back or Edit
+- **THEN** the question stays first with Yes selected even on products without keepsakes, and the buyer can switch to No
+- **AND** either submit action sends the latest answer as `yes` or `no` even without upgrades
+- **AND** presets and valid custom amounts stay exact without upgrades or builder choices whatever the answer
+
 ## MODIFIED Requirements
 
 ### Requirement: Petsies upgrade selection
@@ -13,23 +30,26 @@ Each upgrade SHALL start off with its own switch, name, catalog image, per-unit 
 - **AND** Forevers 10" offers Sneak Peek + Design Guarantee and Weighted Plush, and Huggables offers its own Sneak Peek and Weighted Plush
 - **AND** Golf Head Covers shows only its individual Sneak Peek switch, without “Add our most popular upgrades”
 
-#### Scenario: Ask before either amount path
-- **WHEN** a buyer opens the Petsies builder or switches between a product, preset and custom amount
-- **THEN** one optional “Is this gift for someone who has lost a pet?” question stays above “Already have a budget in mind?”, including on products without keepsakes
-- **AND** neither Yes nor No starts selected; answering is optional for personalization and purchase, and a chosen amount remains exact
-
 #### Scenario: Offer the selected product's memorial options
 - **WHEN** the buyer answers Yes for a calculated gift
 - **THEN** all three Forevers sizes append Memory Pocket (`memory_pocket`) then Heartbeat Sound Insert (`heartbeat_insert`) after Weighted Plush in the existing list
 - **AND** Huggables lists exactly Sneak Peek, Weighted Plush, Heartbeat Sound Insert in that order; the other four products add neither keepsake
-- **AND** these rows start off, use the regular layout without a separate section, heading or introduction, and can be combined freely with each other and regular upgrades
+- **AND** these upgrades start off and can be combined freely with each other and regular upgrades
 - **AND** the catalog supplies the applicable options and current SKU prices; answering alone adds no cost or upgrade code even if all regular upgrades were selected
 - **AND** the full set price includes all eligible upgrades per unit while only selected eligible upgrades contribute to goods, taxes, rounded value and saved codes; memorial options do not change shipping
+- **AND** the page explains that upgrades help estimate the gift and the recipient can use the full balance on any product
+
+#### Scenario: Expand and adjust a previously selected set
+- **GIVEN** a Forevers buyer enabled “Add our most popular upgrades” before answering
+- **WHEN** the buyer chooses Yes
+- **THEN** the shortcut becomes unchecked, the selected count and full set price reflect the expanded set and the current selections and estimate stay the same
+- **AND** turning the shortcut on selects the full set once; switching off Memory Pocket removes only its contribution and unchecks the shortcut
+- **AND** the breakdown, rounded gift value, mobile bar, preview, recap, submitted amount and upgrade codes follow the active selections
 
 #### Scenario: Remove memorial suggestions
 - **WHEN** the buyer changes Yes to No
 - **THEN** all memorial preferences clear, including hidden ones, and the estimate, recap, saved codes and full set return to regular upgrades only, as for an unanswered question
-- **AND** another Yes cannot reactivate a previously selected keepsake
+- **AND** regular preferences remain intact and another Yes cannot reactivate a previously selected keepsake
 
 #### Scenario: Explain the new upgrades as gifts
 - **WHEN** the buyer reads the eligible upgrade descriptions
@@ -94,6 +114,12 @@ The constructor SHALL offer all designs assigned to product 740 with Magento tit
 ### Requirement: Petsies personalization and delivery
 
 Petsies SHALL offer all assigned Magento designs with full titles, selecting the first exported design by default and honoring the existing `gift-card-preview-rendering` contract. Only after Yes SHALL the picker move `is_memorial: true` designs first, preserving order within both groups and the selected ID. The two steps SHALL share the chosen design, value and personal fields. Delivery choices SHALL reflect Petsies settings and the constructor's scheduling rules.
+
+#### Scenario: Reorder an interleaved list on any amount path
+- **GIVEN** the published order is A, B, C, D with B and D marked and A selected by default
+- **WHEN** the buyer answers Yes
+- **THEN** the picker shows B, D, A, C with A still selected
+- **AND** after choosing C, going back and answering No, the picker shows A, B, C, D and both previews and the submitted card still use C
 
 #### Scenario: Choose a design without cropping
 - **WHEN** the buyer browses the design picker on desktop or mobile

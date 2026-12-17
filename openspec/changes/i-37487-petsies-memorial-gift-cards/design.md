@@ -33,9 +33,9 @@ This uses existing helpers (cost rung 2) with small additions (rung 4) where the
 ## Risks / Trade-offs
 
 - The regular list is variant-specific while neither memorial option currently has a size rule. If the catalog later restricts a keepsake by size, update the variant mapping as for Toe Beans.
-- The default A1/A2 pair is already first. An interleaved fixture in the companion theme distinguishes flag ordering from preserving the original array.
+- The first assigned design is the default even after Yes. Magento publishes A3 Snowfall first for December and moves B3 Turquoise first manually in January, keeping A1 and A2 last. No date or artwork identifier belongs in the picker. Keep an interleaved fixture to exercise stable ordering beyond this particular assignment.
 - Two modified Petsies requirements originate in the active #37479 change. Sync/archive that change before this one so the replacements apply to their original blocks.
 
 ## Migration Plan
 
-Release Magento answer support and publish the #37481 images with their flags before the coordinated app and Petsies theme release. Pin the companion theme revision. If the page is withdrawn, retain shared cart handling and Magento support for answers already in carts.
+Release Magento answer support and publish the #37481 images with their flags in the December assignment order from Magento's `gift-card-storefront-template-data` change before the coordinated app and Petsies theme release. Pin the companion theme revision. If the page is withdrawn, retain shared cart handling and Magento support for answers already in carts.
