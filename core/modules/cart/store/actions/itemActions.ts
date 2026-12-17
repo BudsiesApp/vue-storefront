@@ -98,7 +98,9 @@ const itemActions = {
       }
     }
 
-    let newDiffLog = await dispatch('create')
+    let newDiffLog = await dispatch('create', {
+      waitForTotalsUpdate: forceServerSilence || Boolean(getters.getPendingCouponCode)
+    })
     if (newDiffLog !== undefined) {
       diffLog.merge(newDiffLog)
     }
