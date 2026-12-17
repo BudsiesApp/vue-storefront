@@ -64,13 +64,15 @@ Petsies SHALL use the Budsies constructor layout and standard form controls in P
 
 #### Scenario: Compare and adjust upgrade prices
 - **WHEN** a buyer views eligible upgrades on desktop or mobile
-- **THEN** each row pairs the upgrade's image, name and description with its own price and labeled, keyboard-operable switch, indicating the price is for each unit when quantity exceeds one
-- **AND** when present, the “Add most popular” switch appears above the individual switches, which remain visible with their own checked states and focus indicators
+- **THEN** “Make it extra special (optional)” explains “We’ll add the cost to your gift card. Your friend gets to choose the upgrades when they order.”
+- **AND** the rounded white panel separates rows with fine rules. Each row shows the thumbnail on the left, the name without an “Add” prefix above its description, and the price before a right-aligned switch. Prices move below the copy on mobile and indicate the per-unit cost for multiple units.
+- **AND** when two or more upgrades are eligible, a pale blue header shows “Add our most popular upgrades”, the selected count below the title, the full set price per plush and a right-aligned switch. The count includes only eligible upgrades (e.g. “1 of 3 selected”). The panel has no subtotal footer.
+- **AND** clicking anywhere on a row or header toggles its switch. Every switch has a label, a visible keyboard focus indicator and supports Space.
 - **AND** long names and prices remain readable without clipping or horizontal scrolling
 
 #### Scenario: Full set price per plush
 - **GIVEN** eligible upgrades cost $89, $10 and $25 per plush in USD
-- **WHEN** the buyer views “Add most popular” with none, some or all selected, including at quantity two
+- **WHEN** the buyer views “Add our most popular upgrades” with none, some or all selected, including at quantity two
 - **THEN** the shortcut shows “Full set: $124.00 per plush” in USD, without a plus sign or suggestion of a charge on top of individual upgrades
 - **AND** the figure uses all eligible upgrades for the current variant in the display currency, regardless of quantity or selection; only selected upgrades enter the breakdown
 

@@ -42,7 +42,7 @@ Petsies product gifts SHALL identify the covered quantity per card, product incl
 
 #### Scenario: Restore a partial upgrade selection
 - **WHEN** a Forevers 16" gift with saved codes `toe_beans` and `weighted_plushies` is added and later restored from Magento
-- **THEN** both cart views name Toe Beans and Weighted Plush without Sneak Peek or “Add most popular”
+- **THEN** both cart views name Toe Beans and Weighted Plush without Sneak Peek or “Add our most popular upgrades”
 - **AND** every checkout listing retains the variant, covered quantity and country without upgrade names
 
 #### Scenario: Restore a fixed variant

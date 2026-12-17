@@ -47,7 +47,7 @@ Define the typed SKU-to-preference mapping beside `petsiesUpgradeNames` in `src/
 
 In the Petsies theme's `useConstructor`, replace the single `upgradesEnabled` preference with those three initially off preferences. Filter the selected variant's ordered catalog upgrades by these preferences; amount gifts have no active upgrades. Changing variants preserves hidden preferences. Eligibility depends only on the variant, independently of any memorable option.
 
-Reuse the labeled switch and `BaseImage` in `ConstructorUpgrades` for each option. “Add most popular” appears for two or more eligible options. Derive its checked state from whether all of them are on. It has no stored state, SKU or charge. This small change to the Petsies selection model (rung 4) lets buyers remove expensive upgrades individually, which the Budsies all-or-nothing switch cannot do.
+Reuse the labeled switch and `BaseImage` in `ConstructorUpgrades` for each option. “Add our most popular upgrades” appears for two or more eligible options. Derive its checked state from whether all of them are on. It has no stored state, SKU or charge. This small change to the Petsies selection model (rung 4) lets buyers remove expensive upgrades individually, which the Budsies all-or-nothing switch cannot do.
 
 Handle the buyer's action directly. Turning the shortcut on enables all currently eligible preferences and leaves hidden preferences untouched. Turning it off clears all three, including hidden ones. An individual switch changes only its own preference. Do not clear preferences when an individual edit or variant change merely makes the shortcut appear off.
 

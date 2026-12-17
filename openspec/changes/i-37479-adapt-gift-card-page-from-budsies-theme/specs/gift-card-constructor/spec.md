@@ -42,7 +42,7 @@ The storefront SHALL request browser-only GET `/api/ext/budsies/shipping-and-tax
 - **AND** pending/loaded results for those products and country are reused; quantity, product, state, upgrades and currency changes on Budsies send no additional requests
 
 #### Scenario: Switch between weighted and base shipping
-- **WHEN** the buyer selects Weighted Plush individually or through “Add most popular”
+- **WHEN** the buyer selects Weighted Plush individually or through “Add our most popular upgrades”
 - **THEN** the constructor requests combined rates on demand for the current shipping SKU and country and uses the selected quantity's price
 - **AND** changing the product or country uses its own matching rates, while quantity, state and currency changes require no further requests
 - **AND** switching Weighted Plush off, clearing the shortcut or choosing an ineligible product uses that product's base rates, even if a weighted response arrives later
@@ -87,14 +87,14 @@ Petsies SHALL offer exactly eight mutually exclusive product cards, each with a 
 
 ### Requirement: Petsies upgrade selection
 
-Each upgrade SHALL start off with its own switch, name, catalog image, per-unit price and gift-oriented description. Only product and size determine eligibility. For two or more eligible upgrades, “Add most popular” SHALL be checked exactly when all eligible upgrades are on. Turning it on SHALL enable all eligible upgrades without changing hidden preferences. Turning it off SHALL clear every preference, including hidden ones. Individual switches SHALL remain independently usable.
+Each upgrade SHALL start off with its own switch, name, catalog image, per-unit price and gift-oriented description. Only product and size determine eligibility. For two or more eligible upgrades, “Add our most popular upgrades” SHALL be checked exactly when all eligible upgrades are on. Turning it on SHALL enable all eligible upgrades without changing hidden preferences. Turning it off SHALL clear every preference, including hidden ones. Individual switches SHALL remain independently usable.
 
 #### Scenario: Eligible upgrades by variant
 - **WHEN** a buyer browses the Petsies products
 - **THEN** Forevers 16" and 24" offer Sneak Peek + Design Guarantee, Toe Beans and Weighted Plush
 - **AND** each upgrade uses its current catalog price and is independent of any memorable option
 - **AND** Forevers 10" offers Sneak Peek + Design Guarantee and Weighted Plush, and Huggables offers its own Sneak Peek and Weighted Plush
-- **AND** Golf Head Covers shows only its individual Sneak Peek switch, without “Add most popular”
+- **AND** Golf Head Covers shows only its individual Sneak Peek switch, without “Add our most popular upgrades”
 
 #### Scenario: Explain the new upgrades as gifts
 - **WHEN** the buyer reads the eligible upgrade descriptions
@@ -102,7 +102,7 @@ Each upgrade SHALL start off with its own switch, name, catalog image, per-unit 
 - **AND** Weighted Plush describes a sewn-in insert that gives the plush a heavier feel when hugged, without promising a specific weight
 
 #### Scenario: Adjust the shortcut selection
-- **WHEN** the buyer turns on “Add most popular” for Forevers 16" and then turns off Sneak Peek
+- **WHEN** the buyer turns on “Add our most popular upgrades” for Forevers 16" and then turns off Sneak Peek
 - **THEN** Toe Beans and Weighted Plush stay on, and the shortcut turns off
 - **AND** turning Sneak Peek back on individually turns the shortcut back on
 - **AND** turning the shortcut off clears all three
@@ -116,12 +116,12 @@ Each upgrade SHALL start off with its own switch, name, catalog image, per-unit 
 
 #### Scenario: Turning the shortcut off clears hidden preferences
 - **GIVEN** the buyer selected all three upgrades on Forevers 24" and switched to Huggables, where Toe Beans is hidden
-- **WHEN** the buyer turns off “Add most popular” and returns to Forevers 24"
+- **WHEN** the buyer turns off “Add our most popular upgrades” and returns to Forevers 24"
 - **THEN** all three upgrades and the shortcut are off, with no upgrade charge, recap names or saved upgrade codes
 
 #### Scenario: Turning the shortcut on selects only currently eligible upgrades
 - **GIVEN** all upgrades are off on a new Forevers 10" gift
-- **WHEN** the buyer turns on “Add most popular” and switches to Forevers 16" or 24"
+- **WHEN** the buyer turns on “Add our most popular upgrades” and switches to Forevers 16" or 24"
 - **THEN** Sneak Peek and Weighted Plush stay on, but Toe Beans and the shortcut are off
 - **AND** Toe Beans contributes no charge, recap name or saved code until selected
 
