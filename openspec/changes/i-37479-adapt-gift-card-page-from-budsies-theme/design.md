@@ -20,7 +20,7 @@ Retain the composables, `asyncData` catalog load, application services, browser-
 
 This reuses the supported components and services (cost rungs 1–3). Small adapters (rung 4) are necessary because the original constructor assumes one bundle price and one saved bundle code per choice. Those cannot distinguish three Forevers sizes. Rewriting the page or building a shared page engine would duplicate or generalize behavior beyond this change.
 
-### Give each choice one priced SKU and one shipping SKU
+### Give each choice one priced SKU and one base shipping SKU
 
 Use one ordered, typed Petsies product definition in `src/modules/gift-card/helpers/` shared by the theme and cart labels. Keep the existing Budsies `ConstructorProduct` and its exhaustive records scoped to those three products. Extend the coverage lookup and quantity phrases to also recognize the Petsies definitions rather than widening every Budsies record. Each row below names the bundle for photos and customization metadata, the variant for price **and saved identity**, the physical shipping item, and the eligible upgrades in display and saved order.
 
@@ -35,7 +35,7 @@ Use one ordered, typed Petsies product definition in `src/modules/gift-card/help
 | Pet Pillows · 18" | `customPillow_bundle` | `simplePillow_large` | same as price | none |
 | Pet Photo Blankets · woven 50" × 60" | `petsiesCustomCutOutBlankets_bundle` | `petsies_blankets_woven_size_50x60` | `cutOutBlankets_no_background` | none |
 
-Dog products represent the equally priced pet types. The pajama and blanket variants have zero weight; their pattern and background carry the physical weight. Magento estimates the supplied SKU's weight times quantity. Using the virtual SKU would understate shipping. Neither the representative pet nor the pattern or background is a buyer choice.
+Dog products represent the equally priced pet types. The pajama and blanket variants have zero weight; their pattern and background carry the physical weight. Using the virtual SKU would understate shipping. Neither the representative pet nor the pattern or background is a buyer choice.
 
 Replace the single Petsies `upgradeSku` with an ordered list per variant. The Forevers bundle lists Toe Beans even for a lookup by the 10" variant, but its availability rule permits only medium and large. Huggables has no Toe Beans option. Encode those limits in the existing fixed choices. Use `toe_beans` for the gift value; the recipient chooses the color when ordering. Neither color SKUs nor unrelated bundle options are gift upgrades.
 
@@ -43,17 +43,28 @@ Load `am_gift_card`, unique bundle, variant and upgrade SKUs together through `p
 
 ### Select upgrades once for the whole gift
 
-In the Petsies theme's `useConstructor`, replace the single `upgradesEnabled` preference with three initially off preferences: Sneak Peek, Toe Beans and Weighted Plush. Key by upgrade rather than product SKU so the existing Sneak Peek preference can follow the buyer across its three SKUs. Filter the selected variant's ordered catalog upgrades by these preferences; amount gifts have no active upgrades. Changing variants preserves hidden preferences. Eligibility depends only on the variant, independently of any memorable option.
+Define the typed SKU-to-preference mapping beside `petsiesUpgradeNames` in `src/modules/gift-card/helpers/petsies-constructor-products.ts`. Map `sneak_peek`, `sneak_peek_huggables` and `golf_cover_sneak_peek` to one Sneak Peek preference, `toe_beans` to Toe Beans and `weighted_plushies` to Weighted Plush. Keep each SKU for pricing, copy and saved choices.
+
+In the Petsies theme's `useConstructor`, replace the single `upgradesEnabled` preference with those three initially off preferences. Filter the selected variant's ordered catalog upgrades by these preferences; amount gifts have no active upgrades. Changing variants preserves hidden preferences. Eligibility depends only on the variant, independently of any memorable option.
 
 Reuse the labeled switch and `BaseImage` in `ConstructorUpgrades` for each option. “Add most popular” appears for two or more eligible options. Derive its checked state from whether all of them are on. It has no stored state, SKU or charge. This small change to the Petsies selection model (rung 4) lets buyers remove expensive upgrades individually, which the Budsies all-or-nothing switch cannot do.
 
 Handle the buyer's action directly. Turning the shortcut on enables all currently eligible preferences and leaves hidden preferences untouched. Turning it off clears all three, including hidden ones. An individual switch changes only its own preference. Do not clear preferences when an individual edit or variant change merely makes the shortcut appear off.
 
-Keep the full catalog item for the controls. Pass a copy containing only active upgrades to `constructorValuation` with its existing upgrades flag enabled when the list is nonempty. Use that same list for the aggregate upgrade row (including while rates load), recap names and `makeBuilderChoices` codes. Sum per-unit cents before multiplying by quantity. This reuses the shared Budsies valuation and cart interfaces without changing their callers or adding a shipping request.
+Keep the full catalog item for the controls. Sum all eligible upgrade prices in USD cents, convert once with `formatDisplay`, and label the shortcut “Full set: {price} per plush” without a plus sign. This figure stays the same through partial selections and quantity changes. Recompute it for a different variant or currency. Use translated gift descriptions: silicone paw pads with color chosen by the recipient later, and a sewn-in weighted insert for a heavier hug. Do not equate catalog shipping weight with the insert's actual weight.
 
-### Keep the existing rates, preview and cart boundaries
+Pass a copy containing only active upgrades to `constructorValuation` with its existing upgrades flag enabled when the list is nonempty. Use that same list for the aggregate upgrade row (including while rates load), recap names and `makeBuilderChoices` codes. Sum selected per-unit cents before multiplying by quantity. The shortcut is never a separate charge.
 
-- Reuse `shippingCountries`: Petsies has the same 149 destinations as the existing snapshot. On mount and country changes dispatch `giftCard/loadShippingAndTaxRates` per shipping SKU. The Vuex action already requests quantities 1–5 via TaskQueue and reuses pending/loaded entries. Read by selected shipping SKU and country and use the checkout region ID for the two tax rates. No static rates, extra cache or retry loop.
+### Rate the selected physical combination
+
+Keep the browser-only prefetch of eight base shipping SKUs on mount and country changes for the existing 149 destinations. In `useConstructor`, derive `upgradeSku=weighted_plushies` only from the **active** list. Sneak Peek and Toe Beans are virtual. On mount, watch the active weighted request identity (base shipping SKU, country and upgrade) and dispatch `giftCard/loadShippingAndTaxRates` on demand for that combination. Switching off, choosing an ineligible product or choosing an amount must stop using the weighted result immediately, even if it is still pending.
+
+Extend the Vuex action with optional `upgradeSku`. Append it only when present to the existing TaskQueue GET for quantities 1–5. Share one key helper between dispatch and lookup: preserve `sku:countryId` for ordinary requests and append `:weighted_plushies` for combined rates. Keep pending/loaded deduplication. Each response updates only its own entry. Use the current entry for status, cheapest method by quantity and tax rates by checkout region ID. Retain placeholders and product purchase blocking while that entry is missing, loading, failed or unshippable. Never substitute a base rate for a weighted request or vice versa.
+
+The VSF API forwards the optional field to Magento. Magento rates `(base weight + upgrade weight) × quantity` as one shipment using store catalog weights and carrier configuration. The single-SKU estimate cannot express the combined weight, and adding separate prices would apply the carrier's weight steps twice. Checkout for the same physical bundle is the reference for standard shipping before tax.
+
+### Keep the existing preview and cart boundaries
+
 - Read designs, open limits and metadata from the store's `am_gift_card` (740). Use `adaptGiftCardImage` and the ported preview for both unmarked exports (including 580 × 259) and the `budsies-3x2-v1` and `petsies-3x2-v1` profiles. Only the profiles use their contracted fonts, fit and glyph warnings. The Petsies profile has no rotation, no starting-size reductions and visible overflow; it still scales the card canvas, to be replaced later by field CSS carrying all required styles. Replace plain image tags throughout the port with `BaseImage` from `src/modules/budsies`, including both preview layers and picker thumbnails. Preserve the viewport's exported aspect ratio, overlay coordinates and 1x/2x sources via `fallbackSrcset`; the wrapper must not change the measured canvas.
 - In `ConstructorPreviewPanel`, derive each thumbnail request's height from its width and the design's exported ratio rather than requesting a fixed 256 × 171 crop. Display it at that same exported ratio with `contain`, not the Budsies 580:387 cover crop. Apply sizing, selected borders and keyboard focus rings to the `BaseImage` root or a wrapping element. Move scoped image sizing in the upgrade rows and other ported components to those roots too; parent scoped selectors cannot target the child component's internal `img`.
 - Use `makeConstructorCardOptions` and `cart/addItem`. Only product gifts add sibling `budsies_gift_card_builder_choices` via `makeBuilderChoices` with the price SKU, covered quantity, enabled upgrade SKU array and country. Magento round-trips the code and cart identity already includes it. A new size field, synthetic code or separate cart product is unnecessary. Map that SKU to a translatable quantity phrase including the variant and resolve saved upgrade codes to the corresponding catalog wording without requiring loaded page data. `m-gift-card-details` already omits upgrades in checkout.
@@ -71,8 +82,8 @@ Keep the two-column radio grid with four choices per group, stacked on mobile. U
 - The current Petsies open maximum is $1,000. Five Forevers 10" cost $995 before shipping and taxes, and three Forevers 24" already cost $1,107. Buyers can therefore complete both steps before Magento refuses the add. Keep the estimate intact and show the existing rejection. Only Other amount validates against the indexed limits. Raising the maximum is a Magento Admin change outside this work.
 - Toe Beans and Weighted Plush add two distinct products to the original 18-product request. Keep the full records: a smaller projection for photos and upgrade metadata could leave incomplete bundles in the shared product store for later navigation.
 - The representative variants, saved phrases and country snapshot are maintained with the storefront. If pet-type pricing, shipping weights or product options diverge, revisit the mapping. Live prices and rates remain catalog and Magento data.
-- Eight shipping SKUs mean eight requests per new country. Reusing the existing prefetch and deduplication keeps product changes immediate without a new backend batch API.
-- The app and Petsies theme need to ship together. The app's CI also pairs it with Budsies, Education and Waggables themes and `optimuspro` payment; keeping the existing helper signatures usable avoids unrelated changes there. No payment, cache, VSF API or Magento repository changes are needed.
+- Loading combined rates on demand adds a wait on the first weighted selection per SKU and country, avoiding four extra requests for buyers who never choose Weighted Plush. Quantity changes use the same response.
+- Release the Magento estimate extension, then the VSF API pass-through, then the app and Petsies theme together. An older proxy drops `upgradeSku`. Keep ordinary callers compatible, including the Budsies, Education and Waggables themes paired by CI.
 
 ### Judge printable characters per field font
 

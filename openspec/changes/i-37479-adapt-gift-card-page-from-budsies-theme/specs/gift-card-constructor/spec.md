@@ -18,6 +18,51 @@ Budsies and Petsies SHALL serve a responsive two-step constructor at `/giftcards
 - **AND** server output and first hydration show the default selection and reserved preview with unknown value, without customer data, browser time zone or rate requests
 - **AND** page-rendered and gift-card product view events fire once in the browser, not again on step changes
 
+### Requirement: Standard shipping to supported countries
+
+Products SHALL use the existing 149-country Table Rates list and cheapest returned shipping method for the physical selection, quantity and country, without a generic Other country or static rate fallback. Only an active Petsies Weighted Plush upgrade SHALL change the shipping request. Goods and shipping taxability/maxima SHALL come independently from Magento.
+
+#### Scenario: Quantity and country changes
+- **WHEN** the buyer chooses Canada and changes quantity
+- **THEN** shipping uses Canada's returned cheapest method at that quantity
+- **AND** changing Budsies upgrades, Sneak Peek or Toe Beans alone does not send a rate request or change shipping
+
+#### Scenario: Physical bundle at checkout
+- **WHEN** a buyer covers one or more Forevers or Huggables with Weighted Plush
+- **THEN** shipping matches the cheapest standard pre-tax shipping at checkout for the same physical bundle, size, upgrades, quantity and destination without promotions or other items
+- **AND** removing Weighted Plush restores the corresponding base shipping estimate
+
+### Requirement: Browser-loaded shipping and country tax rates
+
+The storefront SHALL request browser-only GET `/api/ext/budsies/shipping-and-tax-rates` for the base shipping SKU, country and quantities 1–5, including `upgradeSku=weighted_plushies` only for combined estimates. The pass-through SHALL preserve Magento's `goods_tax_rate`, `shipping_tax_rate`, `region_tax_rates`, `shipping_rates` and errors without added validation/cache. Reuse pending and loaded rates by base SKU, country and optional upgrade SKU.
+
+#### Scenario: Mount and country change
+- **WHEN** the page mounts or country changes
+- **THEN** Budsie, Selfie and commission rates use `simpleBudsie`, `simpleSelfie`, `specialtyCommission`, with `minQty=1` and `maxQty=5`
+- **AND** pending/loaded results for those products and country are reused; quantity, product, state, upgrades and currency changes on Budsies send no additional requests
+
+#### Scenario: Switch between weighted and base shipping
+- **WHEN** the buyer selects Weighted Plush individually or through “Add most popular”
+- **THEN** the constructor requests combined rates on demand for the current shipping SKU and country and uses the selected quantity's price
+- **AND** changing the product or country uses its own matching rates, while quantity, state and currency changes require no further requests
+- **AND** switching Weighted Plush off, clearing the shortcut or choosing an ineligible product uses that product's base rates, even if a weighted response arrives later
+- **AND** selecting an amount uses neither estimate and reselecting a weighted combination reuses its pending or loaded entry
+
+#### Scenario: Combined rates unavailable
+- **WHEN** the combined estimate is pending, fails or has no methods at the selected quantity but base rates are ready
+- **THEN** the product and selected upgrade amounts remain visible, the gift value is unavailable and product advancement and submission are blocked with the existing loading or failure feedback
+- **AND** switching Weighted Plush off restores the ready base estimate without waiting for combined rates
+
+#### Scenario: Invalid response
+- **WHEN** tax rates are missing, negative or nonnumeric, any quantity 1–5 is missing, or a method price is nonnumeric
+- **THEN** that request fails rather than becoming free shipping or zero tax
+- **AND** a valid empty methods list means unshippable at that quantity, not a malformed request
+
+#### Scenario: Select a state before rates arrive
+- **WHEN** the buyer chooses a US state while the product's rates are pending
+- **THEN** placeholders remain until the response arrives and the selected checkout region ID determines the pair from `region_tax_rates`
+- **AND** no rates or collection lists are hard-coded in the storefront
+
 ## ADDED Requirements
 
 ### Requirement: Petsies product and variant selection
@@ -50,6 +95,11 @@ Each upgrade SHALL start off with its own switch, name, catalog image, per-unit 
 - **AND** each upgrade uses its current catalog price and is independent of any memorable option
 - **AND** Forevers 10" offers Sneak Peek + Design Guarantee and Weighted Plush, and Huggables offers its own Sneak Peek and Weighted Plush
 - **AND** Golf Head Covers shows only its individual Sneak Peek switch, without “Add most popular”
+
+#### Scenario: Explain the new upgrades as gifts
+- **WHEN** the buyer reads the eligible upgrade descriptions
+- **THEN** Toe Beans describes silicone paw pads and explains that the recipient chooses the color when ordering the plush
+- **AND** Weighted Plush describes a sewn-in insert that gives the plush a heavier feel when hugged, without promising a specific weight
 
 #### Scenario: Adjust the shortcut selection
 - **WHEN** the buyer turns on “Add most popular” for Forevers 16" and then turns off Sneak Peek
@@ -91,7 +141,7 @@ Petsies SHALL value 1–5 units of one variant at its price plus selected eligib
 
 #### Scenario: Change the selected upgrades
 - **WHEN** a buyer adds or removes an upgrade
-- **THEN** taxable goods reflect the selection, with no new rate request or change to the cheapest returned shipping for the physical product, quantity and country
+- **THEN** taxable goods reflect the selection and shipping tax uses the applicable base or combined shipping price
 - **AND** one breakdown row shows the combined upgrade cost for all units and disappears when none are selected
 - **AND** the recap names each selected eligible upgrade and product gifts save exactly their codes, once each in display order
 
@@ -102,15 +152,16 @@ Petsies SHALL value 1–5 units of one variant at its price plus selected eligib
 - **AND** the recap names the state and country and submission sends USD 775 with the 16" product code, quantity 2, one upgrade code and US, without a state field
 
 #### Scenario: Two Forevers with a partial selection
-- **GIVEN** two Forevers 16" at $249 each, Toe Beans at $10, Weighted Plush at $25, $18.95 shipping and zero tax
+- **GIVEN** two Forevers 16" at $249 each, Toe Beans at $10, Weighted Plush at $25, US shipping of $29.85 combined or $18.95 base for two, and zero tax
 - **WHEN** the buyer selects all eligible upgrades and removes Sneak Peek
 - **THEN** the breakdown shows one $70.00 aggregate upgrade row and the recap names only Toe Beans and Weighted Plush as upgrades
-- **AND** the $586.95 subtotal yields a $590 gift value and submission sends USD 590 with `upgrade_codes: ["toe_beans", "weighted_plushies"]`
+- **AND** $498.00 plus $70.00 plus $29.85 yields a $597.85 subtotal and submission sends USD 600 with `upgrade_codes: ["toe_beans", "weighted_plushies"]`
 - **AND** choosing those two individually in reverse order gives the same value and saved choices
+- **AND** removing Weighted Plush leaves $20.00 for Toe Beans and $18.95 shipping, giving a $536.95 subtotal and a $540 gift with only `toe_beans` saved
 
 #### Scenario: Destination and rate availability
 - **WHEN** the browser mounts or the buyer changes shipping country
-- **THEN** the eight products use Petsies rates for their shipping SKUs and quantities 1–5, reusing pending and loaded results by SKU and country
+- **THEN** the browser preloads base rates for the eight Petsies shipping SKUs and quantities 1–5 and requests combined rates only for the active weighted selection
 - **AND** country and optional US state are searchable as at checkout; only a chosen entry changes the estimate and “I don't know” uses the country rates
 - **AND** missing, pending, failed or unshippable rates never yield a stale value or allow a product purchase; the preview keeps its value placeholder and the summary shows loading or applicable feedback
 

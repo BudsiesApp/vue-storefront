@@ -68,6 +68,12 @@ Petsies SHALL use the Budsies constructor layout and standard form controls in P
 - **AND** when present, the “Add most popular” switch appears above the individual switches, which remain visible with their own checked states and focus indicators
 - **AND** long names and prices remain readable without clipping or horizontal scrolling
 
+#### Scenario: Full set price per plush
+- **GIVEN** eligible upgrades cost $89, $10 and $25 per plush in USD
+- **WHEN** the buyer views “Add most popular” with none, some or all selected, including at quantity two
+- **THEN** the shortcut shows “Full set: $124.00 per plush” in USD, without a plus sign or suggestion of a charge on top of individual upgrades
+- **AND** the figure uses all eligible upgrades for the current variant in the display currency, regardless of quantity or selection; only selected upgrades enter the breakdown
+
 #### Scenario: Narrow screen
 - **WHEN** a buyer uses either step on a phone
 - **THEN** the cards stack in reading order, the step-one summary follows the controls and long names, variant descriptions and design titles wrap without clipping or horizontal page scrolling
