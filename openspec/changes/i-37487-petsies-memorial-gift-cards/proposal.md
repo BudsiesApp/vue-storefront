@@ -1,0 +1,25 @@
+# Proposal
+
+## Why
+
+Petsies buyers can estimate the cost of a plush but cannot include memorial upgrades. A design or an upgrade alone cannot tell staff whether a buyer intended a memorial gift, especially when the buyer chose an amount instead.
+
+## What Changes
+
+- Supply the Petsies constructor with catalog-backed Memory Pocket and Heartbeat Sound Insert options. A Yes makes eligible options available without selecting them.
+- Carry Magento's memorial design flag into the picker. Only Petsies prioritizes marked designs after Yes, keeping the selected design.
+- Carry a separate per-card answer for calculated, preset and custom amounts through cart writes and reconciliation. Keep the answer out of customer-facing cart and checkout details.
+
+## Capabilities
+
+### New Capabilities
+
+None.
+
+### Modified Capabilities
+
+- `gift-card-constructor`: Extend Petsies upgrade selection and design ordering from #37479, plus the shared image and cart identity contracts.
+
+## Impact
+
+The gift-card module, catalog product option types, shared cart helpers and Petsies theme revision change together. Magento supplies the flag and persists the answer through the existing VSF API. No new shipping request, analytics event or redemption rule is needed.
