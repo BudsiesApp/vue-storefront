@@ -13,9 +13,16 @@ Each upgrade SHALL start off with its own switch, name, catalog image, per-unit 
 - **AND** Forevers 10" offers Sneak Peek + Design Guarantee and Weighted Plush, and Huggables offers its own Sneak Peek and Weighted Plush
 - **AND** Golf Head Covers shows only its individual Sneak Peek switch, without “Add our most popular upgrades”
 
+#### Scenario: Ask before either amount path
+- **WHEN** a buyer opens the Petsies builder or switches between a product, preset and custom amount
+- **THEN** one optional “Is this gift for someone who has lost a pet?” question stays above “Already have a budget in mind?”, including on products without keepsakes
+- **AND** neither Yes nor No starts selected; answering is optional for personalization and purchase, and a chosen amount remains exact
+
 #### Scenario: Offer the selected product's memorial options
 - **WHEN** the buyer answers Yes for a calculated gift
-- **THEN** all three Forevers sizes additionally offer Memory Pocket (`memory_pocket`) and Heartbeat Sound Insert (`heartbeat_insert`) in that order, Huggables adds only Heartbeat Sound Insert and the other four products add neither
+- **THEN** all three Forevers sizes append Memory Pocket (`memory_pocket`) then Heartbeat Sound Insert (`heartbeat_insert`) after Weighted Plush in the existing list
+- **AND** Huggables lists exactly Sneak Peek, Weighted Plush, Heartbeat Sound Insert in that order; the other four products add neither keepsake
+- **AND** these rows start off, use the regular layout without a separate section, heading or introduction, and can be combined freely with each other and regular upgrades
 - **AND** the catalog supplies the applicable options and current SKU prices; answering alone adds no cost or upgrade code even if all regular upgrades were selected
 - **AND** the full set price includes all eligible upgrades per unit while only selected eligible upgrades contribute to goods, taxes, rounded value and saved codes; memorial options do not change shipping
 

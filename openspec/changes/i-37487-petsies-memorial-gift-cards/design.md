@@ -12,7 +12,9 @@ Reuse the current SKU query, valuation, gift card cart line and design data. Kee
 
 ### Resolve memorial options from the current product
 
-Extend `petsies-constructor-products.ts` with ordered memorial candidates, distinct preferences and translatable names for `memory_pocket` (Memory Pocket) and `heartbeat_insert` (Heartbeat Sound Insert). Append the two distinct SKUs to `petsiesConstructorSkus()` for the existing query. The current Forevers bundle offers both without a size restriction, Huggables offers only the insert, and the remaining bundles offer neither. Leave the regular variant lists, including Toe Beans size restrictions, intact.
+The [Petsies storefront mockup](../../../src/themes/petsies-capybara/openspec/changes/i-37487-petsies-memorial-gift-cards/mockups/memorial-gift-card-page.html) places one optional question before both paths. The answer belongs to the whole card. Only the calculated path uses it to extend the existing upgrade list.
+
+Extend `petsies-constructor-products.ts` with exactly two ordered memorial candidates, distinct preferences and translatable names: `memory_pocket` (Memory Pocket), then `heartbeat_insert` (Heartbeat Sound Insert). Append the two distinct SKUs to `petsiesConstructorSkus()` for the existing query. Forevers offers both after Weighted Plush without a size restriction. Huggables offers Sneak Peek, Weighted Plush and, after Yes, Heartbeat Sound Insert. The other four products offer neither keepsake. Keep all existing regular lists and size restrictions. Do not add Voice Recorder or Huggables Faux Fur or make the two keepsakes mutually exclusive.
 
 Keep the ordinary product adapter usable without the two extra options. On Yes for a calculated gift, append only the selected bundle's enabled matching options to its regular list in candidate order. Use the existing customization values for thumbnails and SKU prices for regular/special pricing, including zero. Retain the constructor's incomplete-catalog behavior for a required price, without treating an unoffered option as a missing required SKU. An unconditional pair in every product definition would make valid products unavailable.
 
