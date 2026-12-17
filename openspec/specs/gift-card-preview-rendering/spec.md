@@ -55,12 +55,12 @@ Card-format preview text SHALL choose the same size and complete line content as
 #### Scenario: Characters the faces lack
 - **WHEN** the message contains characters the shipped faces do not map, such as `Merry Christmas! 🎄 We love you! `
 - **THEN** the preview measures each such character as a space, as Magento does, and keeps that message on one line at 26 master px
-- **AND** it draws them as Magento's image does, as .notdef boxes, not with a browser fallback font
+- **AND** it draws them as the face's missing-glyph shape, not with a browser fallback font: a box for the faces whose missing glyph is a box, and a box too for a face whose missing glyph is empty (La Belle Aurore), where Magento's image shows blank space
 - **AND** the stored message remains unchanged
 
 #### Scenario: Unprintable characters in names
 - **WHEN** the recipient or sender name contains characters the card's fonts lack
-- **THEN** both previews show the same empty boxes as Magento's image for those characters
+- **THEN** both previews show a box for each such character, the same boxes as Magento's image except for a face whose missing glyph is empty (La Belle Aurore), where Magento's image leaves blank space of the same width
 - **AND** the original names remain unchanged in the form and cart payload; rendering boxes does not strip, replace or reject the input
 
 ### Requirement: Responsive and first-render preview remain stable
@@ -78,3 +78,31 @@ The preview SHALL preserve the exported card proportions and unknown-value behav
 - **WHEN** either step's preview is shown on a 2x screen
 - **THEN** its background loads an image at least twice the card's laid-out width
 - **AND** on a 1x screen it loads the card-size image
+
+### Requirement: Each card field is drawn in its design's font
+
+A card-format preview SHALL draw each field in its exported `font_family` with the same font files, licenses and glyph metrics as Magento. The preview's empty boxes and the form's unsupported-character note SHALL identify characters the field's own face does not map, rather than using one shared character list.
+
+#### Scenario: Shipped faces
+- **WHEN** the preview loads a card-format design
+- **THEN** the available faces are `MontserratExtraBold`, `MontserratMediumItalic`, `MontserratSemiBold`, `MontserratBold`, `MontserratRegular`, `PlayfairDisplaySemiBold` and `LaBelleAuroreRegular`
+
+#### Scenario: Petsies card with three faces
+- **WHEN** the selected design exports Playfair Display SemiBold for the recipient, Montserrat Regular for the message and La Belle Aurore for the sender
+- **THEN** each field is measured, fitted and drawn in its own face, with text shown only once those faces have loaded
+- **AND** the Budsies faces and designs keep their existing sizes, line breaks and boxes
+
+#### Scenario: Printed text sits where the preview draws it
+- **WHEN** Magento prints a field in Playfair Display or La Belle Aurore
+- **THEN** its first baseline lies where the preview draws it, within half a pixel of the 580 px canvas, because Magento's card format shifts each face's line by that face's own baseline offset
+- **AND** Montserrat fields are positioned exactly as before
+
+#### Scenario: A character one face lacks
+- **WHEN** the buyer types a Cyrillic name in the sender field of such a design, and the same text in the recipient and message fields
+- **THEN** only the sender's characters draw as boxes in the preview and only the sender field shows the unsupported-character note
+- **AND** the printed card may leave those characters out, because La Belle Aurore's missing-glyph shape is empty; the preview's boxes show which characters are affected
+- **AND** the entered and submitted text remains exactly as typed
+
+#### Scenario: Family unknown to the preview
+- **WHEN** a field exports a family the preview does not ship
+- **THEN** its characters are judged with the Montserrat character list, as before

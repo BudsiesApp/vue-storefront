@@ -18,8 +18,8 @@ const response = () => ({
 describe('shipping and tax rates action', () => {
   let state: any;
   let commit: jest.Mock;
-  const load = (sku = 'simpleBudsie', countryId = 'US') =>
-    (actions.loadShippingAndTaxRates as Function)({ state, commit }, { sku, countryId });
+  const load = (sku = 'simpleBudsie', countryId = 'US', upgradeSku?: string) =>
+    (actions.loadShippingAndTaxRates as Function)({ state, commit }, { sku, countryId, upgradeSku });
 
   beforeEach(() => {
     state = Vue.observable({ shippingAndTaxRates: {} });
@@ -44,6 +44,25 @@ describe('shipping and tax rates action', () => {
     await Vue.nextTick();
     expect(observed).toHaveBeenCalled();
     observer.$destroy();
+  });
+
+  it('keeps pending and loaded weighted estimates separate when the base result arrives first', async () => {
+    const sku = 'simpleForeversDog_medium';
+    let finish: Function;
+    (TaskQueue.execute as jest.Mock).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }))
+      .mockResolvedValueOnce({ resultCode: 200, result: response() });
+    const pending = load(sku, 'US', 'weighted_plushies');
+    await load(sku);
+    expect(TaskQueue.execute).toHaveBeenNthCalledWith(1, expect.objectContaining({
+      url: '/api/ext/budsies/shipping-and-tax-rates?sku=simpleForeversDog_medium&countryId=US&minQty=1&maxQty=5&upgradeSku=weighted_plushies'
+    }));
+    expect(state.shippingAndTaxRates[`${sku}:US:weighted_plushies`].status).toBe('loading');
+    const result = response();
+    result.shipping_rates[0].methods[0].price = 19.50;
+    finish({ resultCode: 200, result });
+    await pending;
+    expect(state.shippingAndTaxRates[`${sku}:US:weighted_plushies`].rates.prices[1]).toBe(1950);
+    expect(state.shippingAndTaxRates[`${sku}:US`].rates.prices[1]).toBe(695);
   });
 
   it('deduplicates in-flight requests and retries after a failure', async () => {
