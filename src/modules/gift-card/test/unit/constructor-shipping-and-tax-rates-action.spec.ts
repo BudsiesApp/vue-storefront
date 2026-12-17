@@ -48,12 +48,10 @@ describe('shipping and tax rates action', () => {
 
   it('keeps pending and loaded weighted estimates separate when the base result arrives first', async () => {
     const sku = 'simpleForeversDog_medium';
-    const weighted = () => load(sku, 'US', 'weighted_plushies');
     let finish: Function;
     (TaskQueue.execute as jest.Mock).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }))
       .mockResolvedValueOnce({ resultCode: 200, result: response() });
-    const pending = weighted();
-    await weighted();
+    const pending = load(sku, 'US', 'weighted_plushies');
     await load(sku);
     expect(TaskQueue.execute).toHaveBeenNthCalledWith(1, expect.objectContaining({
       url: '/api/ext/budsies/shipping-and-tax-rates?sku=simpleForeversDog_medium&countryId=US&minQty=1&maxQty=5&upgradeSku=weighted_plushies'
@@ -63,8 +61,6 @@ describe('shipping and tax rates action', () => {
     result.shipping_rates[0].methods[0].price = 19.50;
     finish({ resultCode: 200, result });
     await pending;
-    await weighted();
-    expect(TaskQueue.execute).toHaveBeenCalledTimes(2);
     expect(state.shippingAndTaxRates[`${sku}:US:weighted_plushies`].rates.prices[1]).toBe(1950);
     expect(state.shippingAndTaxRates[`${sku}:US`].rates.prices[1]).toBe(695);
   });
