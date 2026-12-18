@@ -21,6 +21,9 @@ enum GoogleTagManagerEvents {
   PURCHASE_ERROR = 'purchase_error',
   A_B_TEST_GROUP_CHANGED = 'experience_impression',
   USER_DATA_CHANGED = 'user_data_changed',
+  GIFT_CARD_BUILDER_START = 'gift_card_builder_start',
+  GIFT_CARD_BUILDER_CHOICE = 'gift_card_builder_choice',
+  GIFT_CARD_BUILDER_PERSONALIZE = 'gift_card_builder_personalize',
 }
 
 export default GoogleTagManagerEvents;
