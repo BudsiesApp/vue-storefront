@@ -47,7 +47,6 @@ export const budsiesConstructorProducts: readonly ConstructorProductDefinition[]
 const popularUpgrades = 'popular';
 
 export const budsiesConstructorConfig: ConstructorConfig = {
-  id: 'budsies',
   memorialEnabled: false,
   products: budsiesConstructorProducts,
   primaryProductCount: 2,

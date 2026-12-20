@@ -7,7 +7,7 @@ const THUMBNAIL_WIDTH = 256;
 const GIFT_CARD_IMAGE_TYPE = 'am_gift_card';
 
 // Each thumbnail keeps its design's exported proportions, so wide cards are never cropped, unless the storefront fixes its height.
-export function designThumbnailHeight (design: Design, fixedHeight?: number): number {
+function designThumbnailHeight (design: Design, fixedHeight?: number): number {
   return fixedHeight ?? Math.round(THUMBNAIL_WIDTH * design.height / design.width);
 }
 

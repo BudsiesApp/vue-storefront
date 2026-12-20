@@ -38,7 +38,7 @@ const usStates: { id: number; name: string; code: string }[] = require('@vue-sto
 const unknownUsState = 'unknown';
 const amountPresets = [50, 100, 150];
 // A valid floating-point number, the only text a native number field keeps.
-const nativeNumberPattern = /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/;
+const nativeNumberPattern = /^-?(\d+(\.\d+)?|\.\d+)([eE][+-]?\d+)?$/;
 
 function displayTimezone ({ value, label }: ConstructorTimezoneOption): ConstructorTimezoneOption {
   const suffix = ` (${value})`;

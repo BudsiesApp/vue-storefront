@@ -119,39 +119,6 @@ describe('Budsies gift card constructor: products, grouped upgrades, recap and d
     }
   });
 
-  it('updates the recap, recipient copy and placeholders while retaining choices', async () => {
-    const wrapper = await renderProductPage(profile);
-    await wrapper.find('[data-next]').trigger('click');
-    expect(wrapper.find('._heading').text()).toContain('Personalize & send');
-    expect(wrapper.find('._heading ._step.-done').exists()).toBe(true);
-    const mini = () => wrapper.find('.constructor-mini-summary');
-    const placeholder = () => wrapper.find('#constructor-message').attributes('placeholder');
-    expect(mini().find('._recap strong').text()).toBe('Your gift:');
-    expect(mini().find('._title').text()).toBe('1 Budsie · no upgrades');
-    expect(mini().find('._value-amount').text()).toBe('$155.00');
-    expect(mini().find('._balance').text()).toContain('They get the full balance');
-    expect(placeholder()).toBe("Merry Christmas, sweetie! Can't wait to see what you draw. Love you!");
-    expect(wrapper.find('.constructor-delivery').text()).toContain('When should they get it?');
-    await wrapper.find('#constructor-recipient').setValue('Alex');
-    expect(mini().find('._balance').text()).toContain('Alex gets the full balance');
-    expect(wrapper.find('.constructor-delivery').text()).toContain('When should Alex get it?');
-    await chooseRadio(wrapper, 'delivery', 'christmas');
-    expect(wrapper.find('.constructor-delivery').text()).toContain("Alex's time zone");
-    await wrapper.find('[data-edit]').trigger('click');
-    await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
-    await wrapper.find('input[name=constructor-upgrades]').setChecked();
-    await selectValue(wrapper, 'constructor-country', 'CA');
-    await wrapper.find('[data-next]').trigger('click');
-    expect(mini().find('._title').text()).toBe('2 Budsies · popular upgrades');
-    expect((wrapper.find('input[name=delivery][value=christmas]').element as HTMLInputElement).checked).toBe(true);
-    await wrapper.find('[data-edit]').trigger('click');
-    await chooseRadio(wrapper, 'product', 'selfie');
-    await wrapper.find('[data-next]').trigger('click');
-    expect(mini().find('._title').text()).toBe('2 Selfies · popular upgrades');
-    expect(placeholder()).toBe("Merry Christmas, sweetie! Can't wait to see which photo you pick. Love you!");
-    wrapper.destroy();
-  });
-
   it('uses drawing examples for commission and neutral examples for amounts without losing text', async () => {
     Vue.set(mockGetters['giftCard/shippingAndTaxRates'], 'specialtyCommission:US', {
       status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0, regionTaxRates: {}, prices: { 1: 2000, 2: 3000, 3: 4000, 4: 5000, 5: 6000 } }

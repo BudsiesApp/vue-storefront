@@ -1,6 +1,5 @@
 import {
   mockDispatch,
-  mockProducts,
   mockGetters,
   mockSettings,
   selectField,
@@ -111,41 +110,6 @@ describe('Petsies gift card constructor: products, recap and delivery', () => {
       wrapper.destroy();
       jest.useRealTimers();
     }
-  });
-
-
-  it('updates the recap, recipient copy and placeholders while retaining choices', async () => {
-    const wrapper = await renderProductPage(profile);
-    await wrapper.find('[data-next]').trigger('click');
-    expect(wrapper.find('._heading').text()).toContain('Personalize & send');
-    expect(wrapper.find('._heading ._step.-done').exists()).toBe(true);
-    const mini = () => wrapper.find('.constructor-mini-summary');
-    const placeholder = () => wrapper.find('#constructor-message').attributes('placeholder');
-    expect(mini().find('._recap strong').text()).toBe('Calculated for:');
-    expect(mini().find('._title').text()).toBe('1 Forevers 10" · no upgrades');
-    expect(mini().find('._value-amount').text()).toBe('$155.00');
-    expect(mini().find('._balance').text()).toContain('They can spend the full amount on anything at mypetsies.com.');
-    expect(placeholder()).toBe("Merry Christmas, sweetie! Can't wait to see which photo you pick. Love you!");
-    expect(wrapper.find('._preview-label').exists()).toBe(false);
-    expect(wrapper.find('.constructor-delivery').text()).toContain('When should they get it?');
-    await wrapper.find('#constructor-recipient').setValue('Alex');
-    expect(mini().find('._balance').text()).toContain('Alex can spend the full amount on anything at mypetsies.com.');
-    expect(wrapper.find('.constructor-delivery').text()).toContain('When should Alex get it?');
-    await chooseRadio(wrapper, 'delivery', 'christmas');
-    expect(wrapper.find('.constructor-delivery').text()).toContain("Alex's time zone");
-    expect(wrapper.find('._heading button._back').exists()).toBe(true);
-    await wrapper.find('[data-edit]').trigger('click');
-    await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
-    await wrapper.find('input[name=constructor-upgrades]').setChecked();
-    await selectValue(wrapper, 'constructor-country', 'CA');
-    await wrapper.find('[data-next]').trigger('click');
-    expect(mini().find('._title').text()).toBe('2 Forevers 10" · Sneak Peek + Design Guarantee');
-    expect((wrapper.find('input[name=delivery][value=christmas]').element as HTMLInputElement).checked).toBe(true);
-    await wrapper.find('[data-edit]').trigger('click');
-    await chooseRadio(wrapper, 'product', 'huggables');
-    await wrapper.find('[data-next]').trigger('click');
-    expect(mini().find('._title').text()).toBe('2 Huggables · Sneak Peek');
-    wrapper.destroy();
   });
 
 

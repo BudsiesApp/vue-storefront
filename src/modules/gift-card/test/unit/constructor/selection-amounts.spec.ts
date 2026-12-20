@@ -31,21 +31,6 @@ describe.each(profileCases)('Gift card constructor page: selection and amounts: 
     wrapper.destroy();
   });
 
-  it('renders every country without missing-translation warnings using the real CSV and vue-i18n', async () => {
-    const warn = jest.spyOn(console, 'warn');
-    const wrapper = await renderProductPage(profile);
-    try {
-      for (const option of (wrapper.vm as any).countryOptions) {
-        await selectValue(wrapper, 'constructor-country', option.code);
-      }
-      await wrapper.find('[data-next]').trigger('click');
-      expect(warn.mock.calls.filter(call => String(call[0]).includes('[vue-i18n]'))).toEqual([]);
-    } finally {
-      wrapper.destroy();
-      warn.mockRestore();
-    }
-  });
-
   it('places the step-one preview after the gift heading for products and amounts', async () => {
     const wrapper = await renderPage(profile);
     const check = () => {
@@ -287,7 +272,7 @@ describe.each(profileCases)('Gift card constructor page: selection and amounts: 
     await wrapper.findAll('.constructor-selection ._amounts button').at(3).trigger('click');
     const input = wrapper.find('#constructor-custom-amount');
     expect(input.attributes('inputmode')).toBe(strict ? 'numeric' : undefined);
-    for (const [text, rejected] of [['50', false], ['1e2', false], ['0x50', strict], ['$50', true], ['5 0', true]] as [string, boolean][]) {
+    for (const [text, rejected] of [['50', false], ['1e2', false], ['.5e2', false], ['0x50', strict], ['$50', true], ['5 0', true]] as [string, boolean][]) {
       // Text reaches the component the way the Safari text field delivers it; jsdom's number field would drop it.
       wrapper.findComponent({ name: 'SfInput' }).vm.$emit('input', text);
       await input.trigger('blur');

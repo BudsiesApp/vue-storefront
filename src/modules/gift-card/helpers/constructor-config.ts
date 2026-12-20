@@ -61,7 +61,6 @@ export interface ConstructorCopy {
 
 /** Everything that differs between the storefronts; the flow itself is shared. */
 export interface ConstructorConfig {
-  id: 'petsies' | 'budsies',
   /** Turns the optional memorial question, design priority, eligible keepsakes and the cart answer on or off. */
   memorialEnabled: boolean,
   products: readonly ConstructorProductDefinition[],

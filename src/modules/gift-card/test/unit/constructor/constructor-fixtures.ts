@@ -355,7 +355,19 @@ export interface StoreProfile {
   plainProductSku: string,
   /** Another product, its shipping item and the gift value (cents) after a California estimate without state tax. */
   otherProduct: { id: string, shippingSku: string, amountWithoutStateTax: number },
-  stepOneTitle: string
+  stepOneTitle: string,
+  /** The submitted builder choices' product SKU for `productId`. */
+  builderSku: string,
+  /** Upgrade codes saved after enabling the upgrades of `productId`. */
+  retainedUpgradeCodes: string[],
+  /** What the cart receives about the memorial question; nothing on a storefront without it. */
+  memorialAttributes: Record<string, string>,
+  /** Choice that turns the upgrades on, as the quick pick test finds it. */
+  quickPickUpgradeInput: string,
+  /** Gift value text after two of `productId` with the upgrades. */
+  retainedTotal: string,
+  /** Recap text shown only on step one for two of `productId`. */
+  coversText: string
 }
 
 export const profiles: StoreProfile[] = [
@@ -367,7 +379,13 @@ export const profiles: StoreProfile[] = [
     plainProductId: 'pet_photo_blankets',
     plainProductSku: 'petsies_blankets_woven_size_50x60',
     otherProduct: { id: 'huggables', shippingSku: 'simplePetsiesHuggables', amountWithoutStateTax: 14000 },
-    stepOneTitle: 'Build your gift card'
+    stepOneTitle: 'Build your gift card',
+    builderSku: 'simpleForeversDog_small',
+    retainedUpgradeCodes: ['sneak_peek'],
+    memorialAttributes: { budsies_gift_card_memorial_answer: 'unanswered' },
+    quickPickUpgradeInput: 'input[name=constructor-popular]',
+    retainedTotal: '$440.00',
+    coversText: 'Covers two Forevers'
   },
   {
     name: 'budsies',
@@ -377,7 +395,13 @@ export const profiles: StoreProfile[] = [
     plainProductId: 'commission',
     plainProductSku: 'specialtyCommission_bundle',
     otherProduct: { id: 'selfie', shippingSku: 'simpleSelfie', amountWithoutStateTax: 14000 },
-    stepOneTitle: 'Build your gift'
+    stepOneTitle: 'Build your gift',
+    builderSku: 'CustomBudsie1_bundle',
+    retainedUpgradeCodes: ['faux_furs', 'sneak_peek'],
+    memorialAttributes: {},
+    quickPickUpgradeInput: 'input[name=constructor-upgrades]',
+    retainedTotal: '$470.00',
+    coversText: 'Covers two Budsies'
   }
 ];
 

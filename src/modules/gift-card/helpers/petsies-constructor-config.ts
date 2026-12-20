@@ -16,7 +16,6 @@ const upgradeDescriptions: Record<string, string> = {
 };
 
 export const petsiesConstructorConfig: ConstructorConfig = {
-  id: 'petsies',
   memorialEnabled: true,
   products: petsiesConstructorProducts,
   primaryProductCount: 4,

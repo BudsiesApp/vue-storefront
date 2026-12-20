@@ -7,7 +7,6 @@ import {
   selectField,
   selectValue,
   chooseRadio,
-  renderPage,
   renderProductPage,
   resetPageState,
   profileCases
