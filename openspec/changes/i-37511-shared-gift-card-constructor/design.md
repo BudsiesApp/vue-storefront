@@ -34,8 +34,10 @@ Remove `nativeNumberPattern`, its format check and the `nativeNumberAmount` conf
 
 Keep two typed, static configurations alongside the module's catalog helpers. Both can then be imported in one Jest run without checking out two themes. Use existing product definitions, translation keys, image paths, product groups, optional sections and summary display choices. Keep translations, branded artwork, font declarations and brand SCSS in the themes.
 
-- **Petsies:** Use `petsiesConstructorProducts` and `adaptPetsiesConstructorProduct` for the eight variants. Preserve individual preferences across product changes, the full-set switch and the distinction between eligible and selected upgrades. Only active Weighted Plush supplies `weighted_plushies` to the rate request and `shippingRatesKey`. Show shipping and estimated taxes separately.
-- **Budsies:** Keep the Budsie, Selfie and Specialty Commission bundle and shipping SKUs with `adaptConstructorProduct`. The group switch selects the current plush's pair. Commission contributes no upgrades and preserves the preference. Combine shipping and tax for display and retain the positive rounding row. Render the theme's Creativity Kit link and catalog image only in step one during `creativityKitInSeason` (October 25 through December 15, New York time).
+Both configurations supply `ConstructorProductDefinition` entries to `adaptConstructorProductDefinition`.
+
+- **Petsies:** Use `petsiesConstructorProducts` for the eight variants. Preserve individual preferences across product changes, the full-set switch and the distinction between eligible and selected upgrades. Only active Weighted Plush supplies `weighted_plushies` to the rate request and `shippingRatesKey`. Show shipping and estimated taxes separately.
+- **Budsies:** Keep the Budsie, Selfie and Specialty Commission bundle and shipping SKUs in `budsiesConstructorProducts`. The group switch selects the current plush's pair. Commission contributes no upgrades and preserves the preference. Combine shipping and tax for display and retain the positive rounding row. Render the theme's Creativity Kit link and catalog image only in step one during `creativityKitInSeason` (October 25 through December 15, New York time).
 
 Keep the two upgrade controls and selection rules local to their differences. Feed one selected item, ordered active upgrades, shipping SKU and builder SKU into the shared calculation. Reuse base rate prefetch, country and optional US state selection, `constructorValuation` and existing currency formatting. Derive the summary, hints, recap, preview and submission from the same result. Display currency conversion never changes USD preview or cart values.
 
@@ -68,4 +70,6 @@ CI runs the app's maintained unit tests with each theme. Shared tests and fixtur
 
 ## Migration Plan
 
-Pair the app change with both theme changes for builds and release. Keep the shared module usable with the old theme pages until their replacements are included. Roll back to the previous app and theme revisions together if needed. No data migration or seasonal release hold is required.
+Leave the app's recorded `src/themes/petsies-capybara` submodule reference unchanged. For development, CI and release, pair the app branch with the corresponding Petsies or Budsies theme branch. Coordinate the app and theme PRs so the matching revisions ship together. Mismatched revisions are unsupported; omit compatibility exports and tests used only by the old theme pages.
+
+If a rollback is needed, restore the previous app and theme revisions together. No data migration or seasonal release hold is required.
