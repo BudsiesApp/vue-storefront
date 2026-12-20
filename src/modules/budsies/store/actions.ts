@@ -1,6 +1,7 @@
 import Vue from 'vue';
 import RootState from '@vue-storefront/core/types/RootState'
 import { TaskQueue } from '@vue-storefront/core/lib/sync'
+import { currentStoreView } from '@vue-storefront/core/lib/multistore'
 import TaskResponseError from '@vue-storefront/core/lib/sync/types/TaskResponseError'
 import { processURLAddress } from '@vue-storefront/core/helpers'
 import { ActionTree, Commit } from 'vuex'
@@ -553,7 +554,7 @@ export const actions: ActionTree<BudsiesState, RootState> = {
       silent: false
     });
 
-    if (resultCode !== 200) {
+    if (resultCode !== 200 || (currentStoreView().storeId === 1 && result !== true)) {
       throw new Error(`Error while send plushie reminders request: ${result}`);
     }
   },
