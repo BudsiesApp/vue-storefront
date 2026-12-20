@@ -1,25 +1,12 @@
-/** What one Petsies gift card choice prices, ships and saves. Names and labels are translatable English keys. */
-export interface PetsiesConstructorProduct {
-  id: string,
-  name: string,
-  /** Variant named on the card and in the cart; absent where the name already carries it. */
-  variant?: string,
-  /** Bundle that carries the photo and the upgrade options. */
-  bundleSku: string,
-  /** Priced variant; also the saved builder choice identity. */
-  variantSku: string,
-  /** Physical item whose weight Magento rates. */
-  shippingSku: string,
-  upgradeSkus: (keyof typeof petsiesUpgradePreferences)[],
-  /** Ordered keepsakes added to the upgrade list after a Yes, where the catalog offers them for this product. */
-  memorialSkus?: (keyof typeof petsiesUpgradePreferences)[],
-  /** Translation key of a highlight shown on the product card. */
-  badge?: string,
-  /** Translation keys of the covered quantity: one unit, several units. */
-  quantityPhrases: { one: string, many: string }
-}
+import { ConstructorProductDefinition } from './constructor-config';
 
-function forevers (size: 'small' | 'medium' | 'large', inches: number, badge?: string): PetsiesConstructorProduct {
+const foreversCaptions = {
+  small: 'Best for small pets & taking everywhere!',
+  medium: 'A great size for all pets!',
+  large: 'Great for larger pets & bigger hugs!'
+};
+
+function forevers (size: 'small' | 'medium' | 'large', inches: number, badge?: string): ConstructorProductDefinition {
   const name = `Forevers ${inches}"`;
   return {
     id: `forevers_${inches}`,
@@ -30,17 +17,20 @@ function forevers (size: 'small' | 'medium' | 'large', inches: number, badge?: s
     upgradeSkus: size === 'small' ? ['sneak_peek', 'weighted_plushies'] : ['sneak_peek', 'toe_beans', 'weighted_plushies'],
     memorialSkus: ['memory_pocket', 'heartbeat_insert'],
     badge,
+    caption: foreversCaptions[size],
+    imagePath: `/assets/giftcards/forevers/${inches}.webp`,
     quantityPhrases: { one: `{quantity} ${name}`, many: `{quantity} ${name}` }
   };
 }
 
-export const petsiesConstructorProducts: readonly PetsiesConstructorProduct[] = [
+export const petsiesConstructorProducts: readonly ConstructorProductDefinition[] = [
   forevers('small', 10),
   forevers('medium', 16, 'Most Popular'),
   forevers('large', 24),
   {
     id: 'huggables',
     name: 'Huggables',
+    caption: 'A pet plush with a cartoon twist',
     bundleSku: 'petsiesHuggables_bundle',
     variantSku: 'simplePetsiesHuggables',
     shippingSku: 'simplePetsiesHuggables',
@@ -51,6 +41,7 @@ export const petsiesConstructorProducts: readonly PetsiesConstructorProduct[] = 
   {
     id: 'golf_head_covers',
     name: 'Golf Head Covers',
+    caption: 'A custom golf club cover made from a pet photo',
     bundleSku: 'golfHeadCoversDog_bundle',
     variantSku: 'simpleGolfHeadCoversDog',
     shippingSku: 'simpleGolfHeadCoversDog',
@@ -61,6 +52,7 @@ export const petsiesConstructorProducts: readonly PetsiesConstructorProduct[] = 
     id: 'pajamas',
     name: 'Pajamas',
     variant: 'Short Shirt & Shorts set',
+    caption: 'Comfy pajamas printed with a pet’s face',
     bundleSku: 'customPajamas_bundle',
     variantSku: 'pajamas_short_set',
     shippingSku: 'pajamas_plaid',
@@ -74,6 +66,7 @@ export const petsiesConstructorProducts: readonly PetsiesConstructorProduct[] = 
     id: 'pet_pillows',
     name: 'Pet Pillows',
     variant: '18"',
+    caption: 'A familiar face on a soft, custom-shaped pillow',
     bundleSku: 'customPillow_bundle',
     variantSku: 'simplePillow_large',
     shippingSku: 'simplePillow_large',
@@ -84,6 +77,7 @@ export const petsiesConstructorProducts: readonly PetsiesConstructorProduct[] = 
     id: 'pet_photo_blankets',
     name: 'Pet Photo Blankets',
     variant: 'Woven 50" × 60"',
+    caption: 'A cozy woven blanket made from a pet’s photo',
     bundleSku: 'petsiesCustomCutOutBlankets_bundle',
     variantSku: 'petsies_blankets_woven_size_50x60',
     shippingSku: 'cutOutBlankets_no_background',
@@ -105,13 +99,6 @@ export const petsiesUpgradePreferences = {
   heartbeat_insert: 'heartbeatInsert'
 } as const;
 
-export type UpgradePreference = typeof petsiesUpgradePreferences[keyof typeof petsiesUpgradePreferences];
-
-export const memorialUpgradePreferences: readonly UpgradePreference[] = [
-  petsiesUpgradePreferences.memory_pocket,
-  petsiesUpgradePreferences.heartbeat_insert
-];
-
 export const petsiesUpgradeNames: Record<string, string> = {
   toe_beans: 'Toe Beans',
   weighted_plushies: 'Weighted Plush',
@@ -122,17 +109,10 @@ export const petsiesUpgradeNames: Record<string, string> = {
   sneak_peek_huggables: 'Sneak Peek'
 };
 
-export function petsiesProductById (id: string): PetsiesConstructorProduct | undefined {
+export function petsiesProductById (id: string): ConstructorProductDefinition | undefined {
   return petsiesConstructorProducts.find(product => product.id === id);
 }
 
-export function petsiesProductByVariantSku (sku: string): PetsiesConstructorProduct | undefined {
+export function petsiesProductByVariantSku (sku: string): ConstructorProductDefinition | undefined {
   return petsiesConstructorProducts.find(product => product.variantSku === sku);
-}
-
-/** Unique SKUs to load: the gift card's catalog inputs for every product. */
-export function petsiesConstructorSkus (): string[] {
-  return [...new Set(petsiesConstructorProducts.flatMap(product =>
-    [product.bundleSku, product.variantSku, ...product.upgradeSkus, ...(product.memorialSkus || [])]
-  ))];
 }

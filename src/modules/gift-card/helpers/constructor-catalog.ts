@@ -3,7 +3,7 @@ import { getProductDefaultPrice, ProductPrice } from '@vue-storefront/core/helpe
 import { OptionValue } from 'src/modules/customization-system/types/option-value.interface';
 import { ConstructorProduct } from './constructor-shipping';
 import { constructorTax } from './constructor-money';
-import { PetsiesConstructorProduct } from './petsies-constructor-products';
+import { ConstructorProductDefinition } from './constructor-config';
 
 export const constructorUpgradeSkus: Record<ConstructorProduct, string[]> = {
   budsie: ['faux_furs', 'sneak_peek'],
@@ -73,8 +73,8 @@ export function adaptConstructorProduct (
  * The bundle supplies photos and upgrade options; the variant supplies the price.
  * With `memorial`, the keepsakes the catalog offers for the product follow the regular upgrades.
  */
-export function adaptPetsiesConstructorProduct (
-  definition: PetsiesConstructorProduct,
+export function adaptConstructorProductDefinition (
+  definition: ConstructorProductDefinition,
   products: Record<string, Product>,
   prices: Record<string, ProductPrice>,
   memorial = false
