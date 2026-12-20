@@ -16,6 +16,7 @@ Concurrent storefront renders can write cache tags to another page through the s
 ### Modified Capabilities
 
 - `ssr-output-cache-isolation`: Require complete, isolated tag sets on overlapping cache misses and selective invalidation after publication.
+- `vue-instance-extension-cleanup`: Reject `$cacheTags` in the Vue extension inventory while retaining the existing scoped `$ssrContext` exceptions.
 
 ## Impact
 
