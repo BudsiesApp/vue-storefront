@@ -10,4 +10,4 @@
 
 - [x] 2.1 Add deterministic regression coverage exercising the writer through separate render bundles sharing Vue. Control product loading with deferred promises, cover both start orders and the split product load, and compare complete product, rush and story tag sets against sequential results for each render.
 - [x] 2.2 Exercise the output cache with base and query Pillows keys plus Pajamas. Check response and stored tags, invalidate the Pillows Top tag, and assert fresh Pillows content on each next lookup and a Pajamas hit.
-- [ ] 2.3 Run `yarn test:upgrade:vue-instance-access`, the affected unit tests including core output-cache coverage, lint and the client/server build in the UI app container.
+- [x] 2.3 Run `yarn test:upgrade:vue-instance-access`, the affected unit tests including core output-cache coverage, lint and the client/server build in the UI app container.
