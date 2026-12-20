@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Let Budsies buyers give a plush, Specialty Commission or chosen amount in one personalized gift card, with product coverage valued from catalog prices, shipping and country maximum tax and delivery directed to the recipient or buyer.
+Let Petsies and Budsies buyers choose an amount or calculate a gift card value from a product, upgrades, shipping and taxes, then personalize the card and send it to the recipient or themselves.
 
 ## Requirements
 
@@ -19,7 +19,7 @@ Budsies and Petsies SHALL serve a responsive two-step constructor at `/giftcards
 #### Scenario: Open Petsies gift cards
 - **WHEN** a buyer opens the Petsies `gift-cards` route directly or through an existing redirect
 - **THEN** `/giftcards/` shows Build your gift followed by Personalize & send in place of the old form, with the Petsies `am_gift_card` meta title or name and meta description
-- **AND** server output and first hydration show the default selection and reserved preview with unknown value, without customer data, browser time zone or rate requests
+- **AND** server output and first hydration show no selected product or amount and reserve the first design's preview with unknown value, without customer data, browser time zone or rate requests
 - **AND** page-rendered and gift-card product view events fire once in the browser, not again on step changes
 
 ### Requirement: Catalog-backed product gifts
@@ -292,7 +292,7 @@ Product gifts SHALL retain product/aggregate upgrade rows during rates loading/f
 
 ### Requirement: SSR and hydration remain isolated
 
-Server rendering and first hydration SHALL show each storefront's initial selection and an unknown gift card value without rate requests, browser-zone detection or customer-prefilled fields. Budsies SHALL show no selected product or amount. Petsies SHALL retain its default product and rate placeholders. The page SHALL report itself rendered once, after it mounts in the browser.
+On Petsies and Budsies, server rendering and first hydration SHALL show no selected product or amount and an unknown gift card value without rate requests, browser-zone detection or customer-prefilled fields. The page SHALL report itself rendered once, after it mounts in the browser.
 
 #### Scenario: Initial render
 - **WHEN** the page renders on the server and first hydrates
@@ -529,29 +529,29 @@ Step 2 SHALL recap a plush with quantity/upgrades, commission with quantity, or 
 
 ### Requirement: Mobile fixed bar shares regular actions
 
-Mobile SHALL show a fixed bottom bar with the current value and Next in step 1 or Add to Cart in step 2. Regular buttons SHALL remain at the end of the summary/form. Both paths SHALL share eligibility, validation and in-flight locking. On Budsies, both Next buttons SHALL remain enabled. Without a valid value, either SHALL keep step 1 open and scroll to the amount selector or, for invalid Other amount entries, the custom field. Other blocked actions SHALL scroll to the first error.
+Mobile SHALL show a fixed bottom bar with the current value and Next in step 1 or Add to Cart in step 2. Regular buttons SHALL remain at the end of the summary/form. Both paths SHALL share eligibility, validation and in-flight locking. On Petsies and Budsies, both Next buttons SHALL remain enabled. Without a valid value, either SHALL keep step 1 open and scroll to the amount selector or, for invalid Other amount entries, the custom field. Other blocked actions SHALL scroll to the first error.
 
 #### Scenario: Same action from either location
 - **WHEN** the buyer invokes Next or Add to Cart from the bar or regular button
 - **THEN** identical validation and behavior occur, with no duplicate add while pending
-- **AND** invalid amount/email/date/zone/name scrolls to its first visible field error, and a rates failure on Petsies scrolls to the visible summary error
+- **AND** invalid amount/email/date/zone/name scrolls to its first visible field error
 - **AND** the bar does not cover the page's final controls
 
-#### Scenario: Next before choosing a gift on Budsies
+#### Scenario: Next before choosing a gift on either storefront
 - **WHEN** a buyer clicks the regular Next button or taps the fixed mobile Next button without choosing an amount or product
 - **THEN** step 1 stays open and the preset buttons and Other amount come into view without selecting anything
 
-#### Scenario: Next while the current product has no value on Budsies
-- **WHEN** a buyer switches from a valid amount to a product and activates Next while its calculation is pending, failed or unavailable
+#### Scenario: Next while the current product has no value on either storefront
+- **WHEN** a buyer selects a product, including after a valid amount, and activates Next while its calculation is pending, failed or unavailable
 - **THEN** step 1 stays open and the amount selector comes into view
-- **AND** the previous value is cleared, the product stays selected and any rate error remains in the summary
+- **AND** any previous value is cleared, the product stays selected and any rate error remains in the summary
 - **AND** a later result updates the value for the current choice without advancing automatically
 
-#### Scenario: Next with an invalid custom amount on Budsies
+#### Scenario: Next with an invalid custom amount on either storefront
 - **WHEN** a buyer selects Other amount and activates Next with a blank, fractional or out-of-range entry
 - **THEN** step 1 stays open and the custom field and its validation error come into view
 
-#### Scenario: Personalize and edit a Budsies gift
+#### Scenario: Personalize and edit a gift on either storefront
 - **WHEN** a buyer activates Next with a preset, a valid Other amount or a completed product calculation
 - **THEN** personalization opens with the value of the current choice
 - **AND** returning through the back link or the recap preserves the choice, configuration and value
@@ -661,13 +661,16 @@ Delivery choices SHALL use radio controls and show Magento's configured send tim
 
 ### Requirement: Petsies product and variant selection
 
-Petsies SHALL offer exactly eight mutually exclusive product cards, each with a catalog photo, name, applicable variant, short description and current variant price. A catalog special, including zero, SHALL take precedence over regular price; campaigns, struck prices and illustrative mockup prices SHALL NOT be used. No photo, pet type or further variant selection SHALL be required.
+Petsies SHALL offer exactly eight mutually exclusive product cards, each with a catalog photo, name, applicable variant, short description and current variant price. A catalog special, including zero, SHALL take precedence over regular price; campaigns, struck prices and illustrative mockup prices SHALL NOT be used. No photo, pet type or further variant selection SHALL be required. Petsies SHALL start each new gift with no amount or product selected.
 
 #### Scenario: Product groups and defaults
-- **WHEN** the buyer starts a new Petsies gift
+- **WHEN** the buyer starts a new Petsies gift on mobile or desktop
 - **THEN** the first product group shows Forevers 10", Forevers 16", Forevers 24" and Huggables, in order
 - **AND** “Looking for something different?” groups Golf Head Covers, Pajamas (Short Shirt & Shorts set), Pet Pillows (18") and Pet Photo Blankets (Woven 50" × 60") in that order
-- **AND** Forevers 10", quantity one, United States, “I don't know” for state and the first assigned design are selected, with all upgrades off
+- **AND** no preset, Other amount or product, including Forevers 10", is selected
+- **AND** the first assigned design is selected, and the preview, summary and mobile bar show an unknown gift card value even after rates arrive
+- **AND** quantity, destination, upgrades and product breakdown appear only for a selected product where applicable
+- **AND** the first product selection starts with quantity one, United States, “I don't know” for state and all upgrades off
 
 #### Scenario: Price the named variant
 - **WHEN** a buyer changes from Forevers 10" to 24" or chooses one of the three fixed alternatives
@@ -837,7 +840,12 @@ Only after Yes SHALL Petsies show `is_memorial: true` designs first, preserving 
 
 ### Requirement: Optional memorial answer for every Petsies gift
 
-Step 1 SHALL start with one optional “Is this gift for someone who has lost a pet?” question above “Already have a budget in mind?” for every product, preset and custom amount. Neither Yes nor No SHALL be preselected. Buyers SHALL be able to skip it or switch between answers without a separate clear control. Both submit actions SHALL send the current answer independently of any builder choices.
+Step 1 SHALL start with one optional “Is this gift for someone who has lost a pet?” question above “Already have a budget in mind?” for every product, preset and custom amount. Neither Yes nor No SHALL be preselected. Buyers SHALL be able to skip it or switch between answers without a separate clear control. Both submit actions SHALL send the current answer independently of any builder choices. Answering alone SHALL NOT select a product or amount.
+
+#### Scenario: Answer before choosing a gift
+- **WHEN** a buyer answers Yes or No before choosing a gift and activates either Next button
+- **THEN** no product or amount is selected, the preview value stays unknown and step 1 scrolls to the amount selector
+- **AND** the answer remains selected and the preview follows the existing design order for that answer
 
 #### Scenario: Skip the question
 - **WHEN** a buyer proceeds without answering on any path
@@ -847,5 +855,6 @@ Step 1 SHALL start with one optional “Is this gift for someone who has lost a 
 #### Scenario: Answer on one path and buy on another
 - **WHEN** the buyer answers Yes and changes product, switches amount paths or returns via Back or Edit
 - **THEN** the question stays first with Yes selected even on products without keepsakes, and the buyer can switch to No
+- **AND** both Back and Edit preserve the current answer, whether Yes or No, and the buyer's gift choice
 - **AND** either submit action sends the latest answer as `yes` or `no` even without upgrades
 - **AND** presets and valid custom amounts stay exact without upgrades or builder choices whatever the answer
