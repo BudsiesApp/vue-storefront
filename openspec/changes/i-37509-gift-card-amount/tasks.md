@@ -19,17 +19,17 @@
 
 ## 4. Primary Petsies theme: gift selection
 
-- [ ] 4.1 In `petsies-theme`, start `productId` and `amountChoice` empty and clear one when selecting the other. Only derive product controls, upgrades, rates, summary and builder choices for a selected variant. In `ssr.spec.ts` and `selection-amounts.spec.ts`, verify the empty selection, preview and unknown value through hydration and rate loading. Select products explicitly in tests that relied on Forevers 10″.
-- [ ] 4.2 Keep base rate prefetch and weighted estimates independent of an empty choice. In `valuation-currency.spec.ts`, check that selecting a product uses its current estimate, a pending weighted calculation clears the old value and a late result cannot replace a chosen amount. Retain the pricing and cart assertions.
-- [ ] 4.3 In `memorial.spec.ts`, verify that answering Yes or No alone leaves the gift unselected and Next on step 1. Check that skipping the question permits a valid gift, the preview follows the existing design ordering and Back and Edit preserve the answer and gift.
+- [x] 4.1 In `petsies-theme`, start `productId` and `amountChoice` empty and clear one when selecting the other. Only derive product controls, upgrades, rates, summary and builder choices for a selected variant. In `ssr.spec.ts` and `selection-amounts.spec.ts`, verify the empty selection, preview and unknown value through hydration and rate loading. Select products explicitly in tests that relied on Forevers 10″.
+- [x] 4.2 Keep base rate prefetch and weighted estimates independent of an empty choice. In `valuation-currency.spec.ts`, check that selecting a product uses its current estimate, a pending weighted calculation clears the old value and a late result cannot replace a chosen amount. Retain the pricing and cart assertions.
+- [x] 4.3 In `memorial.spec.ts`, verify that answering Yes or No alone leaves the gift unselected and Next on step 1. Check that skipping the question permits a valid gift, the preview follows the existing design ordering and Back and Edit preserve the answer and gift.
 
 ## 5. Primary Petsies theme: Next and return to step 1
 
-- [ ] 5.1 Remove the summary Next button's `aria-disabled` and unused `ready` wiring. Keep `canContinue` based on catalog readiness and a defined current amount. Replace disabled-state assertions in `ssr.spec.ts` and `valuation-currency.spec.ts` with checks for an enabled button and blocked advancement while the value is missing.
-- [ ] 5.2 Route both Next buttons through `next()` and `ConstructorSelection.scrollToAmount`. In `selection-amounts.spec.ts`, assert step 1 and the actual amount group target for no selection and pending, failed or unavailable calculations, including the missing product data case. Verify that blank or invalid Other amount targets the custom field and displays its error.
-- [ ] 5.3 Exercise presets, valid custom amounts and completed product calculations in page tests. Confirm that each opens personalization with the current amount and both return paths preserve the selection and configuration.
+- [x] 5.1 Remove the summary Next button's `aria-disabled` and unused `ready` wiring. Keep `canContinue` based on catalog readiness and a defined current amount. Replace disabled-state assertions in `ssr.spec.ts` and `valuation-currency.spec.ts` with checks for an enabled button and blocked advancement while the value is missing.
+- [x] 5.2 Route both Next buttons through `next()` and `ConstructorSelection.scrollToAmount`. In `selection-amounts.spec.ts`, assert step 1 and the actual amount group target for no selection and pending, failed or unavailable calculations, including the missing product data case. Verify that blank or invalid Other amount targets the custom field and displays its error.
+- [x] 5.3 Exercise presets, valid custom amounts and completed product calculations in page tests. Confirm that each opens personalization with the current amount and both return paths preserve the selection and configuration.
 
 ## 6. Integration checks before releasing both storefronts
 
-- [ ] 6.1 Run the Petsies constructor tests with `yarn test:unit:maintained gift-card-constructor`, ESLint on changed files and `yarn type-check` in the UI app container. Resolve any regressions.
+- [x] 6.1 Run the Petsies constructor tests with `yarn test:unit:maintained gift-card-constructor`, ESLint on changed files and `yarn type-check` in the UI app container. Resolve any regressions.
 - [ ] 6.2 Check Petsies `/giftcards/` in a browser at desktop and mobile widths. Verify the empty preview value, the amount selector after a real regular Next click and a fixed Next tap, the visible custom error and preservation of the optional memorial answer and gift after returning. Confirm the corresponding Budsies checks still apply to the release revision.
