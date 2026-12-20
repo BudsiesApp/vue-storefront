@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Let Petsies and Budsies buyers choose an amount or calculate a gift card value from a product, upgrades, shipping and taxes, then personalize the card and send it to the recipient or themselves.
+Let Petsies and Budsies buyers personalize a gift card, set its balance directly or with a product estimate, and send it to the recipient or themselves.
 
 ## Requirements
 
