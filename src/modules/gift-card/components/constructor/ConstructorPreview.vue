@@ -309,23 +309,3 @@ export default defineComponent({
 
 }
 </style>
-
-<style lang="scss">
-@each $family, $file in (
-  MontserratExtraBold: 'Montserrat-ExtraBold',
-  MontserratMediumItalic: 'Montserrat-MediumItalic',
-  MontserratSemiBold: 'Montserrat-SemiBold',
-  MontserratBold: 'Montserrat-Bold',
-  MontserratRegular: 'Montserrat-Regular',
-  PlayfairDisplaySemiBold: 'PlayfairDisplay-SemiBold',
-  LaBelleAuroreRegular: 'LaBelleAurore-Regular'
-) {
-  @font-face {
-    font-family: $family;
-    font-style: normal;
-    font-weight: normal;
-    src: url('/assets/fonts/gift-card/#{$file}.woff2') format('woff2');
-    font-display: block;
-  }
-}
-</style>

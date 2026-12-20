@@ -277,6 +277,25 @@ describe.each(profileCases)('Gift card constructor page: selection and amounts: 
     wrapper.destroy();
   });
 
+  it('asks for a numeric keyboard and rejects text a native number field discards only where the storefront keeps that behavior', async () => {
+    mockGetters['product/getProductBySkuDictionary'] = {
+      ...mockProducts, am_gift_card: { ...mockProducts.am_gift_card, am_open_amount_min: 5, am_open_amount_max: 2100 }
+    };
+    const wrapper = await renderPage(profile);
+    const alert = () => wrapper.find('.constructor-selection .sf-input__error-message div').exists();
+    const strict = !!profile.config.nativeNumberAmount;
+    await wrapper.findAll('.constructor-selection ._amounts button').at(3).trigger('click');
+    const input = wrapper.find('#constructor-custom-amount');
+    expect(input.attributes('inputmode')).toBe(strict ? 'numeric' : undefined);
+    for (const [text, rejected] of [['50', false], ['1e2', false], ['0x50', strict], ['$50', true], ['5 0', true]] as [string, boolean][]) {
+      // Text reaches the component the way the Safari text field delivers it; jsdom's number field would drop it.
+      wrapper.findComponent({ name: 'SfInput' }).vm.$emit('input', text);
+      await input.trigger('blur');
+      expect(alert()).toBe(rejected);
+    }
+    wrapper.destroy();
+  });
+
   it.each(['[data-next]', '._mobile-bar button'])('scrolls to the catalog error when a valid amount is blocked: %s', async action => {
     Vue.set(mockGetters, 'product/getProductBySkuDictionary', {});
     const wrapper = await renderPage(profile);

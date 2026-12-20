@@ -37,6 +37,8 @@ const countries: { code: string; name: string }[] = require('@vue-storefront/i18
 const usStates: { id: number; name: string; code: string }[] = require('@vue-storefront/i18n/resource/states.json').US;
 const unknownUsState = 'unknown';
 const amountPresets = [50, 100, 150];
+// A valid floating-point number, the only text a native number field keeps.
+const nativeNumberPattern = /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/;
 
 function displayTimezone ({ value, label }: ConstructorTimezoneOption): ConstructorTimezoneOption {
   const suffix = ` (${value})`;
@@ -127,7 +129,8 @@ export function useConstructor (config: ConstructorConfig) {
     const value = Number(customAmount.value);
     const minimum = Number(cardProduct.value?.am_open_amount_min);
     const maximum = Number(cardProduct.value?.am_open_amount_max);
-    return customAmount.value.trim() && Number.isInteger(value) && value >= minimum && value <= maximum
+    const typedLikeNumber = !config.nativeNumberAmount || nativeNumberPattern.test(customAmount.value.trim());
+    return customAmount.value.trim() && typedLikeNumber && Number.isInteger(value) && value >= minimum && value <= maximum
       ? '' : translate('Enter a whole dollar amount between {min} and {max}.', { min: String(minimum), max: String(maximum) });
   });
   const selectedAmount = computed(() => amountChoice.value === 'other' ? Number(customAmount.value) : Number(amountChoice.value));

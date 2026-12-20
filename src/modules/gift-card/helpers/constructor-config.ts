@@ -77,6 +77,8 @@ export interface ConstructorConfig {
   shippingDisplay: 'separate' | 'combined',
   /** Whether Christmas delivery also needs the recipient's own December 25 to be ahead. */
   recipientCalendarCheck: boolean,
+  /** Whether the custom amount accepts only what a native number field keeps, with a numeric keyboard. */
+  nativeNumberAmount?: boolean,
   /** Fixed height of the design thumbnails for their 256 px width; proportional where absent. */
   thumbnailHeight?: number,
   /** Catalog item of the seasonal promotion. */

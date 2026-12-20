@@ -1,5 +1,8 @@
 import { ConstructorProductDefinition } from './constructor-config';
 
+/** Former name, kept for pages written before the shared constructor. */
+export type PetsiesConstructorProduct = ConstructorProductDefinition;
+
 const foreversCaptions = {
   small: 'Best for small pets & taking everywhere!',
   medium: 'A great size for all pets!',

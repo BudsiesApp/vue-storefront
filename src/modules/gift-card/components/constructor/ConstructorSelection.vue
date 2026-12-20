@@ -59,6 +59,7 @@
               id="constructor-custom-amount"
               :value="customAmount"
               type="number"
+              :inputmode="config.nativeNumberAmount ? 'numeric' : undefined"
               step="1"
               :min="minimum"
               :max="maximum"
