@@ -32,4 +32,4 @@
 ## 6. Integration checks before releasing both storefronts
 
 - [x] 6.1 Run the Petsies constructor tests with `yarn test:unit:maintained gift-card-constructor`, ESLint on changed files and `yarn type-check` in the UI app container. Resolve any regressions.
-- [ ] 6.2 Check Petsies `/giftcards/` in a browser at desktop and mobile widths. Verify the empty preview value, the amount selector after a real regular Next click and a fixed Next tap, the visible custom error and preservation of the optional memorial answer and gift after returning. Confirm the corresponding Budsies checks still apply to the release revision.
+- [x] 6.2 Check Petsies `/giftcards/` in a browser at desktop and mobile widths. Verify the empty preview value, the amount selector after a real regular Next click and a fixed Next tap, the visible custom error and preservation of the optional memorial answer and gift after returning. Confirm the corresponding Budsies checks still apply to the release revision.
