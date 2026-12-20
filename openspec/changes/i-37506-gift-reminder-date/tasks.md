@@ -7,4 +7,4 @@
 
 ## 2. Inspect the existing form in a browser
 
-- [ ] 2.1 On the local Budsies `/info/gift/` page, inspect a guest submission with a future date. Check that the request carries the selected day, a 200/false response leaves the form enabled without a success message or announcement, and a confirmed retry shows the message and announces the selected date. Use controlled responses for this UI check.
+- [x] 2.1 On the local Budsies `/info/gift/` page, inspect a guest submission with a future date. Check that the request carries the selected day, a 200/false response leaves the form enabled without a success message or announcement, and a confirmed retry shows the message and announces the selected date. Use controlled responses for this UI check.
