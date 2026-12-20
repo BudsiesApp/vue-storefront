@@ -6,7 +6,7 @@ Petsies and Budsies maintain separate copies of the gift card purchase flow. Cha
 
 ## What Changes
 
-- Move the common two-step form, preview, calculations, navigation, validation and cart submission into the existing VueStorefront `gift-card` module. Remove the duplicate implementations from both themes.
+- Move the Petsies two-step form and format-aware preview into VueStorefront's `gift-card` module as the base for both stores. Share calculations, navigation, validation and cart submission. Remove the duplicate implementations from both themes.
 - Give each theme a configuration for its products, labels, display choices and optional sections. Use one setting for the entire memorial feature. Keep the two upgrade selection rules, weighted shipping and seasonal promotion where they differ.
 - Keep marketing content, assets and brand styling in `vsf-capybara`. Preserve each storefront's current `/giftcards/` experience on mobile and desktop, including its values and cart data.
 - Run the same component scenarios against both configurations and retain focused tests for the differences.
@@ -19,8 +19,8 @@ None.
 
 ### Modified Capabilities
 
-None. This refactor preserves `gift-card-constructor`, `gift-card-preview-rendering`, `gift-card-page-presentation`, `gift-card-cart-presentation` and the theme's `gift-card-design-images` contract. There is no behavior delta.
+None. This refactor preserves `gift-card-constructor`, `gift-card-preview-rendering`, `gift-card-page-presentation` and `gift-card-cart-presentation`. The theme specs `petsies-memorial-gifts` and `gift-card-design-images` stay as written: they describe the presentation and image loading buyers receive from the assembled storefront. The app supplies the shared controls and preload logic; each theme still selects and styles its experience.
 
 ## Impact
 
-The app owns the shared implementation in `src/modules/gift-card`. The Petsies and Budsies branches of `vsf-capybara` consume it. Education, Bulk Orders and Waggables keep their existing routes and behavior without adopting the constructor. No Magento, VSF API, payment, cart format, dependency or data changes are required.
+The app owns the shared implementation in `src/modules/gift-card`. The Petsies and Budsies branches of `vsf-capybara` consume it. Education, Bulk Orders and Waggables keep the constructor deleted during the normal upstream port. This change contributes no file changes to those themes. No Magento, VSF API, payment, cart format, dependency or data changes are required.
