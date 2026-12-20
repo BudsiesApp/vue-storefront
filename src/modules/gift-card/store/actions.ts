@@ -1,4 +1,4 @@
-import Vue from 'vue';
+import { addCacheTag } from '@vue-storefront/core/cache-tags';
 import { currentStoreView } from '@vue-storefront/core/lib/multistore';
 import { Dictionary } from 'src/modules/budsies';
 import { ActionTree } from 'vuex';
@@ -77,9 +77,7 @@ export const actions: ActionTree<GiftCardState, any> = {
     }
   },
   async loadGiftCardsTemplates ({ commit, rootGetters }): Promise<Dictionary<GiftCardTemplate>> {
-    if (Vue.prototype.$cacheTags) {
-      Vue.prototype.$cacheTags.add(`gift_card_templates`);
-    }
+    addCacheTag(`gift_card_templates`);
 
     const { storeId } = currentStoreView();
     const token = rootGetters['user/getToken'];
