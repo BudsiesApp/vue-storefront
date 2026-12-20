@@ -51,12 +51,14 @@ Check the real page-to-cart path once per storefront in development, using a cal
 
 Education, Waggables and Bulk Orders already omit the constructor. Confine the Petsies theme diff to existing files in `pages/GiftCardConstructor.vue`, `components/gift-card-constructor/` and `pages/gift-card-constructor/`, including styles and page tests. During normal propagation, files removed upstream stay deleted. Resolve any modify/delete conflicts on these paths by keeping the downstream deletion. This ticket should leave each downstream theme tree unchanged, with no new files, configuration or edits to legacy code.
 
-The app type-checks Vue files even when a route never imports them. Limit direct theme imports in shared controls to the existing quantity control, multiselect and `use-form-validation` available in every theme. Keep constructor-specific styles, marketing and translation files out of shared imports and test fixtures. Use Bulk Orders with its own app branch plus the shared change as the representative type-check and build for a theme without the constructor.
+The app type-checks Vue files even when a route never imports them. Limit direct theme imports in shared controls to the existing quantity control, multiselect and `use-form-validation` available in every theme. Keep constructor-specific styles, marketing and translation files out of shared imports.
+
+CI runs the app's maintained unit tests with each theme. Shared tests and fixtures must run without theme fonts, artwork or translation files. Keep `components/gift-card-constructor/card-text-fit.spec.ts` in Petsies and Budsies. Each suite imports the shared `card-charset`, `card-glyphs` and `card-text-fit` helpers and checks them against its own `assets/fonts/gift-card` files. This keeps the checks tied to the fonts buyers receive without copying metrics or skipping tests when a file is missing. Use Bulk Orders with its own app branch plus the shared change for the representative maintained unit tests, type-check and build without constructor assets.
 
 ## Risks / Trade-offs
 
 - **Theme styles can stop matching moved markup.** Preserve class hooks and move brand rules that used scoped child selectors to page-local selectors or CSS variables. Compare the same selections side by side at mobile and desktop widths. Minor spacing or markup differences are acceptable when buyers see the same page.
-- **A single theme checkout can hide regressions on the other brand.** Consolidate existing Vue Test Utils cases under `src/modules/gift-card/test/unit`, using both configurations and independent catalog/rate fixtures. Keep theme integration checks for wiring, translations and marketing. Check both rendered brands separately; no new browser suite.
+- **A single theme checkout can hide regressions on the other brand.** Consolidate asset-independent Vue Test Utils cases under `src/modules/gift-card/test/unit`, using both configurations and independent catalog/rate fixtures. Keep checks for wiring, shipped fonts, translations and marketing in their themes. Check both rendered brands separately; no new browser suite.
 
 ## Migration Plan
 

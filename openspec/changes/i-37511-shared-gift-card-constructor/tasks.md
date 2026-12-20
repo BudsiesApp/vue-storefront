@@ -3,7 +3,7 @@
 ## 1. Capture the existing behavior
 
 - [ ] 1.1 Capture or reuse mobile and desktop screenshots of both `/giftcards/` pages on the production revision including #37509. Include preset buttons, Other input, Email it to me checkbox, delivery date, amount and date errors, preview backgrounds and thumbnails. Record a preset, a custom amount and a product calculation (Petsies Yes, Budsies grouped upgrades), including the expected cart amount and details from that revision in development with matching catalog and rate inputs.
-- [ ] 1.2 Bring the two page test fixtures into `src/modules/gift-card/test/unit`. Isolate store, clock, events and cart dispatch per test. Verify the fixtures represent both catalogs, their rate responses and expected cart options without reading another checkout's theme files.
+- [ ] 1.2 Extract the common page test fixtures into `src/modules/gift-card/test/unit`. Isolate store, clock, events and cart dispatch per test. Verify both catalogs, rate responses and expected cart options work without reading theme fonts, artwork or translation files. Keep the translation CSV loader in theme tests.
 
 ## 2. Share selection and valuation
 
@@ -15,7 +15,7 @@
 
 ## 3. Share personalization, preview and submission
 
-- [ ] 3.1 Extract Petsies' picker, `BaseImage` preview, preload and font-aware glyph handling. Retain fitting, unsupported-character, manual selection and preload tests for both formats. Verify identical rendered and preloaded image URLs, including Budsies' 256 × 171 and Petsies' wide 256 × 114 thumbnails and both background densities. Carry forward any preview changes already merged from #37485.
+- [ ] 3.1 Extract Petsies' picker, `BaseImage` preview, preload and font-aware glyph handling. Keep `components/gift-card-constructor/card-text-fit.spec.ts` in each selling theme, import the shared helpers and verify glyph coverage and fitting against that theme's shipped fonts. In the app, run asset-independent unsupported-character, manual selection and preload tests for both formats. Verify identical rendered and preloaded image URLs, including Budsies' 256 × 171 and Petsies' wide 256 × 114 thumbnails and both background densities. Carry forward any preview changes already merged from #37485.
 - [ ] 3.2 Gate memorial behavior with one setting. Exercise unanswered, Yes, No, eligible keepsakes, clearing preferences, design priority and manual picks on Petsies. Verify Budsies omits the question, keeps catalog order and applies no memorial behavior.
 - [ ] 3.3 Share Petsies' personal fields, sender prefill, `SfCheckbox` email choice, `SfInput` date, delivery and validation. Run both configurations through Back and Edit and assert retained inputs, design, live preview, value and schedule. Preserve active-email validation, date feedback, immediate, chosen-date and Christmas cutoff cases, including Petsies' recipient-zone check.
 - [ ] 3.4 Route both Add to Cart actions through the same submission. Compare full dispatched options against existing expectations for all three gift paths on each brand, including builder choices only for products, Petsies' three memorial values and absence of the key on Budsies. Verify the pending lock, rejection handling and successful navigation.
@@ -23,8 +23,8 @@
 ## 4. Integrate the themes
 
 - [ ] 4.1 Replace both theme pages with the shared constructor, route data hooks and theme marketing slots. Keep brand styling, translations and assets local. Adapt Budsies' accent, input, checkbox, error and image styles to the shared markup. Retain page-level tests for configuration selection, metadata, SSR, hydration, browser-only events and marketing, including the Budsies kit's season and step visibility.
-- [ ] 4.2 Remove the migrated components, composables and duplicate tests from both themes. Verify that only the module implements common validation and navigation and that both configurations run in one maintained Jest invocation.
-- [ ] 4.3 Compare the Petsies theme diff to the Education, Waggables and Bulk Orders trees. Verify it only modifies or deletes existing constructor paths already absent downstream, so keeping their deletions leaves zero downstream file changes. Run `yarn type-check` and `yarn build` once with the Bulk Orders theme and its app branch including this change; verify both pass without a constructor dependency in the theme.
+- [ ] 4.2 Remove the migrated components, composables and duplicate flow tests from both themes, keeping their font and page integration tests. Verify that only the module implements common validation and navigation and that both configurations run in one maintained Jest invocation.
+- [ ] 4.3 Compare the Petsies theme diff to the Education, Waggables and Bulk Orders trees. Verify it only modifies or deletes existing constructor paths already absent downstream, so keeping their deletions leaves zero downstream file changes. Run `yarn test:unit:maintained`, `yarn type-check` and `yarn build` once with the Bulk Orders theme and its app branch including this change. Verify all three pass without gift card fonts or other constructor assets in the theme.
 
 ## 5. Check the integrated pages
 

@@ -9,7 +9,7 @@ Petsies and Budsies maintain separate copies of the gift card purchase flow. Cha
 - Move the Petsies two-step form and format-aware preview into VueStorefront's `gift-card` module as the base for both stores. Share calculations, navigation, validation and cart submission. Remove the duplicate implementations from both themes.
 - Give each theme a configuration for its products, labels, display choices and optional sections. Use one setting for the entire memorial feature. Keep the two upgrade selection rules, weighted shipping and seasonal promotion where they differ.
 - Keep marketing content, assets and brand styling in `vsf-capybara`. Preserve each storefront's current `/giftcards/` experience on mobile and desktop, including its values and cart data.
-- Run the same component scenarios against both configurations and retain focused tests for the differences.
+- Run the same component scenarios against both configurations. Keep tests that read shipped fonts in the two themes that supply them.
 
 ## Capabilities
 
