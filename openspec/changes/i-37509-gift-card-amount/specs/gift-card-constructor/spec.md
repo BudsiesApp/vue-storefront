@@ -76,7 +76,7 @@ Server rendering and first hydration SHALL show each storefront's initial select
 
 ### Requirement: Mobile fixed bar shares regular actions
 
-Mobile SHALL show a fixed bottom bar with the current value and Next in step 1 or Add to Cart in step 2. Regular buttons SHALL remain at the end of the summary/form. Both paths SHALL share eligibility, validation and in-flight locking. On Budsies, Next without a valid value for the current choice SHALL keep step 1 open and scroll to the amount selector or, for invalid Other amount entries, the custom field. Other blocked actions SHALL scroll to the first error.
+Mobile SHALL show a fixed bottom bar with the current value and Next in step 1 or Add to Cart in step 2. Regular buttons SHALL remain at the end of the summary/form. Both paths SHALL share eligibility, validation and in-flight locking. On Budsies, both Next buttons SHALL remain enabled. Without a valid value, either SHALL keep step 1 open and scroll to the amount selector or, for invalid Other amount entries, the custom field. Other blocked actions SHALL scroll to the first error.
 
 #### Scenario: Same action from either location
 - **WHEN** the buyer invokes Next or Add to Cart from the bar or regular button
@@ -85,7 +85,7 @@ Mobile SHALL show a fixed bottom bar with the current value and Next in step 1 o
 - **AND** the bar does not cover the page's final controls
 
 #### Scenario: Next before choosing a gift on Budsies
-- **WHEN** a buyer activates Next without choosing an amount or product
+- **WHEN** a buyer clicks the regular Next button or taps the fixed mobile Next button without choosing an amount or product
 - **THEN** step 1 stays open and the preset buttons and Other amount come into view without selecting anything
 
 #### Scenario: Next while the current product has no value on Budsies

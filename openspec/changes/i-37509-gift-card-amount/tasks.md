@@ -8,10 +8,11 @@
 
 ## 2. Next and return to step 1
 
-- [ ] 2.1 Update `GiftCardConstructor.vue` and `ConstructorSelection.vue` so either Next button scrolls to the amount group when the current value is missing, or the custom field and error for invalid Other amount. In `selection-amounts.spec.ts`, assert the actual scroll target and active step for an empty selection, a switch to a pending product, failed or unavailable rates and blank or invalid input.
-- [ ] 2.2 Verify in page tests that Next opens personalization with the current preset, valid custom amount or calculated product value. Check that Back and Edit retain the choice and configuration, and a late rate response cannot replace a chosen amount or advance the step.
+- [ ] 2.1 Remove `aria-disabled` from the regular Next button, the `ready` prop from `ConstructorSummary.vue` and its binding in `GiftCardConstructor.vue`. Keep the `canContinue` check in `next()` and the `ConstructorFields` binding. Update `ssr.spec.ts` and `valuation-currency.spec.ts` to assert that regular Next has neither `disabled` nor `aria-disabled` before selection and while rates load.
+- [ ] 2.2 Update `GiftCardConstructor.vue` and `ConstructorSelection.vue` so either Next button scrolls to the amount group when the current value is missing, or the custom field and error for invalid Other amount. In `selection-amounts.spec.ts`, assert the actual scroll target and active step for an empty selection, a switch to a pending product, failed or unavailable rates and blank or invalid input.
+- [ ] 2.3 Verify in page tests that Next opens personalization with the current preset, valid custom amount or calculated product value. Check that Back and Edit retain the choice and configuration, and a late rate response cannot replace a chosen amount or advance the step.
 
 ## 3. Integration checks
 
 - [ ] 3.1 From the UI app container, run `yarn test:unit:maintained gift-card-constructor`, ESLint on changed theme files and `yarn type-check`. Resolve any regressions.
-- [ ] 3.2 Inspect the local Budsies `/giftcards/` page in a browser at mobile and desktop widths. Confirm the empty preview value, usable Next buttons, visible scroll targets clear of the fixed bar, and retained selection after returning from personalization.
+- [ ] 3.2 Inspect the local Budsies `/giftcards/` page in a browser. With no selection, confirm the empty preview value and use a real pointer click on regular Next at desktop width and a tap on fixed Next at mobile width. Verify that step 1 stays open and the amount buttons come into view. Check that invalid Other amount reveals the field and error clear of the fixed bar and that returning from personalization preserves a valid choice.

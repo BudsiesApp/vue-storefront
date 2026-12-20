@@ -7,7 +7,7 @@ The Budsies gift card page selects a Budsie automatically. Once its price, shipp
 ## What Changes
 
 - Start a new Budsies gift card with no amount or product selected. Keep the card preview and show an unknown value until the buyer makes a valid choice.
-- Keep both Next buttons usable. If the current choice has no valid value, stay on step 1 and scroll to the amount choices, or to the custom field for invalid Other amount entries.
+- Keep the regular and fixed mobile Next buttons enabled even when the buyer cannot advance. If the current choice has no valid value, stay on step 1 and scroll to the amount choices, or to the custom field for invalid Other amount entries.
 - Open personalization with the current preset, valid custom amount or calculated product value. Keep the buyer's choices when they return to step 1.
 
 ## Capabilities
