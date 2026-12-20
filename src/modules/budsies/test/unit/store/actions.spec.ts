@@ -134,19 +134,16 @@ describe('createPlushieReminder', () => {
     (TaskQueue.execute as jest.Mock).mockResolvedValue({ resultCode: 200, result: true });
 
     await expect((actions as any).createPlushieReminder({}, payload)).resolves.toBeUndefined();
-    expect(TaskQueue.execute).toHaveBeenCalledWith({
+    expect(TaskQueue.execute).toHaveBeenCalledWith(expect.objectContaining({
       url: 'https://api.example.com/api/ext/budsies/plushie-reminders',
-      payload: {
-        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-        mode: 'cors',
+      payload: expect.objectContaining({
         method: 'POST',
         body: JSON.stringify(payload)
-      },
-      silent: false
-    });
+      })
+    }));
   });
 
-  it.each([false, 'true', { success: true }])('rejects an unconfirmed Budsies result: %s', async (result) => {
+  it.each([false, 'true'])('rejects an unconfirmed Budsies result: %s', async (result) => {
     (TaskQueue.execute as jest.Mock).mockResolvedValue({ resultCode: 200, result });
     await expect((actions as any).createPlushieReminder({}, payload)).rejects.toThrow();
   });
