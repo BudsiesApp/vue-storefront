@@ -1,0 +1,17 @@
+# Tasks
+
+## 1. Budsies gift selection
+
+- [ ] 1.1 Start `useConstructor` and `ConstructorSelection` with no active product or amount. Keep the two choices mutually exclusive and derive `canContinue` from catalog readiness and the current value. Check that loaded rates alone cannot set a balance and a preset still works while rates are pending.
+- [ ] 1.2 Update the page, summary and copy to show the preview, unknown value and Next before selection. Check that product controls, breakdown, coverage wording and rate errors appear only for a selected product where applicable.
+- [ ] 1.3 Update `pages/gift-card-constructor` tests that depend on the old default to choose a product explicitly. Cover empty server render, hydration and loaded rates in `ssr.spec.ts` and `selection-amounts.spec.ts`; verify destination defaults after product selection and retain the existing pricing and cart assertions.
+
+## 2. Next and return to step 1
+
+- [ ] 2.1 Update `GiftCardConstructor.vue` and `ConstructorSelection.vue` so either Next button scrolls to the amount group when the current value is missing, or the custom field and error for invalid Other amount. In `selection-amounts.spec.ts`, assert the actual scroll target and active step for an empty selection, a switch to a pending product, failed or unavailable rates and blank or invalid input.
+- [ ] 2.2 Verify in page tests that Next opens personalization with the current preset, valid custom amount or calculated product value. Check that Back and Edit retain the choice and configuration, and a late rate response cannot replace a chosen amount or advance the step.
+
+## 3. Integration checks
+
+- [ ] 3.1 From the UI app container, run `yarn test:unit:maintained gift-card-constructor`, ESLint on changed theme files and `yarn type-check`. Resolve any regressions.
+- [ ] 3.2 Inspect the local Budsies `/giftcards/` page in a browser at mobile and desktop widths. Confirm the empty preview value, usable Next buttons, visible scroll targets clear of the fixed bar, and retained selection after returning from personalization.
