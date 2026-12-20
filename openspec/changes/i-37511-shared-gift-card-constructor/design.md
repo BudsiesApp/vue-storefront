@@ -6,7 +6,7 @@ The two `vsf-capybara` branches each contain `pages/GiftCardConstructor.vue`, `c
 
 ## Goals / Non-Goals
 
-Make a common change, such as adjusting Next validation, in one place and exercise it against both real configurations in one test run. Preserve production behavior at merge, including #37509. Keep gift selection first. The step reorder (#37510), Magento preview style changes (#37498), emoji support (#37485), copy changes and unrelated fixes are separate work. If #37485 lands first, carry its renderer and tests into the extraction; otherwise it can target the shared preview.
+Make a common change, such as adjusting Next validation, in one place and exercise it against both real configurations in one test run. Preserve production behavior at merge, including #37509, except for the [shared Other amount entry rule](specs/gift-card-constructor/spec.md). Keep gift selection first. The step reorder (#37510), Magento preview style changes (#37498), emoji support (#37485), copy changes and unrelated fixes are separate work. If #37485 lands first, carry its renderer and tests into the extraction; otherwise it can target the shared preview.
 
 ## Decisions
 
@@ -23,6 +23,12 @@ Use the Petsies markup on both stores: `SfButton` for amount choices, Back and t
 In Budsies, map `--gift-card-accent` to the theme's `--gift-card-green`. Target `._amounts`, `._custom-amount`, `._checkbox`, the delivery date field, `._back` and `._preview-link` to reproduce the current sizing, underlines, spacing and selected colors. Apply the theme's underline and error styles to the shared input wrappers. Reserve the existing one-line error space for amount and date using the `SfInput` error area, allowing longer messages to wrap. Style the `BaseImage` wrappers at `._fluid-background`, `._background` and `._design-image` to preserve the uncropped preview, thumbnail size, selected border and keyboard focus ring. Keep each theme's `_form.scss` mixins behind its page boundary.
 
 Use the Petsies `card-charset`, `card-glyphs` and format-aware field styling for both previews and the unsupported-character notes. Budsies' `budsies-3x2-v1` designs retain rotated fields and use only Montserrat faces, which share the same glyph set. The straight fields and extra faces apply to Petsies designs. Share `design-images` between rendering and preloading: `BaseImage` and the preload helper join the same 1x and 2x sources into the browser's `srcset`. Keep Budsies' fixed 256 × 171 thumbnail size and Petsies' proportional sizing in the display configuration. They agree for Budsies' 580 × 387 exports: `round(256 × 387 / 580) = 171` px. A wide 580 × 259 design yields 256 × 114 on Petsies and retains Budsies' existing 256 × 171 request on Budsies.
+
+### Use one Other amount rule
+
+Set `inputmode="numeric"` on the shared `SfInput` in `ConstructorSelection.vue` for both stores, including when Safari renders a text field. Keep the existing type, step and bounds. The keypad is an input hint; validation uses the value the browser delivers. In `use-constructor.ts`, reuse the Petsies check: require nonblank input, convert with `Number`, and accept an integer within the gift card's inclusive minimum and maximum. Thus `50.00` counts as $50. Show the accepted value in the summary before Add to Cart and use the same USD amount for submission.
+
+Remove `nativeNumberPattern`, its format check and the `nativeNumberAmount` configuration option. Reproducing browser-specific number syntax or different acceptance rules by storefront is out of scope. A browser may discard unusual pasted text. If it delivers `0x50`, for example, the shared check accepts $80 when in range and the summary shows that value. No special handling or tests for individual notations are needed.
 
 ### Configure the differences at the point of use
 
