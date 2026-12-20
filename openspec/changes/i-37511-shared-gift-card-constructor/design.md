@@ -2,11 +2,11 @@
 
 ## Context
 
-The two `vsf-capybara` branches each contain `pages/GiftCardConstructor.vue`, `components/gift-card-constructor/` and page tests. A build checks out just one theme. Both use the same app module for catalog adaptation, valuation, rates, card text fitting and Amasty options. The [constructor](../../../specs/gift-card-constructor/spec.md), [preview](../../../specs/gift-card-preview-rendering/spec.md), [page](../../../specs/gift-card-page-presentation/spec.md) and [cart](../../../specs/gift-card-cart-presentation/spec.md) specifications already describe the purchase behavior.
+The two `vsf-capybara` branches each contain `pages/GiftCardConstructor.vue`, `components/gift-card-constructor/` and page tests. A build checks out just one theme. Both use the same app module for catalog adaptation, valuation, rates, card text fitting and Amasty options. The [constructor](../../specs/gift-card-constructor/spec.md), [preview](../../specs/gift-card-preview-rendering/spec.md), [page](../../specs/gift-card-page-presentation/spec.md) and [cart](../../specs/gift-card-cart-presentation/spec.md) specifications already describe the purchase behavior.
 
 ## Goals / Non-Goals
 
-Make a common change, such as adjusting Next validation, in one place and exercise it against both real configurations in one test run. Preserve production behavior at merge, including #37509, except for the [shared Other amount entry rule](specs/gift-card-constructor/spec.md). Keep gift selection first. The step reorder (#37510), Magento preview style changes (#37498), emoji support (#37485), copy changes and unrelated fixes are separate work. If #37485 lands first, carry its renderer and tests into the extraction; otherwise it can target the shared preview.
+Change the common flow and layout in one place. Exercise the flow against both real configurations in one test run. Preserve production behavior and values at merge, including #37509, except for the [shared Other amount entry rule](specs/gift-card-constructor/spec.md). Limit visual changes to the [shared responsive layout](specs/gift-card-page-presentation/spec.md). Keep gift selection first. The step reorder (#37510), Magento preview style changes (#37498), emoji support (#37485), copy changes and unrelated fixes are separate work. If #37485 lands first, carry its renderer and tests into the extraction; otherwise it can target the shared preview.
 
 ## Decisions
 
@@ -16,11 +16,19 @@ Start from the Petsies page, `Constructor*` components and composables in `vsf-c
 
 Each theme's lazy `gift-cards` page selects its configuration, delegates route `asyncData` to the shared catalog loader and retains product metadata. Render the theme's hero, How it works, reviews, FAQ and optional promotion through slots. Expose only the data those sections use, such as scheduling availability and production weeks. Keep the existing browser-only page-rendered and product-view events in one place and fire each once. Start rate loading, sender prefill, browser zone detection and seasonal checks after mount. Preserve listener cleanup and the initial server-rendered preview with an unknown amount.
 
-### Reconcile the controls and previews
+### Share the layout and keep brand settings on the outer page
 
-Use the Petsies markup on both stores: `SfButton` for amount choices, Back and the mobile preview link, `SfInput` for Other amount and delivery date, `SfCheckbox` for Email it to me, and `BaseImage` for preview backgrounds and thumbnails. Retain the input types, bounds, accessible labels, selected and focus states, error timing and scroll targets. Keep the common layout in the module; the themes own their page-local styles under `.gift-card-constructor`.
+Use the existing shared component styles as the baseline for both stores. `ConstructorSelection.vue` owns grid gaps, price alignment, group headings and dividers. Within each two-column product grid, let the last card span the row when it has an odd position (`:last-child:nth-child(odd)`). The heading sits outside the grid. This gives Specialty Commission the full row while keeping both Petsies groups in pairs. Keep the single-column mobile layout. Product grouping comes from the catalog configuration; no brand, SKU or spacing switch is needed.
 
-In Budsies, map `--gift-card-accent` to the theme's `--gift-card-green`. Target `._amounts`, `._custom-amount`, `._checkbox`, the delivery date field, `._back` and `._preview-link` to reproduce the current sizing, underlines, spacing and selected colors. Apply the theme's underline and error styles to the shared input wrappers. Reserve the existing one-line error space for amount and date using the `SfInput` error area, allowing longer messages to wrap. Style the `BaseImage` wrappers at `._fluid-background`, `._background` and `._design-image` to preserve the uncropped preview, thumbnail size, selected border and keyboard focus ring. Keep each theme's `_form.scss` mixins behind its page boundary.
+`ConstructorPage.vue` owns the fixed bar, responsive action width and clearance after the marketing sections. Move `has-mobile-sticky-bar` from the Petsies wrapper to the shared page root. Both themes already supply `--mobile-sticky-bar-height` through that hook. Use it for both bar height and bottom padding. Remove the Budsies height declaration and bar overrides.
+
+Each theme sets colors and typography through inherited styles and CSS custom properties on `.gift-card-constructor`. Keep `--gift-card-green` for Budsies marketing and use it for `--gift-card-accent`. Preserve the dark Budsies step title with a page-level color property consumed by the shared heading, defaulting to its existing color on Petsies. Leave fonts, artwork, marketing and the Budsies Creativity Kit slot and its styles in the themes.
+
+Remove the repeated Budsies root selector and all theme selectors reaching inside shared controls, including `::v-deep`. Changing internal markup must require no theme CSS review. A remaining exception needs a specific brand requirement and an explanation of why the outer page and brand settings cannot meet it. None is needed for the current overrides. Keep styles for each theme's own slot content local. Do not introduce per-brand layout settings in CSS or TypeScript.
+
+### Preserve controls and previews
+
+Use `SfButton` for amount choices, Back and the mobile preview link, `SfInput` for Other amount and delivery date, `SfCheckbox` for Email it to me, and `BaseImage` for preview backgrounds and thumbnails. Keep control styles in the shared components and their `_form.scss`. Retain input types, bounds, accessible labels, selected and focus states, error timing and scroll targets. Reserve one line for amount and date errors and let longer messages wrap. Preserve the uncropped preview, thumbnail size, selected border and keyboard focus ring.
 
 Use the Petsies `card-charset`, `card-glyphs` and format-aware field styling for both previews and the unsupported-character notes. Budsies' `budsies-3x2-v1` designs retain rotated fields and use only Montserrat faces, which share the same glyph set. The straight fields and extra faces apply to Petsies designs. Share `design-images` between rendering and preloading: `BaseImage` and the preload helper join the same 1x and 2x sources into the browser's `srcset`. Keep Budsies' fixed 256 × 171 thumbnail size and Petsies' proportional sizing in the display configuration. They agree for Budsies' 580 × 387 exports: `round(256 × 387 / 580) = 171` px. A wide 580 × 259 design yields 256 × 114 on Petsies and retains Budsies' existing 256 × 171 request on Budsies.
 
@@ -65,7 +73,7 @@ CI runs the app's maintained unit tests with each theme. Shared tests and fixtur
 
 ## Risks / Trade-offs
 
-- **Theme styles can stop matching moved markup.** Preserve class hooks and move brand rules that used scoped child selectors to page-local selectors or CSS variables. Compare the same selections side by side at mobile and desktop widths. Minor spacing or markup differences are acceptable when buyers see the same page.
+- **Budsies spacing changes.** Reuse the production screenshots to check brand identity, content and legibility. Compare the two storefronts to each other for shared layout rules. Check long prices, errors and both mobile actions for clipping or overlap. Preserving separate gaps, dividers or button widths would make future layout changes depend on both themes again.
 - **A single theme checkout can hide regressions on the other brand.** Consolidate asset-independent Vue Test Utils cases under `src/modules/gift-card/test/unit`, using both configurations and independent catalog/rate fixtures. Keep checks for wiring, shipped fonts, translations and marketing in their themes. Check both rendered brands separately; no new browser suite.
 
 ## Migration Plan

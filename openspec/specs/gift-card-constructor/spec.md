@@ -73,21 +73,11 @@ Product gift quantity SHALL remain 1–5. Incrementing at 5 SHALL leave it at 5 
 
 ### Requirement: Fixed storefront presets and custom amounts
 
-The buyer SHALL be able to select fixed storefront $50/$100/$150 amounts or Other amount, deselecting products. Magento's presets SHALL NOT be consumed or changed. On Petsies and Budsies, Other amount SHALL request a numeric keypad on mobile and accept any nonblank entry that evaluates to whole USD within product 740's inclusive open minimum/maximum. Blank, nonnumeric, fractional or out-of-range values SHALL show a field error and block Next and submission.
+The buyer SHALL be able to select fixed storefront $50/$100/$150 amounts or Other amount, deselecting products. Magento's presets SHALL NOT be consumed or changed. Other amount SHALL accept whole USD within product 740's inclusive open minimum/maximum. Empty, fractional or out-of-range input SHALL show a field error and block Next and submission.
 
 #### Scenario: Presets do not depend on Magento data
 - **WHEN** the buyer opens the amount choices with no preset field in the catalog index, or with different presets configured in Magento
 - **THEN** the storefront offers exactly $50, $100, $150 and Other amount, without exporting or changing Magento presets
-
-#### Scenario: Mobile amount entry on either storefront
-- **WHEN** a buyer focuses Other amount on Petsies or Budsies in a mobile browser that honors numeric keypad requests
-- **THEN** the numeric keypad opens
-
-#### Scenario: Equivalent whole-dollar entries on either storefront
-- **GIVEN** $50 is within the configured limits and the display currency is USD
-- **WHEN** a buyer enters `50` or pastes `50.00` into Other amount on Petsies or Budsies
-- **THEN** the summary shows $50.00 before Add to Cart and the buyer can advance with that value
-- **AND** submitting the completed gift card sends the same $50 custom amount for either entry
 
 #### Scenario: Custom boundaries
 - **WHEN** the open bounds are $5 and $2,100
