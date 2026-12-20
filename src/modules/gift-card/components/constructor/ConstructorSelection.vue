@@ -437,6 +437,11 @@ $stepper-sign-weight: 2px;
       --radio-checkmark-transition: none;
       transition: none;
     }
+
+    // A lone last card, such as Specialty Commission, fills the row.
+    ._product-option:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
   }
 
   ._products-group {

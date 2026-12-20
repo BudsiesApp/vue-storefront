@@ -7,15 +7,13 @@ type Design = ReturnType<typeof adaptGiftCardImage>;
 
 export interface DesignPreloadOptions {
   /** Request the first memorial background before the thumbnails. */
-  memorialFirst?: boolean,
-  /** Fixed thumbnail height of the storefront. */
-  thumbnailHeight?: number
+  memorialFirst?: boolean
 }
 
-function preloadThumbnail (design: Design, thumbnailHeight?: number) {
+function preloadThumbnail (design: Design) {
   const image = new Image();
   image.fetchPriority = 'low';
-  image.src = designThumbnail(design, thumbnailHeight);
+  image.src = designThumbnail(design);
 }
 
 // The srcset goes first so the browser picks the candidate the visible preview will use.
@@ -29,7 +27,7 @@ function preloadBackground (design: Design) {
 function preloadAll (designs: Design[], options: DesignPreloadOptions) {
   const firstMemorial = options.memorialFirst ? designs.find(design => design.isMemorial) : undefined;
   if (firstMemorial) preloadBackground(firstMemorial);
-  designs.forEach(design => preloadThumbnail(design, options.thumbnailHeight));
+  designs.forEach(preloadThumbnail);
   designs.forEach(design => {
     if (design !== firstMemorial) preloadBackground(design);
   });

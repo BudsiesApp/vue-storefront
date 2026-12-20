@@ -44,7 +44,7 @@
           <div class="_design">
             <BaseImage
               class="_design-image"
-              :src="thumbnail(design, thumbnailHeight)"
+              :src="thumbnail(design)"
               :aspect-ratio="thumbnailAspectRatio(design)"
               :lazy="false"
               alt=""
@@ -75,8 +75,6 @@ export default defineComponent({
   components: { SfHeading, SfRadio, BaseImage, ConstructorPreview },
   props: {
     showDesigns: { type: Boolean, default: true },
-    /** Fixed height of the design thumbnails; proportional to each design where absent. */
-    thumbnailHeight: { type: Number, default: undefined },
     value: {
       type: Number,
       default: undefined
@@ -106,10 +104,10 @@ export default defineComponent({
       default: undefined
     }
   },
-  setup (props) {
+  setup () {
     return {
       thumbnail: designThumbnail,
-      thumbnailAspectRatio: (design: ConstructorTemplate) => designThumbnailAspectRatio(design, props.thumbnailHeight)
+      thumbnailAspectRatio: designThumbnailAspectRatio
     };
   }
 });

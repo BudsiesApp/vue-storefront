@@ -87,12 +87,10 @@ describe('gift card design image preload', () => {
     ]);
   });
 
-  it('requests wide designs in proportion or at the fixed thumbnail height', () => {
+  it('requests each thumbnail in proportion to its design', () => {
     readyState = 'complete';
-    const wide = design(1, { width: 580, height: 259 });
-    mountWith([wide]);
-    mountWith([wide], { thumbnailHeight: 171 });
+    mountWith([design(1), design(2, { width: 580, height: 259 })]);
     idleCallbacks.forEach(callback => callback());
-    expect(requested.filter(url => url.includes('@256x'))).toEqual(['/card-1.png@256x114|low|', '/card-1.png@256x171|low|']);
+    expect(requested.filter(url => url.includes('@256x'))).toEqual(['/card-1.png@256x171|low|', '/card-2.png@256x114|low|']);
   });
 });

@@ -6,17 +6,13 @@ type Design = ReturnType<typeof adaptGiftCardImage>;
 const THUMBNAIL_WIDTH = 256;
 const GIFT_CARD_IMAGE_TYPE = 'am_gift_card';
 
-// Each thumbnail keeps its design's exported proportions, so wide cards are never cropped, unless the storefront fixes its height.
-function designThumbnailHeight (design: Design, fixedHeight?: number): number {
-  return fixedHeight ?? Math.round(THUMBNAIL_WIDTH * design.height / design.width);
+// Each thumbnail keeps its design's exported proportions, so wide cards are never cropped.
+export function designThumbnailAspectRatio (design: Design): number {
+  return design.width / design.height;
 }
 
-export function designThumbnailAspectRatio (design: Design, fixedHeight?: number): number {
-  return fixedHeight ? THUMBNAIL_WIDTH / fixedHeight : design.width / design.height;
-}
-
-export function designThumbnail (design: Design, fixedHeight?: number): string {
-  return getThumbnailPath(design.image, THUMBNAIL_WIDTH, designThumbnailHeight(design, fixedHeight), GIFT_CARD_IMAGE_TYPE);
+export function designThumbnail (design: Design): string {
+  return getThumbnailPath(design.image, THUMBNAIL_WIDTH, Math.round(THUMBNAIL_WIDTH * design.height / design.width), GIFT_CARD_IMAGE_TYPE);
 }
 
 export function designBackground (design: Design): string {

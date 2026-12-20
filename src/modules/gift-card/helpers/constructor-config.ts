@@ -76,8 +76,6 @@ export interface ConstructorConfig {
   shippingDisplay: 'separate' | 'combined',
   /** Whether Christmas delivery also needs the recipient's own December 25 to be ahead. */
   recipientCalendarCheck: boolean,
-  /** Fixed height of the design thumbnails for their 256 px width; proportional where absent. */
-  thumbnailHeight?: number,
   /** Catalog item of the seasonal promotion. */
   kitSku?: string,
   copy: ConstructorCopy

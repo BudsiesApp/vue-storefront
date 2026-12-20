@@ -1,5 +1,5 @@
 <template>
-  <main class="gift-card-constructor" :class="{ '-step2': step === 2 }">
+  <main class="gift-card-constructor has-mobile-sticky-bar" :class="{ '-step2': step === 2 }">
     <slot name="hero" :scheduling="schedulingAvailable" />
 
     <section class="_constructor">
@@ -72,7 +72,6 @@
             v-model="designId"
             :template="selectedDesign"
             :designs="pickerDesigns"
-            :thumbnail-height="config.thumbnailHeight"
             :show-designs="step === 2"
             :recipient="recipient"
             :sender="sender"
@@ -193,7 +192,7 @@ export default defineComponent({
   },
   setup (props) {
     const state = useConstructor(props.config);
-    useDesignImagePreload(state.designs, { memorialFirst: props.config.memorialEnabled, thumbnailHeight: props.config.thumbnailHeight });
+    useDesignImagePreload(state.designs, { memorialFirst: props.config.memorialEnabled });
     const previewAnchor = ref<HTMLElement | null>(null);
     const catalogAlert = ref<HTMLElement | null>(null);
     const selectionControl = ref<{ scrollToAmount: () => void } | null>(null);
@@ -387,7 +386,7 @@ $back-column-width: 7.5rem;
   ._step-title {
     --heading-title-font-size: 2.625rem;
     --heading-title-font-weight: var(--font-bold);
-    --heading-title-color: #{$constructor-navy};
+    --heading-title-color: var(--gift-card-title-color, #{$constructor-navy});
     --heading-title-margin: 0;
 
     grid-column: 2;
