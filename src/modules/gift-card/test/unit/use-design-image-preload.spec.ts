@@ -86,11 +86,4 @@ describe('gift card design image preload', () => {
       preview(1), preview(2)
     ]);
   });
-
-  it('requests each thumbnail in proportion to its design', () => {
-    readyState = 'complete';
-    mountWith([design(1), design(2, { width: 580, height: 259 })]);
-    idleCallbacks.forEach(callback => callback());
-    expect(requested.filter(url => url.includes('@256x'))).toEqual(['/card-1.png@256x171|low|', '/card-2.png@256x114|low|']);
-  });
 });

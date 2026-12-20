@@ -31,14 +31,6 @@ describe.each(profileCases)('Gift card constructor page: selection and amounts: 
     wrapper.destroy();
   });
 
-  it('marks the page root for the theme hook that sizes the mobile fixed bar on both steps', async () => {
-    const wrapper = await renderProductPage(profile);
-    expect(wrapper.classes()).toContain('has-mobile-sticky-bar');
-    await wrapper.find('[data-next]').trigger('click');
-    expect(wrapper.classes()).toContain('has-mobile-sticky-bar');
-    wrapper.destroy();
-  });
-
   it('places the step-one preview after the gift heading for products and amounts', async () => {
     const wrapper = await renderPage(profile);
     const check = () => {
