@@ -67,7 +67,7 @@ Check the real page-to-cart path once per storefront in development, using a cal
 
 ### Keep the constructor deleted downstream
 
-Education, Waggables and Bulk Orders already omit the constructor. Confine the Petsies theme diff to existing files in `pages/GiftCardConstructor.vue`, `components/gift-card-constructor/` and `pages/gift-card-constructor/`, including styles and page tests. During normal propagation, files removed upstream stay deleted. Resolve any modify/delete conflicts on these paths by keeping the downstream deletion. This ticket should leave each downstream theme tree unchanged, with no new files, configuration or edits to legacy code.
+The Petsies theme changes existing files in `pages/GiftCardConstructor.vue`, `components/gift-card-constructor/` and `pages/gift-card-constructor/`. The only other edit is `openspec/specs/gift-card-design-images/spec.md`, which both selling themes update to preserve each design's proportions. Education, Waggables and Bulk Orders already omit all these files. During normal propagation, resolve any modify/delete conflicts by keeping the downstream deletions, including the spec. Each downstream theme tree stays unchanged.
 
 The app type-checks Vue files even when a route never imports them. Limit direct theme imports in shared controls to the existing quantity control, multiselect and `use-form-validation` available in every theme. Keep constructor-specific styles, marketing and translation files out of shared imports.
 

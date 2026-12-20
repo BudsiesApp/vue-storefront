@@ -29,6 +29,33 @@ Petsies and Budsies SHALL use one responsive layout for both constructor steps, 
 
 ## MODIFIED Requirements
 
+### Requirement: Constructor controls stay compact and steady
+
+The message field SHALL grow with its text from three rows. Opening the country or time-zone list SHALL move the page no further than needed to show the list. A control's selected state SHALL change only its colours, not its size or position. Selected outlines and focus rings SHALL stay clear of neighbouring text, and the focus ring of a product card or design thumbnail SHALL show only for keyboard focus. Mobile step 1 sections SHALL be spaced further apart than elements within a section.
+
+#### Scenario: Message grows and shrinks
+- **WHEN** the buyer types a message longer than three rows and then shortens it
+- **THEN** the field shows the whole message without an inner scrollbar, then returns to three rows
+
+#### Scenario: First open of a long list
+- **WHEN** the buyer opens the shipping-country or time-zone list for the first time
+- **THEN** the page moves no further than needed to show the list, and the list scrolls to the selected option
+
+#### Scenario: Selecting the commission
+- **WHEN** the buyer switches between Specialty Commission and another Budsies product
+- **THEN** the Specialty Commission card gains or loses its selected border while keeping its full row, size and position
+- **AND** the amount buttons above the product choices stay in place
+- **AND** neither the selected border nor the keyboard focus ring overlaps the heading above the card
+
+#### Scenario: Selected product card or design
+- **WHEN** the buyer clicks a product card in step 1 or a design thumbnail in step 2
+- **THEN** it shows only its selected border, with no focus ring
+- **AND** when the buyer reaches it with the keyboard, the focus ring shows around it
+
+#### Scenario: Mobile step 1 sections
+- **WHEN** a mobile buyer views step 1 with a plush gift selected
+- **THEN** the gap from the quantity help text to the shipping-country label is larger than the gap from the quantity stepper to its help text
+
 ### Requirement: Petsies responsive constructor layout
 
 Petsies SHALL use the shared constructor layout and standard form controls in Petsies colors and fonts. Both viewport layouts SHALL use the same wording, including headings, explanations, product and upgrade descriptions, delivery guidance and marketing copy. Only plush products SHALL be described as plush in controls, hints, summaries and recaps. The page SHALL retain the existing contrast, focus, error placement and mobile action bar behavior.

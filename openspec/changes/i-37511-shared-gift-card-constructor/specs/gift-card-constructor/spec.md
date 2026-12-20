@@ -2,6 +2,22 @@
 
 ## MODIFIED Requirements
 
+### Requirement: Specialty Commission selection
+
+Specialty Commission SHALL use the same selectable product card as Budsie and Selfie, with a catalog image, short description and current price. Specialty Commission SHALL select `specialtyCommission_bundle` with normal quantity/country/shipping/tax calculation and no upgrades or upgrade cost. The summary SHALL name it with its price and one short description line. Selecting Budsie or Selfie SHALL switch back.
+
+#### Scenario: Find Specialty Commission on Budsies
+- **WHEN** a buyer opens gift selection on Budsies
+- **THEN** the separate amount section precedes the product choices, with a note below the amounts explaining that the gift card works on anything at budsies.com
+- **AND** Specialty Commission fills its own row below Budsie and Selfie as the option for more detailed designs
+
+#### Scenario: Commission after upgraded plush
+- **WHEN** the buyer selects commission after enabling plush upgrades
+- **THEN** commission uses its current catalog price, the current quantity/country and commission shipping SKU `specialtyCommission`
+- **AND** upgrades are hidden, add zero and are not required to purchase; the summary has one brief description line
+- **AND** returning to a plush restores its previous upgrades preference
+- **AND** only the commission card looks selected and its price updates from the catalog
+
 ### Requirement: Fixed storefront presets and custom amounts
 
 The buyer SHALL be able to select fixed storefront $50/$100/$150 amounts or Other amount, deselecting products. Magento's presets SHALL NOT be consumed or changed. On Petsies and Budsies, Other amount SHALL request a numeric keypad on mobile and accept any nonblank entry that evaluates to whole USD within product 740's inclusive open minimum/maximum. Blank, nonnumeric, fractional or out-of-range values SHALL show a field error and block Next and submission.

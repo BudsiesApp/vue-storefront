@@ -21,11 +21,11 @@ None.
 
 ### Modified Capabilities
 
-- `gift-card-constructor`: Other amount requests a numeric keypad on mobile and uses one value-based validation rule on Petsies and Budsies. The summary shows the accepted value before Add to Cart.
-- `gift-card-page-presentation`: Both storefronts use the same responsive constructor layout and size design thumbnails in proportion to the artwork. Each retains its brand colors, typography and content.
+- `gift-card-constructor`: Other amount requests a numeric keypad on mobile and uses one value-based validation rule on Petsies and Budsies. The summary shows the accepted value before Add to Cart. The spec reflects the existing Budsies order: amount choices, then products with Specialty Commission last.
+- `gift-card-page-presentation`: Both storefronts use the same responsive constructor layout and size design thumbnails in proportion to the artwork. Each retains its brand colors, typography and content. Specialty Commission keeps its full row when selected or focused.
 
-`gift-card-preview-rendering` and `gift-card-cart-presentation` remain unchanged. The theme specs `petsies-memorial-gifts` and `gift-card-design-images` stay as written. The app supplies the shared controls and preload logic.
+The paired Petsies and Budsies theme changes update `gift-card-design-images` to preserve each design's proportions on both storefronts. The app supplies the shared controls and preload logic. `petsies-memorial-gifts`, `gift-card-preview-rendering` and `gift-card-cart-presentation` remain unchanged.
 
 ## Impact
 
-The app owns the shared implementation in `src/modules/gift-card`. The Petsies and Budsies branches of `vsf-capybara` consume it. Education, Bulk Orders and Waggables keep the constructor deleted during the normal upstream port. This change contributes no file changes to those themes. No Magento, VSF API, payment, cart format, dependency or data changes are required.
+The app owns the shared implementation in `src/modules/gift-card`. The Petsies and Budsies branches of `vsf-capybara` consume it. `openspec/specs/gift-card-design-images/spec.md` is the only Petsies theme edit outside the constructor paths. Education, Bulk Orders and Waggables keep both the constructor and that spec deleted during the normal upstream port. This change contributes no file changes to those themes. No Magento, VSF API, payment, cart format, dependency or data changes are required.
