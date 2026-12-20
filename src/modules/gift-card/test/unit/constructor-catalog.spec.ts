@@ -1,5 +1,5 @@
 import { adaptConstructorProduct, adaptConstructorProductDefinition, constructorValuation, getCatalogPrice } from '../../helpers/constructor-catalog';
-import { petsiesConstructorSkus, petsiesProductById, petsiesUpgradeNames } from '../../helpers/petsies-constructor-products';
+import { petsiesProductById, petsiesUpgradeNames } from '../../helpers/petsies-constructor-products';
 import { constructorTax } from '../../helpers/constructor-money';
 
 jest.mock('@vue-storefront/core/modules/catalog/helpers', () => ({
@@ -210,10 +210,7 @@ describe('Petsies constructor catalog', () => {
       expect(skus('forevers_24', true, { ...memorialProducts, ForeversDog_bundle: forevers24 })).toEqual(['sneak_peek', 'toe_beans', 'weighted_plushies']);
     });
 
-    it('loads both keepsake SKUs once and names them for saved cart codes', () => {
-      const requested = petsiesConstructorSkus();
-      expect(requested.filter(sku => sku === 'memory_pocket')).toHaveLength(1);
-      expect(requested.filter(sku => sku === 'heartbeat_insert')).toHaveLength(1);
+    it('names the keepsakes for saved cart codes', () => {
       expect(petsiesUpgradeNames.memory_pocket).toBe('Memory Pocket');
       expect(petsiesUpgradeNames.heartbeat_insert).toBe('Heartbeat Sound Insert');
     });

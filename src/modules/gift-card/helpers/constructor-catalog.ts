@@ -89,9 +89,6 @@ export function adaptConstructorProductDefinition (
   );
 }
 
-/** Former name, kept for pages written before the shared constructor. */
-export const adaptPetsiesConstructorProduct = adaptConstructorProductDefinition;
-
 export function constructorValuation (
   item: ConstructorCatalogItem,
   quantity: number,

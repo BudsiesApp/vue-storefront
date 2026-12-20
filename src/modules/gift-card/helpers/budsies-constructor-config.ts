@@ -54,7 +54,6 @@ export const budsiesConstructorConfig: ConstructorConfig = {
   preferenceFor: () => popularUpgrades,
   shippingDisplay: 'combined',
   recipientCalendarCheck: false,
-  nativeNumberAmount: true,
   thumbnailHeight: 171,
   kitSku: 'CreativityKit_bundle',
   copy: {

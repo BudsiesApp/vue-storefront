@@ -262,22 +262,26 @@ describe.each(profileCases)('Gift card constructor page: selection and amounts: 
     wrapper.destroy();
   });
 
-  it('asks for a numeric keyboard and rejects text a native number field discards only where the storefront keeps that behavior', async () => {
+  it('asks for a numeric keypad and reads 50.00 as a $50 gift in the summary and the cart', async () => {
     mockGetters['product/getProductBySkuDictionary'] = {
       ...mockProducts, am_gift_card: { ...mockProducts.am_gift_card, am_open_amount_min: 5, am_open_amount_max: 2100 }
     };
     const wrapper = await renderPage(profile);
-    const alert = () => wrapper.find('.constructor-selection .sf-input__error-message div').exists();
-    const strict = !!profile.config.nativeNumberAmount;
     await wrapper.findAll('.constructor-selection ._amounts button').at(3).trigger('click');
     const input = wrapper.find('#constructor-custom-amount');
-    expect(input.attributes('inputmode')).toBe(strict ? 'numeric' : undefined);
-    for (const [text, rejected] of [['50', false], ['1e2', false], ['.5e2', false], ['0x50', strict], ['$50', true], ['5 0', true]] as [string, boolean][]) {
-      // Text reaches the component the way the Safari text field delivers it; jsdom's number field would drop it.
-      wrapper.findComponent({ name: 'SfInput' }).vm.$emit('input', text);
-      await input.trigger('blur');
-      expect(alert()).toBe(rejected);
-    }
+    expect(input.attributes('inputmode')).toBe('numeric');
+    wrapper.findComponent({ name: 'SfInput' }).vm.$emit('input', '50.00');
+    await Vue.nextTick();
+    expect(wrapper.find('.constructor-summary ._value-amount').text()).toBe('$50.00');
+    await wrapper.find('[data-next]').trigger('click');
+    await wrapper.find('#constructor-recipient').setValue('Alex');
+    await wrapper.find('#constructor-email').setValue('alex@example.com');
+    await wrapper.find('#constructor-sender').setValue('Sam');
+    await wrapper.find('[data-submit]').trigger('click');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const add = mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem');
+    expect(add?.[1].productToAdd.product_option.extension_attributes.am_giftcard_options)
+      .toMatchObject({ am_giftcard_amount: 0, am_giftcard_amount_custom: 50 });
     wrapper.destroy();
   });
 

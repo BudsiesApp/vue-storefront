@@ -1,8 +1,5 @@
 import { ConstructorProductDefinition } from './constructor-config';
 
-/** Former name, kept for pages written before the shared constructor. */
-export type PetsiesConstructorProduct = ConstructorProductDefinition;
-
 const foreversCaptions = {
   small: 'Best for small pets & taking everywhere!',
   medium: 'A great size for all pets!',
@@ -102,13 +99,6 @@ export const petsiesUpgradePreferences = {
   heartbeat_insert: 'heartbeatInsert'
 } as const;
 
-export type UpgradePreference = typeof petsiesUpgradePreferences[keyof typeof petsiesUpgradePreferences];
-
-export const memorialUpgradePreferences: readonly UpgradePreference[] = [
-  petsiesUpgradePreferences.memory_pocket,
-  petsiesUpgradePreferences.heartbeat_insert
-];
-
 export const petsiesUpgradeNames: Record<string, string> = {
   toe_beans: 'Toe Beans',
   weighted_plushies: 'Weighted Plush',
@@ -125,11 +115,4 @@ export function petsiesProductById (id: string): ConstructorProductDefinition | 
 
 export function petsiesProductByVariantSku (sku: string): ConstructorProductDefinition | undefined {
   return petsiesConstructorProducts.find(product => product.variantSku === sku);
-}
-
-/** Unique SKUs to load: the gift card's catalog inputs for every product. */
-export function petsiesConstructorSkus (): string[] {
-  return [...new Set(petsiesConstructorProducts.flatMap(product =>
-    [product.bundleSku, product.variantSku, ...product.upgradeSkus, ...(product.memorialSkus || [])]
-  ))];
 }
