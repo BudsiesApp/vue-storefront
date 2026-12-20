@@ -2,7 +2,7 @@
 
 ## Context
 
-The two `vsf-capybara` branches each contain `pages/GiftCardConstructor.vue`, `components/gift-card-constructor/` and page tests. A build checks out just one theme. Both use the same app module for catalog adaptation, valuation, rates, card text fitting and Amasty options. The [constructor](../../specs/gift-card-constructor/spec.md), [preview](../../specs/gift-card-preview-rendering/spec.md), [page](../../specs/gift-card-page-presentation/spec.md) and [cart](../../specs/gift-card-cart-presentation/spec.md) specifications already describe the purchase behavior.
+The two `vsf-capybara` branches each contain `pages/GiftCardConstructor.vue`, `components/gift-card-constructor/` and page tests. A build checks out just one theme. Both use the same app module for catalog adaptation, valuation, rates, card text fitting and Amasty options. The [constructor](../../../specs/gift-card-constructor/spec.md), [preview](../../../specs/gift-card-preview-rendering/spec.md), [page](../../../specs/gift-card-page-presentation/spec.md) and [cart](../../../specs/gift-card-cart-presentation/spec.md) specifications already describe the purchase behavior.
 
 ## Goals / Non-Goals
 

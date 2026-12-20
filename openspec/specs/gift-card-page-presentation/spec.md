@@ -68,9 +68,10 @@ The message field SHALL grow with its text from three rows. Opening the country 
 - **THEN** the page moves no further than needed to show the list, and the list scrolls to the selected option
 
 #### Scenario: Selecting the commission
-- **WHEN** the buyer selects or deselects the Specialty Commission link
-- **THEN** the link shows or loses its selected outline, and the link and the amount chips after it keep their position
-- **AND** neither the selected outline nor the keyboard focus ring overlaps the line above the link
+- **WHEN** the buyer switches between Specialty Commission and another Budsies product
+- **THEN** the Specialty Commission card gains or loses its selected border while keeping its full row, size and position
+- **AND** the amount buttons above the product choices stay in place
+- **AND** neither the selected border nor the keyboard focus ring overlaps the heading above the card
 
 #### Scenario: Selected product card or design
 - **WHEN** the buyer clicks a product card in step 1 or a design thumbnail in step 2
@@ -122,9 +123,34 @@ The mobile fixed action bar SHALL NOT prevent buyers from viewing or operating r
 - **WHEN** a mobile buyer scrolls through either step to the end of the rendered page content
 - **THEN** the final content and controls can be brought clear of the fixed bar and operated
 
+### Requirement: Shared responsive layout across storefronts
+
+Petsies and Budsies SHALL use one responsive layout for both constructor steps, including product and price spacing, section dividers, the mobile fixed bar and its button width. Design thumbnails SHALL preserve the proportions of the artwork on both storefronts. Each storefront SHALL retain its colors, typography, artwork, marketing and promotions. Every existing choice, value and message SHALL remain visible in the same circumstances on each storefront.
+
+#### Scenario: Desktop product groups
+- **WHEN** a buyer opens gift selection on desktop
+- **THEN** both stores use the same two-column grid, gaps, price alignment and separation between groups
+- **AND** a product alone in the final row spans both columns, so Budsie and Selfie sit side by side and Specialty Commission fills the row below its heading
+- **AND** each Petsies group still shows four products in two rows
+
+#### Scenario: Mobile actions on both steps
+- **WHEN** a buyer uses either storefront on a narrow screen
+- **THEN** products stack in reading order and the fixed bar shows the value and Next or Add to Cart with the same sizing rules on both stores
+- **AND** the value and action fit without clipping, and the buyer can scroll the regular actions and final page content clear of the bar
+
+#### Scenario: Proportional design thumbnails
+- **WHEN** a buyer opens the design picker on either storefront
+- **THEN** each thumbnail shows the full design without cropping or stretching
+- **AND** the picker requests 256 × 171 for a 580 × 387 design and 256 × 114 for a 580 × 259 design, reusing any matching preload
+
+#### Scenario: Brand identity and form feedback
+- **WHEN** a buyer selects a product, triggers a field error or moves between steps on either storefront
+- **THEN** the page retains that store's colors and fonts, with readable prices, labels and messages and visible selection and keyboard focus indicators
+- **AND** the hero, card artwork and marketing remain specific to that store, and the seasonal Creativity Kit appears only on Budsies during step one when in season
+
 ### Requirement: Petsies responsive constructor layout
 
-Petsies SHALL use the Budsies constructor layout and standard form controls in Petsies colors and fonts. Both viewport layouts SHALL use the same wording, including headings, explanations, product and upgrade descriptions, delivery guidance and marketing copy. Only plush products SHALL be described as plush in controls, hints, summaries and recaps. The page SHALL retain the existing contrast, focus, error placement and mobile action bar behavior.
+Petsies SHALL use the shared constructor layout and standard form controls in Petsies colors and fonts. Both viewport layouts SHALL use the same wording, including headings, explanations, product and upgrade descriptions, delivery guidance and marketing copy. Only plush products SHALL be described as plush in controls, hints, summaries and recaps. The page SHALL retain the existing contrast, focus, error placement and mobile action bar behavior.
 
 #### Scenario: Browse the eight choices
 - **WHEN** a buyer views step one on desktop
