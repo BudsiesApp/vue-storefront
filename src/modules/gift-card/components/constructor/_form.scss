@@ -1,0 +1,163 @@
+@import '~@storefront-ui/shared/styles/helpers/breakpoints';
+
+// Brand colors come from the page's custom properties; the fallbacks are Petsies'.
+$constructor-max-width: 60rem;
+$constructor-card-radius: 10px;
+$constructor-image-radius: 8px;
+$constructor-border-width: 1px;
+$constructor-text: #232631;
+$constructor-muted: var(--gift-card-muted, var(--c-text));
+$constructor-border: #c9ccd5;
+$constructor-divider-light: #e3e5ea;
+$constructor-selected-background: var(--gift-card-selected-background, #e3f9ff);
+$constructor-image-background: #f5f6f8;
+// Darker boundary of the delivery radios and the checkbox.
+$constructor-control-border: var(--gift-card-control-border, var(--_c-gray-primary));
+$constructor-navy: var(--gift-card-navy, var(--c-blue));
+$constructor-star: #f5b301;
+
+@mixin constructor-form {
+  ._question {
+    --heading-title-font-size: 1.25rem;
+    --heading-title-font-weight: var(--font-bold);
+    --heading-title-color: #{$constructor-text};
+    --heading-title-margin: 0;
+
+    line-height: 1.35;
+
+    @include for-mobile {
+      --heading-title-font-size: 1.125rem;
+    }
+  }
+
+  ._help {
+    color: $constructor-muted;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    margin: var(--spacer-xs) 0 0;
+  }
+
+  ._field-label {
+    display: block;
+    color: $constructor-text;
+    font-size: 1rem;
+    font-weight: var(--font-bold);
+    line-height: 1.35;
+  }
+
+  ._widget {
+    margin: var(--spacer-sm) 0 0;
+  }
+
+  ._block + ._block {
+    margin-top: 2.25rem;
+
+    @include for-mobile {
+      margin-top: var(--spacer-lg);
+    }
+  }
+}
+
+@mixin constructor-card {
+  border: $constructor-border-width solid $constructor-border;
+  border-radius: $constructor-card-radius;
+  background: var(--c-white);
+}
+
+@mixin constructor-option {
+  @include constructor-card;
+
+  --radio-container-padding: var(--spacer-sm);
+  --radio-content-margin: 0 0 0 var(--spacer-sm);
+
+  box-shadow: inset 0 0 0 2px transparent;
+  transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+
+  &.sf-radio--is-active {
+    border-color: var(--gift-card-accent);
+    box-shadow: inset 0 0 0 2px var(--gift-card-accent);
+    background: $constructor-selected-background;
+  }
+
+  // A pointer click focuses the radio too; only keyboard focus gets the ring.
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--gift-card-accent);
+    outline-offset: 2px;
+  }
+}
+
+@mixin constructor-underline {
+  --input-border-color: var(--gift-card-underline);
+  --select-border-color: var(--gift-card-underline);
+  --select-padding: 0;
+  --select-margin: 0;
+
+  ::v-deep .sf-select__selected {
+    padding: 0.375rem 0;
+    font-weight: var(--font-light);
+  }
+
+  // The select sizes its list only after the first open has scrolled the selected option into
+  // view, so an unbounded list would scroll the page to that option.
+  ::v-deep .sf-select__options {
+    max-height: 12rem;
+  }
+
+  &.sf-select--is-selected ::v-deep .sf-select__label {
+    display: none;
+  }
+
+  // The underline of a field in error shares the color of its message, as in the customization widgets.
+  &.sf-input--invalid,
+  &.sf-select--underlined.-invalid {
+    --input-border-color: var(--widget-error-message-color, var(--c-danger-variant));
+    --select-border-color: var(--widget-error-message-color, var(--c-danger-variant));
+  }
+}
+
+// One look for every text input of the constructor, with a line kept for its error.
+@mixin constructor-input {
+  @include constructor-underline;
+
+  --input-width: 100%;
+  --input-padding: 0.375rem 0;
+  --input-font-weight: var(--font-light);
+  --input-font-size: 1rem;
+
+  ::v-deep .sf-input__wrapper {
+    margin-bottom: 0;
+  }
+
+  // A one-line error moves nothing; a wrapped one pushes the content below rather than covering it.
+  ::v-deep .sf-input__error-message {
+    box-sizing: border-box;
+    height: auto;
+    min-height: calc(var(--font-xs) * 1.2 + 0.25rem);
+    padding-top: 0.25rem;
+  }
+}
+
+@mixin constructor-action {
+  --button-background: var(--gift-card-accent);
+  --button-border-radius: #{$constructor-card-radius};
+  --button-font-size: 1.125rem;
+  --button-font-weight: var(--font-medium);
+  --button-padding: 1rem;
+  --button-height: auto;
+
+  background: var(--gift-card-accent);
+  border-radius: $constructor-card-radius;
+  text-transform: uppercase;
+
+  &:hover,
+  &:focus {
+    --button-background: var(--gift-card-accent);
+
+    background: var(--gift-card-accent);
+  }
+
+  @include for-mobile {
+    --button-font-size: 0.9375rem;
+    --button-padding: 0.8125rem;
+  }
+}

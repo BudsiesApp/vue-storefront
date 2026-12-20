@@ -1,4 +1,4 @@
-import { adaptConstructorProduct, adaptPetsiesConstructorProduct, constructorValuation, getCatalogPrice } from '../../helpers/constructor-catalog';
+import { adaptConstructorProduct, adaptConstructorProductDefinition, constructorValuation, getCatalogPrice } from '../../helpers/constructor-catalog';
 import { petsiesConstructorSkus, petsiesProductById, petsiesUpgradeNames } from '../../helpers/petsies-constructor-products';
 import { constructorTax } from '../../helpers/constructor-money';
 
@@ -140,28 +140,28 @@ describe('Petsies constructor catalog', () => {
   const definition = (id: string) => petsiesProductById(id) as any;
 
   it('prices the variant of one bundle and keeps its upgrade', () => {
-    const small = adaptPetsiesConstructorProduct(definition('forevers_10'), petsiesProducts, petsiesPrices);
-    const large = adaptPetsiesConstructorProduct(definition('forevers_24'), petsiesProducts, petsiesPrices);
+    const small = adaptConstructorProductDefinition(definition('forevers_10'), petsiesProducts, petsiesPrices);
+    const large = adaptConstructorProductDefinition(definition('forevers_24'), petsiesProducts, petsiesPrices);
     expect(small?.price).toEqual({ regular: 199, special: null });
     expect(large?.price).toEqual({ regular: 499, special: 449 });
     expect(large?.product.sku).toBe('ForeversDog_bundle');
     expect(small?.upgrades.map(upgrade => upgrade.price.regular)).toEqual([89, 25]);
     expect(large?.upgrades.map(upgrade => upgrade.price.regular)).toEqual([89, 10, 25]);
     const missing = { ...petsiesProducts, toe_beans: undefined };
-    expect(adaptPetsiesConstructorProduct(definition('forevers_24'), missing, petsiesPrices)).toBeUndefined();
-    expect(adaptPetsiesConstructorProduct(definition('forevers_10'), missing, petsiesPrices)).toEqual(small);
+    expect(adaptConstructorProductDefinition(definition('forevers_24'), missing, petsiesPrices)).toBeUndefined();
+    expect(adaptConstructorProductDefinition(definition('forevers_10'), missing, petsiesPrices)).toEqual(small);
   });
 
   it('uses a variant special even when the bundle price differs and has no upgrade for fixed variants', () => {
-    const item = adaptPetsiesConstructorProduct(definition('pajamas'), petsiesProducts, {});
+    const item = adaptConstructorProductDefinition(definition('pajamas'), petsiesProducts, {});
     expect(item?.price).toEqual({ regular: 74, special: 59 });
     expect(item?.upgrades).toEqual([]);
   });
 
   it('is incomplete without the variant price, the bundle or the upgrade price', () => {
-    expect(adaptPetsiesConstructorProduct(definition('forevers_16'), petsiesProducts, petsiesPrices)).toBeUndefined();
-    expect(adaptPetsiesConstructorProduct(definition('forevers_10'), { ...petsiesProducts, ForeversDog_bundle: undefined }, petsiesPrices)).toBeUndefined();
-    expect(adaptPetsiesConstructorProduct(definition('forevers_10'), petsiesProducts, {})).toBeUndefined();
+    expect(adaptConstructorProductDefinition(definition('forevers_16'), petsiesProducts, petsiesPrices)).toBeUndefined();
+    expect(adaptConstructorProductDefinition(definition('forevers_10'), { ...petsiesProducts, ForeversDog_bundle: undefined }, petsiesPrices)).toBeUndefined();
+    expect(adaptConstructorProductDefinition(definition('forevers_10'), petsiesProducts, {})).toBeUndefined();
   });
 
   describe('memorial keepsakes', () => {
@@ -180,10 +180,10 @@ describe('Petsies constructor catalog', () => {
       ...petsiesPrices, 22: { regular: 20, special: null }, 23: { regular: 20, special: 15 }, 24: { regular: 30, special: 0 }
     };
     const skus = (id: string, memorial: boolean, catalog = memorialProducts) =>
-      adaptPetsiesConstructorProduct(definition(id), catalog, memorialPrices, memorial)?.upgrades.map(upgrade => upgrade.option.sku);
+      adaptConstructorProductDefinition(definition(id), catalog, memorialPrices, memorial)?.upgrades.map(upgrade => upgrade.option.sku);
 
     it('prices keepsakes from their SKUs including a zero special and keeps the bundle thumbnail', () => {
-      const item = adaptPetsiesConstructorProduct(definition('forevers_24'), memorialProducts, memorialPrices, true);
+      const item = adaptConstructorProductDefinition(definition('forevers_24'), memorialProducts, memorialPrices, true);
       const [pocket, heartbeat] = item?.upgrades.slice(-2) || [];
       expect(pocket.price).toEqual({ regular: 20, special: 15 });
       expect(pocket.option.thumbnailUrl).toBe('/memory_pocket');
