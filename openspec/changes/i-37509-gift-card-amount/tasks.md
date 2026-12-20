@@ -15,4 +15,4 @@
 ## 3. Integration checks
 
 - [x] 3.1 From the UI app container, run `yarn test:unit:maintained gift-card-constructor`, ESLint on changed theme files and `yarn type-check`. Resolve any regressions.
-- [ ] 3.2 Inspect the local Budsies `/giftcards/` page in a browser. With no selection, confirm the empty preview value and use a real pointer click on regular Next at desktop width and a tap on fixed Next at mobile width. Verify that step 1 stays open and the amount buttons come into view. Check that invalid Other amount reveals the field and error clear of the fixed bar and that returning from personalization preserves a valid choice.
+- [x] 3.2 Inspect the local Budsies `/giftcards/` page in a browser. With no selection, confirm the empty preview value and use a real pointer click on regular Next at desktop width and a tap on fixed Next at mobile width. Verify that step 1 stays open and the amount buttons come into view. Check that invalid Other amount reveals the field and error clear of the fixed bar and that returning from personalization preserves a valid choice.
