@@ -99,12 +99,13 @@ export function giftCardBuilderChoicesIdentity (choices?: GiftCardBuilderChoices
   if (!choices) {
     return {};
   }
-  const identity: (string | string[])[] = [];
+  const identity: (string | string[] | null)[] = [];
   if (choices.product_sku !== undefined) {
     identity.push(
       String(choices.product_sku),
       String(choices.quantity),
-      (choices.upgrade_codes || []).map(String),
+      // An omitted list and an empty list are different saved values, so they stay different lines.
+      choices.upgrade_codes === undefined ? null : choices.upgrade_codes.map(String),
       String(choices.shipping_country)
     );
   }

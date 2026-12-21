@@ -172,6 +172,17 @@ describe('gift card details', () => {
       });
     });
 
+    it('restores a card whose saved choices omit the upgrade list, quantity or country', () => {
+      const sku = constructorBundleSkus.budsie;
+      expect(getGiftCardDetails(baseOptions, { product_sku: sku, quantity: 1, shipping_country: 'US' })?.coverage).toEqual({
+        product: 'budsie', quantity: 1, upgrades: [], countryCode: 'US'
+      });
+      expect(getGiftCardDetails(baseOptions, { product_sku: sku, shipping_country: 'US' })?.coverage).toBeUndefined();
+      expect(getGiftCardDetails(baseOptions, { product_sku: sku, quantity: 1 })?.coverage).toBeUndefined();
+      expect(getGiftCardDetails(baseOptions, { product_sku: sku, quantity: 1, include_shipping_and_tax: false })?.coverage)
+        .toMatchObject({ product: 'budsie', quantity: 1, upgrades: [], includeShippingAndTax: false });
+    });
+
     it('does not expose the recorded role', () => {
       const details = getGiftCardDetails(baseOptions, { ...makeBuilderChoices(constructorBundleSkus.budsie, 1, [], 'US'), email_to: 'buyer' });
       expect(JSON.stringify(details)).not.toMatch(/buyer|recipient"/);

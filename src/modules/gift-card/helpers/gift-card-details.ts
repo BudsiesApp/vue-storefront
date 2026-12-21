@@ -62,14 +62,15 @@ function getCoverage (choices?: GiftCardBuilderChoices): GiftCardCoverage | unde
   if (!choices?.product_sku) return undefined;
   const petsies = petsiesProductByVariantSku(choices.product_sku);
   const product = petsies?.id || constructorProductBySku(choices.product_sku);
-  if (!product) return undefined;
+  if (!product || !choices.quantity) return undefined;
+  if (!choices.shipping_country && choices.include_shipping_and_tax !== false) return undefined;
   return {
     product,
-    quantity: choices.quantity as number,
-    upgrades: (choices.upgrade_codes as string[]).map(code =>
+    quantity: choices.quantity,
+    upgrades: (choices.upgrade_codes || []).map(code =>
       petsies ? petsiesUpgradeNames[code] : constructorUpgradeNames[product][code]
     ),
-    countryCode: choices.shipping_country as string,
+    countryCode: choices.shipping_country || '',
     ...(choices.include_shipping_and_tax === undefined ? {} : { includeShippingAndTax: choices.include_shipping_and_tax })
   };
 }

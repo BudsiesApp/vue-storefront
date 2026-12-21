@@ -81,6 +81,16 @@ describe('Cart productChecksum', () => {
     expect(productChecksum(giftCard({}, choices()))).not.toBe(productChecksum(giftCard()));
   });
 
+  it('keeps a card saved without an upgrade list apart from one saved with an empty list', () => {
+    const { upgrade_codes: omitted, ...withoutList } = choices({ email_to: 'buyer', include_shipping_and_tax: false });
+    const withEmptyList = choices({ upgrade_codes: [], email_to: 'buyer', include_shipping_and_tax: false });
+    const first = { ...giftCard({}, withoutList), server_item_id: 1 } as any;
+    const second = { ...giftCard({}, withEmptyList), server_item_id: 2 } as any;
+
+    expect(productChecksum(first)).not.toBe(productChecksum(second));
+    expect(productsEquals(first, second)).toBe(false);
+  });
+
   it('separates otherwise identical cards by memorial answer and keeps legacy identity without one', () => {
     const answered = (answer?: string, builder?: any) => {
       const item: any = giftCard({}, builder);
