@@ -10,7 +10,7 @@ The Budsies and Petsies gift card pages ask buyers to set a budget before they c
 - Match the ticket's visible card sizes and preserve each design's proportions. Keep the value and action at the bottom during Amount on desktop and all three steps on mobile. Stop the bar at the end of the constructor. Let buyers enlarge the card and retain choices during edits.
 - Show products alongside the unselected amount options. Explain upgrade costs and the recipient's freedom to choose. Show estimated shipping and tax for the future order separately and include both by default. Allow excluding both. Offer one expandable calculation on Delivery; excluded estimates become amount-only cards in the cart, order and email.
 - Explain rounding up to the nearest $5 in a note beside the calculated value. Keep the cost breakdown limited to the product, upgrades and applicable shipping and tax.
-- Use the same “How to print your card” link on Personalize and below the email field for Email it to me. Both open one guide with home instructions. Add the photo-shop section now and reveal it without a separate popup only once the email links a file without the gift code.
+- Offer the same full-size “How to print your card” guide on Personalize, Amount and Delivery. Match the wording, sections and size of the [ticket mockup](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html), including home printing and photo-shop instructions. The guide is informational and has one version.
 - Default to **Email it to me** with immediate delivery. Keep separate addresses and the existing scheduling options for direct delivery. Distinguish the person named on the card from the email destination in the cart.
 
 ## Capabilities
@@ -28,4 +28,4 @@ None.
 
 ## Impact
 
-Build on `petsies-theme` and change the shared `src/modules/gift-card` constructor once for both stores. Use the existing store configurations and theme styles. The matching `vsf-capybara` change supplies both themes' labels, translations and page integration. Keep existing product settings, rates, API and Magento options. The storefront can ship with the current delivery email, independently of #37512.
+Build on `petsies-theme` and change the shared `src/modules/gift-card` constructor once for both stores. Use the existing store configurations and theme styles. The matching `vsf-capybara` change supplies both themes' labels, translations and page integration. Keep existing product settings, rates, API and Magento options. The print files described by the guide come with #37512.

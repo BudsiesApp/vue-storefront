@@ -179,6 +179,16 @@ On all three steps Petsies SHALL render a Christmas hero above the constructor a
 
 ## ADDED Requirements
 
+### Requirement: Full-size printing guide
+
+The guide SHALL match the size and reading order of the [ticket's printing guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) on all three steps. It SHALL show the introduction, home instructions, numbered photo-print steps, practical tip and distinct nearby and online link groups in one readable view. The complete content SHALL remain reachable on short screens.
+
+#### Scenario: Read the full guide on desktop or phone
+- **WHEN** a buyer opens “How to print your card” from any step
+- **THEN** the guide opens at the beginning, about 590 px wide on a roomy desktop and nearly the full screen width on a phone
+- **AND** the buyer can scroll through every section and use the links and close control without horizontal scrolling, clipping or interference from the constructor bar
+- **AND** no method selector, collapsed instructions or second dialog stands between the buyer and the photo-print section
+
 ### Requirement: Card stays available for review
 
 The live card SHALL stay visible beside each step on desktop. Both stores SHALL match the visible card size in the ticket mockup and use the storefront's stacked layout on narrower screens. At every size the card's height SHALL follow the selected template's proportions. Buyers SHALL be able to enlarge the card on every step, read all text and return without changing their choices or step.

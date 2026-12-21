@@ -54,19 +54,19 @@ When off, call `constructorValuation` with the same item, active upgrades and qu
 
 Default `emailToMe` to true. Use two labelled alternatives and keep the existing separate address refs with only the active provider mounted at the same position. Keep the recipient's schedule in memory. Derive effective scheduling from direct delivery and the selected timing; apply it to visible validation, Christmas cutoff checks and Amasty options alike. For the buyer send only the buyer-entered address as the card destination with immediate timing. Neither comparing addresses nor adding a cart flag is necessary.
 
-### Always offer home printing
+### Share one full-size printing guide across all three steps
 
-Use one guide dialog and one translated link label, “How to print your card”, on Personalize and below Your email for buyer delivery. Both links and `/giftcards/#printing` open that same dialog. Honor the fragment via `useRoute()` after mount without waiting for printing settings. It carries no personal data. Always show “Print the card from your gift card email at home.” This works for the image link in Magento's current recipient templates and for an attachment.
+Use one dialog in the shared constructor. Offer “How to print your card” on Personalize, Amount and Delivery regardless of the selected value or delivery destination. Keep the link below Your email for buyer delivery. Open the same dialog for `/giftcards/#printing` via `useRoute()` after mount. The fragment carries no personal data.
 
-Build and translate the photo-shop section inside the same dialog. Show it after home instructions only when `backend-settings/getSettingByCompositeKey('giftCardPrinting/photoShop')` returns `true` for the store, indicating the email links a file without the gift code. Until then omit all references to shop printing, including previews of future availability. Keep both entry links unchanged. Reuse the existing settings response independently of `giftCard`, which `GiftCardSettings` omits when scheduling is unavailable.
+Use the [ticket mockup's guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) as the reference for size, wording and section order. Use the same translation keys for every entry point. Always include the introduction, home PDF instructions, four photo-print steps, price and pickup tip, nearby searches and online ordering links. Keep Google Maps searches separate from online orders at CVS Photo and Walgreens Photo. External links carry no card data.
 
-Separate the nearby Google Maps search from CVS Photo and Walgreens Photo online orders. Use ordinary external links without passing card data. Explain that buyers confirm availability, timing and price locally, arrange and pay for printing, send only the file without the code and write in the code after pickup. Today's emailed card displays the code and must stay private.
+The guide needs no feature flag, email detection or alternate wording. #37512 can link to the same guide and supply the files without changing the storefront.
 
 ## Risks / Trade-offs
 
 - After submission a calculation excluding shipping and tax is indistinguishable from an equivalent amount-only gift. Review of the estimate ends at Delivery. Calculations including both charges retain their full builder data.
 - The current recipient-oriented email also goes to buyers choosing their own address. It delivers the code. Buyer-specific templates, saved destination choice and print links belong to #37512.
-- To enable the photo-shop section without another storefront change, #37512 must publish `giftCardPrinting.photoShop: true` through Magento's existing store settings when the email links the file without the code, refresh cached settings and link to the store's `/giftcards/#printing`. The home instructions remain available throughout.
+- The operator accepted a temporary mismatch for independent release. Until #37512 supplies the personalized PDF and code-free 4 × 6 JPG, production emails link a PNG showing the redeemable code and PDF attachments are off. A buyer who sends that PNG to a shop exposes the code to anyone who can see it.
 
 ## Migration Plan
 

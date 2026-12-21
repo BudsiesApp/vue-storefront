@@ -427,6 +427,21 @@ An empty message field SHALL show a general example before amount selection and 
 - **THEN** the message hint changes to the corresponding gift context
 - **AND** the preview retains its empty-message placeholder and submission retains an empty message
 
+### Requirement: Delivery choices describe the configured service
+
+Delivery choices SHALL use radio controls and show Magento's configured send time in both the Pick a date and Christmas morning labels whenever each choice is available. The shared printing guide SHALL describe the home PDF and photo-print JPG. Time-zone labels SHALL use readable names and cities (for example, `Eastern Time (New York)`) without a detected-zone annotation. Scheduling SHALL use Magento's original time-zone identifier.
+
+#### Scenario: Configured delivery time
+- **WHEN** Christmas morning is available with a configured delivery time
+- **THEN** its label shows December 25 and that time in 12-hour lowercase form, omitting zero minutes
+- **AND** times `07:00`, `07:30`, `13:30` and `00:00` display as `7am`, `7:30am`, `1:30pm` and `12am`
+- **AND** the labels do not change delivery eligibility, validation or the submitted schedule
+
+#### Scenario: Long detected time-zone label on mobile
+- **WHEN** the browser-matched Magento time-zone label wraps on mobile
+- **THEN** the complete label remains readable and clear of the dropdown arrow
+- **AND** the dropdown remains operable
+
 ### Requirement: Petsies product and variant selection
 
 Petsies SHALL offer exactly eight mutually exclusive product cards, each with a catalog photo, name, applicable variant, short description and current variant price. A catalog special, including zero, SHALL take precedence over regular price; campaigns, struck prices and illustrative mockup prices SHALL NOT be used. No photo, pet type or further variant selection SHALL be required. Petsies SHALL start each new gift with no amount or product selected.
@@ -675,31 +690,31 @@ Both stores SHALL show separate shipping and tax estimates when included, in des
 - **WHEN** charges are included and tax and rounding are zero on either store
 - **THEN** shipping and $0.00 estimated tax appear separately and there is no rounding note or rounding charge
 
-### Requirement: Home printing and optional photo-shop guidance
+### Requirement: One complete printing guide on every step
 
-On both stores, Personalize and Delivery below Your email for Email it to me SHALL use the same “How to print your card” link text and open the same guide as `/giftcards/#printing`. The guide SHALL always explain home printing without naming a file type. Photo-shop instructions SHALL appear as a second section only when the email links a file without the gift code. There SHALL be no separate guide links or popups per method and no download screen.
+On both stores, Personalize, Amount and Delivery SHALL each offer “How to print your card” and open the same full-size guide as `/giftcards/#printing`. The guide SHALL use the exact wording, order, sections and links of the [ticket mockup's guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) on every visit, independent of store settings or email version. There SHALL be no separate popup per method or download screen.
 
-#### Scenario: Print at home with the current email
-- **WHEN** a buyer opens the guide on either store, including when printing settings are absent
-- **THEN** the guide says “Print the card from your gift card email at home.” whether the email links the card or attaches it
-- **AND** until a separate file without the gift code is linked, nothing mentions photo shops or hints at a future option, including headings, links and disabled controls
+#### Scenario: Find the same guide throughout the purchase
+- **WHEN** a buyer visits Personalize, opens Amount before choosing a value, then visits Delivery and switches email destinations
+- **THEN** the same link text and complete guide are available on every step regardless of the amount or delivery choice
+- **AND** the link below Your email for buyer delivery opens that same guide
+- **AND** the introduction reads: Choose “Email it to me” at delivery. After checkout, we’ll email you links to a personalized PDF and a high-resolution 4 × 6 JPG. You arrange the printing.
 
-#### Scenario: Switch delivery destinations
-- **WHEN** the buyer goes from Personalize to Delivery and switches between the two destinations
-- **THEN** Personalize offers the guide for giving a printed card in person, and Delivery offers it below the email field only for Email it to me
-- **AND** switching destinations leaves the email field in place and preserves both addresses
+#### Scenario: Print at home
+- **WHEN** a buyer reads “Print at home”
+- **THEN** the instructions read “Open the PDF from your email. Print on US Letter paper at Actual size (100%), then cut along the trim marks. The gift code is already on the card.”
 
-#### Scenario: Photo-shop file becomes available
-- **WHEN** the store confirms that the delivery email links a file without the gift code for photo-shop printing
-- **THEN** the same guide shows both sections together with no second popup or choice of guides
-- **AND** the shop section directs the buyer to send only the file without the gift code and write in the code after pickup
-- **AND** a Google Maps search for nearby photo shops is separate from online ordering links for CVS Photo and Walgreens Photo
-- **AND** the buyer is told to confirm availability, timing and price locally and arrange and pay for printing themselves
+#### Scenario: Compare nearby and online printing options
+- **WHEN** a buyer reads “Order a 4 × 6 photo print”
+- **THEN** the four numbered steps explain downloading the high-resolution JPG with the code left blank, uploading that file and checking the whole card fits a 4 × 6 print, arranging pickup and confirming price and timing before paying the shop, then writing the code from the email on the blank line after pickup
+- **AND** the tip retains the typical US price, possible same-day pickup and local variation in price, timing and artwork policies from the mockup
+- **AND** Google Maps searches for nearby CVS Photo and Walgreens Photo locations are grouped separately from the CVS Photo and Walgreens Photo online ordering links
+- **AND** the guide asks buyers to confirm that their chosen store offers printing and pickup
 
 #### Scenario: Open and close the guide
-- **WHEN** a buyer opens the guide from the form or follows the store's printing link from an email
-- **THEN** the same available instructions open without a login, saved card or gift code in the URL
-- **AND** closing the guide returns to the originating control when present and leaves the constructor state intact
+- **WHEN** a buyer opens the guide from any step or follows the store's printing link from an email
+- **THEN** the same instructions open without a login, saved card or gift code in the URL
+- **AND** closing the guide returns focus to the originating link when present and preserves the step, choices, addresses and form inputs
 
 ### Requirement: Shipping and tax belong to the future order
 
