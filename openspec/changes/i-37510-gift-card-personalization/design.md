@@ -6,7 +6,7 @@ Both `/giftcards/` pages mount `ConstructorPage.vue` from `src/modules/gift-card
 
 ## Goals / Non-Goals
 
-Keep one shared flow and one source of truth for the selected design and USD amount. Preserve the existing catalog, store differences, currency conversion, prefill, date rules, image renderer and cart transport. No new route, persistent draft, dependency, product configuration, backend or email work. The guide explains printing; file generation, downloads and email links stay outside this change.
+Keep one shared flow and one source of truth for the selected design and USD amount. Preserve the existing catalog, store differences, currency conversion, prefill, date rules, image renderer and cart transport. No new route, persistent draft, dependency, product configuration, backend or email work. The guide explains printing. Leave file generation, PDF attachment settings and email links unchanged. There is no download screen.
 
 ## Decisions
 
@@ -50,19 +50,19 @@ When off, call `constructorValuation` with the same item, active upgrades and qu
 
 Default `emailToMe` to true. Use two labelled alternatives and keep the existing separate address refs with only the active provider mounted at the same position. Keep the recipient's schedule in memory. Derive effective scheduling from direct delivery and the selected timing; apply it to visible validation, Christmas cutoff checks and Amasty options alike. For the buyer send only the buyer-entered address as the card destination with immediate timing. Neither comparing addresses nor adding a cart flag is necessary.
 
-### Show only supported printing instructions
+### Always offer home printing
 
-Magento's Creativity and Petsies recipient templates link to a generated card image. Amasty's `EmailSender` attaches a PDF only when `amgiftcard/email/attach_pdf_gift_card` is enabled and a card image exists. Neither a template's wording nor the existence of generated images establishes that either file is delivered. A card showing the gift code must stay out of photo shops.
+Magento's Creativity and Petsies recipient templates link to the generated card image. “Print the card from your gift card email at home.” works for a link or an attachment. Show this guidance unconditionally in the shared guide. Use the existing modal pattern and offer it from Personalize and below Your email for buyer delivery. Honor `/giftcards/#printing` via `useRoute()` after mount without waiting for printing settings. The fragment carries no personal data.
 
-Read the optional store setting `giftCardPrinting` via `backend-settings/getSettingByCompositeKey` in the shared page. Use `homePdf: true` for a printable PDF supplied by email and `photoShop: true` for an email link to the code-free shop file. Treat missing values as off. Keep this key independent of `giftCard`, which `GiftCardSettings` omits when scheduling is unavailable. Reuse the current settings response without another request. Today's response has neither flag, so both instructions and entry points start hidden.
+Build and translate the photo-shop section now. Show it only when `backend-settings/getSettingByCompositeKey('giftCardPrinting/photoShop')` returns `true` for the store, indicating the email links a file without the gift code. A missing or false value hides that section and its links. Reuse the existing settings response independently of `giftCard`, which `GiftCardSettings` omits when scheduling is unavailable.
 
-Use the existing modal pattern for one translated guide. With any option enabled, open it from Personalize and below Your email for buyer delivery. Use `useRoute()` to honor `/giftcards/#printing` after mount when settings are available, including direct arrival from the email. The fragment opens only available guidance and carries no personal data. Separate the nearby Google Maps search from CVS Photo and Walgreens Photo online orders. Use ordinary external links without passing card data. The buyer confirms local terms, pays the shop and writes in the code after pickup.
+Separate the nearby Google Maps search from CVS Photo and Walgreens Photo online orders. Use ordinary external links without passing card data. Explain that buyers confirm availability, timing and price locally, arrange and pay for printing, send only the file without the code and write in the code after pickup. Today's emailed card displays the code and must stay private.
 
 ## Risks / Trade-offs
 
 - After submission a calculation excluding shipping and tax is indistinguishable from an equivalent amount-only gift. Review of the estimate ends at Delivery. Calculations including both charges retain their full builder data.
 - The current recipient-oriented email also goes to buyers choosing their own address. It delivers the code. Buyer-specific templates, saved destination choice and print links belong to #37512.
-- To activate the guide without another storefront change, #37512 must publish the matching `giftCardPrinting` flags through Magento's existing store settings when the files are delivered, refresh cached settings and link to the store's `/giftcards/#printing`. An absent setting leaves that option hidden even if a file is generated.
+- To enable the photo-shop section without another storefront change, #37512 must publish `giftCardPrinting.photoShop: true` through Magento's existing store settings when the email links the file without the code, refresh cached settings and link to the store's `/giftcards/#printing`. The home instructions remain available throughout.
 
 ## Migration Plan
 

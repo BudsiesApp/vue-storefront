@@ -420,21 +420,6 @@ An empty message field SHALL show a general example before amount selection and 
 - **THEN** the message hint changes to the corresponding gift context
 - **AND** the preview retains its empty-message placeholder and submission retains an empty message
 
-### Requirement: Delivery choices describe the configured service
-
-Delivery choices SHALL use radio controls and show Magento's configured send time in both the Pick a date and Christmas morning labels whenever each choice is available. The page SHALL mention a printable PDF only if the store's email supplies it. Time-zone labels SHALL use readable names and cities (for example, `Eastern Time (New York)`) without a detected-zone annotation. Scheduling SHALL use Magento's original time-zone identifier.
-
-#### Scenario: Configured delivery time
-- **WHEN** Christmas morning is available with a configured delivery time
-- **THEN** its label shows December 25 and that time in 12-hour lowercase form, omitting zero minutes
-- **AND** times `07:00`, `07:30`, `13:30` and `00:00` display as `7am`, `7:30am`, `1:30pm` and `12am`
-- **AND** the labels do not change delivery eligibility, validation or the submitted schedule
-
-#### Scenario: Long detected time-zone label on mobile
-- **WHEN** the browser-matched Magento time-zone label wraps on mobile
-- **THEN** the complete label remains readable and clear of the dropdown arrow
-- **AND** the dropdown remains operable
-
 ### Requirement: Petsies product and variant selection
 
 Petsies SHALL offer exactly eight mutually exclusive product cards, each with a catalog photo, name, applicable variant, short description and current variant price. A catalog special, including zero, SHALL take precedence over regular price; campaigns, struck prices and illustrative mockup prices SHALL NOT be used. No photo, pet type or further variant selection SHALL be required. Petsies SHALL start each new gift with no amount or product selected.
@@ -683,26 +668,25 @@ Both stores SHALL show separate estimated shipping and estimated tax values for 
 - **WHEN** charges are included and tax and rounding are zero on either store
 - **THEN** shipping and $0.00 estimated tax appear separately and the rounding row is hidden
 
-### Requirement: Printing guide follows the files in the delivery email
+### Requirement: Home printing and optional photo-shop guidance
 
-Both stores SHALL offer one informational guide from Personalize, below Your email for Email it to me, and at `/giftcards/#printing`. Each printing option SHALL appear only when the store advertises the corresponding file in its delivery email. With neither option available the guide and its entry points SHALL stay hidden. The guide SHALL have no download screen and SHALL preserve the buyer's step and form.
+Both stores SHALL offer one informational guide from Personalize, below Your email for Email it to me, and at `/giftcards/#printing`. It SHALL always tell buyers to print the card from their gift card email at home without naming a file type. Photo-shop guidance SHALL appear only when the delivery email links a print file without the gift code. The guide SHALL have no download screen and SHALL preserve the buyer's step and form.
 
-#### Scenario: Neither file is available
-- **WHEN** the store provides no printing settings or enables neither option
-- **THEN** the page makes no printing promise, even with the printing fragment, and the constructor remains usable
+#### Scenario: Print at home with the current email
+- **WHEN** a buyer opens the guide on either store, including when printing settings are absent
+- **THEN** the guide says “Print the card from your gift card email at home.” whether the email links the card or attaches it
+- **AND** until a separate file without the gift code is linked, no shop instructions, searches or ordering links appear at any entry point
 
-#### Scenario: Home printing only
-- **WHEN** the store confirms that the email provides a printable PDF but has no link to a code-free shop file
-- **THEN** Personalize offers printing to give in person and the buyer email field has guidance below it explaining that the email includes a printable PDF for home printing
-- **AND** the guide offers only home printing, with no suggestion to share the PDF or code with a shop
-- **AND** switching to recipient delivery hides the buyer's guide entry without moving the email field
+#### Scenario: Switch delivery destinations
+- **WHEN** the buyer goes from Personalize to Delivery and switches between the two destinations
+- **THEN** Personalize offers the guide for giving a printed card in person, and Delivery offers it below the email field only for Email it to me
+- **AND** switching destinations leaves the email field in place and preserves both addresses
 
 #### Scenario: Photo-shop file becomes available
 - **WHEN** the store confirms that the delivery email links a file without the gift code for photo-shop printing
-- **THEN** the guide explains how to use that file and write in the code after pickup, keeping the code private and the home PDF out of the shop
+- **THEN** the guide retains home printing and directs the buyer to send only the file without the gift code to the shop and write in the code after pickup
 - **AND** a Google Maps search for nearby photo shops is separate from online ordering links for CVS Photo and Walgreens Photo
 - **AND** the buyer is told to confirm availability, timing and price locally and arrange and pay for printing themselves
-- **AND** home instructions appear alongside this option only when the email also provides the PDF
 
 #### Scenario: Open and close the guide
 - **WHEN** a buyer opens the guide from the form or follows the store's printing link from an email

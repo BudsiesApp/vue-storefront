@@ -9,7 +9,7 @@ The Budsies and Petsies gift card pages ask buyers to set a budget before they c
 - Replace the two steps at `/giftcards/` with Personalize → Amount → Delivery. Collect both names once and keep the message optional. The Petsies memorial checkbox records Yes when checked and unanswered otherwise. Clearing it removes memorial upgrades and recalculates the balance.
 - Match the ticket's preview sizes, let buyers enlarge the card and keep the value and action fixed at the bottom on desktop and mobile. Remember choices when buyers edit the card or amount.
 - Show products alongside the unselected amount options. Explain upgrade costs and the recipient's freedom to choose. Show estimated shipping and tax for the future order separately and include both by default. Allow excluding both. Offer one expandable calculation on Delivery; excluded estimates become amount-only cards in the cart, order and email.
-- Prepare one informational printing guide for Personalize, buyer delivery and a link from the email. Show only instructions supported by the files the store's email supplies. Hide the guide when neither option is available.
+- Offer one printing guide from Personalize and below the email field for Email it to me. Always explain how to print the card from the gift card email at home without naming a file type. Include photo-shop instructions in this change and reveal them only once the email links a file without the gift code.
 - Default to **Email it to me** with immediate delivery. Keep separate addresses and the existing scheduling options for direct delivery. Distinguish the person named on the card from the email destination in the cart.
 
 ## Capabilities
