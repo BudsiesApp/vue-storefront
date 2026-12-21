@@ -401,17 +401,21 @@ export default defineComponent({
     });
 
     // A bar is floating while the end of the constructor is still below the screen; once that end is reached, the bar is docked.
+    // The constructor itself is observed too, so that a jump from far below the form to a place above its end is noticed.
     let barObserver: IntersectionObserver | undefined;
 
     // The card panel stays below the sticky site header, so its offset follows that header's height.
     let headerObserver: ResizeObserver | undefined;
     onMounted(() => {
       emitPageRenderedEvent();
-      if (barSentinel.value) {
-        barObserver = new IntersectionObserver(([entry]) => {
-          barFloating.value = !entry.isIntersecting && entry.boundingClientRect.top > 0;
+      const constructorSection = root.value?.querySelector('._constructor');
+      if (barSentinel.value && constructorSection) {
+        const sentinel = barSentinel.value;
+        barObserver = new IntersectionObserver(() => {
+          barFloating.value = sentinel.getBoundingClientRect().top > document.documentElement.clientHeight;
         });
-        barObserver.observe(barSentinel.value);
+        barObserver.observe(sentinel);
+        barObserver.observe(constructorSection);
       }
       const header = document.querySelector('._floating-elements');
       if (header && root.value) {
