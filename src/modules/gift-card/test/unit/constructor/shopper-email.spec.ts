@@ -44,19 +44,26 @@ describe.each(profileCases)('Gift card constructor page: shopper email: %s', (_n
     wrapper.destroy();
   });
 
-  it('replaces a guest address with the account email on sign-in and clears an untouched prefill on sign-out', async () => {
+  const signIn = async (accountEmail: string) => {
+    mockGetters['user/isLoggedIn'] = true;
+    mockGetters['persistedCustomerData/email'] = accountEmail;
+    await Vue.nextTick();
+  };
+  const signOut = async () => {
+    mockGetters['user/isLoggedIn'] = false;
+    mockGetters['persistedCustomerData/email'] = '';
+    await Vue.nextTick();
+  };
+
+  it('follows the account state itself, including a sign-in or sign-out synchronized from another tab', async () => {
     const wrapper = await renderProductPage(profile);
     await pressBar(wrapper);
     await wrapper.find('#constructor-buyer-email').setValue('guest@example.com');
-    mockGetters['user/isLoggedIn'] = true;
-    mockGetters['persistedCustomerData/email'] = 'account@example.com';
-    mockEvents['user-after-loggedin']();
-    await Vue.nextTick();
+    await signIn('account@example.com');
     expect(buyerField(wrapper).value).toBe('account@example.com');
-    mockGetters['user/isLoggedIn'] = false;
-    mockGetters['persistedCustomerData/email'] = '';
-    mockEvents['user-after-logout']();
-    await Vue.nextTick();
+    await signIn('other-account@example.com');
+    expect(buyerField(wrapper).value).toBe('other-account@example.com');
+    await signOut();
     expect(buyerField(wrapper).value).toBe('');
     wrapper.destroy();
   });
@@ -67,11 +74,39 @@ describe.each(profileCases)('Gift card constructor page: shopper email: %s', (_n
     const wrapper = await renderProductPage(profile);
     await pressBar(wrapper);
     await wrapper.find('#constructor-buyer-email').setValue('other@example.com');
-    mockGetters['user/isLoggedIn'] = false;
-    mockGetters['persistedCustomerData/email'] = '';
-    mockEvents['user-after-logout']();
-    await Vue.nextTick();
+    await signOut();
     expect(buyerField(wrapper).value).toBe('other@example.com');
+    wrapper.destroy();
+  });
+
+  it('does not change the field when the session finishes starting late', async () => {
+    mockGetters['persistedCustomerData/email'] = 'known@example.com';
+    const wrapper = await renderProductPage(profile);
+    await pressBar(wrapper);
+    mockEvents['session-after-started']();
+    await Vue.nextTick();
+    expect(buyerField(wrapper).value).toBe('known@example.com');
+    wrapper.destroy();
+
+    mockGetters['user/isLoggedIn'] = true;
+    mockGetters['persistedCustomerData/email'] = 'account@example.com';
+    const signedIn = await renderProductPage(profile);
+    await pressBar(signedIn);
+    await signedIn.find('#constructor-buyer-email').setValue('edited@example.com');
+    mockEvents['session-after-started']();
+    await Vue.nextTick();
+    expect(buyerField(signedIn).value).toBe('edited@example.com');
+    signedIn.destroy();
+  });
+
+  it('fills an empty field on Delivery when the session finishes starting', async () => {
+    const wrapper = await renderProductPage(profile);
+    await pressBar(wrapper);
+    expect(buyerField(wrapper).value).toBe('');
+    mockGetters['persistedCustomerData/email'] = 'known@example.com';
+    mockEvents['session-after-started']();
+    await Vue.nextTick();
+    expect(buyerField(wrapper).value).toBe('known@example.com');
     wrapper.destroy();
   });
 
@@ -115,5 +150,76 @@ describe.each(profileCases)('Gift card constructor page: shopper email: %s', (_n
     await submit(wrapper);
     expect(mockCommit).not.toHaveBeenCalled();
     wrapper.destroy();
+  });
+
+  describe('while the cart request is pending', () => {
+    const pendingAdd = () => {
+      let accept: (value: object) => void = () => undefined;
+      mockDispatch.mockImplementation((name: string) =>
+        name === 'cart/addItem' ? new Promise(resolve => { accept = resolve; }) : Promise.resolve({}));
+      return () => accept({});
+    };
+    const addedEmail = () => mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem')[1].productToAdd
+      .product_option.extension_attributes;
+
+    it('remembers the submitted address, not a later edit, and sends the same one to the cart', async () => {
+      const wrapper = await renderProductPage(profile);
+      await pressBar(wrapper);
+      await wrapper.find('#constructor-buyer-email').setValue('buyer@example.com');
+      const accept = pendingAdd();
+      await submit(wrapper);
+      await wrapper.find('#constructor-buyer-email').setValue('later@example.com');
+      accept();
+      await flush();
+      expect(addedEmail().am_giftcard_options.am_giftcard_recipient_email).toBe('buyer@example.com');
+      expect(mockCommit).toHaveBeenCalledTimes(1);
+      expect(mockCommit).toHaveBeenCalledWith(SET_EMAIL, 'buyer@example.com');
+      wrapper.destroy();
+    });
+
+    it('remembers a buyer add even if the destination is switched to the recipient meanwhile', async () => {
+      const wrapper = await renderProductPage(profile);
+      await pressBar(wrapper);
+      await wrapper.find('#constructor-buyer-email').setValue('buyer@example.com');
+      const accept = pendingAdd();
+      await submit(wrapper);
+      await chooseDelivery(wrapper, 'direct');
+      accept();
+      await flush();
+      expect(mockCommit).toHaveBeenCalledWith(SET_EMAIL, 'buyer@example.com');
+      wrapper.destroy();
+    });
+
+    it('does not remember the buyer draft when a recipient add is switched back to the buyer meanwhile', async () => {
+      const wrapper = await renderProductPage(profile);
+      await pressBar(wrapper);
+      await wrapper.find('#constructor-buyer-email').setValue('buyer@example.com');
+      await chooseDelivery(wrapper, 'direct');
+      await wrapper.find('#constructor-email').setValue('recipient@example.com');
+      const accept = pendingAdd();
+      await submit(wrapper);
+      await chooseDelivery(wrapper, 'self');
+      accept();
+      await flush();
+      expect(addedEmail().budsies_gift_card_builder_choices.email_to).toBe('recipient');
+      expect(mockCommit).not.toHaveBeenCalled();
+      wrapper.destroy();
+    });
+
+    it('does not bring back the remembered address when the buyer signs out meanwhile', async () => {
+      mockGetters['user/isLoggedIn'] = true;
+      mockGetters['persistedCustomerData/email'] = 'account@example.com';
+      const wrapper = await renderProductPage(profile);
+      await pressBar(wrapper);
+      const accept = pendingAdd();
+      await submit(wrapper);
+      mockGetters['user/isLoggedIn'] = false;
+      mockGetters['persistedCustomerData/email'] = '';
+      await Vue.nextTick();
+      accept();
+      await flush();
+      expect(mockCommit).not.toHaveBeenCalled();
+      wrapper.destroy();
+    });
   });
 });

@@ -255,26 +255,31 @@ export function useConstructor (config: ConstructorConfig) {
       : '';
     prefilledSender = sender.value;
   };
-  // Signing in replaces the address with the account's; signing out clears it only while it is still the prefill.
+  // The account's email while signed in, from this tab or synchronized from another one.
+  const accountEmail = computed<string>(() =>
+    store.getters['user/isLoggedIn'] ? store.getters[PERSISTED_CUSTOMER_EMAIL] || '' : ''
+  );
   let prefilledBuyerEmail = '';
-  const updateBuyerEmail = () => {
-    if (store.getters['user/isLoggedIn']) {
-      buyerEmail.value = store.getters[PERSISTED_CUSTOMER_EMAIL] || buyerEmail.value;
+  const fillEmptyBuyerEmail = () => {
+    if (step.value === 3 && !buyerEmail.value) {
+      buyerEmail.value = store.getters[PERSISTED_CUSTOMER_EMAIL] || '';
       prefilledBuyerEmail = buyerEmail.value;
+    }
+  };
+  watch(step, fillEmptyBuyerEmail);
+  // Signing in or switching accounts replaces the address; signing out clears it only while it is still the prefill.
+  watch(accountEmail, (current) => {
+    if (current) {
+      buyerEmail.value = current;
+      prefilledBuyerEmail = current;
     } else if (buyerEmail.value === prefilledBuyerEmail) {
       buyerEmail.value = '';
       prefilledBuyerEmail = '';
     }
-  };
-  watch(step, (current) => {
-    if (current === 3 && !buyerEmail.value) {
-      buyerEmail.value = store.getters[PERSISTED_CUSTOMER_EMAIL] || '';
-      prefilledBuyerEmail = buyerEmail.value;
-    }
   });
   const updateSession = () => {
     updateSender();
-    updateBuyerEmail();
+    fillEmptyBuyerEmail();
   };
   const events = ['session-after-started', 'user-after-loggedin', 'user-after-logout'];
   onMounted(() => {
@@ -322,12 +327,16 @@ export function useConstructor (config: ConstructorConfig) {
     }
     submitting.value = true;
     try {
+      // The destination, address and account are fixed for the whole add, whatever the form shows when it resolves.
+      const toBuyer = emailToMe.value;
+      const submittedEmail = toBuyer ? buyerEmail.value : email.value;
+      const submittedAccount = accountEmail.value;
       const options = makeConstructorCardOptions({
         imageId: designId.value,
         amountCents: amount.value,
         sender: sender.value.trim(),
         recipient: recipient.value.trim(),
-        email: emailToMe.value ? buyerEmail.value : email.value,
+        email: submittedEmail,
         message: message.value,
         scheduled: scheduled.value,
         date: scheduledDelivery.value === 'date' ? deliveryDate.value : undefined,
@@ -342,7 +351,7 @@ export function useConstructor (config: ConstructorConfig) {
             am_giftcard_options: options,
             ...(config.memorialEnabled ? { budsies_gift_card_memorial_answer: memorialAnswer.value } : {}),
             budsies_gift_card_builder_choices: {
-              email_to: emailToMe.value ? 'buyer' : 'recipient',
+              email_to: toBuyer ? 'buyer' : 'recipient',
               ...(selectedProduct.value && item.value ? {
                 ...makeBuilderChoices(
                   selectedProduct.value.variantSku,
@@ -365,8 +374,9 @@ export function useConstructor (config: ConstructorConfig) {
         return;
       }
 
-      if (emailToMe.value) {
-        store.commit(SET_PERSISTED_CUSTOMER_EMAIL, buyerEmail.value);
+      // A sign-in or sign-out during the request must not bring back what the session just cleared.
+      if (toBuyer && accountEmail.value === submittedAccount) {
+        store.commit(SET_PERSISTED_CUSTOMER_EMAIL, submittedEmail);
       }
 
       await router.push(localizedRoute({ name: 'detailed-cart' }));

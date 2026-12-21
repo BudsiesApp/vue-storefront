@@ -101,7 +101,8 @@ export const mockGetters: any = Vue.observable({
   'currency/getCurrencyExchangeRate': 1,
   'user/isLoggedIn': false,
   'persistedCustomerData/firstName': '',
-  'persistedCustomerData/lastName': ''
+  'persistedCustomerData/lastName': '',
+  'persistedCustomerData/email': ''
 });
 export const mockSettings = {
   deliveryTime: '07:00',
