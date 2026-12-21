@@ -4,6 +4,7 @@
 // control-internal padding (inputs, chips, selects, the textarea), hairline gaps of 0.125rem,
 // the 3rem top padding of the page, and offsets that align to a fixed-size element
 // (the delivery detail indent, the Personalize note pulled up into its field's error line).
+// The card preview canvas keeps pixel geometry that mirrors the emailed card image.
 // Brand colors come from the page's custom properties; the fallbacks are Petsies'.
 $constructor-card-radius: 10px;
 $constructor-image-radius: 8px;
@@ -226,7 +227,7 @@ $constructor-star: #f5b301;
   --button-border-radius: #{$constructor-card-radius};
   --button-font-size: 1.125rem;
   --button-font-weight: var(--font-medium);
-  --button-padding: 1rem;
+  --button-padding: var(--spacer-sm);
   --button-height: auto;
 
   background: var(--gift-card-accent);
