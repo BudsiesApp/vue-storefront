@@ -36,8 +36,8 @@ On both Budsies and Petsies the page SHALL render its hero above the constructor
 The gift card page's colors and input styling SHALL apply only within that page, without changing shared controls or other pages. Text SHALL meet WCAG 2.1 AA contrast and input boundaries, focus indicators and selected states SHALL have at least 3:1 contrast against adjacent colors, subject to the Petsies exceptions below. Labels, errors, focus indicators and selected states SHALL remain perceivable and operable.
 
 #### Scenario: Petsies design colors
-- **WHEN** the Petsies design differs from the theme
-- **THEN** the page follows the design, except that delivery radios and the checkbox keep the theme's darker gray for 3:1 boundaries
+- **WHEN** the mockup differs slightly from the existing Petsies styling
+- **THEN** the page keeps the existing theme colors and controls, including darker gray radio and checkbox boundaries for 3:1 contrast
 - **AND** the text exceptions are the customization system's error color (`#f53f00`, 3.75:1 on white), the How it works eyebrow (`#14809F`, 4.18:1 on its background) and the review rating line (`#F5B301`, 1.85:1 on white)
 - **AND** the pale border exception (`#C9CCD5`, 1.61:1 on white) applies to unselected product cards, amount buttons and switched-off upgrade switches
 
@@ -105,7 +105,7 @@ The mobile fixed action bar SHALL NOT prevent buyers from viewing or operating r
 
 ### Requirement: Shared responsive layout across storefronts
 
-Petsies and Budsies SHALL use one responsive layout for all three steps, including product and price spacing, section dividers, the mobile fixed bar and its button width. Design thumbnails SHALL preserve the proportions of the artwork on both storefronts. Each storefront SHALL retain its colors, typography, artwork, marketing and promotions.
+Petsies and Budsies SHALL use one responsive layout for all three steps, including product and price spacing, section dividers, the mobile fixed bar and its button width. Design thumbnails SHALL preserve the proportions of the artwork on both storefronts. Each storefront SHALL retain its colors, typography, control styling, artwork, marketing and promotions even where they differ slightly from the mockup.
 
 #### Scenario: Desktop product groups
 - **WHEN** a buyer opens gift selection on desktop
@@ -125,7 +125,7 @@ Petsies and Budsies SHALL use one responsive layout for all three steps, includi
 
 #### Scenario: Brand identity and form feedback
 - **WHEN** a buyer selects a product, triggers a field error or moves between steps on either storefront
-- **THEN** the page retains that store's colors and fonts, with readable prices, labels and messages and visible selection and keyboard focus indicators
+- **THEN** the page retains that store's colors, fonts and familiar form controls, with readable prices, labels and messages and visible selection and keyboard focus indicators
 - **AND** the hero, card artwork and marketing remain specific to that store, and the seasonal Creativity Kit appears only on Budsies during step one when in season
 
 ### Requirement: Petsies responsive constructor layout

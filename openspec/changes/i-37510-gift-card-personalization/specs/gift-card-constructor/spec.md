@@ -187,7 +187,7 @@ When shipping and tax are included, a chosen US region SHALL supply both tax rat
 - **AND** selecting a collecting region with no applicable rates uses Magento's nationwide pair instead, yielding $175
 
 #### Scenario: Change the selected product
-- **WHEN** the buyer switches between Budsie, Selfie with upgrades and Specialty Commission with a US state selected
+- **WHEN** the buyer switches between Budsie, Selfie with upgrades and Specialty Commission with shipping and tax included and a US state selected
 - **THEN** the selected state applies to each product's own rates and current goods and shipping totals
 - **AND** adding the gift submits the rounded amount and existing builder choices including country, without a region field
 
@@ -394,8 +394,10 @@ Valid submission SHALL add one virtual product 740 card with the design, names, 
 - **AND** selected design, names, active email, message and delivery use the existing Amasty fields
 
 #### Scenario: Submit an estimate without shipping and tax
-- **WHEN** a buyer submits a product estimate excluding shipping and tax
-- **THEN** the one card carries the rounded balance reviewed at Delivery without builder choices or a shipping coverage claim in cart or checkout
+- **GIVEN** Delivery shows the chosen product, quantity, selected upgrades and rounded value with shipping and tax excluded
+- **WHEN** a buyer submits that estimate on either storefront
+- **THEN** the cart, order and gift card email use the personalized amount-only card with the reviewed balance; no estimated product, quantity or upgrades are recorded or shown after submission
+- **AND** no builder choices are sent and neither cart nor checkout shows a Covers row
 - **AND** the Petsies memorial answer is still sent independently; Budsies omits it
 
 #### Scenario: Cart rejection
@@ -459,11 +461,11 @@ Each upgrade SHALL start off with its own switch, name, catalog image, per-unit 
 - **WHEN** the buyer chooses Yes
 - **THEN** the shortcut becomes unchecked, the selected count and full set price reflect the expanded set and the current selections and estimate stay the same
 - **AND** turning the shortcut on selects the full set once; switching off Memory Pocket removes only its contribution and unchecks the shortcut
-- **AND** the breakdown, rounded gift value, mobile bar, preview, recap, submitted amount and upgrade codes follow the active selections
+- **AND** the breakdown, rounded gift value, mobile bar, preview, recap, submitted amount and any saved upgrade codes follow the active selections; codes are saved only with shipping and tax included
 
 #### Scenario: Remove memorial suggestions
 - **WHEN** the buyer changes Yes to No
-- **THEN** all memorial preferences clear, including hidden ones, and the estimate, recap, saved codes and full set return to regular upgrades only, as for an unanswered question
+- **THEN** all memorial preferences clear, including hidden ones, and the estimate, recap, any saved codes and full set return to regular upgrades only, as for an unanswered question
 - **AND** regular preferences remain intact and another Yes cannot reactivate a previously selected keepsake
 
 #### Scenario: Explain the new upgrades as gifts
