@@ -22,35 +22,20 @@ export function useConstructorSummary (config: ConstructorConfig, state: {
     valuation, upgradesPrice, formatDisplay, translate } = state;
   const finalPrice = (price: { regular: number; special: number | null }) => price.special ?? price.regular;
   const destination = () => selectedStateName.value || country.value;
-  const feeRows = (value: NonNullable<typeof valuation.value> | undefined) => {
-    if (config.shippingDisplay === 'combined') {
-      return [
-        {
-          key: 'shipping',
-          label: translate('Shipping & taxes · {country}', { country: destination() }),
-          amount: value ? formatDisplay((value.shippingCents + value.taxCents) / 100) : '—',
-          detail: ''
-        },
-        ...(value?.roundingCents
-          ? [{ key: 'rounding', label: translate('Rounded up to the nearest $5'), amount: formatDisplay(value.roundingCents / 100), detail: '' }]
-          : [])
-      ];
+  const feeRows = (value: NonNullable<typeof valuation.value> | undefined) => [
+    {
+      key: 'shipping',
+      label: translate('Shipping · {country}', { country: destination() }),
+      amount: value ? formatDisplay(value.shippingCents / 100) : '—',
+      detail: ''
+    },
+    {
+      key: 'taxes',
+      label: translate('Estimated taxes · {country}', { country: destination() }),
+      amount: value ? formatDisplay(value.taxCents / 100) : '—',
+      detail: ''
     }
-    return [
-      {
-        key: 'shipping',
-        label: translate('Shipping · {country}', { country: destination() }),
-        amount: value ? formatDisplay(value.shippingCents / 100) : '—',
-        detail: ''
-      },
-      {
-        key: 'taxes',
-        label: translate('Estimated taxes · {country}', { country: destination() }),
-        amount: value ? formatDisplay(value.taxCents / 100) : '—',
-        detail: ''
-      }
-    ];
-  };
+  ];
   return computed(() => {
     if (amountChoice.value || !item.value) return [];
     const multiple = quantity.value > 1;

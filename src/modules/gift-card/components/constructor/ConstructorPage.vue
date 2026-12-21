@@ -1,27 +1,47 @@
 <template>
-  <main class="gift-card-constructor has-mobile-sticky-bar" :class="{ '-step2': step === 2 }">
+  <main
+    ref="root"
+    class="gift-card-constructor has-mobile-sticky-bar"
+    :class="`-step${step}`"
+  >
     <slot name="hero" :scheduling="schedulingAvailable" />
 
     <section class="_constructor">
       <header class="_heading">
         <ol class="_stepper">
-          <li class="_step" :class="step === 1 ? '-active' : '-done'" :aria-current="step === 1 ? 'step' : undefined">
-            <span class="_step-circle" aria-hidden="true">
-              <svg v-if="step === 2" viewBox="0 0 16 16" width="16" height="16"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              <template v-else>1</template>
-            </span>
-            <span class="_step-label">{{ $t(config.copy.stepOneTitle) }}</span>
-          </li>
-          <li class="_step-line" aria-hidden="true" />
-          <li class="_step" :class="{ '-active': step === 2 }" :aria-current="step === 2 ? 'step' : undefined">
-            <span class="_step-circle" aria-hidden="true">2</span>
-            <span class="_step-label">{{ $t('Personalize & send') }}</span>
-          </li>
+          <template v-for="(name, index) in stepNames">
+            <li v-if="index" :key="`line-${index}`" class="_step-line" aria-hidden="true" />
+            <li
+              :key="name"
+              class="_step"
+              :class="stepState(index + 1)"
+            >
+              <button
+                type="button"
+                class="_step-button"
+                :disabled="stepState(index + 1) !== '-done'"
+                :aria-current="step === index + 1 ? 'step' : undefined"
+                :data-step="index + 1"
+                @click="goTo(index + 1)"
+              >
+                <span class="_step-circle" aria-hidden="true">
+                  <svg v-if="stepState(index + 1) === '-done'" viewBox="0 0 16 16" width="16" height="16"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  <template v-else>{{ index + 1 }}</template>
+                </span>
+                <span class="_step-label">{{ $t(name) }}</span>
+              </button>
+            </li>
+          </template>
         </ol>
 
         <div class="_title-row">
-          <SfButton v-if="step === 2" type="button" class="_back sf-button--pure" @click="step = 1">
-            {{ $t('← Back to step 1') }}
+          <SfButton
+            v-if="step > 1"
+            type="button"
+            class="_back sf-button--pure"
+            @click="back"
+          >
+            ← {{ $t('Back') }}
           </SfButton>
           <SfHeading
             class="_step-title sf-heading--no-underline"
@@ -29,6 +49,10 @@
             :title="stepTitle"
           />
         </div>
+
+        <p v-if="step === 1" class="_intro">
+          {{ $t('You’ll choose the gift card amount in the next step.') }}
+        </p>
       </header>
 
       <p
@@ -40,124 +64,156 @@
         {{ $t('Gift options could not be loaded. Please try again later.') }}
       </p>
 
-      <div
-        class="_layout"
-        :class="{ '-step2': step === 2 }"
-      >
-        <constructor-selection
-          ref="selectionControl"
-          v-show="step === 1"
-          v-model="selection"
-          class="_step1"
-          :config="config"
-          :memorial-preferences="memorialPreferences"
-          :product-options="productOptions"
-          :country-options="countryOptions"
-          :state-options="stateOptions"
-          :show-state="showUsState"
-          :upgrades="upgradeOptions"
-          :upgrades-amount="upgradesPrice"
-          :shipping-label="shippingLabel"
-          :shipping-amount="shippingAmount"
-          :taxes-label="taxesLabel"
-          :taxes-amount="taxesAmount"
-          :presets="amountPresets"
-          :minimum="Number(cardProduct && cardProduct.am_open_amount_min)"
-          :maximum="Number(cardProduct && cardProduct.am_open_amount_max)"
-          :amount-error="amountError"
+      <div class="_layout">
+        <constructor-preview-panel
+          class="_panel"
+          :step="step"
+          :template="selectedDesign"
+          :recipient="recipient"
+          :sender="sender"
+          :message="message"
+          :balance="amount"
+          :value-text="formattedAmount"
+          :for-label="forLabel"
+          :guide-link="guideLinkOnCard"
+          @edit="editCard"
+          @show-guide="showGuide"
         />
 
-        <div v-if="step === 2" ref="previewAnchor" class="_preview">
-          <constructor-preview-panel
-            v-model="designId"
-            :template="selectedDesign"
-            :designs="pickerDesigns"
-            :show-designs="step === 2"
-            :recipient="recipient"
-            :sender="sender"
-            :message="message"
-            :balance="amount"
-          />
-        </div>
+        <div class="_content">
+          <template v-if="step === 1">
+            <constructor-personal
+              ref="personal"
+              :designs="pickerDesigns"
+              :design-id="designId"
+              :memorial-enabled="config.memorialEnabled"
+              :memorial="memorialChecked"
+              :recipient="recipient"
+              :sender="sender"
+              :message="message"
+              :message-placeholder="messagePlaceholder"
+              :card-fonts="cardFonts"
+              @update:design-id="designId = $event"
+              @update:memorial="memorialChecked = $event"
+              @update:recipient="recipient = $event"
+              @update:sender="sender = $event"
+              @update:message="message = $event"
+            >
+              <SfButton
+                type="button"
+                class="_next sf-button--full-width desktop-only"
+                data-next
+                @click="next"
+              >
+                {{ returnToDelivery ? $t('Save and return to delivery') : $t('Next: Choose an amount') }}
+              </SfButton>
+            </constructor-personal>
+          </template>
 
-        <constructor-fields
-          ref="fields"
-          v-show="step === 2"
-          v-model="personalization"
-          class="_fields"
-          :timezone-options="constructorTimezoneOptions"
-          :christmas-available="christmasAvailable"
-          :christmas-error="christmasError"
-          :delivery-time="deliveryTime"
-          :recipient-copy="recipientCopy"
-          :message-placeholder="messagePlaceholder"
-          :ready="canContinue"
-          :submitting="submitting"
-          :card-fonts="cardFonts"
-          @submit="submit"
-          @show-preview="showPreview"
-        >
-          <template #summary>
+          <template v-else-if="step === 2">
+            <constructor-selection
+              v-model="selection"
+              :config="config"
+              :product-options="productOptions"
+              :country-options="countryOptions"
+              :state-options="stateOptions"
+              :show-state="showUsState"
+              :upgrades="upgradeOptions"
+              :upgrades-amount="upgradesPrice"
+              :shipping-label="shippingLabel"
+              :shipping-amount="shippingAmount"
+              :taxes-label="taxesLabel"
+              :taxes-amount="taxesAmount"
+              :shipping-help="recipientCopy.shippingHelp"
+              :charges-off-note="recipientCopy.chargesOffNote"
+              :upgrades-help="recipientCopy.upgradesHelp"
+              :presets="amountPresets"
+              :minimum="Number(cardProduct && cardProduct.am_open_amount_min)"
+              :maximum="Number(cardProduct && cardProduct.am_open_amount_max)"
+              :amount-error="amountError"
+            />
+
+            <constructor-summary
+              class="_calculation"
+              :rows="summaryRows"
+              :explanation="valueExplanation"
+              :card-title="$t(config.copy.summaryCardTitle).toString()"
+              :arrival-note="$t(config.copy.arrivalNote(schedulingAvailable)).toString()"
+              :rates-status="productId ? ratesStatus : 'amount'"
+              :country="countryName"
+              :amount="formattedAmount"
+            />
+          </template>
+
+          <template v-else>
             <constructor-mini-summary
+              v-if="item || amountChoice"
               :label="recapLabel"
-              v-if="(item || amountChoice) && step === 2"
               :recap="giftRecap"
               :amount="formattedAmount"
               :balance="recipientCopy.balance"
-              @edit="step = 1"
+              :rows="amountChoice ? [] : summaryRows"
+              :charges-note="chargesNote"
+              :rounding-note="roundingNote"
+              :amount-only-note="amountOnlyNote"
+              :open="detailsOpen"
+              @toggle="detailsOpen = $event"
+              @edit="editAmount"
+            />
+
+            <constructor-delivery-fields
+              ref="deliveryFields"
+              v-model="deliveryValue"
+              :timezone-options="constructorTimezoneOptions"
+              :christmas-available="christmasAvailable"
+              :christmas-error="christmasError"
+              :delivery-time="deliveryTime"
+              :recipient-copy="recipientCopy"
+              :ready="canContinue"
+              :submitting="submitting"
+              @submit="submit"
+              @show-guide="showGuide"
             />
           </template>
-        </constructor-fields>
-
-        <div v-if="step === 1" class="_summary">
-          <constructor-summary
-            :rows="summaryRows"
-            :explanation="valueExplanation"
-            :title="$t(config.copy.summaryTitle).toString()"
-            :card-title="$t(config.copy.summaryCardTitle).toString()"
-            :arrival-note="$t(config.copy.arrivalNote(schedulingAvailable)).toString()"
-            :rates-status="productId ? ratesStatus : 'amount'"
-            :country="countryName"
-            :amount="formattedAmount"
-            @next="next"
-          >
-            <template #preview>
-              <constructor-preview
-                v-if="selectedDesign"
-                :template="selectedDesign"
-                :recipient="recipient"
-                :sender="sender"
-                :message="message"
-                :balance="amount"
-              />
-            </template>
-          </constructor-summary>
         </div>
       </div>
-      <slot v-if="step === 1" name="promotion" />
-      <div class="_mobile-bar">
+
+      <div class="_bar">
         <div class="_bar-value">
           <span>{{ $t('Gift card value') }}</span>
-          <strong>{{ formattedAmount || '—' }}</strong>
+          <strong :class="{ '-unknown': !formattedAmount }">{{ formattedAmount || '—' }}</strong>
         </div>
-        <SfButton v-if="step === 1" type="button" class="_bar-action" @click="next">
-          {{ $t('Next') }}
-        </SfButton>
-        <SfButton v-else type="button" class="_bar-action" :disabled="submitting" @click="submitFromBar">
-          {{ $t('Add to Cart') }}
-        </SfButton>
+
+        <div class="_bar-end">
+          <span class="_bar-note desktop-only" aria-live="polite">{{ step === 2 && !canContinue ? $t('Choose an amount to continue.') : '' }}</span>
+          <SfButton
+            type="button"
+            class="_bar-action"
+            data-bar-action
+            :disabled="barDisabled"
+            @click="barAction"
+          >
+            <span class="desktop-only">{{ barLabel.desktop }}</span>
+            <span class="mobile-only">{{ barLabel.mobile }}</span>
+          </SfButton>
+        </div>
       </div>
+
+      <slot name="promotion" />
     </section>
 
     <slot name="how-it-works" :scheduling="schedulingAvailable" />
     <slot name="reviews" />
     <slot name="faq" :scheduling="schedulingAvailable" />
+
+    <constructor-print-guide :visible="guideOpen" @close="closeGuide" />
   </main>
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, nextTick, onMounted, PropType, ref, watch } from 'vue';
+import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, PropType, ref, watch } from 'vue';
 import { SfButton, SfHeading } from '@storefront-ui/vue';
+import { useI18n, useRoute } from '@vue-storefront/core/application-services';
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import { emitPageRenderedEvent, ProductEvent } from 'src/modules/shared';
 import { usesCardFormat } from '../../helpers/card-text-fit';
@@ -166,11 +222,14 @@ import { useDesignImagePreload } from '../../composables/use-design-image-preloa
 import { useConstructorCopy } from '../../composables/use-constructor-copy';
 import { useConstructor } from '../../composables/use-constructor';
 import ConstructorPreviewPanel from './ConstructorPreviewPanel.vue';
-import ConstructorPreview from './ConstructorPreview.vue';
+import ConstructorPersonal from './ConstructorPersonal.vue';
 import ConstructorSelection from './ConstructorSelection.vue';
-import ConstructorFields from './ConstructorFields.vue';
+import ConstructorDeliveryFields from './ConstructorDeliveryFields.vue';
 import ConstructorSummary from './ConstructorSummary.vue';
 import ConstructorMiniSummary from './ConstructorMiniSummary.vue';
+import ConstructorPrintGuide from './ConstructorPrintGuide.vue';
+
+const stepNames = ['Personalize', 'Amount', 'Delivery'];
 
 export default defineComponent({
   name: 'GiftCardConstructor',
@@ -178,11 +237,12 @@ export default defineComponent({
     SfHeading,
     SfButton,
     ConstructorPreviewPanel,
-    ConstructorPreview,
+    ConstructorPersonal,
     ConstructorSelection,
-    ConstructorFields,
+    ConstructorDeliveryFields,
     ConstructorSummary,
-    ConstructorMiniSummary
+    ConstructorMiniSummary,
+    ConstructorPrintGuide
   },
   props: {
     config: {
@@ -191,21 +251,77 @@ export default defineComponent({
     }
   },
   setup (props) {
+    const i18n = useI18n();
+    const route = useRoute();
     const state = useConstructor(props.config);
+    const copy = useConstructorCopy(props.config, state);
     useDesignImagePreload(state.designs, { memorialFirst: props.config.memorialEnabled });
-    const previewAnchor = ref<HTMLElement | null>(null);
+    const root = ref<HTMLElement | null>(null);
     const catalogAlert = ref<HTMLElement | null>(null);
-    const selectionControl = ref<{ scrollToAmount: () => void } | null>(null);
-    const fields = ref<{ onSubmit: () => Promise<void>; focusRecipient: () => void } | null>(null);
-    const next = () => {
-      if (state.canContinue.value) {
-        state.step.value = 2;
-        nextTick(() => fields.value?.focusRecipient());
-      } else if (state.amount.value !== undefined) catalogAlert.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      else selectionControl.value?.scrollToAmount();
+    const personal = ref<{ validate: () => Promise<boolean>; focusRecipient: () => void } | null>(null);
+    const deliveryFields = ref<{ onSubmit: () => Promise<void> } | null>(null);
+    const detailsOpen = ref(false);
+    const guideOpen = ref(false);
+    let guideOpener: HTMLElement | null = null;
+    const { step, returnToDelivery, canContinue } = state;
+
+    // Completed steps are the only actionable ones; during a direct card edit that is Delivery alone.
+    const stepState = (index: number) => {
+      if (index === step.value) return '-active';
+      if (returnToDelivery.value) return index === 3 ? '-done' : '';
+      return index < step.value ? '-done' : '';
     };
-    const showPreview = () => previewAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    const submitFromBar = () => fields.value?.onSubmit();
+    const scrollToTop = async () => {
+      await nextTick();
+      const top = root.value?.querySelector('._constructor')?.getBoundingClientRect().top ?? 0;
+      const header = Number.parseFloat(root.value?.style.getPropertyValue('--site-header-height') || '0');
+      window.scrollTo({ top: Math.max(0, top + window.scrollY - header) });
+    };
+    const open = (target: 1 | 2 | 3) => {
+      step.value = target;
+      return scrollToTop();
+    };
+    const editCard = () => {
+      returnToDelivery.value = true;
+      return open(1);
+    };
+    const editAmount = () => open(2);
+    const back = () => open(step.value === 3 ? 2 : 1);
+    async function next () {
+      if (step.value === 1) {
+        if (!(await personal.value?.validate())) return;
+        const direct = returnToDelivery.value;
+        returnToDelivery.value = false;
+        await open(direct && canContinue.value ? 3 : 2);
+        return;
+      }
+      if (step.value === 2 && canContinue.value) await open(3);
+    }
+    function goTo (target: number) {
+      if (stepState(target) !== '-done') return;
+      if (target === 3) return next();
+      if (target === 1 && step.value === 3) return editCard();
+      return open(target as 1 | 2);
+    }
+    const barAction = () => step.value === 3 ? deliveryFields.value?.onSubmit() : next();
+    const barDisabled = computed(() => step.value === 2 ? !canContinue.value : step.value === 3 && (!canContinue.value || state.submitting.value));
+    const barLabel = computed(() => {
+      const mobile = step.value === 3 ? i18n.t('Add to Cart').toString() : i18n.t('Next').toString();
+      return { mobile, desktop: step.value === 2 ? i18n.t('Next: Delivery').toString() : mobile };
+    });
+
+    const showGuide = () => {
+      guideOpener = document.activeElement as HTMLElement | null;
+      guideOpen.value = true;
+    };
+    const closeGuide = async () => {
+      guideOpen.value = false;
+      await nextTick();
+      guideOpener?.focus({ preventScroll: true });
+    };
+    // One guide link per step: under the card on Personalize, among its links on Amount, and on Delivery beside the active destination.
+    const guideLinkOnCard = computed(() => step.value === 2 || (step.value === 3 && !state.emailToMe.value));
+
     const selection = computed({
       get: () => ({
         product: state.productId.value,
@@ -213,7 +329,7 @@ export default defineComponent({
         country: state.country.value,
         usState: state.usState.value,
         preferences: state.preferences.value,
-        memorialAnswer: state.memorialAnswer.value,
+        includeCharges: state.includeCharges.value,
         amountChoice: state.amountChoice.value,
         customAmount: state.customAmount.value
       }),
@@ -223,37 +339,42 @@ export default defineComponent({
         state.country.value = value.country;
         state.usState.value = value.usState;
         state.preferences.value = value.preferences;
-        state.memorialAnswer.value = value.memorialAnswer;
+        state.includeCharges.value = value.includeCharges;
         state.amountChoice.value = value.amountChoice;
         state.customAmount.value = value.customAmount;
       }
     });
-    const personalization = computed({
+    const deliveryValue = computed({
       get: () => ({
-        recipient: state.recipient.value,
         email: state.email.value,
         emailToMe: state.emailToMe.value,
         buyerEmail: state.buyerEmail.value,
-        sender: state.sender.value,
-        message: state.message.value,
         delivery: state.delivery.value,
         deliveryDate: state.deliveryDate.value,
         timezone: state.timezone.value
       }),
       set: value => {
-        state.recipient.value = value.recipient;
         state.email.value = value.email;
         state.emailToMe.value = value.emailToMe;
         state.buyerEmail.value = value.buyerEmail;
-        state.sender.value = value.sender;
-        state.message.value = value.message;
         state.delivery.value = value.delivery;
         state.deliveryDate.value = value.deliveryDate;
         state.timezone.value = value.timezone;
       }
     });
+
+    // The card panel stays below the sticky site header, so its offset follows that header's height.
+    let headerObserver: ResizeObserver | undefined;
     onMounted(() => {
       emitPageRenderedEvent();
+      const header = document.querySelector('._floating-elements');
+      if (header && root.value) {
+        const update = () => root.value?.style.setProperty('--site-header-height', `${header.getBoundingClientRect().height}px`);
+        update();
+        headerObserver = new ResizeObserver(update);
+        headerObserver.observe(header);
+      }
+      if (route.hash === '#printing') showGuide();
       if (state.cardProduct.value) {
         EventBus.$emit(ProductEvent.PRODUCT_PAGE_SHOW, state.cardProduct.value);
         return;
@@ -264,16 +385,53 @@ export default defineComponent({
         EventBus.$emit(ProductEvent.PRODUCT_PAGE_SHOW, product);
       });
     });
+    onBeforeUnmount(() => headerObserver?.disconnect());
+
     // The selected card's font for each field, when it prints with the card format's faces.
     const cardFonts = computed(() => {
       const design = state.selectedDesign.value;
       if (!design || !usesCardFormat(design.cardFormat)) return undefined;
       return Object.fromEntries(design.fields.map(field => [field.name, field.fontFamily]));
     });
-    const memorialPreferences = props.config.products
-      .flatMap(product => product.memorialSkus || [])
-      .map(props.config.preferenceFor);
-    return { ...state, ...useConstructorCopy(props.config, state), cardFonts, memorialPreferences, selection, personalization, previewAnchor, catalogAlert, selectionControl, fields, next, showPreview, submitFromBar };
+    const forLabel = computed(() => {
+      const name = state.recipient.value.trim();
+      return name ? i18n.t('For {name}', { name }).toString() : i18n.t('For your recipient').toString();
+    });
+    const chargesNote = computed(() => state.includeCharges.value
+      ? i18n.t('Includes estimated shipping & tax to {country}', { country: copy.countryName.value }).toString()
+      : i18n.t('Shipping & tax not included').toString());
+    const amountOnlyNote = computed(() => !state.amountChoice.value && !state.includeCharges.value
+      ? i18n.t('Only the amount is added to the cart. The product and upgrades are just how you estimated it.').toString()
+      : '');
+    return {
+      ...state,
+      ...copy,
+      stepNames,
+      cardFonts,
+      forLabel,
+      chargesNote,
+      amountOnlyNote,
+      selection,
+      deliveryValue,
+      root,
+      catalogAlert,
+      personal,
+      deliveryFields,
+      detailsOpen,
+      guideOpen,
+      guideLinkOnCard,
+      barDisabled,
+      barLabel,
+      stepState,
+      goTo,
+      back,
+      next,
+      editCard,
+      editAmount,
+      barAction,
+      showGuide,
+      closeGuide
+    };
   }
 });
 </script>
@@ -282,28 +440,28 @@ export default defineComponent({
 @import '~@storefront-ui/shared/styles/helpers/breakpoints';
 @import './form';
 
-$summary-width: 22.5rem;
 $step-circle-size: 2.25rem;
 $step-circle-mobile-size: 1.75rem;
 $step-line-width: 3.75rem;
 $step-todo-background: #e2e5ec;
 $back-column-width: 7.5rem;
+$amount-bar-height: 5.375rem;
 
 .gift-card-constructor {
   @include constructor-form;
 
-  ._mobile-bar {
-    display: none;
+  &.-step2 {
+    --amount-bar-height: #{$amount-bar-height};
   }
 
   ._constructor {
     display: flex;
     flex-direction: column;
     gap: 2rem;
-    box-sizing: content-box;
-    max-width: $constructor-max-width;
+    box-sizing: border-box;
+    max-width: 1190px;
     margin: auto;
-    padding: 3rem var(--spacer-base) 5rem;
+    padding: 3rem 2rem 2rem;
     color: $constructor-text;
   }
 
@@ -311,7 +469,7 @@ $back-column-width: 7.5rem;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2rem;
+    gap: 1.5rem;
   }
 
   ._stepper {
@@ -323,19 +481,38 @@ $back-column-width: 7.5rem;
     list-style: none;
   }
 
-  ._step {
+  ._step-button {
     display: flex;
     align-items: center;
     gap: var(--spacer-base);
+    padding: 0;
+    border: 0;
+    background: none;
     color: $constructor-muted;
+    font: inherit;
     font-size: 0.9375rem;
     line-height: 1.35;
+    cursor: default;
 
-    &.-active,
-    &.-done {
-      color: $constructor-text;
-      font-weight: var(--font-bold);
+    &:not(:disabled) {
+      cursor: pointer;
+
+      &:hover ._step-label {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
     }
+
+    &:focus-visible {
+      outline: 2px solid var(--gift-card-accent);
+      outline-offset: 4px;
+    }
+  }
+
+  ._step.-active ._step-button,
+  ._step.-done ._step-button {
+    color: $constructor-text;
+    font-weight: var(--font-bold);
   }
 
   ._step-circle {
@@ -349,7 +526,6 @@ $back-column-width: 7.5rem;
     color: $constructor-muted;
     font-size: 1rem;
     font-weight: var(--font-bold);
-
   }
 
   ._step.-active ._step-circle,
@@ -392,41 +568,51 @@ $back-column-width: 7.5rem;
     grid-column: 2;
     line-height: 1.2;
     text-align: center;
+    text-wrap: balance;
+  }
+
+  ._back:not(:first-child) ~ ._step-title {
+    grid-column: 2;
+  }
+
+  ._intro {
+    margin: -0.75rem 0 0;
+    color: $constructor-muted;
+    text-align: center;
   }
 
   ._layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, $summary-width);
-    grid-template-areas: 'step1 summary';
-    gap: 2.5rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 3.25rem;
     align-items: start;
+  }
 
-    &.-step2 {
-      grid-template-areas: 'preview fields';
+  // The card stays in view below the site header while the form scrolls; very short windows scroll it with the page.
+  ._panel {
+    position: sticky;
+    top: calc(var(--site-header-height, 0px) + 1rem);
+    border: $constructor-border-width solid $constructor-border;
+    border-radius: $constructor-card-radius;
+    background: var(--c-white);
+
+    @media (max-height: 569px) {
+      position: static;
     }
   }
 
-  ._step1 {
-    grid-area: step1;
-  }
-
-  ._preview {
-    grid-area: preview;
-  }
-
-  ._summary {
-    grid-area: summary;
-  }
-
-  ._fields {
-    grid-area: fields;
-  }
-
-  ._step1,
-  ._preview,
-  ._summary,
-  ._fields {
+  ._content {
     min-width: 0;
+  }
+
+  ._next {
+    @include constructor-action;
+
+    margin-top: 2rem;
+  }
+
+  ._calculation {
+    margin-top: 2.5rem;
   }
 
   ._error {
@@ -435,10 +621,67 @@ $back-column-width: 7.5rem;
     text-align: center;
   }
 
-  @include for-mobile {
-    // The fixed bar's clearance follows all page content, so sections keep their own spacing.
-    padding-bottom: var(--mobile-sticky-bar-height);
+  // The bar holds the value and the only primary action on desktop Amount and on every mobile step.
+  ._bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    display: none;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 1rem 0;
+    border-top: 1px solid $constructor-border;
+    background: var(--c-white);
+    box-shadow: 0 -10px 12px -12px rgba(0, 0, 0, 0.15);
+  }
 
+  &.-step2 ._bar {
+    display: flex;
+  }
+
+  ._bar-value {
+    display: flex;
+    flex-direction: column;
+    color: $constructor-muted;
+    font-size: 0.875rem;
+
+    strong {
+      color: var(--gift-card-accent);
+      font-size: 1.5rem;
+      font-weight: var(--font-bold);
+      line-height: 1.2;
+
+      &.-unknown {
+        color: $constructor-muted;
+        font-size: 1rem;
+        font-weight: var(--font-light);
+        line-height: 1.5;
+      }
+    }
+  }
+
+  ._bar-end {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  ._bar-note {
+    color: $constructor-muted;
+    font-size: 0.8125rem;
+    text-align: center;
+  }
+
+  ._bar-action {
+    @include constructor-action;
+
+    min-width: 18rem;
+    --button-padding: 0.875rem 2rem;
+  }
+
+  @include for-mobile {
     ._constructor {
       gap: var(--spacer-lg);
       padding: var(--spacer-lg) var(--spacer-base);
@@ -446,21 +689,21 @@ $back-column-width: 7.5rem;
 
     ._heading {
       align-items: stretch;
-      gap: var(--spacer-lg);
+      gap: var(--spacer-base);
     }
 
     ._stepper {
       justify-content: center;
-      gap: 0.625rem;
+      gap: 0.5rem;
     }
 
-    ._step {
-      gap: 0.625rem;
+    ._step-button {
+      gap: 0.5rem;
       font-size: 0.875rem;
     }
 
     ._step-label {
-      max-width: 5.25rem;
+      max-width: 5.5rem;
     }
 
     ._step-circle {
@@ -471,7 +714,7 @@ $back-column-width: 7.5rem;
     }
 
     ._step-line {
-      width: 1.875rem;
+      width: 1.25rem;
     }
 
     ._title-row {
@@ -491,56 +734,47 @@ $back-column-width: 7.5rem;
       align-self: stretch;
     }
 
-    &.-step2 ._step-title {
+    &:not(.-step1) ._step-title {
       text-align: left;
     }
 
-    ._layout {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: 'step1' 'summary';
-      gap: var(--spacer-lg);
-
-      &.-step2 {
-        grid-template-areas: 'preview' 'fields';
-      }
+    ._intro {
+      margin: -0.5rem 0 0;
+      font-size: 0.9375rem;
     }
 
-    ._mobile-bar {
-      position: fixed;
-      z-index: 20;
-      bottom: 0;
-      left: 0;
-      right: 0;
+    ._layout {
       display: flex;
-      box-sizing: border-box;
-      height: var(--mobile-sticky-bar-height);
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--spacer-lg);
+    }
+
+    ._panel {
+      position: static;
+      border: 0;
+    }
+
+    ._calculation {
+      margin-top: var(--spacer-lg);
+    }
+
+    ._bar {
+      display: flex;
       gap: 0.75rem;
       padding: 0 var(--spacer-base);
-      border-top: 1px solid $constructor-border;
-      background: var(--c-white);
+      margin: 0 calc(var(--spacer-base) * -1);
+      height: 4.5rem;
       box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
     }
 
-    ._bar-value {
-      display: flex;
-      flex-direction: column;
-      color: $constructor-muted;
-      font-size: 0.875rem;
-
-      strong {
-        color: var(--gift-card-accent);
-        font-size: 1.375rem;
-        font-weight: var(--font-bold);
-        line-height: 1.2;
-      }
+    ._bar-value strong {
+      font-size: 1.375rem;
     }
 
     ._bar-action {
-      @include constructor-action;
-
       min-width: min(10.5rem, 50%);
+      --button-padding: 0.8125rem;
     }
   }
 }

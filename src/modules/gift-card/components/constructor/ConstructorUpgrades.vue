@@ -7,7 +7,7 @@
     />
 
     <p class="_help">
-      {{ $t('We’ll add the cost to your gift card. Your friend gets to choose the upgrades when they order.') }}
+      {{ help }}
     </p>
 
     <div class="_box _widget">
@@ -89,6 +89,10 @@ export default defineComponent({
       required: true
     },
     amount: {
+      type: String,
+      required: true
+    },
+    help: {
       type: String,
       required: true
     }

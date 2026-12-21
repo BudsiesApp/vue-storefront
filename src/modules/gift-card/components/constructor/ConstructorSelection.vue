@@ -1,38 +1,7 @@
 <template>
   <div class="constructor-selection">
-    <section v-if="config.memorialEnabled" class="_block _memorial">
-      <SfHeading
-        id="constructor-memorial-label"
-        class="_question sf-heading--left sf-heading--no-underline"
-        :level="3"
-        :title="$t('Is this gift for someone who has lost a pet?')"
-      />
-
-      <div class="_answers" role="radiogroup" aria-labelledby="constructor-memorial-label">
-        <label class="_answer">
-          <input v-model="memorialAnswer" type="radio" name="constructor-memorial" value="yes" class="_answer-input">
-          {{ $t('Yes') }}
-        </label>
-        <label class="_answer">
-          <input v-model="memorialAnswer" type="radio" name="constructor-memorial" value="no" class="_answer-input">
-          {{ $t('No') }}
-        </label>
-      </div>
-    </section>
-
     <section class="_block _amount">
-      <SfHeading
-        id="constructor-amount-label"
-        class="_question sf-heading--left sf-heading--no-underline"
-        :level="3"
-        :title="$t('Already have a budget in mind?')"
-      />
-
-      <p class="_help">
-        {{ $t('Choose your own gift card amount.') }}
-      </p>
-
-      <div ref="amountSelector" class="_amounts" role="group" aria-labelledby="constructor-amount-label">
+      <div class="_amounts" role="group" :aria-label="$t('Gift card amount').toString()">
         <SfButton
           v-for="preset in presets"
           :key="preset"
@@ -51,7 +20,7 @@
         >
           {{ $t('Other amount') }}
         </SfButton>
-        <label v-if="amountChoice === 'other'" ref="amountAnchor" class="_custom-amount">
+        <label v-if="amountChoice === 'other'" class="_custom-amount">
           <span class="_custom-amount-label">{{ $t('Amount in USD') }}</span>
           <span class="_custom-amount-input">
             <span class="_dollar" aria-hidden="true">$</span>
@@ -74,16 +43,15 @@
       </div>
     </section>
 
-    <section class="_block">
+    <section class="_block _products-section">
       <SfHeading
         id="constructor-product-label"
         class="_question sf-heading--left sf-heading--no-underline"
         :level="3"
-        :title="$t('Not sure how much to give?')"
+        :title="$t('Pick a product to estimate the total.')"
       />
 
       <p class="_help">
-        {{ $t('Use our calculator to find out.') }}
         {{ $t(config.copy.productsHelp) }}
       </p>
 
@@ -174,62 +142,93 @@
     </section>
 
     <section v-if="product" class="_block _ship">
-      <label id="constructor-country-label" class="_field-label">
-        {{ $t('Recipient’s shipping country') }} *
-      </label>
-
-      <MMultiselect
-        v-model="country"
-        class="_destination _country"
-        name="constructor-country"
-        id-field="code"
-        label-field="name"
-        labelled-by="constructor-country-label"
-        autocomplete=""
-        :options="countryOptions"
+      <SfHeading
+        class="_question sf-heading--left sf-heading--no-underline"
+        :level="3"
+        :title="$t('Shipping & tax')"
       />
 
-      <template v-if="showState">
-        <label id="constructor-state-label" class="_field-label _state-label">
-          {{ $t('Recipient’s state (optional)') }}
+      <p class="_help">
+        {{ shippingHelp }}
+      </p>
+
+      <div class="_box _widget">
+        <label class="_switch-row">
+          <strong id="constructor-charges-title" class="_switch-title">{{ $t('Include estimated shipping & tax') }}</strong>
+          <input
+            v-model="includeCharges"
+            type="checkbox"
+            role="switch"
+            name="constructor-charges"
+            aria-labelledby="constructor-charges-title"
+            class="_switch-input"
+          >
+          <span class="_switch" aria-hidden="true" />
         </label>
 
-        <MMultiselect
-          v-model="usState"
-          class="_destination _state"
-          name="constructor-state"
-          id-field="value"
-          label-field="name"
-          labelled-by="constructor-state-label"
-          autocomplete=""
-          :options="stateOptions"
-          :required="false"
-          :prevent-deselect="true"
-          :preserve-order="true"
-          :search-fields="['name', 'code']"
-        />
-      </template>
+        <div v-if="includeCharges" class="_destination-fields">
+          <label id="constructor-country-label" class="_field-label">
+            {{ $t('Recipient’s shipping country') }} *
+          </label>
 
-      <div class="_shipping">
-        <div class="_shipping-row">
-          <span class="_shipping-label">
-            {{ shippingLabel }}<span class="mobile-only">: {{ shippingAmount || '—' }}</span>
-          </span>
+          <MMultiselect
+            v-model="country"
+            class="_destination _country"
+            name="constructor-country"
+            id-field="code"
+            label-field="name"
+            labelled-by="constructor-country-label"
+            autocomplete=""
+            :options="countryOptions"
+          />
 
-          <span class="_shipping-price desktop-only">
-            {{ shippingAmount || '—' }}
-          </span>
+          <template v-if="showState">
+            <label id="constructor-state-label" class="_field-label _state-label">
+              {{ $t('Recipient’s state (optional)') }}
+            </label>
+
+            <MMultiselect
+              v-model="usState"
+              class="_destination _state"
+              name="constructor-state"
+              id-field="value"
+              label-field="name"
+              labelled-by="constructor-state-label"
+              autocomplete=""
+              :options="stateOptions"
+              :required="false"
+              :prevent-deselect="true"
+              :preserve-order="true"
+              :search-fields="['name', 'code']"
+            />
+          </template>
+
+          <div class="_shipping">
+            <div class="_shipping-row">
+              <span class="_shipping-label">
+                {{ shippingLabel }}<span class="mobile-only">: {{ shippingAmount || '—' }}</span>
+              </span>
+
+              <span class="_shipping-price desktop-only">
+                {{ shippingAmount || '—' }}
+              </span>
+            </div>
+
+            <div class="_shipping-row">
+              <span class="_shipping-label">
+                {{ taxesLabel }}<span class="mobile-only">: {{ taxesAmount || '—' }}</span>
+              </span>
+
+              <span class="_shipping-price desktop-only">
+                {{ taxesAmount || '—' }}
+              </span>
+            </div>
+          </div>
         </div>
 
-        <div v-if="config.shippingDisplay === 'separate'" class="_shipping-row">
-          <span class="_shipping-label">
-            {{ taxesLabel }}<span class="mobile-only">: {{ taxesAmount || '—' }}</span>
-          </span>
-
-          <span class="_shipping-price desktop-only">
-            {{ taxesAmount || '—' }}
-          </span>
-        </div>
+        <p v-else class="_off-note">
+          {{ chargesOffNote }}
+        </p>
       </div>
     </section>
 
@@ -241,6 +240,7 @@
       :quantity="quantity"
       :upgrades="upgrades"
       :amount="upgradesAmount"
+      :help="upgradesHelp"
     />
   </div>
 </template>
@@ -252,7 +252,6 @@ import ACustomProductQuantity from 'theme/components/atoms/a-custom-product-quan
 import ConstructorUpgrades from './ConstructorUpgrades.vue';
 import ConstructorUpgradeGroup from './ConstructorUpgradeGroup.vue';
 import type { ConstructorConfig } from '../../helpers/constructor-config';
-import type { GiftCardMemorialAnswer } from '../../types/GiftCardMemorialAnswer';
 import MMultiselect from 'theme/components/molecules/m-multiselect.vue';
 import BaseImage from 'src/modules/budsies/components/BaseImage.vue';
 
@@ -262,7 +261,7 @@ export interface GiftSelection {
   country: string;
   usState: string;
   preferences: string[];
-  memorialAnswer: GiftCardMemorialAnswer;
+  includeCharges: boolean;
   amountChoice: string;
   customAmount: string;
 }
@@ -309,11 +308,6 @@ export default defineComponent({
       type: Object as PropType<ConstructorConfig>,
       required: true
     },
-    /** Preferences of the keepsakes the memorial answer offers. */
-    memorialPreferences: {
-      type: Array as PropType<string[]>,
-      default: () => []
-    },
     productOptions: {
       type: Array as PropType<ProductOption[]>,
       required: true
@@ -354,14 +348,15 @@ export default defineComponent({
       type: String,
       required: true
     },
+    shippingHelp: { type: String, required: true },
+    chargesOffNote: { type: String, required: true },
+    upgradesHelp: { type: String, required: true },
     presets: { type: Array as PropType<number[]>, required: true },
     minimum: { type: Number, default: 0 },
     maximum: { type: Number, default: 0 },
     amountError: { type: String, default: '' }
   },
   setup (props, { emit }) {
-    const amountAnchor = ref<HTMLElement | null>(null);
-    const amountSelector = ref<HTMLElement | null>(null);
     const amountTouched = ref(false);
     watch(() => props.value.amountChoice, () => { amountTouched.value = false; });
     function field<K extends keyof GiftSelection> (key: K) {
@@ -372,15 +367,8 @@ export default defineComponent({
     }
 
     return {
-      amountAnchor,
-      amountSelector,
       amountTouched,
       shownAmountError: computed(() => amountTouched.value ? props.amountError : ''),
-      scrollToAmount: () => {
-        if (props.amountError) amountTouched.value = true;
-        const target = props.amountError ? amountAnchor.value : amountSelector.value;
-        target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      },
       // The first products are the main choices; the rest follow under their own heading.
       productGroups: computed(() => [
         props.productOptions.slice(0, props.config.primaryProductCount),
@@ -400,17 +388,7 @@ export default defineComponent({
       country: field('country'),
       usState: field('usState'),
       preferences: field('preferences'),
-      // A No removes the suggested keepsakes, including ones hidden by the current product, in one update.
-      memorialAnswer: computed({
-        get: () => props.value.memorialAnswer,
-        set: (answer: GiftCardMemorialAnswer) => emit('input', {
-          ...props.value,
-          memorialAnswer: answer,
-          preferences: answer === 'no'
-            ? props.value.preferences.filter(preference => !props.memorialPreferences.includes(preference))
-            : props.value.preferences
-        })
-      })
+      includeCharges: field('includeCharges')
     };
   }
 });
@@ -559,49 +537,8 @@ $stepper-sign-weight: 2px;
     padding-top: 0.25rem;
   }
 
-  ._amount ._amounts,
-  ._memorial ._answers {
-    margin-top: var(--spacer-sm);
-  }
-
-  ._answers {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-
-  ._answer {
-    position: relative;
-    display: inline-flex;
-    justify-content: center;
-    min-width: 4.5rem;
-    padding: 0.5rem 1rem;
-    border: 1px solid $constructor-border;
-    border-radius: $constructor-image-radius;
-    background: var(--c-white);
-    color: $constructor-text;
-    font-size: 0.875rem;
-    font-weight: var(--font-bold);
-    line-height: 1.35;
-    cursor: pointer;
-
-    &:has(input:checked) {
-      border-color: var(--gift-card-accent);
-      box-shadow: inset 0 0 0 2px var(--gift-card-accent);
-      background: $constructor-selected-background;
-    }
-
-    &:has(input:focus-visible) {
-      outline: 2px solid var(--gift-card-accent);
-      outline-offset: 2px;
-    }
-  }
-
-  ._answer-input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
+  ._amount ._amounts {
+    margin-top: 0;
   }
 
   ._other-title {
@@ -816,6 +753,96 @@ $stepper-sign-weight: 2px;
     font-weight: var(--font-bold);
   }
 
+  ._products-section {
+    padding-top: 2.25rem;
+    border-top: $constructor-border-width solid $constructor-divider-light;
+
+    @include for-mobile {
+      padding-top: var(--spacer-lg);
+    }
+  }
+
+  ._box {
+    @include constructor-card;
+
+    overflow: hidden;
+  }
+
+  ._switch-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1rem;
+    cursor: pointer;
+  }
+
+  ._switch-title {
+    font-weight: var(--font-bold);
+  }
+
+  ._switch-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+
+  ._switch {
+    position: relative;
+    flex: none;
+    width: 3.25rem;
+    height: 1.75rem;
+    border-radius: 1.75rem;
+    background: $constructor-border;
+    transition: background-color 0.2s;
+
+    &::after {
+      position: absolute;
+      top: 0.1875rem;
+      left: 0.1875rem;
+      width: 1.375rem;
+      height: 1.375rem;
+      border-radius: 50%;
+      background: var(--c-white);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      content: '';
+      transition: transform 0.2s;
+    }
+  }
+
+  ._switch-input:checked + ._switch {
+    background: var(--gift-card-accent);
+
+    &::after {
+      transform: translateX(1.5rem);
+    }
+  }
+
+  ._switch-input:focus-visible + ._switch {
+    outline: 2px solid var(--gift-card-accent);
+    outline-offset: 2px;
+  }
+
+  ._destination-fields,
+  ._off-note {
+    padding: 1rem;
+    border-top: 1px solid $constructor-divider-light;
+  }
+
+  ._destination-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  ._off-note {
+    margin: 0;
+    color: $constructor-muted;
+    font-size: 0.875rem;
+  }
+
   @include for-mobile {
     ._products {
       grid-template-columns: minmax(0, 1fr);
@@ -843,8 +870,7 @@ $stepper-sign-weight: 2px;
       font-size: 1.0625rem;
     }
 
-    ._amounts button,
-    ._answer {
+    ._amounts button {
       padding: 0.5rem 0.75rem;
       font-size: 0.8125rem;
     }

@@ -5,9 +5,13 @@ import {
   mockGetters,
   selectValue,
   chooseRadio,
+  renderPage,
   renderProductPage,
+  flush,
+  fillNames,
   resetPageState,
-  profileCases
+  profileCases,
+  openDelivery
 } from './constructor-fixtures';
 import Vue from 'vue';
 import ServerError from 'src/modules/shared/types/server-error';
@@ -39,20 +43,22 @@ describe.each(profileCases)('Gift card constructor page: cart payload: %s', (_na
         }]
       }
     };
-    const flush = () => new Promise(resolve => setTimeout(resolve, 0));
     const placeholder = 'Your message will appear here.';
-    const wrapper = await renderProductPage(profile);
+    const wrapper = await renderPage(profile);
     await flush();
-    expect(wrapper.find('._summary .constructor-preview').text()).toBe(placeholder);
-    await wrapper.find('[data-next]').trigger('click');
-    await flush();
+    expect(wrapper.find('.constructor-preview').text()).toBe(placeholder);
     await wrapper.find('#constructor-message').setValue('Merry Christmas');
     expect(wrapper.find('.constructor-preview').text()).toBe('Merry Christmas');
     await wrapper.find('#constructor-message').setValue('');
     expect(wrapper.find('.constructor-preview').text()).toBe(placeholder);
-    await wrapper.find('#constructor-recipient').setValue('Alex');
+    await fillNames(wrapper, 'Alex', 'Sam');
+    await wrapper.find('[data-next]').trigger('click');
+    await flush();
+    expect(wrapper.find('.constructor-preview').text()).toBe(placeholder);
+    await chooseRadio(wrapper, 'product', profile.productId);
+    await openDelivery(wrapper);
+    expect(wrapper.find('.constructor-preview').text()).toBe(placeholder);
     await wrapper.find('#constructor-email').setValue('alex@example.com');
-    await wrapper.find('#constructor-sender').setValue('Sam');
     await wrapper.find('[data-submit]').trigger('click');
     await flush();
     const add = mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem');
@@ -64,10 +70,8 @@ describe.each(profileCases)('Gift card constructor page: cart payload: %s', (_na
     const wrapper = await renderProductPage(profile);
     await wrapper.find(profile.quickPickUpgradeInput).setChecked();
     await wrapper.findAll('.constructor-selection ._amounts button').at(2).trigger('click');
-    await wrapper.find('[data-next]').trigger('click');
-    await wrapper.find('#constructor-recipient').setValue('Alex');
+    await openDelivery(wrapper);
     await wrapper.find('#constructor-email').setValue('alex@example.com');
-    await wrapper.find('#constructor-sender').setValue('Sam');
     await wrapper.find('[data-submit]').trigger('click');
     await new Promise(resolve => setTimeout(resolve, 0));
     const add = mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem');
@@ -82,13 +86,11 @@ describe.each(profileCases)('Gift card constructor page: cart payload: %s', (_na
     mockDispatch.mockImplementation((name: string) => name === 'cart/addItem'
       ? new Promise(resolve => { finish = resolve; }) : Promise.resolve({}));
     const wrapper = await renderProductPage(profile);
-    await wrapper.find('[data-next]').trigger('click');
-    await wrapper.find('#constructor-recipient').setValue('Alex');
+    await openDelivery(wrapper);
     await wrapper.find('#constructor-email').setValue('alex@example.com');
-    await wrapper.find('#constructor-sender').setValue('Sam');
     await wrapper.find('[data-submit]').trigger('click');
     await new Promise(resolve => setTimeout(resolve, 0));
-    await wrapper.find('._mobile-bar button').trigger('click');
+    await wrapper.find('[data-bar-action]').trigger('click');
     expect(mockDispatch.mock.calls.filter(call => call[0] === 'cart/addItem')).toHaveLength(1);
     finish({});
     await new Promise(resolve => setTimeout(resolve, 0));
@@ -102,15 +104,13 @@ describe.each(profileCases)('Gift card constructor page: cart payload: %s', (_na
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
     await wrapper.find('input[name=constructor-upgrades]').setChecked();
     expect(wrapper.text()).toContain(profile.retainedTotal);
-    await wrapper.find('[data-next]').trigger('click');
-    await wrapper.find('#constructor-recipient').setValue('Alex');
+    await openDelivery(wrapper);
     expect(wrapper.text()).not.toContain(profile.coversText);
     await wrapper.find('[data-edit]').trigger('click');
-    await wrapper.find('[data-next]').trigger('click');
-    expect((wrapper.find('#constructor-recipient').element as HTMLInputElement).value).toBe('Alex');
+    await openDelivery(wrapper);
+    expect(wrapper.find('.constructor-preview-panel').text()).toContain('For Alex');
     expect(wrapper.find('input[name="sender_email"]').exists()).toBe(false);
     await wrapper.find('#constructor-email').setValue('alex@example.com');
-    await wrapper.find('#constructor-sender').setValue('Sam');
     await chooseRadio(wrapper, 'delivery', 'christmas');
     await selectValue(wrapper, 'constructor-timezone', 'America/New_York');
     await wrapper.find('[data-submit]').trigger('click');
@@ -129,10 +129,8 @@ describe.each(profileCases)('Gift card constructor page: cart payload: %s', (_na
 
   it('adds no page notification when the cart reported a server rejection', async () => {
     const wrapper = await renderProductPage(profile);
-    await wrapper.find('[data-next]').trigger('click');
-    await wrapper.find('#constructor-recipient').setValue('Alex');
+    await openDelivery(wrapper);
     await wrapper.find('#constructor-email').setValue('alex@example.com');
-    await wrapper.find('#constructor-sender').setValue('Sam');
     await selectValue(wrapper, 'constructor-timezone', 'America/New_York');
     mockDispatch.mockImplementation((name: string) =>
       name === 'cart/addItem' ? Promise.reject(new ServerError('rejected')) : Promise.resolve({})
@@ -145,10 +143,8 @@ describe.each(profileCases)('Gift card constructor page: cart payload: %s', (_na
 
   it('stays on the page with the inputs and shows the error when the cart rejects the card locally', async () => {
     const wrapper = await renderProductPage(profile);
-    await wrapper.find('[data-next]').trigger('click');
-    await wrapper.find('#constructor-recipient').setValue('Alex');
+    await openDelivery(wrapper);
     await wrapper.find('#constructor-email').setValue('alex@example.com');
-    await wrapper.find('#constructor-sender').setValue('Sam');
     await selectValue(wrapper, 'constructor-timezone', 'America/New_York');
     const rejection = { type: 'error', message: 'The product is out of stock and cannot be added to the cart!' };
     mockDispatch.mockImplementation((name: string) =>
@@ -158,33 +154,29 @@ describe.each(profileCases)('Gift card constructor page: cart payload: %s', (_na
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(mockDispatch).toHaveBeenCalledWith('notification/spawnNotification', rejection);
     expect(mockPush).not.toHaveBeenCalled();
-    expect((wrapper.find('#constructor-recipient').element as HTMLInputElement).value).toBe('Alex');
+    expect(wrapper.find('.constructor-preview-panel').text()).toContain('For Alex');
     expect(wrapper.find('[data-submit]').attributes('disabled')).toBeUndefined();
     wrapper.destroy();
   });
 
-  it('validates required fields and sends one card, preventing concurrent submissions', async () => {
-    const wrapper = await renderProductPage(profile);
+  it('validates the address and sends one trimmed card, preventing concurrent submissions', async () => {
+    const wrapper = await renderPage(profile);
+    await fillNames(wrapper, ' Alex Smith ', 'Sam Lee ');
     await wrapper.find('[data-next]').trigger('click');
+    await flush();
+    await chooseRadio(wrapper, 'product', profile.productId);
+    await openDelivery(wrapper);
     const add = wrapper.find('[data-submit]');
     await add.trigger('click');
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(mockDispatch).not.toHaveBeenCalledWith('cart/addItem', expect.anything());
-    await wrapper.find('#constructor-recipient').setValue('Alex ');
-    await Vue.nextTick();
-    expect((wrapper.find('#constructor-recipient').element as HTMLInputElement).value).toBe('Alex ');
-    await wrapper.find('#constructor-recipient').setValue(' Alex Smith ');
     await wrapper.find('#constructor-email').setValue('invalid');
-    await wrapper.find('#constructor-sender').setValue('Sam Lee ');
     await selectValue(wrapper, 'constructor-timezone', 'America/New_York');
     await add.trigger('click');
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(wrapper.text()).toContain('Please, provide the correct email address');
     expect(mockDispatch).not.toHaveBeenCalledWith('cart/addItem', expect.anything());
     await wrapper.find('#constructor-email').setValue('alex@example.com');
-    await wrapper.find('#constructor-message').setValue('x'.repeat(240));
-    expect(wrapper.find('#constructor-message').attributes('maxlength')).toBe('240');
-    expect(wrapper.text()).toContain('240 / 240');
     let finish: (value: any) => void = () => {};
     mockDispatch.mockImplementation((name: string) =>
       name === 'cart/addItem'

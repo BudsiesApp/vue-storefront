@@ -5,7 +5,8 @@ import {
   renderPage,
   renderProductPage,
   resetPageState,
-  profileCases
+  profileCases,
+  openDelivery
 } from './constructor-fixtures';
 import Vue from 'vue';
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
@@ -16,7 +17,7 @@ describe.each(profileCases)('Gift card constructor page: events and sender prefi
   it('reports the gift card product once, even when the buyer moves between steps', async () => {
     const emit = jest.mocked(EventBus.$emit).mockClear();
     const wrapper = await renderProductPage(profile);
-    await wrapper.find('[data-next]').trigger('click');
+    await openDelivery(wrapper);
     await wrapper.find('._back').trigger('click');
     expect(emit.mock.calls.filter(([event]) => event === 'product-page-show')).toEqual([
       ['product-page-show', mockProducts.am_gift_card]
@@ -42,7 +43,7 @@ describe.each(profileCases)('Gift card constructor page: events and sender prefi
     emitPageRenderedEvent.mockClear();
     const wrapper = await renderProductPage(profile);
     expect(emitPageRenderedEvent).toHaveBeenCalledTimes(1);
-    await wrapper.find('[data-next]').trigger('click');
+    await openDelivery(wrapper);
     await wrapper.find('[data-edit]').trigger('click');
     expect(emitPageRenderedEvent).toHaveBeenCalledTimes(1);
     wrapper.destroy();

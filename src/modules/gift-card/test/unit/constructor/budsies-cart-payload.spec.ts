@@ -6,7 +6,8 @@ import {
   chooseRadio,
   renderProductPage,
   resetPageState,
-  profiles
+  profiles,
+  openDelivery
 } from './constructor-fixtures';
 import Vue from 'vue';
 
@@ -25,10 +26,8 @@ describe('Budsies Gift card constructor page: cart payload', () => {
     const wrapper = await renderProductPage(profile);
     await wrapper.find('input[name=constructor-upgrades]').setChecked();
     await chooseRadio(wrapper, 'product', 'commission');
-    await wrapper.find('[data-next]').trigger('click');
-    await wrapper.find('#constructor-recipient').setValue('Alex');
+    await openDelivery(wrapper);
     await wrapper.find('#constructor-email').setValue('alex@example.com');
-    await wrapper.find('#constructor-sender').setValue('Sam');
     await wrapper.find('[data-submit]').trigger('click');
     await new Promise(resolve => setTimeout(resolve, 0));
     const add = mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem');

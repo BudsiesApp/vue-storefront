@@ -6,6 +6,10 @@
       :title="$t('Make it extra special (optional)')"
     />
 
+    <p class="_help">
+      {{ help }}
+    </p>
+
     <div
       class="_box _widget"
       :class="{ '-on': enabled }"
@@ -78,6 +82,10 @@ export default defineComponent({
       required: true
     },
     amount: {
+      type: String,
+      required: true
+    },
+    help: {
       type: String,
       required: true
     }

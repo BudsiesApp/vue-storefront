@@ -18,13 +18,13 @@ describe('Budsies Gift card constructor page: valuation and currency', () => {
 
   beforeEach(resetPageState);
 
-  it('keeps the combined shipping line but hides zero rounding', async () => {
+  it('itemizes shipping and taxes and hides a zero rounding note', async () => {
     const entries = mockGetters['giftCard/shippingAndTaxRates'];
     const loaded = entries['simpleBudsie:US'];
     Vue.set(entries, 'simpleBudsie:US', { status: 'loaded', rates: { ...loaded.rates, prices: { ...loaded.rates.prices, 1: 1600 } } });
     const wrapper = await renderProductPage(profile);
     const summary = wrapper.find('.constructor-summary');
-    expect(summary.text()).toContain('Shipping & taxes');
+    expect(summary.text()).toContain('Shipping · US');
     expect(summary.text()).toContain('$16.00');
     expect(summary.text()).not.toContain('Rounded up to the nearest $5');
     expect(summary.text()).toContain('$155.00');

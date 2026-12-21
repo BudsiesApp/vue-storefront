@@ -52,7 +52,10 @@ export function useConstructor (config: ConstructorConfig) {
   const router = useRouter();
   const i18n = useI18n();
   const translate = (key: string, values: Record<string, string | number> = {}) => i18n.t(key, values).toString();
-  const step = ref(1);
+  const step = ref<1 | 2 | 3>(1);
+  // Set while the card is edited from Delivery, so saving returns straight to it.
+  const returnToDelivery = ref(false);
+  const includeCharges = ref(true);
   const productId = ref('');
   const quantity = ref(1);
   const country = ref('US');
@@ -64,7 +67,7 @@ export function useConstructor (config: ConstructorConfig) {
   const pickedDesignId = ref<number>();
   const recipient = ref('');
   const email = ref('');
-  const emailToMe = ref(false);
+  const emailToMe = ref(true);
   const buyerEmail = ref('');
   const sender = ref('');
   const message = ref('');
@@ -79,12 +82,14 @@ export function useConstructor (config: ConstructorConfig) {
   const schedulingAvailable = computed(() => constructorTimezoneOptions.value.length > 0);
   const delivery = ref<'now' | 'christmas' | 'date'>('now');
   const deliveryDate = ref('');
-  const scheduled = computed(() => delivery.value !== 'now');
+  // Only the recipient's delivery can be scheduled; the buyer's copy always goes immediately.
+  const scheduledDelivery = computed(() => emailToMe.value ? 'now' : delivery.value);
+  const scheduled = computed(() => scheduledDelivery.value !== 'now');
   const christmasAvailable = ref(false);
   const seasonYear = ref(0);
   const christmasError = ref(false);
   const timezone = ref('');
-  watch(config.recipientCalendarCheck ? [delivery, timezone] : [delivery], () => { christmasError.value = false; });
+  watch(config.recipientCalendarCheck ? [delivery, timezone, emailToMe] : [delivery, emailToMe], () => { christmasError.value = false; });
   const deliveryTime = computed(() =>
     constructorTimezoneOptions.value.length ? formatConstructorDeliveryTime(giftCardSettings.value?.deliveryTime ?? '') : '');
   const submitting = ref(false);
@@ -136,12 +141,13 @@ export function useConstructor (config: ConstructorConfig) {
   const ratesEntry = computed<ShippingAndTaxRatesEntry | undefined>(() =>
     store.getters['giftCard/shippingAndTaxRates'][ratesKey.value]);
   const ratesStatus = computed(() => {
+    if (!includeCharges.value) return 'excluded';
     const entry = ratesEntry.value;
     if (!entry || entry.status === 'loading') return 'loading';
     if (entry.status === 'failed') return 'failed';
     return entry.rates.prices[quantity.value] === null ? 'unavailable' : 'ready';
   });
-  const showUsState = computed(() => !!productId.value && country.value === 'US');
+  const showUsState = computed(() => !!productId.value && includeCharges.value && country.value === 'US');
   const stateOptions: { value: string; name: string; code?: string }[] = [
     { value: unknownUsState, name: translate('I don\'t know') },
     ...usStates.map(({ id, name, code }) => ({ value: String(id), name, code }))
@@ -151,6 +157,9 @@ export function useConstructor (config: ConstructorConfig) {
       ? stateOptions.find(option => option.value === usState.value)?.name || ''
       : '');
   const valuation = computed(() => {
+    if (item.value && !includeCharges.value) {
+      return constructorValuation({ ...item.value, upgrades: active.value }, quantity.value, upgradesEnabled.value, 0, 0, 0);
+    }
     const entry = ratesEntry.value;
     if (!item.value || !entry || entry.status !== 'loaded') return undefined;
     const shipping = entry.rates.prices[quantity.value];
@@ -211,6 +220,17 @@ export function useConstructor (config: ConstructorConfig) {
       };
     })
   );
+  const memorialPreferences = config.memorialEnabled
+    ? config.products.flatMap(definition => definition.memorialSkus || []).map(config.preferenceFor)
+    : [];
+  // Unchecking also removes the keepsakes the current product hides, in the same update.
+  const memorialChecked = computed({
+    get: () => memorialAnswer.value === 'yes',
+    set: (checked: boolean) => {
+      memorialAnswer.value = checked ? 'yes' : 'unanswered';
+      if (!checked) preferences.value = preferences.value.filter(preference => !memorialPreferences.includes(preference));
+    }
+  });
   const upgradeName = computed(() => active.value.map(upgrade => translate(upgradeCopy(upgrade).name)).join(', '));
   const summaryRows = useConstructorSummary(config, { amountChoice, item, quantity,
     product: selectedProduct, productLabel: computed(() => selectedProduct.value ? productLabel(selectedProduct.value) : ''),
@@ -267,7 +287,7 @@ export function useConstructor (config: ConstructorConfig) {
     }
     const now = new Date();
     // Christmas stays offered while any zone is before delivery time, but the recipient's own Dec 25 may already be past.
-    if (delivery.value === 'christmas' && (
+    if (scheduledDelivery.value === 'christmas' && (
       !christmasDeliveryAvailable(constructorTimezoneOptions.value, giftCardSettings.value?.deliveryTime || '', now, seasonYear.value) ||
       (config.recipientCalendarCheck && !validConstructorDate(`${seasonYear.value}-12-25`, timezone.value, now))
     )) {
@@ -284,7 +304,7 @@ export function useConstructor (config: ConstructorConfig) {
         email: emailToMe.value ? buyerEmail.value : email.value,
         message: message.value,
         scheduled: scheduled.value,
-        date: delivery.value === 'date' ? deliveryDate.value : undefined,
+        date: scheduledDelivery.value === 'date' ? deliveryDate.value : undefined,
         timezone: timezone.value,
         year: seasonYear.value
       });
@@ -295,7 +315,7 @@ export function useConstructor (config: ConstructorConfig) {
           extension_attributes: {
             am_giftcard_options: options,
             ...(config.memorialEnabled ? { budsies_gift_card_memorial_answer: memorialAnswer.value } : {}),
-            ...(selectedProduct.value && item.value ? { budsies_gift_card_builder_choices: makeBuilderChoices(
+            ...(selectedProduct.value && item.value && includeCharges.value ? { budsies_gift_card_builder_choices: makeBuilderChoices(
               selectedProduct.value.variantSku,
               quantity.value,
               active.value.map(upgrade => upgrade.option.sku as string),
@@ -331,6 +351,9 @@ export function useConstructor (config: ConstructorConfig) {
 
   return {
     step,
+    returnToDelivery,
+    includeCharges,
+    memorialChecked,
     seasonYear,
     christmasError,
     productId,
@@ -374,11 +397,7 @@ export function useConstructor (config: ConstructorConfig) {
     formatDisplay,
     formatWhole,
     upgradesPrice: computed(() => formatDisplay(upgradeTotal(eligible.value))),
-    shippingAmount: computed(() => {
-      if (!valuation.value) return '';
-      const { shippingCents, taxCents } = valuation.value;
-      return formatDisplay((config.shippingDisplay === 'combined' ? shippingCents + taxCents : shippingCents) / 100);
-    }),
+    shippingAmount: computed(() => valuation.value ? formatDisplay(valuation.value.shippingCents / 100) : ''),
     taxesAmount: computed(() => valuation.value ? formatDisplay(valuation.value.taxCents / 100) : ''),
     submit,
     constructorTimezoneOptions,
@@ -388,6 +407,7 @@ export function useConstructor (config: ConstructorConfig) {
     productOptions,
     upgradeName,
     upgradeOptions,
-    summaryRows
+    summaryRows,
+    valuation
   };
 }

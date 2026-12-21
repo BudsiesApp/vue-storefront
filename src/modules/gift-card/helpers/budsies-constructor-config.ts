@@ -52,19 +52,18 @@ export const budsiesConstructorConfig: ConstructorConfig = {
   primaryProductCount: 2,
   upgradeMode: 'group',
   preferenceFor: () => popularUpgrades,
-  shippingDisplay: 'combined',
   recipientCalendarCheck: false,
   kitSku: 'CreativityKit_bundle',
   copy: {
-    stepOneTitle: 'Build your gift',
+    stepOneTitle: 'Personalize your Budsies gift card',
     productsHelp: 'Your gift card can be used toward anything at budsies.com.',
     otherProductsTitle: 'Looking for something more detailed?',
     quantityTitle: 'How many plushies?',
     quantityHelp: 'All plushies go on one gift card. Gifting kids separately? Add a new gift card for each.',
-    summaryTitle: 'Your gift',
     summaryCardTitle: 'What your gift covers',
     summaryUpgradesLabel: 'Popular upgrades',
-    shippingLabel: 'Shipping & taxes to {country}',
+    shippingLabel: 'Shipping to {country}',
+    taxesLabel: 'Estimated taxes to {country}',
     balance: {
       anonymous: 'They get the full balance — any leftover can be spent on anything at budsies.com.',
       named: '{name} gets the full balance — any leftover can be spent on anything at budsies.com.'
@@ -76,9 +75,7 @@ export const budsiesConstructorConfig: ConstructorConfig = {
     recapLabel: () => 'Your gift:',
     upgradeRecap: (translate, phrase, enabled) =>
       translate(enabled ? '{quantity} {plush} · popular upgrades' : '{quantity} {plush} · no upgrades', phrase.values),
-    valueExplanation: productChosen => productChosen
-      ? 'Covers the plushie, shipping & tax, rounded up to the nearest $5. Every dollar stays part of the gift — any leftover can be spent at budsies.com.'
-      : 'Good for anything they dream up at budsies.com: Budsies, Selfies, puppets, pillows and more.',
+    amountExplanation: 'Good for anything they dream up at budsies.com: Budsies, Selfies, puppets, pillows and more.',
     messagePlaceholder: (amountChosen, productId) => {
       if (amountChosen) return 'Merry Christmas, sweetie! Can\'t wait to see what you create. Love you!';
       return productId === 'selfie'

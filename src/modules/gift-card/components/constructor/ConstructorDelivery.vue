@@ -110,7 +110,7 @@ import { ValidationProvider } from 'vee-validate';
 import { SfHeading, SfInput, SfRadio, SfSelect } from '@storefront-ui/vue';
 import { useMobileObserver } from 'src/modules/shared';
 import { ConstructorTimezoneOption, constructorToday } from '../../helpers/constructor-timezones';
-import type { CardPersonalization } from './ConstructorFields.vue';
+import type { CardDelivery } from './ConstructorDeliveryFields.vue';
 import { revealOpenSelectList } from '../../helpers/reveal-select-list';
 
 export default defineComponent({
@@ -118,7 +118,7 @@ export default defineComponent({
   components: { SfHeading, SfInput, SfRadio, SfSelect, ValidationProvider },
   props: {
     value: {
-      type: Object as PropType<CardPersonalization>,
+      type: Object as PropType<CardDelivery>,
       required: true
     },
     timezoneOptions: {

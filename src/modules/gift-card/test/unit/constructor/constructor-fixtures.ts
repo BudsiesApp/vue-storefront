@@ -8,6 +8,7 @@ import { petsiesConstructorConfig } from '../../../helpers/petsies-constructor-c
 import { budsiesConstructorConfig } from '../../../helpers/budsies-constructor-config';
 
 export const mockPush = jest.fn().mockResolvedValue(undefined);
+export const mockRoute: { hash: string } = { hash: '' };
 export const mockDispatch = jest.fn().mockResolvedValue({});
 export const mockEvents: Record<string, Function> = {};
 export const mockProduct = (id: number, sku: string, regular: number, special: number | null = null) => ({
@@ -205,6 +206,13 @@ jest.mock('@storefront-ui/vue', () => {
       <slot name="label">{{ label }}</slot>
     </label>`
     },
+    SfModal: {
+      name: 'SfModal',
+      props: ['visible'],
+      render (h: any) {
+        return this.visible ? h('div', { class: 'sf-modal' }, this.$slots.default) : null;
+      }
+    },
     SfCheckbox: {
       name: 'SfCheckbox',
       model: { prop: 'selected', event: 'change' },
@@ -237,12 +245,13 @@ jest.mock('@vue-storefront/core/lib/logger', () => ({ Logger: { warn: () => jest
 jest.mock('@vue-storefront/core/application-services', () => ({
   useStore: () => mockStore,
   useRouter: () => ({ push: mockPush }),
+  useRoute: () => mockRoute,
   useI18n: () => ({
     t: (key: string, vars: any = {}) => mockI18n.t(key, vars)
   })
 }));
 jest.mock('vee-validate/dist/rules', () => ({
-  required: { computesRequired: true, validate: (value: string) => ({ valid: !!value, required: true }) },
+  required: { computesRequired: true, validate: (value: string) => ({ valid: !!String(value ?? '').trim(), required: true }) },
   email: { validate: (value: string) => /.+@.+\..+/.test(value) }
 }));
 jest.mock('@vue-storefront/core/compatibility/plugins/event-bus', () => ({
@@ -300,6 +309,7 @@ Vue.component('SfSelectOption', {
 extend('required', { ...required, message: 'The {_field_} field is required' });
 extend('email', { ...email, message: 'Please, provide the correct email address' });
 HTMLElement.prototype.scrollIntoView = jest.fn();
+window.scrollTo = jest.fn();
 
 (global as any).ResizeObserver = class {
   public observe () {}
@@ -417,11 +427,49 @@ export async function renderPage (profile: StoreProfile = profiles[0]) {
   return wrapper;
 }
 
-export async function renderProductPage (profile: StoreProfile = profiles[0]) {
+export const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+
+export async function fillNames (wrapper: ReturnType<typeof mount>, recipient = 'Alex', sender = 'Sam') {
+  await wrapper.find('#constructor-recipient').setValue(recipient);
+  await wrapper.find('#constructor-sender').setValue(sender);
+}
+
+/** Opens Amount with both names entered. */
+export async function renderAmountPage (profile: StoreProfile = profiles[0]) {
   const wrapper = await renderPage(profile);
+  await fillNames(wrapper);
+  await wrapper.find('[data-next]').trigger('click');
+  await flush();
+  await Vue.nextTick();
+  return wrapper;
+}
+
+export async function renderProductPage (profile: StoreProfile = profiles[0]) {
+  const wrapper = await renderAmountPage(profile);
   await chooseRadio(wrapper, 'product', profile.productId);
   return wrapper;
 }
+
+/** The step's only primary action: the bar's button on Amount and on every mobile step. */
+export async function pressBar (wrapper: ReturnType<typeof mount>) {
+  await wrapper.find('[data-bar-action]').trigger('click');
+  await flush();
+  await Vue.nextTick();
+}
+
+/** Moves from Amount to Delivery and sends the card to the recipient, as the older form did. */
+export async function openDelivery (wrapper: ReturnType<typeof mount>) {
+  await pressBar(wrapper);
+  await chooseDelivery(wrapper, 'direct');
+}
+
+export async function chooseDelivery (wrapper: ReturnType<typeof mount>, route: 'self' | 'direct') {
+  await chooseRadio(wrapper, 'constructor-route', route);
+}
+
+/** The address field of the active destination. */
+export const emailInput = (wrapper: ReturnType<typeof mount>) =>
+  wrapper.find('#constructor-buyer-email').exists() ? wrapper.find('#constructor-buyer-email') : wrapper.find('#constructor-email');
 
 afterEach(() => { jest.useRealTimers(); });
 
@@ -455,6 +503,7 @@ export function resetPageState () {
     key === 'giftCard' ? mockSettings : undefined;
   mockDispatch.mockReset().mockResolvedValue({});
   mockPush.mockClear();
+  mockRoute.hash = '';
   mockGetters['currency/getCurrencyExchangeRate'] = 1;
   mockGetters['currency/getActiveCurrency'] = { symbol: '$' };
   mockGetters['user/isLoggedIn'] = false;
