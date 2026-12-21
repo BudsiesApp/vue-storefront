@@ -2,7 +2,7 @@ import { defineComponent, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import { adaptGiftCardImage } from '../../helpers/amasty-contract';
 import { useDesignImagePreload } from '../../composables/use-design-image-preload';
-import ConstructorPreviewPanel from '../../components/constructor/ConstructorPreviewPanel.vue';
+import ConstructorDesigns from '../../components/constructor/ConstructorDesigns.vue';
 
 jest.mock('@vue-storefront/core/helpers', () => ({
   isServer: false,
@@ -17,7 +17,6 @@ jest.mock('src/modules/budsies/components/BaseImage.vue', () => ({
   props: ['src', 'aspectRatio'],
   render (this: any, h: any) { return h('img', { attrs: { src: this.src, 'data-ratio': this.aspectRatio } }); }
 }));
-jest.mock('../../components/constructor/ConstructorPreview.vue', () => ({ render: (h: any) => h('div') }));
 
 const design = (id: number, width: number, height: number) => adaptGiftCardImage({
   id, title: `Card ${id}`, image_path: `/card-${id}.png`, width, height, elements: []
@@ -40,8 +39,8 @@ describe('Gift card design thumbnails', () => {
     try {
       const preload = mount(defineComponent({ setup () { useDesignImagePreload(ref(designs)); return () => null; } }));
       jest.runOnlyPendingTimers();
-      const panel = mount(ConstructorPreviewPanel, {
-        propsData: { designs, template: designs[0], value: 1, recipient: '', sender: '', message: '' },
+      const panel = mount(ConstructorDesigns, {
+        propsData: { designs, value: 1 },
         mocks: { $t: (key: string) => key }
       });
       const images = panel.findAll('img').wrappers;

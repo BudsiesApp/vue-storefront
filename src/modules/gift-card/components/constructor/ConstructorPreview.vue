@@ -255,7 +255,7 @@ export default defineComponent({
   ._field {
     position: absolute;
     box-sizing: border-box;
-    // Mirrors Amasty's ImageElementCssMerger in template pixels.
+    // Mirrors Amasty's ImageElementCssMerger in template pixels; card artwork, not storefront spacing.
     padding: 15px;
     overflow: hidden;
     text-align: left;

@@ -22,15 +22,13 @@ export const petsiesConstructorConfig: ConstructorConfig = {
   upgradeMode: 'individual',
   preferenceFor: sku => petsiesUpgradePreferences[sku as keyof typeof petsiesUpgradePreferences],
   ratesUpgradeSku: 'weighted_plushies',
-  shippingDisplay: 'separate',
   recipientCalendarCheck: true,
   copy: {
-    stepOneTitle: 'Build your gift card',
+    stepOneTitle: 'Personalize your Petsies gift card',
     productsHelp: 'Your friend can still choose anything they love at mypetsies.com.',
     otherProductsTitle: 'Looking for something different?',
     quantityTitle: 'How many?',
     quantityHelp: 'All items go on one gift card. Sending gifts to a few people? Add a card for each person.',
-    summaryTitle: 'Your gift card',
     summaryCardTitle: 'How we calculated your gift card',
     shippingLabel: 'Shipping to {country}',
     taxesLabel: 'Estimated taxes to {country}',
@@ -39,14 +37,15 @@ export const petsiesConstructorConfig: ConstructorConfig = {
       named: '{name} can spend the full amount on anything at mypetsies.com.'
     },
     upgradeCopy: (_productId, sku) => ({ name: petsiesUpgradeNames[sku], description: upgradeDescriptions[sku] }),
-    recapLabel: amountChosen => amountChosen ? 'Your gift:' : 'Calculated for:',
+    recapLabel: (amountChosen, includeCharges) => {
+      if (amountChosen) return 'Your gift:';
+      return includeCharges ? 'Calculated for:' : 'Estimated from:';
+    },
     upgradeRecap: (translate, phrase, enabled, upgradeName) => {
       const product = translate(phrase.key, phrase.values);
       return translate(enabled ? '{product} · {upgrade}' : '{product} · no upgrades', { product, upgrade: upgradeName });
     },
-    valueExplanation: productChosen => productChosen
-      ? 'We add up the product cost, selected upgrades, shipping & tax, then round up to the nearest $5. Your friend can spend the full amount on anything at mypetsies.com.'
-      : 'Good for anything at mypetsies.com: custom plush, pillows, blankets and more.',
+    amountExplanation: 'Good for anything at mypetsies.com: custom plush, pillows, blankets and more.',
     messagePlaceholder: amountChosen => amountChosen
       ? 'Merry Christmas, sweetie! Can\'t wait to see what you choose. Love you!'
       : 'Merry Christmas, sweetie! Can\'t wait to see which photo you pick. Love you!',

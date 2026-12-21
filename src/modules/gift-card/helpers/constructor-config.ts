@@ -38,23 +38,23 @@ export interface ConstructorCopy {
   otherProductsTitle: string,
   quantityTitle: string,
   quantityHelp: string,
-  summaryTitle: string,
   summaryCardTitle: string,
   /** Fixed label of the upgrades summary row; the names of the active upgrades where absent. */
   summaryUpgradesLabel?: string,
   shippingLabel: string,
-  /** Label of the estimated taxes row; absent where shipping and taxes share one row. */
-  taxesLabel?: string,
+  taxesLabel: string,
   balance: { anonymous: string, named: string },
   upgradeCopy: (productId: string, sku: string) => ConstructorUpgradeCopy,
-  recapLabel: (amountChosen: boolean) => string,
+  /** The label above the recap; `includeCharges` is false when shipping and tax are left out of an estimate. */
+  recapLabel: (amountChosen: boolean, includeCharges: boolean) => string,
   upgradeRecap: (
     translate: ConstructorTranslate,
     phrase: { key: string, values: Record<string, string | number> },
     enabled: boolean,
     upgradeName: string
   ) => string,
-  valueExplanation: (productChosen: boolean) => string,
+  /** The note under the value of a preset or custom amount. */
+  amountExplanation: string,
   messagePlaceholder: (amountChosen: boolean, productId: string) => string,
   arrivalNote: (scheduling: boolean) => string
 }
@@ -72,8 +72,6 @@ export interface ConstructorConfig {
   preferenceFor: (sku: string) => string,
   /** The upgrade whose presence changes the shipping rate request, such as Weighted Plush. */
   ratesUpgradeSku?: string,
-  /** Shipping and estimated taxes in two rows, or in one with the rounding row. */
-  shippingDisplay: 'separate' | 'combined',
   /** Whether Christmas delivery also needs the recipient's own December 25 to be ahead. */
   recipientCalendarCheck: boolean,
   /** Catalog item of the seasonal promotion. */

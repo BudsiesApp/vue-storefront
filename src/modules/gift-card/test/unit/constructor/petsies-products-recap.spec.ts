@@ -5,10 +5,12 @@ import {
   selectField,
   selectValue,
   chooseRadio,
-  renderPage,
+  renderAmountPage,
+  flush,
   renderProductPage,
   resetPageState,
-  profiles
+  profiles,
+  openDelivery
 } from './constructor-fixtures';
 import Vue from 'vue';
 
@@ -18,7 +20,7 @@ describe('Petsies gift card constructor: products, recap and delivery', () => {
   beforeEach(resetPageState);
 
   it('shows eight product cards in two groups with only current variant prices', async () => {
-    const wrapper = await renderPage(profile);
+    const wrapper = await renderAmountPage(profile);
     const selection = wrapper.find('.constructor-selection');
     const groups = selection.findAll('._products-group');
     expect(groups.wrappers.map(group => group.findAll('._product-option').length)).toEqual([4, 4]);
@@ -46,13 +48,13 @@ describe('Petsies gift card constructor: products, recap and delivery', () => {
     expect(selection.findAll('._product-badge').wrappers.map(badge => badge.text())).toEqual(['Most Popular']);
     expect(selection.findAll('._product-option').at(1).find('._product-badge').exists()).toBe(true);
     const blocks = selection.findAll('._block');
-    expect(blocks.at(0).find('._question').text()).toBe('Is this gift for someone who has lost a pet?');
-    expect(blocks.at(1).find('._question').text()).toBe('Already have a budget in mind?');
-    expect(blocks.at(1).find('._help').text()).toBe('Choose your own gift card amount.');
-    expect(blocks.at(1).findAll('._amounts button').wrappers.map(button => button.text())).toEqual(['$50', '$100', '$150', 'Other amount']);
-    expect(blocks.at(2).find('._question').text()).toBe('Not sure how much to give?');
-    expect(blocks.at(2).find('._help').text().replace(/\s+/g, ' ')).toBe('Use our calculator to find out. Your friend can still choose anything they love at mypetsies.com.');
-    expect(blocks.at(2).findAll('._product-option')).toHaveLength(8);
+    expect(blocks).toHaveLength(2);
+    expect(blocks.at(0).findAll('._amounts button').wrappers.map(button => button.text())).toEqual(['$50', '$100', '$150', 'Other amount']);
+    expect(blocks.at(1).find('._question').text()).toBe('Or pick a product to estimate the total');
+    expect(blocks.at(1).find('._help').text().replace(/\s+/g, ' ')).toBe('Your friend can still choose anything they love at mypetsies.com.');
+    expect(blocks.at(1).findAll('._product-option')).toHaveLength(8);
+    expect(selection.text()).not.toContain('lost a pet');
+    expect(selection.text()).not.toContain('Already have a budget in mind?');
     expect(selection.text()).not.toContain('Prefer to choose your own amount?');
     expect(selection.text()).not.toContain('No pet photos needed');
     expect(selection.find('del').exists()).toBe(false);
@@ -88,10 +90,8 @@ describe('Petsies gift card constructor: products, recap and delivery', () => {
     jest.useFakeTimers({ doNotFake: ['setTimeout'] }).setSystemTime(new Date('2026-12-25T14:00:00Z'));
     const wrapper = await renderProductPage(profile);
     try {
-      await wrapper.find('[data-next]').trigger('click');
-      await wrapper.find('#constructor-recipient').setValue('Alex');
+      await openDelivery(wrapper);
       await wrapper.find('#constructor-email').setValue('alex@example.com');
-      await wrapper.find('#constructor-sender').setValue('Sam');
       await chooseRadio(wrapper, 'delivery', 'christmas');
       await selectValue(wrapper, 'constructor-timezone', 'Pacific/Auckland');
       await wrapper.find('[data-submit]').trigger('click');
@@ -114,24 +114,25 @@ describe('Petsies gift card constructor: products, recap and delivery', () => {
 
 
   it('names a fixed variant in the recap and keeps the typed message while the example follows the choice', async () => {
-    const wrapper = await renderPage(profile);
+    const wrapper = await renderAmountPage(profile);
+    const title = () => wrapper.find('.constructor-mini-summary ._plain, .constructor-mini-summary ._estimate-copy b').text();
+    const message = () => wrapper.find('#constructor-message');
     await chooseRadio(wrapper, 'product', 'pet_photo_blankets');
+    await wrapper.find('._back').trigger('click');
+    await flush();
+    expect(message().attributes('placeholder')).toBe("Merry Christmas, sweetie! Can't wait to see which photo you pick. Love you!");
+    await message().setValue('My message');
     await wrapper.find('[data-next]').trigger('click');
-    const placeholder = "Merry Christmas, sweetie! Can't wait to see which photo you pick. Love you!";
-    expect(wrapper.find('#constructor-message').attributes('placeholder')).toBe(placeholder);
-    expect(wrapper.find('.constructor-mini-summary ._title').text()).toBe('1 Pet Photo Blanket · woven 50" × 60"');
-    await wrapper.find('#constructor-message').setValue('My message');
-    await wrapper.find('[data-edit]').trigger('click');
+    await flush();
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
-    await wrapper.find('[data-next]').trigger('click');
-    expect(wrapper.find('.constructor-mini-summary ._title').text()).toBe('2 Pet Photo Blankets · woven 50" × 60"');
-    expect((wrapper.find('#constructor-message').element as HTMLTextAreaElement).value).toBe('My message');
+    await openDelivery(wrapper);
+    expect(title()).toBe('2 Pet Photo Blankets · woven 50" × 60"');
     await wrapper.find('[data-edit]').trigger('click');
     await wrapper.findAll('.constructor-selection ._amounts button').at(1).trigger('click');
-    await wrapper.find('[data-next]').trigger('click');
-    expect(wrapper.find('#constructor-message').attributes('placeholder')).toBe("Merry Christmas, sweetie! Can't wait to see what you choose. Love you!");
-    expect((wrapper.find('#constructor-message').element as HTMLTextAreaElement).value).toBe('My message');
-    expect(wrapper.find('.constructor-mini-summary').text()).not.toMatch(/plush/i);
+    await wrapper.find('._back').trigger('click');
+    await flush();
+    expect(message().attributes('placeholder')).toBe("Merry Christmas, sweetie! Can't wait to see what you choose. Love you!");
+    expect((message().element as HTMLTextAreaElement).value).toBe('My message');
     wrapper.destroy();
   });
 });

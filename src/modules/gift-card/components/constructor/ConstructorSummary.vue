@@ -1,13 +1,5 @@
 <template>
   <aside class="constructor-summary">
-    <SfHeading
-      class="_question sf-heading--left sf-heading--no-underline"
-      :level="2"
-      :title="title"
-    />
-
-    <slot name="preview" />
-
     <div class="_card">
       <SfHeading
         v-if="ratesStatus !== 'amount'"
@@ -16,22 +8,24 @@
         :title="cardTitle"
       />
 
-      <div
-        v-for="row in rows"
-        :key="row.key"
-        class="_row"
-      >
-        <span class="_row-label">
-          {{ row.label }}
+      <div v-if="rows.length" class="_rows">
+        <div
+          v-for="row in rows"
+          :key="row.key"
+          class="_row"
+        >
+          <span class="_row-label">
+            {{ row.label }}
 
-          <small v-if="row.detail">
-            {{ row.detail }}
-          </small>
-        </span>
+            <small v-if="row.detail">
+              {{ row.detail }}
+            </small>
+          </span>
 
-        <span class="_row-price">
-          {{ row.amount }}
-        </span>
+          <span class="_row-price">
+            {{ row.amount }}
+          </span>
+        </div>
       </div>
 
       <p v-if="ratesStatus === 'failed'" class="_alert" role="alert">
@@ -46,29 +40,22 @@
         <strong class="_value-amount">{{ amount || '—' }}</strong>
       </div>
 
-      <p class="_explanation">
-        {{ explanation }}
-      </p>
+      <div class="_notes">
+        <p v-if="explanation" class="_explanation">
+          {{ explanation }}
+        </p>
 
-      <SfButton
-        type="button"
-        class="_next sf-button--full-width"
-        data-next
-        @click="$emit('next')"
-      >
-        {{ $t('Next: Personalize') }}
-      </SfButton>
-
-      <p class="_reassurance">
-        {{ arrivalNote }}
-      </p>
+        <p class="_reassurance">
+          {{ arrivalNote }}
+        </p>
+      </div>
     </div>
   </aside>
 </template>
 
 <script lang="ts">
 import { defineComponent, PropType } from 'vue';
-import { SfButton, SfHeading } from '@storefront-ui/vue';
+import { SfHeading } from '@storefront-ui/vue';
 
 export interface SummaryRow {
   key: string;
@@ -79,10 +66,9 @@ export interface SummaryRow {
 
 export default defineComponent({
   name: 'ConstructorSummary',
-  components: { SfButton, SfHeading },
+  components: { SfHeading },
   props: {
     ratesStatus: { type: String, required: true },
-    title: { type: String, required: true },
     cardTitle: { type: String, required: true },
     arrivalNote: { type: String, required: true },
     country: { type: String, required: true },
@@ -111,22 +97,25 @@ export default defineComponent({
 
   display: flex;
   flex-direction: column;
-  gap: var(--spacer-base);
-  padding: 1.25rem;
-
-  ._question {
-    --heading-title-font-size: 1.125rem;
-
-    @include for-mobile {
-      --heading-title-font-size: 1rem;
-      --heading-title-color: var(--gift-card-accent);
-    }
-  }
+  padding: var(--spacer-base);
 
   ._card {
     display: flex;
     flex-direction: column;
-    gap: var(--spacer-base);
+    gap: var(--spacer-sm);
+  }
+
+  // Cost rows sit closer to each other than to the total.
+  ._rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacer-xs);
+  }
+
+  ._notes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacer-xs);
   }
 
   ._card-title {
@@ -179,7 +168,7 @@ export default defineComponent({
     line-height: 1.35;
 
     &.-ruled {
-      padding-top: var(--spacer-base);
+      padding-top: var(--spacer-sm);
       border-top: $constructor-border-width solid $constructor-border;
     }
   }
@@ -198,21 +187,8 @@ export default defineComponent({
     line-height: 1.35;
   }
 
-  ._reassurance {
-    text-align: center;
-  }
-
-  ._next {
-    @include constructor-action;
-  }
-
   @include for-mobile {
-    gap: 0.75rem;
-    padding: var(--spacer-base);
-
-    ._card {
-      gap: 0.75rem;
-    }
+    padding: var(--spacer-sm);
 
     ._card-title {
       --heading-title-font-size: 0.875rem;

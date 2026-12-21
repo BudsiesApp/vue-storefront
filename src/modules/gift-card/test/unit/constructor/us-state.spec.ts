@@ -6,7 +6,8 @@ import {
   chooseRadio,
   renderProductPage,
   resetPageState,
-  profileCases
+  profileCases,
+  openDelivery
 } from './constructor-fixtures';
 import Vue from 'vue';
 
@@ -41,7 +42,7 @@ const rowsFor = (separate: boolean, place: string, shipping: string, taxes: stri
 const loadRequests = () => mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingAndTaxRates');
 
 describe.each(profileCases)('Gift card constructor page: recipient US state: %s', (_name, profile) => {
-  const separate = profile.config.shippingDisplay === 'separate';
+  const separate = true;
   const ratesKey = `${profile.shippingSku}:US`;
   const rows = (place: string, shipping: string, taxes: string, combined: string) => rowsFor(separate, place, shipping, taxes, combined);
   const summaryRow = (kind: 'shipping' | 'taxes', place: string) => separate
@@ -64,8 +65,8 @@ describe.each(profileCases)('Gift card constructor page: recipient US state: %s'
     expect(shownName(wrapper)).toBe("I don't know");
     expect(wrapper.find('label[id=constructor-state-label]').text()).toContain('state');
     expect((wrapper.vm as any).amount).toBe(17500);
-    await wrapper.find('[data-next]').trigger('click');
-    expect((wrapper.vm as any).step).toBe(2);
+    await openDelivery(wrapper);
+    expect((wrapper.vm as any).step).toBe(3);
     wrapper.destroy();
   });
 
@@ -147,18 +148,19 @@ describe.each(profileCases)('Gift card constructor page: recipient US state: %s'
     wrapper.destroy();
   });
 
-  it('shows the chosen state with the country in the step 2 recap and retains it when going back', async () => {
+  it('shows the chosen state with the country in the Delivery recap and retains it when going back', async () => {
     const wrapper = await renderProductPage(profile);
     await selectValue(wrapper, 'constructor-state', puertoRico);
-    await wrapper.find('[data-next]').trigger('click');
+    await openDelivery(wrapper);
     expect(wrapper.find('.constructor-mini-summary').text()).toContain('Puerto Rico, United States');
-    (wrapper.vm as any).step = 1;
+    (wrapper.vm as any).step = 2;
     await Vue.nextTick();
     expect(shownName(wrapper)).toBe('Puerto Rico');
     await selectValue(wrapper, 'constructor-state', 'unknown');
-    await wrapper.find('[data-next]').trigger('click');
+    await openDelivery(wrapper);
     const recap = wrapper.find('.constructor-mini-summary').text();
-    expect(recap).not.toContain('United States');
+    expect(recap).toContain('shipping & tax to United States');
+    expect(recap).not.toContain('Puerto Rico');
     expect(recap).not.toContain("I don't know");
     wrapper.destroy();
   });

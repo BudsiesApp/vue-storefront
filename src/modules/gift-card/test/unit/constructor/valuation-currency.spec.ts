@@ -7,9 +7,11 @@ import {
   selectValue,
   chooseRadio,
   renderPage,
+  renderAmountPage,
   renderProductPage,
   resetPageState,
-  profileCases
+  profileCases,
+  openDelivery
 } from './constructor-fixtures';
 import Vue from 'vue';
 
@@ -36,9 +38,9 @@ const brand = {
     switchPrice: '$69',
     oneAmounts: ['$278.00', '$22.90', '$0.00', '$305.00'],
     upgradedAmounts: ['$278.00', '$138.00', '$22.90', '$0.00', '$440.00'],
-    summaryTitles: ['Your gift card', 'How we calculated your gift card'],
+    summaryTitles: ['How we calculated your gift card'],
     singleRows: [['Forevers 10"', '$139.00'], ['Shipping · US', '$15.95'], ['Estimated taxes · US', '$0.00']],
-    explanation: 'then round up to the nearest $5. Your friend can spend the full amount on anything at mypetsies.com.',
+    explanation: 'Rounded up to the nearest $5',
     upgradedRows: [
       ['2 × Forevers 10" $139.00 each', '$278.00'],
       ['Sneak Peek + Design Guarantee', '$138.00'],
@@ -53,30 +55,30 @@ const brand = {
     pricedRow: '$98.00'
   },
   budsies: {
-    otherConverted: ['€111.76', '€19.81', '€1.73', '€133.30'],
-    otherShipping: ['€19.81'],
-    shippingArea: (wrapper: Page) => wrapper.find('._shipping').text(),
-    rowsConverted: ['€118.18', '€25.38', '€0.98', '€144.53'],
+    otherConverted: ['€111.76', '€5.98', '€13.84', '€133.30'],
+    otherShipping: ['€5.98', '€13.84'],
+    shippingArea: (wrapper: Page) => wrapper.findAll('._shipping-row').wrappers.map(row => row.text()).join(' '),
+    rowsConverted: ['€118.18', '€13.56', '€11.82', '€144.53'],
     centProducts: { faux_furs: mockProduct(3, 'faux_furs', 15.01), sneak_peek: mockProduct(4, 'sneak_peek', 69.01) },
     upgradesComponent: 'ConstructorUpgradeGroup',
     centSwitchPrice: '+ €72.26',
-    centAmounts: ['€239.08', '€144.51', '€19.69', '€0.91', '€404.20'],
-    otherGapsAmounts: ['€111.89', '€19.84', '€1.73', '€133.45'],
+    centAmounts: ['€239.08', '€144.51', '€19.69', '€0.00', '€404.20'],
+    otherGapsAmounts: ['€111.89', '€5.98', '€13.85', '€133.45'],
     upgradesSwitch: '.constructor-upgrades ._switch-label',
     switchPrice: '$84',
-    oneAmounts: ['$278.00', '$22.90', '$4.10', '$305.00'],
-    upgradedAmounts: ['$278.00', '$168.00', '$22.90', '$1.10', '$470.00'],
-    summaryTitles: ['Your gift', 'What your gift covers'],
-    singleRows: [['Budsie', '$139.00'], ['Shipping & taxes · US', '$15.95'], ['Rounded up to the nearest $5', '$0.05']],
-    explanation: 'rounded up to the nearest $5',
+    oneAmounts: ['$278.00', '$22.90', '$0.00', '$305.00'],
+    upgradedAmounts: ['$278.00', '$168.00', '$22.90', '$0.00', '$470.00'],
+    summaryTitles: ['What your gift covers'],
+    singleRows: [['Budsie', '$139.00'], ['Shipping · US', '$15.95'], ['Estimated taxes · US', '$0.00']],
+    explanation: 'Rounded up to the nearest $5',
     upgradedRows: [
       ['2 × Budsie $139.00 each', '$278.00'],
       ['Popular upgrades', '$168.00'],
-      ['Shipping & taxes · US', '$22.90'],
-      ['Rounded up to the nearest $5', '$1.10']
+      ['Shipping · US', '$22.90'],
+      ['Estimated taxes · US', '$0.00']
     ],
     upgradedValue: '$470.00',
-    canadaRows: [[2, 'Shipping & taxes · CA']] as [number, string][],
+    canadaRows: [[2, 'Shipping · CA'], [3, 'Estimated taxes · CA']] as [number, string][],
     pricedProducts: { faux_furs: mockProduct(3, 'faux_furs', 15, 10) },
     pricedSwitch: '+ $79.00',
     pricedLabel: 'Popular upgrades',
@@ -98,27 +100,25 @@ describe.each(profileCases)('Gift card constructor page: valuation and currency:
     const wrapper = await renderProductPage(profile);
     const summary = () => wrapper.find('.constructor-summary');
     expect(summary().text()).toContain('—');
-    expect(summary().find('.constructor-preview').text()).toContain('—');
+    expect(wrapper.find('.constructor-preview').text()).toContain('—');
     expect(summary().find('._note').exists()).toBe(false);
-    expect(wrapper.find('[data-next]').attributes('aria-disabled')).toBeUndefined();
-    expect(wrapper.find('[data-next]').attributes('disabled')).toBeUndefined();
-    await wrapper.find('[data-next]').trigger('click');
-    expect(wrapper.find('._step[aria-current=step]').text()).toContain(profile.stepOneTitle);
+    expect(wrapper.find('[data-bar-action]').attributes('disabled')).toBe('disabled');
     expect(wrapper.find('._error').exists()).toBe(false);
     Vue.set(entries, key, { status: 'failed' });
     await Vue.nextTick();
+    expect(wrapper.find('[data-bar-action]').attributes('disabled')).toBe('disabled');
     expect(summary().text()).toContain("Shipping rates couldn't be loaded. Please try again.");
-    expect(summary().find('.constructor-preview').text()).toContain('—');
-    expect(summary().findAll('button')).toHaveLength(1);
+    expect(wrapper.find('.constructor-preview').text()).toContain('—');
+    expect(summary().findAll('button')).toHaveLength(0);
     expect(wrapper.find('._error').exists()).toBe(false);
     Vue.set(entries, key, { status: 'loaded', rates: { ...loaded.rates, prices: { ...loaded.rates.prices, 1: null } } });
     await Vue.nextTick();
     expect(summary().text()).toContain("Sorry, we currently don't ship to United States.");
-    expect(summary().find('.constructor-preview').text()).toContain('—');
+    expect(wrapper.find('.constructor-preview').text()).toContain('—');
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
-    expect(wrapper.find('[data-next]').attributes('aria-disabled')).toBeUndefined();
+    expect(wrapper.find('[data-bar-action]').attributes('disabled')).toBeUndefined();
     expect(summary().text()).toContain('$305.00');
-    expect(summary().find('.constructor-preview').text()).toContain('$305.00');
+    expect(wrapper.find('.constructor-preview').text()).toContain('$305.00');
     expect(rateCalls()).toHaveLength(productCount);
     wrapper.destroy();
   });
@@ -130,17 +130,17 @@ describe.each(profileCases)('Gift card constructor page: valuation and currency:
     const key = `${profile.otherProduct.shippingSku}:US`;
     const loaded = entries[key];
     Vue.set(entries, key, { status: 'loaded', rates: { ...loaded.rates, goodsTaxRate: 11.75, shippingTaxRate: 11.75 } });
-    const wrapper = await renderPage(profile);
+    const wrapper = await renderAmountPage(profile);
     await chooseRadio(wrapper, 'product', profile.otherProduct.id);
     expect(summaryAmounts(wrapper)).toEqual(expected.otherConverted);
     for (const price of expected.otherShipping) expect(expected.shippingArea(wrapper)).toContain(price);
     expect(wrapper.text()).not.toContain('balance covers');
     expect((wrapper.vm as any).amount).toBe(15500);
     expect(rateCalls()).toHaveLength(productCount);
-    await wrapper.find('[data-next]').trigger('click');
+    await openDelivery(wrapper);
     expect(wrapper.find('.constructor-mini-summary').text()).toContain('€133.30');
     expect(wrapper.find('[data-submit]').text()).toBe('Add to Cart');
-    expect(wrapper.find('._mobile-bar').text()).toContain('€133.30');
+    expect(wrapper.find('._bar').text()).toContain('€133.30');
     expect(wrapper.find('.constructor-preview').text()).toContain('$155.00');
     wrapper.destroy();
   });
@@ -180,7 +180,7 @@ describe.each(profileCases)('Gift card constructor page: valuation and currency:
     Vue.set(entries, key, { status: 'loaded', rates: { ...loaded.rates, goodsTaxRate: 11.75, shippingTaxRate: 11.75 } });
     mockGetters['currency/getCurrencyExchangeRate'] = 0.861;
     mockGetters['currency/getActiveCurrency'] = { symbol: '€' };
-    const wrapper = await renderPage(profile);
+    const wrapper = await renderAmountPage(profile);
     await chooseRadio(wrapper, 'product', profile.otherProduct.id);
     const rows = () => wrapper.find('.constructor-summary').findAll('._row');
     expect(summaryAmounts(wrapper)).toEqual(expected.otherGapsAmounts);
@@ -252,14 +252,12 @@ describe.each(profileCases)('Gift card constructor page: valuation and currency:
       item.find('._row-price').text()
     ]);
     for (const title of expected.summaryTitles) expect(summary().text()).toContain(title);
-    expect(wrapper.find('._heading').text()).toContain(profile.stepOneTitle);
     expect(rows()).toEqual(expected.singleRows);
     expect(summary().find('del').exists()).toBe(false);
     expect(summary().find('.-total').exists()).toBe(false);
     expect(summary().find('._value').text()).toContain('Gift card value');
     expect(summary().find('._value-amount').text()).toBe('$155.00');
     expect(summary().find('._explanation').text()).toContain(expected.explanation);
-    expect(summary().find('._next').text()).toBe('Next: Personalize');
     expect(summary().find('._reassurance').text()).toBe('Arrives by email in minutes — or on the date you choose.');
     expect(wrapper.text()).not.toContain('balance covers');
     await wrapper.find('input[name=constructor-upgrades]').setChecked();
@@ -269,8 +267,8 @@ describe.each(profileCases)('Gift card constructor page: valuation and currency:
     await selectValue(wrapper, 'constructor-country', 'CA');
     for (const [index, label] of expected.canadaRows) expect(rows()[index][0]).toBe(label);
     await chooseRadio(wrapper, 'product', profile.productId);
-    await wrapper.find('[data-next]').trigger('click');
-    expect(wrapper.find('._heading').text()).toContain('Personalize & send');
+    await openDelivery(wrapper);
+    expect(wrapper.find('._heading').text()).toContain('Delivery');
     wrapper.destroy();
   });
 
@@ -293,11 +291,9 @@ describe.each(profileCases)('Gift card constructor page: valuation and currency:
     mockGetters['currency/getActiveCurrency'] = { symbol: '€' };
     const wrapper = await renderProductPage(profile);
     expect(wrapper.text()).toContain('€310');
-    await wrapper.find('[data-next]').trigger('click');
+    await openDelivery(wrapper);
     expect(wrapper.find('.constructor-preview').text()).toContain('$155.00');
-    await wrapper.find('#constructor-recipient').setValue('Alex');
     await wrapper.find('#constructor-email').setValue('alex@example.com');
-    await wrapper.find('#constructor-sender').setValue('Sam');
     await selectValue(wrapper, 'constructor-timezone', 'America/New_York');
     mockDispatch.mockImplementation((action: string) =>
       action === 'cart/addItem' ? Promise.reject(new Error('rejected')) : Promise.resolve({})
@@ -319,7 +315,7 @@ describe.each(profileCases)('Gift card constructor page: valuation and currency:
       })
     );
     expect(mockDispatch).toHaveBeenCalledWith('notification/spawnNotification', expect.objectContaining({ type: 'danger' }));
-    expect((wrapper.find('#constructor-recipient').element as HTMLInputElement).value).toBe('Alex');
+    expect(wrapper.find('.constructor-preview-panel').text()).toContain('For Alex');
     expect(mockPush).not.toHaveBeenCalled();
     wrapper.destroy();
   });

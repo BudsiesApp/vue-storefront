@@ -110,7 +110,7 @@ import { ValidationProvider } from 'vee-validate';
 import { SfHeading, SfInput, SfRadio, SfSelect } from '@storefront-ui/vue';
 import { useMobileObserver } from 'src/modules/shared';
 import { ConstructorTimezoneOption, constructorToday } from '../../helpers/constructor-timezones';
-import type { CardPersonalization } from './ConstructorFields.vue';
+import type { CardDelivery } from './ConstructorDeliveryFields.vue';
 import { revealOpenSelectList } from '../../helpers/reveal-select-list';
 
 export default defineComponent({
@@ -118,7 +118,7 @@ export default defineComponent({
   components: { SfHeading, SfInput, SfRadio, SfSelect, ValidationProvider },
   props: {
     value: {
-      type: Object as PropType<CardPersonalization>,
+      type: Object as PropType<CardDelivery>,
       required: true
     },
     timezoneOptions: {
@@ -170,12 +170,12 @@ $detail-indent: 2.125rem;
 
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--spacer-sm);
 
   ._options {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: var(--spacer-sm);
   }
 
   ._option {
@@ -208,7 +208,7 @@ $detail-indent: 2.125rem;
   ._detail {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: var(--spacer-2xs);
     padding-left: $detail-indent;
   }
 
@@ -236,14 +236,6 @@ $detail-indent: 2.125rem;
 
   ._detail .sf-input {
     @include constructor-input;
-  }
-
-  @include for-mobile {
-    gap: 0.625rem;
-
-    ._options {
-      gap: 0.625rem;
-    }
   }
 }
 </style>

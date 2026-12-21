@@ -7,52 +7,71 @@ import {
   selectField,
   selectValue,
   chooseRadio,
+  renderPage,
   renderProductPage,
+  flush,
+  fillNames,
+  pressBar,
+  chooseDelivery,
   resetPageState,
-  profileCases
+  profileCases,
+  openDelivery
 } from './constructor-fixtures';
 import Vue from 'vue';
 
 describe.each(profileCases)('Gift card constructor page: delivery and personalization: %s', (_name, profile) => {
   beforeEach(resetPageState);
 
-  it('uses the buyer email when email-to-me is enabled and retains the recipient address', async () => {
+  it('defaults to the buyer, keeps each address separately and submits only the active one', async () => {
     const wrapper = await renderProductPage(profile);
-    await wrapper.find('[data-next]').trigger('click');
-    await wrapper.find('#constructor-recipient').setValue('Alex');
-    await wrapper.find('#constructor-email').setValue('recipient@example.com');
-    await wrapper.find('#constructor-sender').setValue('Sam');
-    await wrapper.find('.constructor-fields input[type=checkbox]').setChecked();
+    await pressBar(wrapper);
     expect(wrapper.find('#constructor-email').exists()).toBe(false);
+    expect((wrapper.find('input[name=constructor-route][value=self]').element as HTMLInputElement).checked).toBe(true);
     await wrapper.find('#constructor-buyer-email').setValue('buyer@example.com');
+    await chooseDelivery(wrapper, 'direct');
+    expect(wrapper.find('#constructor-buyer-email').exists()).toBe(false);
+    expect(wrapper.find('._route-option:nth-child(2)').exists() || wrapper.text().includes('Email it to Alex')).toBe(true);
+    await wrapper.find('#constructor-email').setValue('recipient@example.com');
+    await chooseDelivery(wrapper, 'self');
+    expect((wrapper.find('#constructor-buyer-email').element as HTMLInputElement).value).toBe('buyer@example.com');
     await wrapper.find('[data-submit]').trigger('click');
     await new Promise(resolve => setTimeout(resolve, 0));
     const add = mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem');
-    expect(add[1].productToAdd.product_option.extension_attributes.am_giftcard_options.am_giftcard_recipient_email).toBe('buyer@example.com');
-    await wrapper.find('.constructor-fields input[type=checkbox]').setChecked(false);
+    const options = add[1].productToAdd.product_option.extension_attributes.am_giftcard_options;
+    expect(options.am_giftcard_recipient_email).toBe('buyer@example.com');
+    expect(options.am_giftcard_recipient_name).toBe('Alex');
+    expect(options).not.toHaveProperty('is_date_delivery');
+    await chooseDelivery(wrapper, 'direct');
     expect((wrapper.find('#constructor-email').element as HTMLInputElement).value).toBe('recipient@example.com');
+    wrapper.destroy();
+  });
+
+  it('keeps the address field in the same place for both destinations', async () => {
+    const wrapper = await renderProductPage(profile);
+    await pressBar(wrapper);
+    const place = () => Array.from(wrapper.find('.constructor-fields').element.children)
+      .findIndex(child => child.querySelector('#constructor-buyer-email, #constructor-email'));
+    const self = place();
+    await chooseDelivery(wrapper, 'direct');
+    expect(place()).toBe(self);
+    expect(wrapper.text()).toContain('Alex’s email');
     wrapper.destroy();
   });
 
   describe('newly shown Your email', () => {
     const required = 'The Your email field is required';
-    const flush = () => new Promise(resolve => setTimeout(resolve, 0));
     async function revealBuyerEmail () {
       const wrapper = await renderProductPage(profile);
-      await wrapper.find('[data-next]').trigger('click');
-      await wrapper.find('#constructor-recipient').setValue('Alex');
+      await openDelivery(wrapper);
       await wrapper.find('#constructor-email').setValue('recipient@example.com');
-      await wrapper.find('#constructor-sender').setValue('Sam');
-      await wrapper.find('.constructor-fields input[type=checkbox]').setChecked();
+      await chooseDelivery(wrapper, 'self');
       await flush();
       return wrapper;
     }
 
-    it('shows no required error when ticking the box, and shows it after leaving the field empty', async () => {
+    it('shows no required error when revealed, and shows it after leaving the field empty', async () => {
       const wrapper = await revealBuyerEmail();
       expect(wrapper.find('#constructor-buyer-email').exists()).toBe(true);
-      // It takes Recipient email's place above the box, so ticking it moves no other field.
-      expect(wrapper.find('#constructor-buyer-email').element.closest('._form-field')?.nextElementSibling?.classList.contains('_checkbox')).toBe(true);
       expect(wrapper.text()).not.toContain(required);
       await wrapper.find('#constructor-buyer-email').trigger('blur');
       await flush();
@@ -60,15 +79,15 @@ describe.each(profileCases)('Gift card constructor page: delivery and personaliz
       await wrapper.find('#constructor-buyer-email').setValue('buyer@example.com');
       await flush();
       expect(wrapper.text()).not.toContain(required);
-      await wrapper.find('.constructor-fields input[type=checkbox]').setChecked(false);
-      await wrapper.find('.constructor-fields input[type=checkbox]').setChecked();
+      await chooseDelivery(wrapper, 'direct');
+      await chooseDelivery(wrapper, 'self');
       await wrapper.find('#constructor-buyer-email').setValue('');
       await flush();
       expect(wrapper.text()).not.toContain(required);
       wrapper.destroy();
     });
 
-    it.each(['[data-submit]', '._mobile-bar button'])('shows the required error from %s without adding the card', async action => {
+    it.each(['[data-submit]', '[data-bar-action]'])('shows the required error from %s without adding the card', async action => {
       const wrapper = await revealBuyerEmail();
       await wrapper.find(action).trigger('click');
       await flush();
@@ -86,11 +105,9 @@ describe.each(profileCases)('Gift card constructor page: delivery and personaliz
 
   it('does not validate the inactive email field', async () => {
     const wrapper = await renderProductPage(profile);
-    await wrapper.find('[data-next]').trigger('click');
-    await wrapper.find('#constructor-recipient').setValue('Alex');
+    await openDelivery(wrapper);
     await wrapper.find('#constructor-email').setValue('not-an-email');
-    await wrapper.find('#constructor-sender').setValue('Sam');
-    await wrapper.find('.constructor-fields input[type=checkbox]').setChecked();
+    await chooseDelivery(wrapper, 'self');
     await wrapper.find('#constructor-buyer-email').setValue('buyer@example.com');
     await wrapper.find('[data-submit]').trigger('click');
     await new Promise(resolve => setTimeout(resolve, 0));
@@ -98,12 +115,31 @@ describe.each(profileCases)('Gift card constructor page: delivery and personaliz
     wrapper.destroy();
   });
 
+  it('does not send a recipient schedule to the buyer and restores it for the recipient', async () => {
+    const wrapper = await renderProductPage(profile);
+    await openDelivery(wrapper);
+    await chooseRadio(wrapper, 'delivery', 'date');
+    await selectValue(wrapper, 'constructor-timezone', 'America/New_York');
+    await wrapper.find('input[type=date]').setValue('2099-01-02');
+    await chooseDelivery(wrapper, 'self');
+    expect(wrapper.find('input[type=date]').exists()).toBe(false);
+    await wrapper.find('#constructor-buyer-email').setValue('buyer@example.com');
+    await wrapper.find('[data-submit]').trigger('click');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const options = mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem')[1].productToAdd
+      .product_option.extension_attributes.am_giftcard_options;
+    expect(options).not.toHaveProperty('is_date_delivery');
+    expect(options).not.toHaveProperty('am_giftcard_date_delivery');
+    expect(options).not.toHaveProperty('am_giftcard_date_delivery_timezone');
+    await chooseDelivery(wrapper, 'direct');
+    expect((wrapper.find('input[type=date]').element as HTMLInputElement).value).toBe('2099-01-02');
+    wrapper.destroy();
+  });
+
   it('submits the chosen delivery date and clears scheduling when switched to now', async () => {
     const wrapper = await renderProductPage(profile);
-    await wrapper.find('[data-next]').trigger('click');
-    await wrapper.find('#constructor-recipient').setValue('Alex');
+    await openDelivery(wrapper);
     await wrapper.find('#constructor-email').setValue('alex@example.com');
-    await wrapper.find('#constructor-sender').setValue('Sam');
     await chooseRadio(wrapper, 'delivery', 'date');
     await selectValue(wrapper, 'constructor-timezone', 'America/New_York');
     await wrapper.find('input[type=date]').setValue('2099-01-02');
@@ -124,10 +160,8 @@ describe.each(profileCases)('Gift card constructor page: delivery and personaliz
 
   it('blocks a missing or past delivery date', async () => {
     const wrapper = await renderProductPage(profile);
-    await wrapper.find('[data-next]').trigger('click');
-    await wrapper.find('#constructor-recipient').setValue('Alex');
+    await openDelivery(wrapper);
     await wrapper.find('#constructor-email').setValue('alex@example.com');
-    await wrapper.find('#constructor-sender').setValue('Sam');
     await chooseRadio(wrapper, 'delivery', 'date');
     await selectValue(wrapper, 'constructor-timezone', 'America/New_York');
     await wrapper.find('[data-submit]').trigger('click');
@@ -149,45 +183,43 @@ describe.each(profileCases)('Gift card constructor page: delivery and personaliz
     wrapper.destroy();
   });
 
-  it('shares mobile actions and scrolls to the first invalid field', async () => {
+  it('uses one handler for the bar and the form action and scrolls to the first invalid field', async () => {
     const wrapper = await renderProductPage(profile);
     const scroll = jest.spyOn(HTMLElement.prototype, 'scrollIntoView');
-    await wrapper.find('._mobile-bar button').trigger('click');
-    expect((wrapper.vm as any).step).toBe(2);
-    await wrapper.find('._mobile-bar button').trigger('click');
+    await pressBar(wrapper);
+    expect((wrapper.vm as any).step).toBe(3);
+    await wrapper.find('[data-bar-action]').trigger('click');
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(scroll).toHaveBeenCalled();
     expect(mockDispatch).not.toHaveBeenCalledWith('cart/addItem', expect.anything());
-    await wrapper.find('._preview-link').trigger('click');
-    expect((wrapper.vm as any).step).toBe(2);
     scroll.mockRestore();
     wrapper.destroy();
   });
 
-  it('updates preview placeholders across both steps without submitting placeholder text', async () => {
+  it('updates preview placeholders across the steps without submitting placeholder text', async () => {
     const design = { ...mockProducts.am_gift_card.gift_card_images_data[0],
       elements: ['to', 'message', 'from', 'balance'].map(name => ({ name, pos_x: 0, pos_y: 0, width: 100, height: 50 })) };
     mockGetters['product/getProductBySkuDictionary'] = {
       ...mockProducts, am_gift_card: { ...mockProducts.am_gift_card, gift_card_images_data: [design] }
     };
-    const wrapper = await renderProductPage(profile);
+    const wrapper = await renderPage(profile);
     const preview = () => wrapper.find('.constructor-preview').text();
     expect(preview()).toContain('Recipient name');
     expect(preview()).toContain('Your message');
     expect(preview()).toContain('Sender name');
-    await wrapper.find('[data-next]').trigger('click');
-    await wrapper.find('#constructor-recipient').setValue('Alex');
-    await wrapper.find('#constructor-sender').setValue('Sam');
-    await wrapper.find('#constructor-email').setValue('alex@example.com');
+    await fillNames(wrapper);
     expect(preview()).toContain('Alex');
     expect(preview()).toContain('Sam');
     await wrapper.find('#constructor-message').setValue('Hello');
     expect(preview()).toContain('Hello');
     await wrapper.find('#constructor-message').setValue('');
     expect(preview()).toContain('Your message');
-    await wrapper.find('._heading button').trigger('click');
-    expect(preview()).toContain('Alex');
     await wrapper.find('[data-next]').trigger('click');
+    await flush();
+    await chooseRadio(wrapper, 'product', profile.productId);
+    expect(preview()).toContain('Alex');
+    await openDelivery(wrapper);
+    await wrapper.find('#constructor-email').setValue('alex@example.com');
     await wrapper.find('[data-submit]').trigger('click');
     await new Promise(resolve => setTimeout(resolve, 0));
     const add = mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem');
@@ -196,26 +228,26 @@ describe.each(profileCases)('Gift card constructor page: delivery and personaliz
   });
 
   it('only offers Christmas before the final configured zone reaches delivery time', async () => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-12-25T11:59:59Z'));
+    jest.useFakeTimers({ doNotFake: ['setTimeout'] }).setSystemTime(new Date('2026-12-25T11:59:59Z'));
     const before = await renderProductPage(profile);
+    await openDelivery(before);
     expect(before.find('input[name=delivery][value=christmas]').exists()).toBe(true);
     before.destroy();
     jest.setSystemTime(new Date('2026-12-25T12:00:00Z'));
     const after = await renderProductPage(profile);
+    await openDelivery(after);
     expect(after.find('input[name=delivery][value=christmas]').exists()).toBe(false);
     expect(after.find('input[name=delivery][value=date]').exists()).toBe(true);
     after.destroy();
     jest.useRealTimers();
   });
 
-  it.each(['[data-submit]', '._mobile-bar button'])('blocks a stale Christmas selection from %s and reveals the error', async action => {
+  it.each(['[data-submit]', '[data-bar-action]'])('blocks a stale Christmas selection from %s and reveals the error', async action => {
     jest.useFakeTimers({ doNotFake: ['setTimeout'] }).setSystemTime(new Date('2026-12-24T12:00:00Z'));
     const wrapper = await renderProductPage(profile);
     try {
-      await wrapper.find('[data-next]').trigger('click');
-      await wrapper.find('#constructor-recipient').setValue('Alex');
+      await openDelivery(wrapper);
       await wrapper.find('#constructor-email').setValue('alex@example.com');
-      await wrapper.find('#constructor-sender').setValue('Sam');
       await chooseRadio(wrapper, 'delivery', 'christmas');
       await selectValue(wrapper, 'constructor-timezone', 'America/New_York');
       jest.setSystemTime(new Date('2027-10-25T12:00:00Z'));
@@ -226,7 +258,7 @@ describe.each(profileCases)('Gift card constructor page: delivery and personaliz
       expect(mockDispatch).not.toHaveBeenCalledWith('cart/addItem', expect.anything());
       expect(wrapper.find('.constructor-delivery [role=alert]').text()).toContain('Christmas delivery is no longer available');
       expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledTimes(1);
-      expect((wrapper.find('#constructor-recipient').element as HTMLInputElement).value).toBe('Alex');
+      expect(wrapper.find('.constructor-preview-panel').text()).toContain('For Alex');
       expect((wrapper.find('input[name=delivery][value=christmas]').element as HTMLInputElement).checked).toBe(true);
     } finally {
       wrapper.destroy();
@@ -238,10 +270,8 @@ describe.each(profileCases)('Gift card constructor page: delivery and personaliz
     jest.useFakeTimers({ doNotFake: ['setTimeout'] }).setSystemTime(new Date('2026-12-24T12:00:00Z'));
     const wrapper = await renderProductPage(profile);
     try {
-      await wrapper.find('[data-next]').trigger('click');
-      await wrapper.find('#constructor-recipient').setValue('Alex');
+      await openDelivery(wrapper);
       await wrapper.find('#constructor-email').setValue('alex@example.com');
-      await wrapper.find('#constructor-sender').setValue('Sam');
       await chooseRadio(wrapper, 'delivery', 'christmas');
       await selectValue(wrapper, 'constructor-timezone', 'America/New_York');
       expect(wrapper.find('.constructor-delivery').text()).toContain('Christmas morning (Dec 25, 7am)');
@@ -260,16 +290,14 @@ describe.each(profileCases)('Gift card constructor page: delivery and personaliz
     jest.useFakeTimers({ doNotFake: ['setTimeout'] }).setSystemTime(new Date('2027-01-02T12:00:00Z'));
     const wrapper = await renderProductPage(profile);
     try {
-      await wrapper.find('[data-next]').trigger('click');
+      await openDelivery(wrapper);
       expect(wrapper.find('input[name=delivery][value=christmas]').exists()).toBe(false);
       expect(wrapper.find('.constructor-delivery').text()).toContain('Pick a date (sends at 1:30pm)');
       expect((wrapper.find('input[name=delivery][value=now]').element as HTMLInputElement).checked).toBe(true);
       await chooseRadio(wrapper, 'delivery', 'date');
       await selectValue(wrapper, 'constructor-timezone', 'America/New_York');
       await wrapper.find('input[type=date]').setValue('2027-12-25');
-      await wrapper.find('#constructor-recipient').setValue('Alex');
       await wrapper.find('#constructor-email').setValue('alex@example.com');
-      await wrapper.find('#constructor-sender').setValue('Sam');
       await wrapper.find('[data-submit]').trigger('click');
       await new Promise(resolve => setTimeout(resolve, 0));
       const add = mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem');
@@ -282,7 +310,7 @@ describe.each(profileCases)('Gift card constructor page: delivery and personaliz
 
   it('uses the settings labels and configured hour, and retains the zone when toggling delivery', async () => {
     const wrapper = await renderProductPage(profile);
-    await wrapper.find('[data-next]').trigger('click');
+    await openDelivery(wrapper);
     expect((wrapper.find('input[name="delivery"][value="now"]').element as HTMLInputElement).checked).toBe(true);
     expect(selectField(wrapper, 'constructor-timezone')).toBeUndefined();
     await chooseRadio(wrapper, 'delivery', 'christmas');
@@ -296,9 +324,9 @@ describe.each(profileCases)('Gift card constructor page: delivery and personaliz
     expect(delivery.findAll('._option ._name').wrappers.map(name => name.text())).toEqual([
       'Right after checkout', 'Christmas morning (Dec 25, 7am)', 'Pick a date (sends at 7am)'
     ]);
-    expect(delivery.text()).toContain('When should they get it?');
-    expect(delivery.text()).toContain('Their time zone');
-    expect(delivery.text()).toContain('We’ll use it for Christmas morning and scheduled dates. Change it if they live somewhere else.');
+    expect(delivery.text()).toContain('When should Alex get it?');
+    expect(delivery.text()).toContain('Alex\'s time zone');
+    expect(delivery.text()).toContain('We’ll use it for Christmas morning and scheduled dates. Change it if Alex lives somewhere else.');
     expect(delivery.text()).not.toMatch(/Arrives in minutes|printable PDF|first thing/);
     expect((wrapper.find('input[name="delivery"][value="christmas"]').element as HTMLInputElement).checked).toBe(true);
     await selectValue(wrapper, 'constructor-timezone', 'Asia/Kolkata');
@@ -319,7 +347,7 @@ describe.each(profileCases)('Gift card constructor page: delivery and personaliz
       ]
     });
     const wrapper = await renderProductPage(profile);
-    await wrapper.find('[data-next]').trigger('click');
+    await openDelivery(wrapper);
     await chooseRadio(wrapper, 'delivery', 'date');
     const options = selectField(wrapper, 'constructor-timezone')?.findAllComponents({ name: 'SfSelectOption' }).wrappers || [];
     expect(options.map(option => [option.props('value'), option.text()])).toEqual([
@@ -337,11 +365,12 @@ describe.each(profileCases)('Gift card constructor page: delivery and personaliz
       timezones: [...mockSettings.timezones.filter(zone => zone.value !== browserZone), { value: browserZone, label: 'Browser time' }]
     });
     const wrapper = await renderProductPage(profile);
-    expect(wrapper.find('._mobile-bar').text()).toContain('Gift card value');
-    expect(wrapper.find('._mobile-bar').text()).toContain('$155.00');
-    expect(wrapper.find('._mobile-bar button').text()).toBe('Next');
-    await wrapper.find('[data-next]').trigger('click');
-    expect(wrapper.find('._mobile-bar button').text()).toBe('Add to Cart');
+    expect(wrapper.find('._bar').text()).toContain('Gift card value');
+    expect(wrapper.find('._bar').text()).toContain('$155.00');
+    expect(wrapper.find('._bar-action .mobile-only').text()).toBe('Next');
+    expect(wrapper.find('._bar-action .desktop-only').text()).toBe('Next: Delivery');
+    await openDelivery(wrapper);
+    expect(wrapper.find('._bar-action .mobile-only').text()).toBe('Add to Cart');
     await chooseRadio(wrapper, 'delivery', 'christmas');
     const options = selectField(wrapper, 'constructor-timezone')?.findAllComponents({ name: 'SfSelectOption' }).wrappers || [];
     expect(options.map(option => option.text())).toEqual(['India time', 'Eastern time', 'Browser time']);
@@ -355,14 +384,12 @@ describe.each(profileCases)('Gift card constructor page: delivery and personaliz
       timezones: mockSettings.timezones.filter(zone => zone.value !== browserZone)
     });
     const wrapper = await renderProductPage(profile);
-    await wrapper.find('[data-next]').trigger('click');
+    await openDelivery(wrapper);
     await chooseRadio(wrapper, 'delivery', 'christmas');
     const zone = selectField(wrapper, 'constructor-timezone');
     expect(zone?.props('selected')).toBe('');
     expect(zone?.props('label')).toBe('Select their time zone');
-    await wrapper.find('#constructor-recipient').setValue('Alex');
     await wrapper.find('#constructor-email').setValue('alex@example.com');
-    await wrapper.find('#constructor-sender').setValue('Sam');
     await wrapper.find('[data-submit]').trigger('click');
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(zone?.find('[role=combobox]').attributes('aria-invalid')).toBe('true');
@@ -384,10 +411,9 @@ describe.each(profileCases)('Gift card constructor page: delivery and personaliz
         { value: 'America/New_York', label: 'Eastern time' }
       ]
     });
-    const wrapper = await renderProductPage(profile);
+    const wrapper = await renderPage(profile);
     expect(mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingAndTaxRates')).toHaveLength(profile.config.products.length);
     expect((wrapper.vm as any).constructorTimezoneOptions).toEqual([{ value: 'America/New_York', label: 'Eastern time' }]);
-    await wrapper.find('[data-next]').trigger('click');
     expect((wrapper.find('#constructor-sender').element as HTMLInputElement).value).toBe('Sam');
     expect(mockEvents['user-after-logout']).toBeDefined();
     wrapper.destroy();
@@ -399,14 +425,12 @@ describe.each(profileCases)('Gift card constructor page: delivery and personaliz
     async setting => {
       mockGetters['backend-settings/getSettingByCompositeKey'] = () => setting;
       const wrapper = await renderProductPage(profile);
-      await wrapper.find('[data-next]').trigger('click');
+      await openDelivery(wrapper);
       expect(wrapper.findAll('input[name="delivery"]')).toHaveLength(1);
       expect((wrapper.find('input[name="delivery"]').element as HTMLInputElement).checked).toBe(true);
       expect(wrapper.text()).not.toContain('Christmas Morning');
       expect(!!selectField(wrapper, 'constructor-timezone')).toBe(false);
-      await wrapper.find('#constructor-recipient').setValue('Alex');
       await wrapper.find('#constructor-email').setValue('alex@example.com');
-      await wrapper.find('#constructor-sender').setValue('Sam');
       await wrapper.find('[data-submit]').trigger('click');
       await new Promise(resolve => setTimeout(resolve, 0));
       const options = mockDispatch.mock.calls.filter(call => call[0] === 'cart/addItem')[0][1].productToAdd
@@ -420,13 +444,34 @@ describe.each(profileCases)('Gift card constructor page: delivery and personaliz
 
   it('keeps the selected time zone when the shipping country changes', async () => {
     const wrapper = await renderProductPage(profile);
-    await wrapper.find('[data-next]').trigger('click');
+    await openDelivery(wrapper);
     await chooseRadio(wrapper, 'delivery', 'christmas');
     await selectValue(wrapper, 'constructor-timezone', 'Asia/Kolkata');
     await wrapper.find('[data-edit]').trigger('click');
     await selectValue(wrapper, 'constructor-country', 'CA');
-    await wrapper.find('[data-next]').trigger('click');
+    await openDelivery(wrapper);
     expect(selectField(wrapper, 'constructor-timezone')?.props('selected')).toBe('Asia/Kolkata');
     wrapper.destroy();
+  });
+
+  describe('scheduling availability', () => {
+    it('offers scheduling copy when delivery settings allow it', async () => {
+      const wrapper = await renderProductPage(profile);
+      expect(wrapper.find('.constructor-summary ._reassurance').text()).toBe('Arrives by email in minutes — or on the date you choose.');
+      await pressBar(wrapper);
+      expect(wrapper.text()).toContain('Send it now or schedule a surprise.');
+      wrapper.destroy();
+    });
+
+    it('offers only immediate delivery wording when no time zone is available', async () => {
+      mockGetters['backend-settings/getSettingByCompositeKey'] = () => undefined;
+      const wrapper = await renderProductPage(profile);
+      expect(wrapper.find('.constructor-summary ._reassurance').text()).toBe('Arrives by email in minutes.');
+      await pressBar(wrapper);
+      await chooseRadio(wrapper, 'constructor-route', 'direct');
+      expect(wrapper.text()).not.toMatch(/schedule a surprise/i);
+      expect(wrapper.text()).toContain('Send it right after checkout.');
+      wrapper.destroy();
+    });
   });
 });

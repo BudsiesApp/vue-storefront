@@ -6,13 +6,14 @@ import {
   selectField,
   selectValue,
   chooseRadio,
-  renderPage,
+  renderAmountPage,
+  flush,
   renderProductPage,
   resetPageState,
-  profiles
+  profiles,
+  openDelivery
 } from './constructor-fixtures';
 
-const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 const cartOptions = () => mockDispatch.mock.calls.filter(call => call[0] === 'cart/addItem')
   .map(call => call[1].productToAdd.product_option.extension_attributes);
 
@@ -22,7 +23,7 @@ describe('Budsies gift card constructor: products, grouped upgrades, recap and d
   beforeEach(resetPageState);
 
   it('shows the three products with only current catalog prices and the more detailed one under its own heading', async () => {
-    const wrapper = await renderPage(profile);
+    const wrapper = await renderAmountPage(profile);
     const selection = wrapper.find('.constructor-selection');
     const groups = selection.findAll('._products-group');
     expect(groups.wrappers.map(group => group.findAll('._product-option').length)).toEqual([2, 1]);
@@ -32,7 +33,7 @@ describe('Budsies gift card constructor: products, grouped upgrades, recap and d
     expect(selection.find('del').exists()).toBe(false);
     expect(selection.find('._memorial').exists()).toBe(false);
     expect(selection.text()).not.toContain('lost a pet');
-    expect(selection.find('._help').text()).toBe('Choose your own gift card amount.');
+    expect(selection.find('._help').text()).toBe('Your gift card can be used toward anything at budsies.com.');
     wrapper.destroy();
   });
 
@@ -77,18 +78,18 @@ describe('Budsies gift card constructor: products, grouped upgrades, recap and d
         await wrapper.findAll('.constructor-selection ._amounts button').at(3).trigger('click');
         await wrapper.find('#constructor-custom-amount').setValue('117');
       }
-      await wrapper.find('[data-next]').trigger('click');
+      await openDelivery(wrapper);
       expect((wrapper.vm as any).pickerDesigns.map((design: any) => design.id)).toEqual([31, 32, 33]);
       expect((wrapper.vm as any).designId).toBe(31);
-      await wrapper.find('#constructor-recipient').setValue('Alex');
       await wrapper.find('#constructor-email').setValue('alex@example.com');
-      await wrapper.find('#constructor-sender').setValue('Sam');
       await wrapper.find('[data-submit]').trigger('click');
       await flush();
       expect(cartOptions()).toHaveLength(1);
       expect(cartOptions()[0]).not.toHaveProperty('budsies_gift_card_memorial_answer');
       expect(cartOptions()[0]).toHaveProperty('am_giftcard_options');
-      expect(Object.prototype.hasOwnProperty.call(cartOptions()[0], 'budsies_gift_card_builder_choices')).toBe(path === 'calculated');
+      const choices = cartOptions()[0].budsies_gift_card_builder_choices;
+      expect(choices.email_to).toBe('recipient');
+      expect(Object.prototype.hasOwnProperty.call(choices, 'product_sku')).toBe(path === 'calculated');
       wrapper.destroy();
     }
   });
@@ -104,10 +105,8 @@ describe('Budsies gift card constructor: products, grouped upgrades, recap and d
     jest.useFakeTimers({ doNotFake: ['setTimeout'] }).setSystemTime(new Date('2026-12-25T14:00:00Z'));
     const wrapper = await renderProductPage(profile);
     try {
-      await wrapper.find('[data-next]').trigger('click');
-      await wrapper.find('#constructor-recipient').setValue('Alex');
+      await openDelivery(wrapper);
       await wrapper.find('#constructor-email').setValue('alex@example.com');
-      await wrapper.find('#constructor-sender').setValue('Sam');
       await chooseRadio(wrapper, 'delivery', 'christmas');
       await selectValue(wrapper, 'constructor-timezone', 'Pacific/Auckland');
       await wrapper.find('[data-submit]').trigger('click');
@@ -123,22 +122,28 @@ describe('Budsies gift card constructor: products, grouped upgrades, recap and d
     Vue.set(mockGetters['giftCard/shippingAndTaxRates'], 'specialtyCommission:US', {
       status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0, regionTaxRates: {}, prices: { 1: 2000, 2: 3000, 3: 4000, 4: 5000, 5: 6000 } }
     });
-    const wrapper = await renderProductPage(profile);
+    const wrapper = await renderAmountPage(profile);
+    const title = () => wrapper.find('.constructor-mini-summary ._plain, .constructor-mini-summary ._estimate-copy b').text();
+    const message = () => wrapper.find('#constructor-message');
     await chooseRadio(wrapper, 'product', 'commission');
+    await wrapper.find('._back').trigger('click');
+    await flush();
+    expect(message().attributes('placeholder')).toContain('what you draw');
+    await message().setValue('My message');
     await wrapper.find('[data-next]').trigger('click');
-    expect(wrapper.find('#constructor-message').attributes('placeholder')).toContain('what you draw');
-    expect(wrapper.find('.constructor-mini-summary ._title').text()).toBe('1 Specialty Commission');
-    await wrapper.find('#constructor-message').setValue('My message');
+    await flush();
+    await openDelivery(wrapper);
+    expect(title()).toBe('1 Specialty Commission');
     await wrapper.find('[data-edit]').trigger('click');
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
-    await wrapper.find('[data-next]').trigger('click');
-    expect(wrapper.find('.constructor-mini-summary ._title').text()).toBe('2 Specialty Commissions');
-    expect((wrapper.find('#constructor-message').element as HTMLTextAreaElement).value).toBe('My message');
+    await openDelivery(wrapper);
+    expect(title()).toBe('2 Specialty Commissions');
     await wrapper.find('[data-edit]').trigger('click');
     await wrapper.findAll('.constructor-selection ._amounts button').at(1).trigger('click');
-    await wrapper.find('[data-next]').trigger('click');
-    expect(wrapper.find('#constructor-message').attributes('placeholder')).toBe("Merry Christmas, sweetie! Can't wait to see what you create. Love you!");
-    expect((wrapper.find('#constructor-message').element as HTMLTextAreaElement).value).toBe('My message');
+    await wrapper.find('._back').trigger('click');
+    await flush();
+    expect(message().attributes('placeholder')).toBe("Merry Christmas, sweetie! Can't wait to see what you create. Love you!");
+    expect((message().element as HTMLTextAreaElement).value).toBe('My message');
     wrapper.destroy();
   });
 });

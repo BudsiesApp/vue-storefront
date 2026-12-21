@@ -6,6 +6,10 @@
       :title="$t('Make it extra special (optional)')"
     />
 
+    <p class="_help">
+      {{ help }}
+    </p>
+
     <div
       class="_box _widget"
       :class="{ '-on': enabled }"
@@ -80,6 +84,10 @@ export default defineComponent({
     amount: {
       type: String,
       required: true
+    },
+    help: {
+      type: String,
+      required: true
     }
   },
   setup (props, { emit }) {
@@ -102,11 +110,6 @@ export default defineComponent({
 
 $upgrade-thumbnail-size: 4rem;
 $upgrade-thumbnail-mobile-size: 3rem;
-$switch-width: 3.25rem;
-$switch-height: 1.75rem;
-$switch-mobile-width: 2.75rem;
-$switch-mobile-height: 1.5rem;
-$switch-off: #c9ccd5;
 
 .constructor-upgrades {
   @include constructor-form;
@@ -116,59 +119,18 @@ $switch-off: #c9ccd5;
 
     display: flex;
     flex-direction: column;
-    gap: var(--spacer-base);
-    padding: 1.25rem;
+    gap: var(--spacer-sm);
+    padding: var(--spacer-sm);
   }
 
   ._switch-row {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: var(--spacer-sm);
     cursor: pointer;
   }
 
-  ._switch-input {
-    position: absolute;
-    opacity: 0;
-    width: 1px;
-    height: 1px;
-  }
-
-  ._switch {
-    position: relative;
-    flex: none;
-    width: $switch-width;
-    height: $switch-height;
-    border-radius: $switch-height;
-    background: $switch-off;
-    transition: background-color 0.2s;
-
-    &::after {
-      position: absolute;
-      top: 0.1875rem;
-      left: 0.1875rem;
-      width: calc(#{$switch-height} - 0.375rem);
-      height: calc(#{$switch-height} - 0.375rem);
-      border-radius: 50%;
-      background: var(--c-white);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-      content: '';
-      transition: transform 0.2s;
-    }
-  }
-
-  ._switch-input:checked + ._switch {
-    background: var(--gift-card-accent);
-
-    &::after {
-      transform: translateX(calc(#{$switch-width} - #{$switch-height}));
-    }
-  }
-
-  ._switch-input:focus-visible + ._switch {
-    outline: 2px solid var(--gift-card-accent);
-    outline-offset: 2px;
-  }
+  @include constructor-switch;
 
   ._switch-label {
     display: flex;
@@ -197,7 +159,7 @@ $switch-off: #c9ccd5;
   ._upgrade {
     display: flex;
     align-items: center;
-    gap: var(--spacer-base);
+    gap: var(--spacer-sm);
 
     img {
       flex: none;
@@ -216,7 +178,7 @@ $switch-off: #c9ccd5;
   }
 
   ._upgrade-description {
-    margin: 0.25rem 0 0;
+    margin: var(--spacer-2xs) 0 0;
     color: $constructor-muted;
     font-size: 0.875rem;
     font-weight: var(--font-light);
@@ -225,23 +187,7 @@ $switch-off: #c9ccd5;
 
   @include for-mobile {
     ._box {
-      gap: 0.75rem;
-      padding: 0.875rem;
       border-radius: 12px;
-    }
-
-    ._switch {
-      width: $switch-mobile-width;
-      height: $switch-mobile-height;
-
-      &::after {
-        width: calc(#{$switch-mobile-height} - 0.375rem);
-        height: calc(#{$switch-mobile-height} - 0.375rem);
-      }
-    }
-
-    ._switch-input:checked + ._switch::after {
-      transform: translateX(calc(#{$switch-mobile-width} - #{$switch-mobile-height}));
     }
 
     ._switch-label {
@@ -249,8 +195,6 @@ $switch-off: #c9ccd5;
     }
 
     ._upgrade {
-      gap: 0.625rem;
-
       img {
         width: $upgrade-thumbnail-mobile-size;
         height: $upgrade-thumbnail-mobile-size;

@@ -8,10 +8,10 @@ Make the card shown while buying a Budsies gift card accurately represent the pe
 
 ### Requirement: Preview follows the exported card format
 
-For each offered design, both constructor previews SHALL reproduce the email image's geometry, fonts, sizes, colors, tilt, fitted text and line breaks for the same recipient, message, sender and USD value. Cards exported with `card_format: "budsies-3x2-v1"` SHALL follow that Magento rendering contract and take each drawn element's font, starting size, line height and colour from the export, not from a storefront table. Cards without that format SHALL retain their existing rendering semantics.
+For each offered design, full, compact and enlarged previews SHALL reproduce the email image's geometry, fonts, sizes, colors, tilt, fitted text and line breaks for the same recipient, message, sender and USD value. Cards exported with `card_format: "budsies-3x2-v1"` SHALL follow that Magento rendering contract and take each drawn element's font, starting size, line height and colour from the export. Cards without that format SHALL retain their existing rendering semantics.
 
 #### Scenario: All assigned designs
-- **WHEN** a buyer selects any assigned Magento design and views either step
+- **WHEN** a buyer selects any assigned Magento design and views any step or enlarges the card
 - **THEN** the selected background and field treatment match that design's email image, using its exported dimensions, field boxes and styles rather than screenshot text or design-name guesses
 - **AND** card-format rendering follows the shared [Magento contract](https://github.com/GorbunovStudio/budsies-store-m2/blob/102565dd050cdbc9203e766d972c3b3a5f9e0fff/openspec/changes/i-37352-christmas-gift-card-templates/storefront-contract.md)
 - **AND** legacy/unmarked designs do not acquire card-format punctuation, fonts or fitting behavior
@@ -19,17 +19,17 @@ For each offered design, both constructor previews SHALL reproduce the email ima
 
 ### Requirement: Personalized text and placeholders
 
-Card-format previews SHALL print recipient text as `<name>,`, sender text as `— <name>` and only the entered message. Each empty personal field SHALL retain its placeholder in both steps: “Their name,”, “Your message will appear here.” or “— Your name”, in the card's field style. This includes the optional message in step 2. All buyer text SHALL remain inert plain text; generated punctuation and placeholders SHALL NOT modify submitted input.
+Card-format previews SHALL print recipient text as `<name>,`, sender text as `— <name>` and only the entered message. Each empty personal field SHALL retain its placeholder on all three steps: “Their name,”, “Your message will appear here.” or “— Your name”, in the card's field style. All buyer text SHALL remain inert plain text; generated punctuation and placeholders SHALL NOT modify submitted input.
 
 #### Scenario: Placeholders become personal text
-- **WHEN** the buyer enters Sofia, a message and Grandma in step 2
-- **THEN** either step's card shows “Sofia,”, exactly that message and “— Grandma”
+- **WHEN** the buyer enters Sofia, a message and Grandma in Personalize before choosing an amount
+- **THEN** the card shows “Sofia,”, exactly that message and “— Grandma” immediately and on subsequent steps
 - **AND** clearing any field restores only its placeholder
 - **AND** placeholders and preview-only punctuation are not stored as buyer input or added a second time to the email
 
 #### Scenario: Optional message remains empty on purchase
 - **WHEN** the buyer leaves the optional message empty, including after clearing a previously entered message
-- **THEN** both steps' previews show “Your message will appear here.” while that field is empty
+- **THEN** every preview shows “Your message will appear here.” while that field is empty
 - **AND** the placeholder only identifies the message area; the submitted message remains empty and the purchased card prints no message
 
 #### Scenario: Literal markup-like content
@@ -60,7 +60,7 @@ Card-format preview text SHALL choose the same size and complete line content as
 
 #### Scenario: Unprintable characters in names
 - **WHEN** the recipient or sender name contains characters the card's fonts lack
-- **THEN** both previews show a box for each such character, the same boxes as Magento's image except for a face whose missing glyph is empty (La Belle Aurore), where Magento's image leaves blank space of the same width
+- **THEN** all previews show a box for each such character, the same boxes as Magento's image except for a face whose missing glyph is empty (La Belle Aurore), where Magento's image leaves blank space of the same width
 - **AND** the original names remain unchanged in the form and cart payload; rendering boxes does not strip, replace or reject the input
 
 ### Requirement: Responsive and first-render preview remain stable
@@ -71,13 +71,17 @@ The preview SHALL preserve the exported card proportions and unknown-value behav
 - **WHEN** the server-rendered preview is first displayed and its matching fonts subsequently load in the browser
 - **THEN** the selected background occupies the final responsive proportions throughout, with no crop or summary shift
 - **AND** personalized text appears only with the correct loaded font and fit, not a transient fallback-font layout
-- **AND** loading/failed rates or invalid Other amount retain the step 1 card and unknown-value placeholder as before
+- **AND** loading/failed included rates or invalid Other amount retain the card and unknown-value placeholder in Amount
 - **AND** font loading and text measurement do not access browser globals during SSR
 
 #### Scenario: Sharp background on high-density screens
-- **WHEN** either step's preview is shown on a 2x screen
+- **WHEN** any step's inline preview is shown on a 2x screen
 - **THEN** its background loads an image at least twice the card's laid-out width
 - **AND** on a 1x screen it loads the card-size image
+
+#### Scenario: Enlarge and close
+- **WHEN** the buyer enlarges the compact card and returns to Amount
+- **THEN** only the scale changes; the same background, line breaks, sample code, message and current value or placeholder remain throughout
 
 ### Requirement: Each card field is drawn in its design's font
 

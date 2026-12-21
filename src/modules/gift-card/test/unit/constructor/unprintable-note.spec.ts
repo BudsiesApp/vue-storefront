@@ -2,7 +2,11 @@ import {
   mockDispatch,
   mockGetters,
   mockProducts,
-  renderProductPage,
+  renderPage,
+  chooseRadio,
+  flush,
+  pressBar,
+  chooseDelivery,
   resetPageState,
   profileCases,
   StoreProfile
@@ -37,9 +41,7 @@ function useCard (cardFormat?: string, elements?: any[]) {
 }
 
 async function openFields (profile: StoreProfile) {
-  const wrapper = await renderProductPage(profile);
-  await wrapper.find('[data-next]').trigger('click');
-  return wrapper;
+  return renderPage(profile);
 }
 
 const notes = (wrapper: any) => fields.filter(field => wrapper.find(`#constructor-${field}-unprintable`).exists());
@@ -55,16 +57,12 @@ describe.each(profileCases)('Gift card constructor page: unprintable-character n
     expect(notes(wrapper)).toEqual([]);
     await wrapper.find('#constructor-recipient').setValue('Alex 🎅');
     await wrapper.find('#constructor-message').setValue('Merry Christmas 你好');
-    await wrapper.find('#constructor-sender').setValue('Sam');
     expect(notes(wrapper)).toEqual(['recipient', 'message']);
     expect(wrapper.find('#constructor-recipient-unprintable').text()).toBe(note);
     expect(wrapper.find('#constructor-message').attributes('aria-describedby')).toBe('constructor-message-unprintable');
     await wrapper.find('#constructor-sender').setValue('Sam ❤️');
     expect(notes(wrapper)).toEqual(fields);
-    await wrapper.find('._heading button._back').trigger('click');
     expect(wrapper.find('[data-next]').attributes('disabled')).toBeUndefined();
-    await wrapper.find('[data-next]').trigger('click');
-    expect(notes(wrapper)).toEqual(fields);
     await wrapper.find('#constructor-recipient').setValue('Alex');
     expect(notes(wrapper)).toEqual(['message', 'sender']);
     await wrapper.find('#constructor-sender').setValue('');
@@ -95,8 +93,8 @@ describe.each(profileCases)('Gift card constructor page: unprintable-character n
     expect(notes(wrapper)).toEqual(['sender']);
     // U+01FD: Montserrat has it, Playfair Display does not.
     await wrapper.find('#constructor-recipient').setValue('ǽ');
-    await wrapper.find('#constructor-message').setValue('ǽ');
     await wrapper.find('#constructor-sender').setValue('Sam');
+    await wrapper.find('#constructor-message').setValue('ǽ');
     expect(notes(wrapper)).toEqual(['recipient']);
     wrapper.destroy();
   });
@@ -110,18 +108,23 @@ describe.each(profileCases)('Gift card constructor page: unprintable-character n
     wrapper.destroy();
   });
 
-  it.each(['[data-submit]', '._mobile-bar button'])('adds the card from %s with the text exactly as typed', async action => {
+  it.each(['[data-submit]', '[data-bar-action]'])('adds the card from %s with the text exactly as typed', async action => {
     const wrapper = await openFields(profile);
     const recipient = 'Alex 🎅';
     const sender = 'Sam ❤️';
     const message = 'Merry Christmas! 🎄 你好\nLove';
     await wrapper.find('#constructor-recipient').setValue(recipient);
-    await wrapper.find('#constructor-email').setValue('alex@example.com');
     await wrapper.find('#constructor-sender').setValue(sender);
     await wrapper.find('#constructor-message').setValue(message);
     expect(notes(wrapper)).toEqual(fields);
-    expect(wrapper.find('[data-submit]').attributes('disabled')).toBeUndefined();
     expect((wrapper.find('#constructor-recipient').element as HTMLInputElement).value).toBe(recipient);
+    await wrapper.find('[data-next]').trigger('click');
+    await flush();
+    await chooseRadio(wrapper, 'product', profile.productId);
+    await pressBar(wrapper);
+    await chooseDelivery(wrapper, 'direct');
+    await wrapper.find('#constructor-email').setValue('alex@example.com');
+    expect(wrapper.find('[data-submit]').attributes('disabled')).toBeUndefined();
     await wrapper.find(action).trigger('click');
     await new Promise(resolve => setTimeout(resolve, 0));
     const adds = mockDispatch.mock.calls.filter(call => call[0] === 'cart/addItem');
