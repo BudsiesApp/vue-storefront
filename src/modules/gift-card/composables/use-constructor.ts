@@ -256,9 +256,9 @@ export function useConstructor (config: ConstructorConfig) {
     prefilledSender = sender.value;
   };
   // The account's email while signed in, from this tab or synchronized from another one.
-  const accountEmail = computed<string>(() =>
-    store.getters['user/isLoggedIn'] ? store.getters[PERSISTED_CUSTOMER_EMAIL] || '' : ''
-  );
+  const readAccountEmail = (): string =>
+    store.getters['user/isLoggedIn'] ? store.getters[PERSISTED_CUSTOMER_EMAIL] || '' : '';
+  const accountEmail = computed<string>(readAccountEmail);
   let prefilledBuyerEmail = '';
   const fillEmptyBuyerEmail = () => {
     if (step.value === 3 && !buyerEmail.value) {
@@ -330,7 +330,7 @@ export function useConstructor (config: ConstructorConfig) {
       // The destination, address and account are fixed for the whole add, whatever the form shows when it resolves.
       const toBuyer = emailToMe.value;
       const submittedEmail = toBuyer ? buyerEmail.value : email.value;
-      const submittedAccount = accountEmail.value;
+      const submittedAccount = readAccountEmail();
       const options = makeConstructorCardOptions({
         imageId: designId.value,
         amountCents: amount.value,
@@ -374,8 +374,8 @@ export function useConstructor (config: ConstructorConfig) {
         return;
       }
 
-      // A sign-in or sign-out during the request must not bring back what the session just cleared.
-      if (toBuyer && accountEmail.value === submittedAccount) {
+      // A sign-in or sign-out during the request, read from the live store because the page may be gone, must not bring back what the session just cleared.
+      if (toBuyer && readAccountEmail() === submittedAccount) {
         store.commit(SET_PERSISTED_CUSTOMER_EMAIL, submittedEmail);
       }
 

@@ -197,6 +197,22 @@ describe.each(profileCases)('Gift card constructor page: shopper email: %s', (_n
       wrapper.destroy();
     });
 
+    it('does not bring back the remembered address when the page is left and the buyer signs out before the add resolves', async () => {
+      mockGetters['user/isLoggedIn'] = true;
+      mockGetters['persistedCustomerData/email'] = 'account@example.com';
+      const wrapper = await renderProductPage(profile);
+      await pressBar(wrapper);
+      const accept = pendingAdd();
+      await submit(wrapper);
+      wrapper.destroy();
+      mockGetters['user/isLoggedIn'] = false;
+      mockGetters['persistedCustomerData/email'] = '';
+      await Vue.nextTick();
+      accept();
+      await flush();
+      expect(mockCommit).not.toHaveBeenCalled();
+    });
+
     it('does not bring back the remembered address when the buyer signs out meanwhile', async () => {
       mockGetters['user/isLoggedIn'] = true;
       mockGetters['persistedCustomerData/email'] = 'account@example.com';
