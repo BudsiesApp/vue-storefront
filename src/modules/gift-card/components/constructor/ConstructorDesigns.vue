@@ -113,7 +113,7 @@ $check-size: 1.375rem;
 
   ._memorial {
     ._help {
-      margin: var(--spacer-2xs) 0 0 calc(#{$check-size} + 0.625rem);
+      margin: var(--spacer-2xs) 0 0 calc(#{$check-size} + var(--spacer-xs));
     }
   }
 
@@ -121,7 +121,7 @@ $check-size: 1.375rem;
     position: relative;
     display: flex;
     align-items: center;
-    gap: 0.625rem;
+    gap: var(--spacer-xs);
     color: $constructor-text;
     font-weight: var(--font-bold);
     line-height: 1.35;
@@ -195,7 +195,7 @@ $check-size: 1.375rem;
   ._design {
     display: flex;
     flex-direction: column;
-    gap: 0.375rem;
+    gap: var(--spacer-xs);
     color: $constructor-muted;
     font-size: 0.875rem;
     font-weight: var(--font-light);

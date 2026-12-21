@@ -512,7 +512,7 @@ $amount-bar-height: 5.375rem;
   }
 
   ._constructor {
-    --constructor-gap: 2rem;
+    --constructor-gap: var(--spacer-lg);
 
     display: flex;
     flex-direction: column;
@@ -520,7 +520,7 @@ $amount-bar-height: 5.375rem;
     box-sizing: border-box;
     max-width: 1190px;
     margin: auto;
-    padding: 3rem 2rem 2rem;
+    padding: 3rem var(--spacer-lg) var(--spacer-lg);
     color: $constructor-text;
   }
 
@@ -528,7 +528,7 @@ $amount-bar-height: 5.375rem;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2rem;
+    gap: var(--spacer-lg);
   }
 
   ._stepper {
@@ -630,7 +630,7 @@ $amount-bar-height: 5.375rem;
   }
 
   ._intro {
-    margin: -0.75rem 0 0;
+    margin: calc(var(--spacer-xs) * -1) 0 0;
     color: $constructor-muted;
     text-align: center;
   }
@@ -645,7 +645,7 @@ $amount-bar-height: 5.375rem;
   // The card stays in view below the site header while the form scrolls; very short windows scroll it with the page.
   ._panel {
     position: sticky;
-    top: calc(var(--site-header-height, 0px) + 1rem);
+    top: calc(var(--site-header-height, 0px) + var(--spacer-sm));
     border: $constructor-border-width solid $constructor-border;
     border-radius: $constructor-card-radius;
     background: var(--c-white);
@@ -727,7 +727,7 @@ $amount-bar-height: 5.375rem;
   ._bar-end {
     display: flex;
     align-items: center;
-    gap: 1.25rem;
+    gap: var(--spacer-sm);
   }
 
   ._bar-note {
@@ -740,13 +740,11 @@ $amount-bar-height: 5.375rem;
     @include constructor-action;
 
     min-width: 18rem;
-    --button-padding: 0.875rem 2rem;
+    --button-padding: 0.875rem var(--spacer-lg);
   }
 
   @include for-mobile {
     ._constructor {
-      --constructor-gap: var(--spacer-lg);
-
       padding: var(--spacer-lg) var(--spacer-base);
     }
 
@@ -758,11 +756,11 @@ $amount-bar-height: 5.375rem;
     ._stepper {
       justify-content: center;
       // Tighter than the old two-step row: with the base gap the three labels overflow a 360px phone's padding.
-      gap: 0.5rem;
+      gap: var(--spacer-xs);
     }
 
     ._step-button {
-      gap: 0.5rem;
+      gap: var(--spacer-xs);
       font-size: 0.875rem;
     }
 
@@ -808,7 +806,7 @@ $amount-bar-height: 5.375rem;
     }
 
     ._intro {
-      margin: -0.5rem 0 0;
+      margin: calc(var(--spacer-xs) * -1) 0 0;
       font-size: 0.9375rem;
     }
 
@@ -830,7 +828,7 @@ $amount-bar-height: 5.375rem;
 
     ._bar {
       display: flex;
-      gap: 0.75rem;
+      gap: var(--spacer-sm);
       padding: 0 var(--spacer-base);
       margin: 0 calc(var(--spacer-base) * -1);
       height: 4.5rem;

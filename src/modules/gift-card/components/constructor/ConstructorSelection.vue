@@ -511,7 +511,7 @@ $stepper-sign-weight: 2px;
   ._product-copy {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: var(--spacer-2xs);
     align-self: stretch;
     flex: 1;
     min-width: 0;
@@ -541,7 +541,7 @@ $stepper-sign-weight: 2px;
     font-weight: var(--font-bold);
     color: var(--gift-card-accent);
     margin-top: auto;
-    padding-top: 0.25rem;
+    padding-top: var(--spacer-2xs);
   }
 
   ._other-title {
@@ -554,10 +554,10 @@ $stepper-sign-weight: 2px;
   ._amounts {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: var(--spacer-xs);
 
     button {
-      padding: 0.5rem 1rem;
+      padding: var(--spacer-xs) var(--spacer-sm);
       border: 1px solid $constructor-border;
       border-radius: $constructor-image-radius;
       background: var(--c-white);
@@ -640,7 +640,7 @@ $stepper-sign-weight: 2px;
   }
 
   ._quantity ::v-deep .a-custom-product-quantity {
-    gap: 0.875rem;
+    gap: var(--spacer-sm);
 
     // The font's "-" and "+" sit above the middle of the square, so the signs are drawn as bars
     // centred in it, with borders so they keep the text colour in forced-colors mode. The buttons'
@@ -701,7 +701,7 @@ $stepper-sign-weight: 2px;
     align-self: stretch;
 
     ::v-deep .multiselect__tags {
-      padding: 0.375rem 2rem 0.375rem 0;
+      padding: 0.375rem var(--spacer-lg) 0.375rem 0;
       border-bottom-color: var(--gift-card-underline);
     }
 
@@ -767,8 +767,8 @@ $stepper-sign-weight: 2px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    padding: 1rem;
+    gap: var(--spacer-xs);
+    padding: var(--spacer-sm);
     cursor: pointer;
   }
 
@@ -780,7 +780,7 @@ $stepper-sign-weight: 2px;
 
   ._destination-fields,
   ._off-note {
-    padding: 1rem;
+    padding: var(--spacer-sm);
     border-top: 1px solid $constructor-divider-light;
   }
 
@@ -817,7 +817,7 @@ $stepper-sign-weight: 2px;
     }
 
     ._amounts button {
-      padding: 0.5rem 0.75rem;
+      padding: var(--spacer-xs) var(--spacer-sm);
       font-size: 0.8125rem;
     }
 

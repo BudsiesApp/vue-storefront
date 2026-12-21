@@ -106,38 +106,38 @@ export default defineComponent({
   }
 
   ._title {
-    margin: 0 0 0.5rem;
+    margin: 0 0 var(--spacer-xs);
     font-size: 1.125rem;
   }
 
   ._muted {
-    margin: 0.3rem 0 0.9rem;
+    margin: var(--spacer-2xs) 0 var(--spacer-sm);
     color: $constructor-muted;
   }
 
   ._section {
-    padding: 0.95rem 0;
+    padding: var(--spacer-sm) 0;
     border-top: 1px solid $constructor-divider-light;
 
     h3 {
-      margin: 0 0 0.3rem;
+      margin: 0 0 var(--spacer-2xs);
       color: var(--gift-card-accent);
       font-size: 1.0625rem;
     }
 
     ol {
-      margin: 0.45rem 0;
-      padding-left: 1.4rem;
+      margin: var(--spacer-xs) 0;
+      padding-left: var(--spacer-base);
     }
 
     li {
-      padding: 0 0 0.4rem 0.2rem;
+      padding: 0 0 var(--spacer-2xs) var(--spacer-2xs);
     }
   }
 
   ._tip {
-    margin: 0.3rem 0 0.75rem;
-    padding: 0.75rem 0.9rem;
+    margin: var(--spacer-2xs) 0 var(--spacer-xs);
+    padding: var(--spacer-xs) var(--spacer-sm);
     border-radius: 10px;
     background: $constructor-selected-background;
   }
@@ -145,7 +145,7 @@ export default defineComponent({
   ._shops {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem 1.1rem;
+    gap: var(--spacer-xs) var(--spacer-sm);
 
     a {
       color: var(--gift-card-accent);
@@ -160,7 +160,7 @@ export default defineComponent({
 
   ._close {
     display: inline-flex;
-    margin-top: 0.5rem;
+    margin-top: var(--spacer-xs);
     color: var(--gift-card-accent);
     font: inherit;
     font-weight: var(--font-bold);

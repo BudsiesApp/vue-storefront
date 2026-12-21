@@ -1,5 +1,9 @@
 @import '~@storefront-ui/shared/styles/helpers/breakpoints';
 
+// Spacing uses the theme's --spacer-* variables. Rem values stay only where no variable fits:
+// control-internal padding (inputs, chips, selects, the textarea), hairline gaps of 0.125rem,
+// the 3rem top padding of the page, and offsets that align to a fixed-size element
+// (the delivery detail indent, the Personalize note pulled up into its field's error line).
 // Brand colors come from the page's custom properties; the fallbacks are Petsies'.
 $constructor-card-radius: 10px;
 $constructor-image-radius: 8px;

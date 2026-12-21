@@ -256,7 +256,7 @@ export default defineComponent({
     position: absolute;
     box-sizing: border-box;
     // Mirrors Amasty's ImageElementCssMerger in template pixels.
-    padding: 15px;
+    padding: var(--spacer-sm);
     overflow: hidden;
     text-align: left;
     color: var(--c-text);

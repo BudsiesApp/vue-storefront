@@ -122,7 +122,7 @@ export default defineComponent({
   }
 
   ._only {
-    padding: 0.625rem 0.75rem;
+    padding: var(--spacer-xs) var(--spacer-sm);
     border-radius: $constructor-card-radius;
     background: $constructor-image-background;
   }

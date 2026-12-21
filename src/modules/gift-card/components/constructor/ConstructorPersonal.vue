@@ -255,7 +255,7 @@ export default defineComponent({
     box-sizing: border-box;
     width: 100%;
     margin-top: var(--spacer-2xs);
-    padding: 0.75rem 1rem;
+    padding: 0.75rem var(--spacer-sm);
     border: $constructor-border-width solid var(--gift-card-underline);
     border-radius: 0;
     color: $constructor-text;

@@ -158,7 +158,7 @@ $card-ratio: calc(580 / 387);
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.25rem 1.5rem;
+    gap: var(--spacer-2xs) var(--spacer-base);
   }
 
   ._link {
@@ -170,7 +170,7 @@ $card-ratio: calc(580 / 387);
     flex-direction: column;
     align-items: center;
     gap: 0.125rem;
-    padding: 0.75rem 1rem;
+    padding: var(--spacer-xs) var(--spacer-sm);
     border-radius: $constructor-card-radius;
     background: $constructor-selected-background;
     font-size: 0.875rem;
@@ -194,7 +194,7 @@ $card-ratio: calc(580 / 387);
       grid-template-columns: 31% minmax(0, 1fr);
       grid-template-areas: 'card info' 'card links';
       align-items: center;
-      gap: 0.125rem 0.9375rem;
+      gap: 0.125rem var(--spacer-sm);
     }
 
     &.-step2 ._card {
@@ -228,7 +228,7 @@ $card-ratio: calc(580 / 387);
       grid-area: links;
       align-self: start;
       justify-content: flex-start;
-      gap: 0.25rem 1rem;
+      gap: var(--spacer-2xs) var(--spacer-sm);
     }
   }
 }

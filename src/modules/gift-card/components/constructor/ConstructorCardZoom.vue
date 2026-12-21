@@ -100,7 +100,7 @@ export default defineComponent({
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.75rem;
+    gap: var(--spacer-xs);
 
     output {
       min-width: 3.5rem;
