@@ -44,7 +44,11 @@ Measure the [preview size](specs/gift-card-page-presentation/spec.md#requirement
 
 Use one primary action per step with the same handler across layouts. On desktop, place it at the end of Personalize and Delivery and in the bottom bar on Amount. On mobile the bottom bar holds the only primary action on every step. Keep the bar within the constructor so it leaves Reviews and FAQ clear.
 
-Open an accessible enlarged view on demand using the existing `SfModal` pattern, the same preview props and a scrollable surface with zoom controls. Scale the rendered design as a unit, retain the same image variant and return focus on close.
+Open an accessible enlarged view on demand using the existing `SfModal` pattern, the same preview props and a scrollable surface with zoom controls. Scale the rendered design as a unit, retain the same image variant and return focus on close. On phones, align the header and body of both the enlarged view and printing guide with equal space on each side. Keep zooming and panning inside the enlarged view.
+
+### Keep related controls together and lists usable
+
+Use the storefront's spacing and sizing consistently across all steps. Keep labels and help close to their fields, allow for inline errors and group calculation rows more tightly than separate sections. Size calculator photos with the available product card width so the text and prices stay readable. Keep the country, US state and time-zone lists clear of their enclosing panels and the action bar. Preserve search and keyboard selection, including for options reached by scrolling.
 
 ### Make shipping and tax one choice
 
@@ -62,13 +66,17 @@ When off, call `constructorValuation` with the same item, active upgrades and qu
 
 Default `emailToMe` to true. Keep “Who should get the gift card email?” unchanged. Use the recipient name in “Email it to {name}”, the recipient email and timing controls and the balance explanation. Keep separate address refs with only the active provider mounted at the same position. Keep the recipient's schedule in memory. Derive effective scheduling from direct delivery and the selected timing; apply it to visible validation, Christmas cutoff checks and Amasty options alike. For the buyer send only the buyer-entered address as the card destination with immediate timing. Neither comparing addresses nor adding a cart flag is necessary.
 
-### Share one full-size printing guide across all three steps
+### Offer one full-size printing guide where buyers can use it
 
-Use one dialog in the shared constructor. Follow the [mockup](mockups/gift-card-personalization.html) for the single “How to print your card” link on each screen. Place it in the note under the card on Personalize and among the card’s links on Amount. On Delivery, use the existing `emailToMe` choice to show it only below Your email for buyer delivery or only among the card’s links for recipient delivery. Open the same dialog for `/giftcards/#printing` via `useRoute()` after mount. The fragment carries no personal data.
+Use one dialog in the shared constructor. Always show “How to print your card” once in the note under the card on Personalize and among the card’s links on Amount, including during edits. The guide starts by asking buyers to choose Email it to me. On Delivery, show the link only below Your email while `emailToMe` is true. Keep it out of the Delivery preview for both destinations. Open the same dialog for `/giftcards/#printing` via `useRoute()` after mount. The fragment carries no personal data.
 
-Use the [ticket mockup's guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) as the reference for size, wording and section order. Say “high-resolution 4 × 6 PNG” in the introduction and first photo-print step. Magento already generates PNG images, so no JPEG conversion is needed. Use the same translation keys for every entry point. Always include the introduction, home PDF instructions, four photo-print steps, price and pickup tip, nearby searches and online ordering links. Keep Google Maps searches separate from online orders at CVS Photo and Walgreens Photo. External links carry no card data.
+Use the [ticket mockup's guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) as the reference for size, wording and section order. Say “high-resolution 4 × 6 PNG” in the introduction and first photo-print step. End the introduction by explaining in plain language that buyers print the card themselves at home or at a photo shop. Magento already generates PNG images, so no JPEG conversion is needed. Use the same translation keys for every entry point. Always include the introduction, home PDF instructions, four photo-print steps, price and pickup tip, nearby searches and online ordering links. Keep Google Maps searches separate from online orders at CVS Photo and Walgreens Photo. External links carry no card data.
 
 The guide needs no feature flag, email detection or alternate wording. #37512 can link to the same guide and supply the files without changing the storefront.
+
+## Pending UX approval
+
+The final wording of the introduction is open. A heading for fixed amounts, a smaller desktop product photo size, moving the Amount calculation below the desktop preview, changing the docked bar shadow and putting smaller mobile titles beside Back are proposals. Keep the existing layout decisions above until UX approves a revision.
 
 ## Risks / Trade-offs
 

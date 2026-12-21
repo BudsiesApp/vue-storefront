@@ -58,15 +58,21 @@ The gift card page's colors and input styling SHALL apply only within that page,
 
 ### Requirement: Constructor controls stay compact and steady
 
-The message field SHALL grow with its text from three rows. Opening the country or time-zone list SHALL move the page no further than needed to show the list. A control's selected state SHALL change only its colours, not its size or position. Selected outlines and focus rings SHALL stay clear of neighbouring text, and the focus ring of a product card or design thumbnail SHALL show only for keyboard focus. Mobile Amount sections SHALL be spaced further apart than elements within a section.
+The message field SHALL grow from three rows. Country, US state and time-zone lists SHALL open without clipping and scroll to every option. A control's selected state SHALL change only its colours, never its size or position. Outlines and focus rings SHALL stay clear of text. Product and design focus rings SHALL appear only for keyboard focus. On all steps and screen sizes, spacing SHALL be consistent for equivalent controls and greater between groups than within them.
 
 #### Scenario: Message grows and shrinks
 - **WHEN** the buyer types a message longer than three rows and then shortens it
 - **THEN** the field shows the whole message without an inner scrollbar, then returns to three rows
 
 #### Scenario: First open of a long list
-- **WHEN** the buyer opens the shipping-country or time-zone list for the first time
+- **WHEN** the buyer opens the shipping-country, US state or time-zone list for the first time
 - **THEN** the page moves no further than needed to show the list, and the list scrolls to the selected option
+- **AND** the list and its scroll controls remain visible without clipping by the form or obstruction by the bottom bar
+
+#### Scenario: Select a state near the end of the list
+- **WHEN** a buyer opens the optional state list at the bottom of Shipping & tax on desktop or mobile
+- **THEN** they can scroll past the first few states, reach and select the last option by keyboard, pointer or touch, and see the selection in the field
+- **AND** reopening the list brings the selection into view and the buyer can return to “I don't know”
 
 #### Scenario: Selecting the commission
 - **WHEN** the buyer switches between Specialty Commission and another Budsies product
@@ -80,8 +86,18 @@ The message field SHALL grow with its text from three rows. Opening the country 
 - **AND** when the buyer reaches it with the keyboard, the focus ring shows around it
 
 #### Scenario: Mobile step 1 sections
-- **WHEN** a mobile buyer views Personalize
+- **WHEN** a mobile buyer opens Personalize or edits the card from Delivery
 - **THEN** the design picker and personal fields are separated more than the controls within each group
+
+#### Scenario: Group related fields on desktop and mobile
+- **WHEN** a buyer enters names and a message or fills out delivery details
+- **THEN** labels, help and feedback sit closer to their field than to neighbouring fields
+- **AND** the two name fields and message field use consistent gaps, including when there are no errors
+
+#### Scenario: Read a calculation and choose delivery
+- **WHEN** a buyer reviews the Amount breakdown or opens the estimate on Delivery
+- **THEN** related cost rows sit closer together than the gap separating them from the total
+- **AND** on Delivery the review is separated from the delivery question by more space than the question is from its choices
 
 #### Scenario: Mobile Amount sections
 - **WHEN** a mobile buyer views Amount with a plush gift selected
@@ -136,7 +152,11 @@ The bottom action bar SHALL stay in view while buyers use Amount on desktop or a
 
 ### Requirement: Shared responsive layout across storefronts
 
-Petsies and Budsies SHALL use one responsive layout for all three steps, including product and price spacing, section dividers, the fixed bar and its button width. Design thumbnails SHALL preserve the proportions of the artwork on both storefronts. Each storefront SHALL retain its colors, typography, control styling, artwork, marketing and promotions even where they differ slightly from the mockup.
+Petsies and Budsies SHALL use one responsive layout for all three steps, including product and price spacing, section dividers, the fixed bar and its button width. Amount product photos SHALL scale proportionally with the available product card width. Design thumbnails SHALL preserve the proportions of the artwork on both storefronts. Each storefront SHALL retain its colors, typography, control styling, artwork, marketing and promotions even where they differ slightly from the mockup.
+
+#### Scenario: Compare products at different widths
+- **WHEN** a buyer narrows or widens the Amount form within the desktop grid or the stacked mobile layout
+- **THEN** product photos resize with their cards without distortion, and names, descriptions and prices remain readable without clipping, overlap or horizontal scrolling
 
 #### Scenario: Desktop product groups
 - **WHEN** a buyer opens gift selection on desktop
@@ -206,13 +226,22 @@ On all three steps Petsies SHALL render a Christmas hero above the constructor a
 
 ### Requirement: Full-size printing guide
 
-The guide SHALL match the size and reading order of the [ticket's printing guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) on all three steps. It SHALL show the introduction, home instructions, numbered photo-print steps, practical tip and distinct nearby and online link groups in one readable view. The complete content SHALL remain reachable on short screens.
+The guide SHALL match the size and reading order of the [ticket's printing guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) wherever it opens. It SHALL show the introduction, home instructions, numbered photo-print steps, practical tip and distinct nearby and online link groups in one readable view. The complete content SHALL remain reachable on short screens.
 
 #### Scenario: Read the full guide on desktop or phone
-- **WHEN** a buyer opens “How to print your card” from any step
+- **WHEN** a buyer opens “How to print your card” from Personalize, Amount, buyer delivery or `/giftcards/#printing`
 - **THEN** the guide opens at the beginning, about 590 px wide on a roomy desktop and nearly the full screen width on a phone
 - **AND** the buyer can scroll through every section and use the links and close control without horizontal scrolling, clipping or interference from the constructor bar
 - **AND** no method selector, collapsed instructions or second dialog stands between the buyer and the photo-print section
+
+### Requirement: Mobile dialogs fit the screen
+
+On both stores the enlarged card and the printing guide SHALL fit the phone screen with equal side margins, including when they fill the width. The dialog header and body SHALL align, with no exposed strip of the page on the right.
+
+#### Scenario: Open and use either dialog on a phone
+- **WHEN** a buyer opens View larger or How to print your card on a phone
+- **THEN** the dialog stays aligned while the buyer scrolls the guide or zooms and pans the card
+- **AND** the close control remains reachable and the page does not scroll sideways
 
 ### Requirement: Card stays available for review
 

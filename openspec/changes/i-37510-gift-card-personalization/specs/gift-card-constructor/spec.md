@@ -715,22 +715,27 @@ Both stores SHALL show separate shipping and tax estimates when included, in des
 - **WHEN** charges are included and tax and rounding are zero on either store
 - **THEN** shipping and $0.00 estimated tax appear separately and there is no rounding note or rounding charge
 
-### Requirement: One complete printing guide on every step
+### Requirement: One complete printing guide for buyers who print the card
 
-On both stores, each step SHALL offer exactly one “How to print your card” link to the same full-size guide as `/giftcards/#printing`. It SHALL match the [ticket guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) in wording, order, sections and links except that both file references SHALL say “high-resolution 4 × 6 PNG”. There SHALL be no conditional wording, separate popup per method or download screen.
+On both stores, Personalize and Amount SHALL always offer exactly one “How to print your card” link. Delivery SHALL offer it only below Your email when Email it to me is selected. Recipient delivery SHALL offer no printing guide link. Every link and `/giftcards/#printing` SHALL open the same full-size informational guide without a feature flag, conditional wording, separate popup per method or download screen.
 
-#### Scenario: Find the same guide throughout the purchase
-- **WHEN** a buyer visits Personalize, opens Amount before choosing a value, then visits Delivery and switches email destinations
-- **THEN** the same link text and complete guide are available on every step regardless of the amount, delivery choice, store settings or email version
-- **AND** Personalize shows the link in the note under the card and Amount shows it among the card’s links
-- **AND** the introduction reads: Choose “Email it to me” at delivery. After checkout, we’ll email you links to a personalized PDF and a high-resolution 4 × 6 PNG. You arrange the printing.
+#### Scenario: Find the guide before choosing an amount and during edits
+- **WHEN** a buyer opens Personalize or Amount, including when returning to edit a card set for recipient delivery
+- **THEN** Personalize shows one link in the note under the card and Amount shows one among the card’s links, with or without a chosen value
 
-#### Scenario: Move the single Delivery link when the destination changes
-- **WHEN** the buyer selects Email it to me
-- **THEN** “How to print your card” appears only below Your email
+#### Scenario: Show the Delivery link only for Email it to me
+- **WHEN** the buyer first reaches Delivery with Email it to me selected by default
+- **THEN** “How to print your card” appears once, below Your email
 - **WHEN** the buyer switches to sending the card to the recipient
-- **THEN** the link appears only among the card’s links
-- **AND** switching back restores the link below Your email and removes it from the card’s links
+- **THEN** no guide link appears anywhere on Delivery, including under the preview, for immediate or scheduled delivery
+- **AND** returning from an edit with recipient delivery retained still shows no guide link
+- **AND** switching back to Email it to me restores exactly one link below Your email
+
+#### Scenario: Understand who prints the card
+- **WHEN** a buyer opens the guide from any available link or directly at `/giftcards/#printing`
+- **THEN** the introduction begins: Choose “Email it to me” at delivery. After checkout, we’ll email you links to a personalized PDF and a high-resolution 4 × 6 PNG.
+- **AND** the introduction ends by telling buyers in plain language that they can print the card themselves at home or at a photo shop
+- **AND** apart from that ending and the two “high-resolution 4 × 6 PNG” references, the wording, order, sections and links match the [ticket guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html)
 
 #### Scenario: Print at home
 - **WHEN** a buyer reads “Print at home”
@@ -745,7 +750,7 @@ On both stores, each step SHALL offer exactly one “How to print your card” l
 - **AND** the guide asks buyers to confirm that their chosen store offers printing and pickup
 
 #### Scenario: Open and close the guide
-- **WHEN** a buyer opens the guide from any step or follows the store's printing link from an email
+- **WHEN** a buyer opens the guide from the constructor or follows `/giftcards/#printing` from an email
 - **THEN** the same instructions open without a login, saved card or gift code in the URL
 - **AND** closing the guide returns focus to the originating link when present and preserves the step, choices, addresses and form inputs
 
