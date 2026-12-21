@@ -540,6 +540,7 @@ body:has(dialog[open]){overflow:hidden}
       <li>Both stores show shipping and estimated taxes as separate rows.</li>
       <li>The card prints the names as it does today, “Jamie,” and “— Aunt Liz”, so the preview matches the card that is emailed.</li>
       <li>Printing guidance is part of this ticket. One “How to print your card” guide, identical on every step: the ticket mockup’s guide with its sections, wording and size, in the store’s fonts and colors, except that the photo-print file is a high-resolution 4 × 6 PNG instead of a JPG. Each screen has one link to it: the note under the card on Personalize; the card’s links on Amount; on Delivery, under “Your email” when the card is emailed to the buyer, as in the ticket mockup, or the card’s links when it is sent to the recipient.</li>
+      <li>The Budsies Creativity Kit section sits below the whole form, the same on every step. Only its existing seasonal availability decides whether it shows; the mockup shows it as in season.</li>
       <li>Rounding up to the nearest $5 is a note under the breakdown, not a line of it.</li>
       <li>Excluding shipping and tax adds the card as an amount only. Delivery shows what the amount was estimated from and says only the amount is added; the cart line has no “Covers” row.</li>
     </ul>
@@ -744,7 +745,7 @@ function render () {
   $('#back').hidden = S.step === 1;
   $('#intro').hidden = S.step !== 1;
   ['#s1', '#s2', '#s3'].forEach((s, i) => { $(s).hidden = S.step !== i + 1; });
-  $('#kit').hidden = !(store === 0 && S.step === 1);
+  $('#kit').hidden = store !== 0; // Budsies seasonal Creativity Kit: below the whole form on every step while the season is on
 
   renderCard($('#card'), S.design);
   const amt = amount();
