@@ -335,7 +335,6 @@ dialog::backdrop{background:#10233499}
 .notes h3{margin:1.25rem 0 .375rem;font-size:1rem}
 .notes h3:first-child{margin-top:0}
 .notes p,.notes li{font-size:.9375rem;line-height:1.5}
-.mock-setting{display:flex;gap:.5rem;align-items:flex-start;margin:.625rem 0 .25rem;padding:.625rem .75rem;border-radius:8px;background:#f4f6f7;font-weight:600;cursor:pointer}
 .notes ul{padding-left:1.2rem;margin:.25rem 0}
 /* "How to print your card": sizes, spacing and layout of the guide in the ticket mockup (attachment 8135); colors and fonts from the store theme */
 body:has(dialog[open]){overflow:hidden}
@@ -350,6 +349,7 @@ body:has(dialog[open]){overflow:hidden}
 #guide ol{margin:7px 0;padding-left:22px}
 #guide li{padding:0 0 6px 3px}
 #guide .tip{margin:5px 0 12px;padding:12px 14px;border-radius:10px;background:var(--selected);color:#293747}
+.nb{white-space:nowrap}
 #guide .shops{display:flex;flex-wrap:wrap;gap:8px 18px}
 #guide a{color:var(--accent);font-weight:600;text-underline-offset:3px}
 #guide.compact{padding:0 14px 18px;font-size:13px}
@@ -445,7 +445,7 @@ body:has(dialog[open]){overflow:hidden}
             <label class="route"><input class="radio" type="radio" name="route" value="direct"><span><b id="directTitle">Email it to the recipient</b><small>Send it now or schedule a surprise.</small></span></label>
           </div>
           <div class="field email" id="fEmail"><label class="label" for="email" id="emailLabel">Your email *</label><input id="email" type="email" autocomplete="email"><span class="err" id="emailErr"></span></div>
-          <div class="self-note" id="selfNote"><p class="help" id="selfText"></p><button type="button" class="link" data-act="guide">How to print your card</button></div>
+          <div class="self-note" id="selfNote"><p class="help">We’ll email you right after checkout. You’ll get a PDF to print at home and a high-resolution <span class="nb">4 × 6</span> image for a photo shop.</p><button type="button" class="link" data-act="guide">How to print your card</button></div>
           <div class="timing" id="timing" hidden>
             <h3 class="q" id="whenLabel">When should they get it?</h3>
             <div class="opts" role="radiogroup" aria-labelledby="whenLabel">
@@ -495,14 +495,14 @@ body:has(dialog[open]){overflow:hidden}
 
 <dialog id="guide" aria-labelledby="guideTitle">
   <div class="g-head"><h2 id="guideTitle">How to print your card</h2><button type="button" class="g-close" id="guideClose">Close ✕</button></div>
-  <p class="g-muted" id="gIntro"></p>
-  <article><h3>Print at home</h3>Open the card from your email. Print it at <b>Actual size (100%)</b>, then trim around the card. The gift code is already on the card.</article>
-  <article id="gPhoto"><h3>Order a 4 × 6 photo print</h3><ol><li>Download the high-resolution 4 × 6 image from your email. The code is left blank so the shop won’t see it.</li><li>Upload it to a photo shop’s website. Choose a <b>4 × 6 print</b> and check that the preview shows the whole card.</li><li>Choose a pickup location. Confirm the price and pickup time before you pay the shop. Printing costs extra.</li><li>After pickup, <b>write the code from your email</b> on the blank line before you give the card.</li></ol>
-    <p class="tip">A single 4 × 6 print typically costs less than $1 in the US. Some shops offer same-day pickup. Prices, timing and artwork policies vary by location.</p>
+  <p class="g-muted">Choose <b>“Email it to me”</b> at delivery. After checkout, we’ll email you links to a personalized PDF and a high-resolution <span class="nb">4 × 6</span> PNG. You arrange the printing.</p>
+  <article><h3>Print at home</h3>Open the PDF from your email. Print on US Letter paper at <b>Actual size (100%)</b>, then cut along the trim marks. The gift code is already on the card.</article>
+  <article><h3>Order a <span class="nb">4 × 6</span> photo print</h3><ol><li>Download the high-resolution <span class="nb">4 × 6</span> PNG from your email. The code is left blank so the shop won’t see it.</li><li>Upload it to a photo shop’s website. Choose a <b><span class="nb">4 × 6</span> print</b> and check that the preview shows the whole card.</li><li>Choose a pickup location. Confirm the price and pickup time before you pay the shop. Printing costs extra.</li><li>After pickup, <b>write the code from your email</b> on the blank line before you give the card.</li></ol>
+    <p class="tip">A single <span class="nb">4 × 6</span> print typically costs less than $1 in the US. Some shops offer same-day pickup. Prices, timing and artwork policies vary by location.</p>
     <b>Find a photo shop near you on Google Maps</b>
     <div class="shops"><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=CVS+Photo+near+me">CVS Photo near me ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=Walgreens+Photo+near+me">Walgreens Photo near me ↗</a></div>
     <p class="g-muted">Check with the store to confirm it offers photo printing and pickup.</p>
-    <b>Order a 4 × 6 photo print online</b>
+    <b>Order a <span class="nb">4 × 6</span> photo print online</b>
     <div class="shops"><a target="_blank" rel="noopener noreferrer" href="https://www.cvs.com/photo/photo-prints-prodid-7201007?skuId=455392">CVS Photo ↗</a><a target="_blank" rel="noopener noreferrer" href="https://photo.walgreens.com/store/prints-and-enlargements-details">Walgreens Photo ↗</a></div></article>
 </dialog>
 
@@ -539,9 +539,7 @@ body:has(dialog[open]){overflow:hidden}
       <li>Petsies asks the memorial question with the ticket mockup’s checkbox, “Show memorial-friendly designs first”. Checking it shows memorial designs first and adds memorial upgrades; unchecking removes them.</li>
       <li>Both stores show shipping and estimated taxes as separate rows.</li>
       <li>The card prints the names as it does today, “Jamie,” and “— Aunt Liz”, so the preview matches the card that is emailed.</li>
-      <li>Printing guidance is part of this ticket. One “How to print your card” guide opens from every step: the note under the card on Personalize, the card’s links on Amount and Delivery, and under “Your email” when the card is emailed to the buyer. The guide is the one from the ticket mockup, with its size, layout and content, in the store’s fonts and colors. Its home-printing text names no file type, because the email may link the card image or attach a file.
-        <br>The photo-shop section and the 4 × 6 mentions depend on a store setting that is on once the delivery email links the 4 × 6 image without the gift code (#37512). The mockup shows them by default; clear the setting to see the guide without them.
-        <label class="mock-setting"><input type="checkbox" id="photoShop" checked> Mockup setting: the email links the 4 × 6 image, so the guide shows the photo-shop section</label></li>
+      <li>Printing guidance is part of this ticket. One “How to print your card” guide, identical on every step: the ticket mockup’s guide with its sections, wording and size, in the store’s fonts and colors, except that the photo-print file is a high-resolution 4 × 6 PNG instead of a JPG. Each screen has one link to it: the note under the card on Personalize; the card’s links on Amount; on Delivery, under “Your email” when the card is emailed to the buyer, as in the ticket mockup, or the card’s links when it is sent to the recipient.</li>
       <li>Rounding up to the nearest $5 is a note under the breakdown, not a line of it.</li>
       <li>Excluding shipping and tax adds the card as an amount only. Delivery shows what the amount was estimated from and says only the amount is added; the cart line has no “Covers” row.</li>
     </ul>
@@ -617,7 +615,6 @@ const fresh = () => ({ step: 1, editReturn: false, to: '', from: '', msg: '', de
 const saved = [fresh(), fresh()];
 let store = 0, S = saved[0];
 const cfg = () => STORES[store];
-let photoShop = true; // store setting: the delivery email links the 4 × 6 image (#37512)
 
 function designOrder () {
   const list = DESIGNS[store].map((d, i) => i);
@@ -769,10 +766,8 @@ function render () {
   $('#deskNote').textContent = amt == null ? 'Choose an amount to continue.' : '';
   $('#deskAction').disabled = amt == null;
   $('#printNote').hidden = S.step !== 1;
-  $('#gPhoto').hidden = !photoShop;
-  $('#gIntro').innerHTML = `Choose <b>“Email it to me”</b> at delivery. After checkout, we’ll email you ${photoShop ? 'your personalized card and a high-resolution 4 × 6 image' : 'your personalized card'}. You arrange the printing.`;
-  $('#selfText').textContent = photoShop ? 'We’ll email you right after checkout. You’ll get your card to print at home and a high-resolution 4 × 6 image for a photo shop.' : 'We’ll email you the card right after checkout to print or forward.';
-  $('#cardGuide').hidden = S.step === 1;
+  // One guide link per screen: on Delivery it sits under "Your email" when the card is emailed to the buyer
+  $('#cardGuide').hidden = S.step === 1 || (S.step === 3 && S.route === 'self');
 
   const el = active && document.getElementById(active);
   if (el && document.activeElement !== el) el.focus({ preventScroll: true });
@@ -993,7 +988,6 @@ $('#zoomClose').onclick = () => $('#zoom').close();
 $('#zoom').addEventListener('close', () => { $('#canvas').replaceChildren(); if (zoomReturn && document.contains(zoomReturn)) zoomReturn.focus({ preventScroll: true }); });
 $('#cartClose').onclick = () => $('#cart').close();
 $('#notesClose').onclick = () => $('#notes').close();
-$('#photoShop').addEventListener('change', e => { photoShop = e.target.checked; render(); });
 $('#notesBtn').onclick = () => $('#notes').showModal();
 $('#guideClose').onclick = () => $('#guide').close();
 for (const d of ['#zoom', '#cart', '#notes', '#guide']) $(d).addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
