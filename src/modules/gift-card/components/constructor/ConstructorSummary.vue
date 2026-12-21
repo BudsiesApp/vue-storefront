@@ -179,10 +179,6 @@ export default defineComponent({
     line-height: 1.35;
   }
 
-  ._reassurance {
-    text-align: center;
-  }
-
   @include for-mobile {
     padding: var(--spacer-sm);
 

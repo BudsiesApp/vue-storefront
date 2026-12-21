@@ -782,10 +782,12 @@ $amount-bar-height: 5.375rem;
     }
 
     // The theme's phone heading size lets the title share a row with Back.
+    // The heading's own bottom padding moves to the row, so Back centers on the title text instead of the padded box.
     ._title-row {
       display: flex;
       align-items: center;
       gap: var(--spacer-sm);
+      padding-bottom: var(--spacer-xs);
     }
 
     ._back {
@@ -795,6 +797,7 @@ $amount-bar-height: 5.375rem;
 
     ._step-title {
       --heading-title-font-size: 1.375rem;
+      --heading-padding: 0;
 
       flex: 1;
       min-width: 0;
