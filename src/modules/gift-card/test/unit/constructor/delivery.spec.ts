@@ -469,4 +469,25 @@ describe.each(profileCases)('Gift card constructor page: delivery and personaliz
     expect(selectField(wrapper, 'constructor-timezone')?.props('selected')).toBe('Asia/Kolkata');
     wrapper.destroy();
   });
+
+  describe('scheduling availability', () => {
+    it('offers scheduling copy when delivery settings allow it', async () => {
+      const wrapper = await renderProductPage(profile);
+      expect(wrapper.find('.constructor-summary ._reassurance').text()).toBe('Arrives by email in minutes — or on the date you choose.');
+      await pressBar(wrapper);
+      expect(wrapper.text()).toContain('Send it now or schedule a surprise.');
+      wrapper.destroy();
+    });
+
+    it('offers only immediate delivery wording when no time zone is available', async () => {
+      mockGetters['backend-settings/getSettingByCompositeKey'] = () => undefined;
+      const wrapper = await renderProductPage(profile);
+      expect(wrapper.find('.constructor-summary ._reassurance').text()).toBe('Arrives by email in minutes.');
+      await pressBar(wrapper);
+      await chooseRadio(wrapper, 'constructor-route', 'direct');
+      expect(wrapper.text()).not.toMatch(/schedule a surprise/i);
+      expect(wrapper.text()).toContain('Send it right after checkout.');
+      wrapper.destroy();
+    });
+  });
 });

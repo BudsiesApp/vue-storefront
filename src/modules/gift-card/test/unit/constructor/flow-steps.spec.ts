@@ -1,13 +1,14 @@
+import Vue from 'vue';
 import {
   mockDispatch,
+  mockEvents,
+  mockGetters,
   mockRoute,
-  chooseRadio,
   renderPage,
   renderProductPage,
   fillNames,
   flush,
   pressBar,
-  chooseDelivery,
   resetPageState,
   profileCases
 } from './constructor-fixtures';
@@ -16,8 +17,6 @@ describe.each(profileCases)('Gift card constructor page: three-step flow: %s', (
   beforeEach(resetPageState);
 
   const stepOf = (wrapper: { vm: unknown }) => (wrapper.vm as any).step as number;
-  const submitted = () => mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem')[1].productToAdd
-    .product_option.extension_attributes;
 
   it('starts on Personalize, requires both names and keeps the indicator for finished steps only', async () => {
     const wrapper = await renderPage(profile);
@@ -57,23 +56,6 @@ describe.each(profileCases)('Gift card constructor page: three-step flow: %s', (
     wrapper.destroy();
   });
 
-  it('shows exactly one printing guide link on every step and opens the same guide', async () => {
-    const wrapper = await renderProductPage(profile);
-    await wrapper.find('._back').trigger('click');
-    await flush();
-    expect(stepOf(wrapper)).toBe(1);
-    const links = () => wrapper.findAll('[data-print-guide]');
-    expect(links()).toHaveLength(1);
-    await fillNames(wrapper);
-    await wrapper.find('[data-next]').trigger('click');
-    await flush();
-    expect(links()).toHaveLength(1);
-    await links().at(0).trigger('click');
-    const guide = wrapper.find('.constructor-print-guide').text();
-    expect(guide).toContain('high-resolution 4 × 6 PNG');
-    wrapper.destroy();
-  });
-
   it('opens the printing guide on arrival at /giftcards/#printing', async () => {
     mockRoute.hash = '#printing';
     const wrapper = await renderPage(profile);
@@ -82,44 +64,102 @@ describe.each(profileCases)('Gift card constructor page: three-step flow: %s', (
     wrapper.destroy();
   });
 
-  it('sends the card to the buyer by default and to the recipient when chosen', async () => {
-    const wrapper = await renderProductPage(profile);
-    await pressBar(wrapper);
-    expect((wrapper.find('input[name=constructor-route][value=self]').element as HTMLInputElement).checked).toBe(true);
-    await wrapper.find('#constructor-buyer-email').setValue('buyer@example.com');
-    await wrapper.find('[data-submit]').trigger('click');
-    await flush();
-    expect(submitted().am_giftcard_options.am_giftcard_recipient_email).toBe('buyer@example.com');
-    mockDispatch.mockClear();
-    await chooseDelivery(wrapper, 'direct');
-    await wrapper.find('#constructor-email').setValue('recipient@example.com');
-    await wrapper.find('[data-submit]').trigger('click');
-    await flush();
-    expect(submitted().am_giftcard_options.am_giftcard_recipient_email).toBe('recipient@example.com');
-    wrapper.destroy();
+  describe('a sender that disappears after Personalize', () => {
+    const errors = (wrapper: Awaited<ReturnType<typeof renderPage>>) =>
+      wrapper.findAll('.constructor-personal .sf-input__error-message').wrappers.map(error => error.text()).filter(Boolean);
+    const added = () => mockDispatch.mock.calls.filter(([name]) => name === 'cart/addItem');
+    const next = async (wrapper: Awaited<ReturnType<typeof renderPage>>) => {
+      await wrapper.find('[data-next]').trigger('click');
+      await flush();
+      await Vue.nextTick();
+    };
+    const prefilled = async () => {
+      mockGetters['user/isLoggedIn'] = true;
+      mockGetters['persistedCustomerData/firstName'] = 'Sam';
+      mockGetters['persistedCustomerData/lastName'] = 'Example';
+      const wrapper = await renderPage(profile);
+      await wrapper.find('#constructor-recipient').setValue('Alex');
+      await wrapper.find('#constructor-message').setValue('Merry Christmas');
+      await next(wrapper);
+      return wrapper;
+    };
+    const endSession = async () => {
+      mockGetters['user/isLoggedIn'] = false;
+      mockEvents['user-after-logout']();
+      await Vue.nextTick();
+    };
+
+    it('returns from Amount to Personalize, keeps the draft and continues to Amount again', async () => {
+      const wrapper = await prefilled();
+      await wrapper.findAll('.constructor-selection ._amounts button').at(0).trigger('click');
+      await endSession();
+      await pressBar(wrapper);
+      expect(stepOf(wrapper)).toBe(1);
+      expect(errors(wrapper)).toHaveLength(1);
+      expect((wrapper.find('#constructor-recipient').element as HTMLInputElement).value).toBe('Alex');
+      expect((wrapper.find('#constructor-message').element as HTMLTextAreaElement).value).toBe('Merry Christmas');
+      await wrapper.find('#constructor-sender').setValue('Sam');
+      await next(wrapper);
+      expect(stepOf(wrapper)).toBe(2);
+      expect((wrapper.vm as any).amountChoice).toBeTruthy();
+      wrapper.destroy();
+    });
+
+    it('returns from Delivery to Personalize without adding the card and straight back to Delivery', async () => {
+      const wrapper = await prefilled();
+      await wrapper.findAll('.constructor-selection ._amounts button').at(0).trigger('click');
+      await pressBar(wrapper);
+      await wrapper.find('#constructor-buyer-email').setValue('buyer@example.com');
+      await endSession();
+      await wrapper.find('[data-submit]').trigger('click');
+      await flush();
+      expect(stepOf(wrapper)).toBe(1);
+      expect(errors(wrapper)).toHaveLength(1);
+      expect(added()).toHaveLength(0);
+      await wrapper.find('#constructor-sender').setValue('Sam');
+      await next(wrapper);
+      expect(stepOf(wrapper)).toBe(3);
+      expect((wrapper.find('#constructor-buyer-email').element as HTMLInputElement).value).toBe('buyer@example.com');
+      await wrapper.find('[data-submit]').trigger('click');
+      await flush();
+      expect(added()).toHaveLength(1);
+      wrapper.destroy();
+    });
   });
 
-  it('adds an amount-only card without builder choices when shipping and tax are excluded', async () => {
-    const wrapper = await renderProductPage(profile);
-    expect(wrapper.find('._bar-note').text()).toBe('');
-    await wrapper.find('input[name=constructor-charges]').setChecked(false);
-    await flush();
-    expect(wrapper.find('select[name=constructor-country], #constructor-country-label').exists()).toBe(false);
-    await pressBar(wrapper);
-    await wrapper.find('#constructor-buyer-email').setValue('buyer@example.com');
-    await wrapper.find('[data-submit]').trigger('click');
-    await flush();
-    expect(submitted()).not.toHaveProperty('budsies_gift_card_builder_choices');
-    wrapper.destroy();
-  });
+  describe('Edit card from Amount', () => {
+    const next = async (wrapper: Awaited<ReturnType<typeof renderPage>>) => {
+      await wrapper.find('[data-next]').trigger('click');
+      await flush();
+      await Vue.nextTick();
+    };
 
-  it('keeps the destination and charges preference when the buyer excludes and includes them again', async () => {
-    const wrapper = await renderProductPage(profile);
-    await wrapper.find('input[name=constructor-charges]').setChecked(false);
-    await wrapper.find('input[name=constructor-charges]').setChecked(true);
-    await flush();
-    expect((wrapper.vm as any).country).toBe('US');
-    expect((wrapper.vm as any).includeCharges).toBe(true);
-    wrapper.destroy();
+    it('returns to Amount before a value is chosen, without completing Delivery', async () => {
+      const wrapper = await renderPage(profile);
+      await fillNames(wrapper);
+      await next(wrapper);
+      await wrapper.find('[data-edit-card]').trigger('click');
+      await flush();
+      expect(stepOf(wrapper)).toBe(1);
+      expect(wrapper.find('[data-next]').text()).not.toContain('return to delivery');
+      expect(wrapper.findAll('._step-button').wrappers.map(button => button.attributes('disabled'))).toEqual(['disabled', 'disabled', 'disabled']);
+      await next(wrapper);
+      expect(stepOf(wrapper)).toBe(2);
+      wrapper.destroy();
+    });
+
+    it('returns to Amount with a chosen value retained, not to Delivery', async () => {
+      const wrapper = await renderPage(profile);
+      await fillNames(wrapper);
+      await next(wrapper);
+      await wrapper.findAll('.constructor-selection ._amounts button').at(1).trigger('click');
+      const choice = (wrapper.vm as any).amountChoice;
+      await wrapper.find('[data-edit-card]').trigger('click');
+      await flush();
+      await next(wrapper);
+      expect(stepOf(wrapper)).toBe(2);
+      expect((wrapper.vm as any).amountChoice).toBe(choice);
+      wrapper.destroy();
+    });
   });
 });

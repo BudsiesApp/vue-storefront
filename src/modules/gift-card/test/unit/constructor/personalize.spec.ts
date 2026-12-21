@@ -73,4 +73,12 @@ describe.each(profileCases)('Gift card constructor page: Personalize: %s', (_nam
     expect((wrapper.find('#constructor-message').element as HTMLTextAreaElement).value).toBe('Merry Christmas');
     wrapper.destroy();
   });
+
+  it('suggests the general message example before any product or amount is chosen', async () => {
+    const wrapper = await renderPage(profile);
+    const placeholder = wrapper.find('#constructor-message').attributes('placeholder');
+    expect(placeholder).toMatch(/what you (create|choose)\./);
+    expect(placeholder).not.toMatch(/draw|photo/);
+    wrapper.destroy();
+  });
 });
