@@ -60,8 +60,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .step-title{text-wrap:balance}
 .intro{margin:-.75rem 0 0;color:var(--muted);text-align:center}
 
-.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2.5rem 3.25rem;align-items:start}
-.panel{display:flex;flex-direction:column;gap:1rem;padding:1.25rem;border:1px solid var(--border);border-radius:var(--radius);background:#fff;overscroll-behavior:contain}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'panel recap' 'panel form' 'panel sum';gap:0 3.25rem;align-items:start}
+/* Desktop: the card stays in view below the site header; the calculation and review sit with the form and scroll with the page */
+.panel{grid-area:panel;position:sticky;top:calc(var(--head-h,0px) + 1rem);display:flex;flex-direction:column;gap:1rem;padding:1.25rem;border:1px solid var(--border);border-radius:var(--radius);background:#fff}
+.layout>.recap{grid-area:recap;margin-bottom:2rem}
+.layout>.form{grid-area:form}
+.layout>.sum.amount{grid-area:sum;margin-top:2.5rem}
+.layout>.recap,.layout>.sum.amount{padding:1.25rem;border:1px solid var(--border);border-radius:var(--radius)}
 .panel-title{margin:0;font-size:1.125rem;font-weight:700}
 .card-block{display:flex;flex-direction:column;gap:.5rem}
 .card-info{display:none}
@@ -97,7 +102,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .action-note{margin:.5rem 0 0;color:var(--muted);font-size:.8125rem;text-align:center}
 
 /* Delivery recap in the panel */
-.recap{display:flex;flex-direction:column;gap:.75rem;padding-top:1rem;border-top:1px solid var(--border)}
+.recap{display:flex;flex-direction:column;gap:.75rem}
 .recap-head{display:flex;justify-content:space-between;align-items:baseline;gap:.75rem;font-size:.9375rem}
 .recap-item{display:flex;gap:.75rem;align-items:center}
 .estimate>summary{list-style:none;cursor:pointer}
@@ -228,7 +233,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .bar-desk .end{display:flex;align-items:center;gap:1.25rem}
 .bar-desk .action{width:auto;min-width:18rem;padding:.875rem 2rem}
 .bar-desk .action-note{margin:0}
-.page:not([data-step="2"]) .bar-desk,.panel .foot{display:none}
+.page:not([data-step="2"]) .bar-desk{display:none}
 .print-note{margin:0;padding:.75rem 1rem;border-radius:var(--radius);background:var(--selected);font-size:.875rem;text-align:center}
 .print-note b{display:block}
 .self-note{margin-top:.25rem}
@@ -252,12 +257,13 @@ button,input,select,textarea{font:inherit;color:inherit}
   .intro{margin:-.5rem 0 0;font-size:.9375rem}
   .layout{display:flex;flex-direction:column;align-items:stretch;gap:1.5rem}
   .panel{display:contents}
+  .layout>.recap,.layout>.sum.amount{margin:0}
   .panel-title{display:none}
   .card-block{order:1}
   .print-note{order:1}
-  .recap{order:1;padding-top:0;border-top:0}
+  .layout>.recap{order:1;padding:0;border:0}
   .form{order:2}
-  .sum.amount{order:3;padding:1rem;border:1px solid var(--border);border-radius:var(--radius)}
+  .layout>.sum.amount{order:3;padding:1rem}
   .value strong{font-size:1.375rem}
   .q{font-size:1.125rem}
   .block+.block,#options>.block:first-child{margin-top:1.75rem}
@@ -320,11 +326,16 @@ dialog::backdrop{background:#10233499}
 .notes h3{margin:1.25rem 0 .375rem;font-size:1rem}
 .notes h3:first-child{margin-top:0}
 .notes p,.notes li{font-size:.9375rem;line-height:1.5}
+.mock-setting{display:flex;gap:.5rem;align-items:flex-start;margin:.625rem 0 .25rem;padding:.625rem .75rem;border-radius:8px;background:#f4f6f7;font-weight:600;cursor:pointer}
 .notes ul{padding-left:1.2rem;margin:.25rem 0}
 .guide p,.guide li{font-size:.9375rem;line-height:1.5}
-.guide .steps{margin:0;padding-left:1.25rem;display:flex;flex-direction:column;gap:.625rem}
-#guide{max-width:min(34rem,94vw)}
-.guide .tip{margin:1rem 0 0;padding:.75rem 1rem;border-radius:8px;background:var(--selected)}
+.guide>p:first-child{margin-top:0}
+.guide article{padding:1rem 0 .25rem;border-top:1px solid #e3e5ea}
+.guide h3{margin:0 0 .5rem;font-size:1.125rem;color:var(--accent)}
+.guide ol{margin:0;padding-left:1.25rem;display:flex;flex-direction:column;gap:.5rem}
+.guide .shops{display:flex;flex-wrap:wrap;gap:1rem;margin:.25rem 0}
+#guide{max-width:min(40rem,94vw)}
+.guide .tip{margin:.875rem 0 0;padding:.75rem 1rem;border-radius:8px;background:var(--selected)}
 .guide a,.dlink{color:var(--accent);font-weight:700}
 .dlink{border:0;background:none;padding:0;text-decoration:underline;cursor:pointer;font-size:.9375rem}
 @media (max-width:560px){#zoom .dlg-body{padding:.875rem}}
@@ -365,9 +376,8 @@ dialog::backdrop{background:#10233499}
           <div class="card-links"><button type="button" class="link" id="viewLarger">View larger</button><button type="button" class="link" id="editCard">Edit card</button></div>
         </div>
         <div class="print-note" id="printNote"><b>Send it by email or print it to give in person.</b><button type="button" class="link" data-act="guide">How to print your card</button></div>
-        <div class="sum amount" id="amountSum"></div>
-        <div class="recap" id="recap"></div>
       </aside>
+      <div class="recap" id="recap" aria-label="Your gift"></div>
 
       <!-- Step 1: Personalize -->
       <section class="form" id="s1" aria-label="Personalize">
@@ -433,6 +443,7 @@ dialog::backdrop{background:#10233499}
           <button type="button" class="action" id="add">Add to Cart</button>
         </div>
       </section>
+      <div class="sum amount" id="amountSum"></div>
     </div>
 
     <div class="bar-desk" id="deskBar"><span class="bv"><span>Gift card value</span><strong id="deskValue">—</strong></span><span class="end"><span class="action-note" id="deskNote" aria-live="polite"></span><button type="button" class="action" id="deskAction">Next: Delivery</button></span></div>
@@ -467,12 +478,18 @@ dialog::backdrop{background:#10233499}
 <dialog id="guide" aria-labelledby="guideTitle">
   <div class="dlg-head"><h2 id="guideTitle">How to print your card</h2><button type="button" class="x" id="guideClose" aria-label="Close">✕</button></div>
   <div class="dlg-body guide">
-    <ol class="steps">
-      <li>At <b>Delivery</b>, choose <b>“Email it to me”</b>. We’ll email you the card right after checkout.</li>
-      <li>Open the gift card email and print the card. In the print settings, choose <b>Actual size (100%)</b>.</li>
-      <li>Trim around the card.</li>
-    </ol>
-    <p class="tip">The gift code is printed on the card, so keep it private until you give it.</p>
+    <p>Choose <b>“Email it to me”</b> at Delivery. We’ll email you the card right after checkout.</p>
+    <article><h3>Print at home</h3>
+      <ol><li>Open the gift card email and print the card. In the print settings, choose <b>Actual size (100%)</b>.</li><li>Trim around the card.</li></ol>
+      <p class="tip">The gift code is printed on the card, so keep it private until you give it.</p></article>
+    <article id="gPhoto" hidden><h3>Order a 4 × 6 photo print</h3>
+      <ol><li>Download the 4 × 6 file from your email. It leaves the gift code blank, so send only this file to the shop.</li><li>Upload it to a photo shop’s website. Choose a <b>4 × 6 print</b> and check that the preview shows the whole card.</li><li>Choose a pickup location. Confirm the price and pickup time before you pay the shop. Printing costs extra.</li><li>After pickup, <b>write the code from your email</b> on the blank line before you give the card.</li></ol>
+      <p class="tip">A single 4 × 6 print typically costs less than $1 in the US. Some shops offer same-day pickup. Prices, timing and artwork policies vary by location.</p>
+      <p><b>Find a photo shop near you on Google Maps</b></p>
+      <div class="shops"><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=CVS+Photo+near+me">CVS Photo near me ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=Walgreens+Photo+near+me">Walgreens Photo near me ↗</a></div>
+      <p>Check with the store to confirm it offers photo printing and pickup.</p>
+      <p><b>Order a 4 × 6 photo print online</b></p>
+      <div class="shops"><a target="_blank" rel="noopener noreferrer" href="https://www.cvs.com/photo/photo-prints-prodid-7201007?skuId=455392">CVS Photo ↗</a><a target="_blank" rel="noopener noreferrer" href="https://photo.walgreens.com/store/prints-and-enlargements-details">Walgreens Photo ↗</a></div></article>
   </div>
 </dialog>
 
@@ -483,7 +500,7 @@ dialog::backdrop{background:#10233499}
     <p>Personalize → Amount → Delivery on the Budsies and Petsies gift card pages, built from the page’s existing parts: the step indicator, the bordered “Your gift card” panel with its rows and value, radio product cards, underlined fields, switches and the mobile fixed bar. Switch store and view at the top. Prices, rates and the cart line are samples. The Petsies header, hero and “How it works” are pictures captured from the storefront, so the sticky header takes its real height; Budsies shows placeholders there.</p>
     <h3>Layout</h3>
     <ul>
-      <li>Desktop: the “Your gift card” panel is on the left on every step and scrolls with the page, as the summary panel does today. It holds the card on every step, the calculation on Amount, and the review on Delivery, always in full.</li>
+      <li>Desktop: the “Your gift card” panel holds the card and stays in view on the left, just below the site header, while the form scrolls. It fits above the Amount bar on a 1366 × 768 screen. The calculation on Amount comes after the form, and the review on Delivery comes before it; both scroll with the page and are never cut off.</li>
       <li>Mobile: full card on Personalize, a compact card row on Amount with the calculation after the products, and the full card again on Delivery with the review and its “Details”.</li>
       <li>Buttons: on desktop, Personalize and Delivery end with their button, and Amount has a bar fixed to the bottom of the screen with the value and <b>Next: Delivery</b>. On mobile, the existing fixed bar carries the value and the step’s action on every step, and the form has no second copy of that button.</li>
       <li>Click the card, or <b>View larger</b>, to open the zoomable view.</li>
@@ -496,9 +513,9 @@ dialog::backdrop{background:#10233499}
     <h3>Changes from existing patterns</h3>
     <ul>
       <li>Three steps instead of two. Completed steps in the step indicator are links back; steps ahead are not.</li>
-      <li>The “Your gift card” panel sits on the left on every step, so the card doesn’t switch sides between steps.</li>
+      <li>The “Your gift card” panel sits on the left on every step and keeps the card in view, so the card doesn’t switch sides between steps. Today the summary panel holds the card with the rows and value and scrolls away; here the rows and value move next to the form, the same order as on mobile.</li>
       <li>The card preview has the ticket mockup’s size: about 495 × 330 px on a 1366 px desktop, with the constructor 1190 px wide like the mockup, and the full column width on mobile. Design thumbnails sit five to a row for Budsies and four for Petsies, as in the mockup; the selected design’s name shows under them.</li>
-      <li>On desktop, Amount gets a bar fixed to the bottom of the screen with the value and <b>Next: Delivery</b>, because its form is long and the value changes as the buyer picks options lower down. It replaces the button in the panel.</li>
+      <li>On desktop, Amount gets a bar fixed to the bottom of the screen with the value and <b>Next: Delivery</b>, because its form is long and the value changes as the buyer picks options lower down. It is the step’s only Next button.</li>
       <li>On mobile, the buttons inside the page (“Next: Personalize” in the summary, “Add to Cart” after the fields) go away; today they repeat the fixed bar’s button.</li>
       <li>Amount has no sub-header above the $50 / $100 / $150 / Other amount choices; the step title introduces them. The products follow under “Pick a product to estimate the total”.</li>
       <li>“Choose a design” and the Petsies memorial checkbox move into the Personalize form.</li>
@@ -509,7 +526,8 @@ dialog::backdrop{background:#10233499}
       <li>Petsies asks the memorial question with the ticket mockup’s checkbox, “Show memorial-friendly designs first”. Checking it shows memorial designs first and adds memorial upgrades; unchecking removes them.</li>
       <li>Both stores show shipping and estimated taxes as separate rows.</li>
       <li>The card prints the names as it does today, “Jamie,” and “— Aunt Liz”, so the preview matches the card that is emailed.</li>
-      <li>Printing guidance is part of this ticket: a note under the card on Personalize, a link under “Your email” when the card is emailed to the buyer, and one “How to print your card” guide. The mockup shows the guide as buyers will see it after this ticket: printing at home, with no file type named. #37512 later adds a photo-shop section to the same guide, once its email links a 4 × 6 file without the gift code; until then buyers see nothing about it.</li>
+      <li>Printing guidance is part of this ticket: a note under the card on Personalize, a link under “Your email” when the card is emailed to the buyer, and one “How to print your card” guide. The guide always has “Print at home”, which names no file type. Its “Order a 4 × 6 photo print” section is built in this ticket too, but a store setting keeps it hidden until the delivery email links a 4 × 6 file without the gift code (#37512); turning the setting on needs no storefront work. While it is off, nothing in the page or the guide mentions it.
+        <label class="mock-setting"><input type="checkbox" id="photoShop"> Mockup setting: the email links the 4 × 6 file, so the guide shows the photo-shop section</label></li>
       <li>Rounding up to the nearest $5 is a note under the breakdown, not a line of it.</li>
       <li>Excluding shipping and tax adds the card as an amount only. Delivery shows what the amount was estimated from and says only the amount is added; the cart line has no “Covers” row.</li>
     </ul>
@@ -585,6 +603,7 @@ const fresh = () => ({ step: 1, editReturn: false, to: '', from: '', msg: '', de
 const saved = [fresh(), fresh()];
 let store = 0, S = saved[0];
 const cfg = () => STORES[store];
+let photoShop = false; // store setting, on once the email links the 4 × 6 file
 
 function designOrder () {
   const list = DESIGNS[store].map((d, i) => i);
@@ -698,6 +717,7 @@ function render () {
   const pic = k => `<img class="at-d" alt="" src="${PAGE[k + '-d']}"><img class="at-m" alt="" src="${PAGE[k + '-m']}">`;
   $('#siteHead').hidden = !real;
   $('#siteHead').innerHTML = real ? pic('head') : '';
+  syncHead();
   $('#hero').className = real ? 'shot' : 'stub hero';
   $('#hero').innerHTML = real ? pic('hero') : `${c.hero}<span>· above the constructor</span>`;
   $('#below').className = real ? 'shot' : 'stub';
@@ -735,10 +755,15 @@ function render () {
   $('#deskNote').textContent = amt == null ? 'Choose an amount to continue.' : '';
   $('#deskAction').disabled = amt == null;
   $('#printNote').hidden = S.step !== 1;
+  $('#gPhoto').hidden = !photoShop;
 
   const el = active && document.getElementById(active);
   if (el && document.activeElement !== el) el.focus({ preventScroll: true });
 }
+
+// The sticky site header's height places the sticky card below it
+function syncHead () { $('#page').style.setProperty('--head-h', $('#siteHead').offsetHeight + 'px'); }
+new ResizeObserver(syncHead).observe(document.getElementById('siteHead'));
 
 function renderStep1 () {
   $('#memorial').hidden = store !== 1;
@@ -832,7 +857,6 @@ function renderAmountSummary () {
   el.innerHTML = `${q ? `<h3>${esc(cfg().sumTitle)}</h3>${rowsHtml(q)}` : ''}
     <div class="value ${q ? 'ruled' : ''}"><span>Gift card value</span><strong class="${amt == null ? 'none' : ''}">${amt == null ? '—' : usd(amt)}</strong></div>
     <p class="expl">${esc(q ? ROUND_NOTE : amt == null ? 'Choose an amount or a product to see the gift card value.' : cfg().generic)}</p>
-    <div class="foot"><button type="button" class="action" id="next2" ${amt == null ? 'disabled' : ''}>Next: Delivery</button>${amt == null ? '<p class="action-note">Choose an amount to continue.</p>' : ''}</div>
     <p class="reassure">Arrives by email in minutes — or on the date you choose.</p>`;
 }
 function renderRecap () {
@@ -952,6 +976,7 @@ $('#zoomClose').onclick = () => $('#zoom').close();
 $('#zoom').addEventListener('close', () => { $('#canvas').replaceChildren(); if (zoomReturn && document.contains(zoomReturn)) zoomReturn.focus({ preventScroll: true }); });
 $('#cartClose').onclick = () => $('#cart').close();
 $('#notesClose').onclick = () => $('#notes').close();
+$('#photoShop').addEventListener('change', e => { photoShop = e.target.checked; render(); });
 $('#notesBtn').onclick = () => $('#notes').showModal();
 $('#guideClose').onclick = () => $('#guide').close();
 for (const d of ['#zoom', '#cart', '#notes', '#guide']) $(d).addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
