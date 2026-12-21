@@ -63,6 +63,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'panel recap' 'panel form' 'panel sum';gap:0 3.25rem;align-items:start}
 /* Desktop: the card stays in view below the site header; the calculation and review sit with the form and scroll with the page */
 .panel{grid-area:panel;position:sticky;top:calc(var(--head-h,0px) + 1rem);display:flex;flex-direction:column;gap:1rem;padding:1.25rem;border:1px solid var(--border);border-radius:var(--radius);background:#fff}
+/* The card shrinks, keeping its proportions, only when the panel would not fit between the site header and the Amount bar */
+.panel{--chrome:7.25rem}
+.page[data-step="1"] .panel{--chrome:12.5rem}
+.page[data-step="2"]{--bar-h:5.375rem}
+.panel .card-block>.gc{width:100%;max-width:max(15rem,calc((100vh - var(--head-h,0px) - var(--bar-h,0px) - 2rem - var(--chrome)) * 580 / 387));margin-inline:auto}
+/* Too short for the card beside the form: the panel scrolls with the page at full size */
+@media (max-height:569px){.panel{position:static}.panel .card-block>.gc{max-width:none}}
 .layout>.recap{grid-area:recap;margin-bottom:2rem}
 .layout>.form{grid-area:form}
 .layout>.sum.amount{grid-area:sum;margin-top:2.5rem}
@@ -258,6 +265,7 @@ button,input,select,textarea{font:inherit;color:inherit}
   .layout{display:flex;flex-direction:column;align-items:stretch;gap:1.5rem}
   .panel{display:contents}
   .layout>.recap,.layout>.sum.amount{margin:0}
+  .panel .card-block>.gc{max-width:none}
   .panel-title{display:none}
   .card-block{order:1}
   .print-note{order:1}
@@ -500,7 +508,7 @@ dialog::backdrop{background:#10233499}
     <p>Personalize → Amount → Delivery on the Budsies and Petsies gift card pages, built from the page’s existing parts: the step indicator, the bordered “Your gift card” panel with its rows and value, radio product cards, underlined fields, switches and the mobile fixed bar. Switch store and view at the top. Prices, rates and the cart line are samples. The Petsies header, hero and “How it works” are pictures captured from the storefront, so the sticky header takes its real height; Budsies shows placeholders there.</p>
     <h3>Layout</h3>
     <ul>
-      <li>Desktop: the “Your gift card” panel holds the card and stays in view on the left, just below the site header, while the form scrolls. It fits above the Amount bar on a 1366 × 768 screen. The calculation on Amount comes after the form, and the review on Delivery comes before it; both scroll with the page and are never cut off.</li>
+      <li>Desktop: the “Your gift card” panel holds the card and stays in view on the left, just below the site header, while the form scrolls. At 1366 × 768 it keeps the full 495 × 330 card above the Amount bar. In shorter windows the card shrinks, keeping its proportions, so the panel and its View larger / Edit card links stay between the site header and the bar; below about 570 px of height the panel scrolls with the page instead. The calculation on Amount comes after the form, and the review on Delivery comes before it; both scroll with the page and are never cut off.</li>
       <li>Mobile: full card on Personalize, a compact card row on Amount with the calculation after the products, and the full card again on Delivery with the review and its “Details”.</li>
       <li>Buttons: on desktop, Personalize and Delivery end with their button, and Amount has a bar fixed to the bottom of the screen with the value and <b>Next: Delivery</b>. On mobile, the existing fixed bar carries the value and the step’s action on every step, and the form has no second copy of that button.</li>
       <li>Click the card, or <b>View larger</b>, to open the zoomable view.</li>
