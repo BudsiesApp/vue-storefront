@@ -87,13 +87,33 @@ The message field SHALL grow with its text from three rows. Opening the country 
 Showing a one-line field error SHALL NOT move other fields. Switching between recipient and buyer delivery SHALL keep the email field in place. No error or note SHALL cover another field.
 
 #### Scenario: Field errors appear in place
-- **WHEN** a required field, the delivery date or the Other amount shows its error after blur, Next or Add to Cart
+- **WHEN** Other amount shows its error on blur or a required personal or delivery field shows its error on blur or validation
 - **THEN** a one-line error shows under its field and the fields and content below keep their position
 - **AND** an error that wraps to more lines pushes the content below down and never covers the next field
 
 #### Scenario: Email it to me instead
 - **WHEN** the buyer switches between the two delivery destinations
-- **THEN** Your email takes the place of Recipient email, or the reverse, with recipient scheduling controls appearing only below the email field
+- **THEN** Your email takes the place of the named recipient's email field, or the reverse, with recipient scheduling controls appearing only below the email field
+
+### Requirement: Non-blocking unsupported-character note
+
+When recipient name, message or sender name contains characters the selected card cannot print, the page SHALL show beneath that field: “Emoji and some special characters can't be printed on the card and will show as boxes.” The note SHALL disappear once those characters are removed. It SHALL NOT change input, validation, Next or Add to Cart eligibility.
+
+#### Scenario: Each personal field warns independently
+- **WHEN** a buyer enters a character missing from the card's fonts, such as an emoji or Chinese text, in recipient name, message or sender name
+- **THEN** the exact note appears beneath each affected field and not beneath unaffected fields
+- **AND** the card preview continues showing the same empty boxes as Magento's image, rather than a browser fallback glyph
+- **AND** the entered and submitted text remains exactly as typed
+
+#### Scenario: Correcting the text removes only its note
+- **WHEN** the buyer removes the unprintable characters from one field or clears it
+- **THEN** that field's note disappears without waiting for submission, and any other affected field keeps its note
+- **AND** supported text does not show the note; clearing a required name still follows its existing required-field validation
+
+#### Scenario: Advisory does not prevent purchase
+- **WHEN** the constructor is otherwise valid and a personal field has the note
+- **THEN** the buyer can still advance, save an edit and add the card to the cart using the single primary action for each step
+- **AND** the note introduces no rejection, character stripping or replacement in the saved message or names
 
 ### Requirement: Mobile fixed bar leaves page content reachable
 
@@ -105,7 +125,7 @@ The bottom action bar SHALL stay in view while buyers use Amount on desktop or a
 
 #### Scenario: Scroll with the fixed action visible
 - **WHEN** a buyer scrolls through Amount on desktop or any step on mobile, including a mobile Delivery estimate with details open
-- **THEN** the current value or placeholder and action stay at the bottom of the screen while the constructor is in view, and all fields, errors and regular actions can scroll clear of the bar
+- **THEN** the current value or placeholder and action stay at the bottom of the screen while the constructor is in view, and all fields, errors and estimate details can scroll clear of the bar
 - **AND** opening the enlarged preview leaves its zoom and close controls unobstructed
 - **AND** scrolling past the constructor moves the bar out of view; scrolling back restores it on the applicable steps
 
@@ -122,7 +142,7 @@ Petsies and Budsies SHALL use one responsive layout for all three steps, includi
 #### Scenario: Mobile actions on both steps
 - **WHEN** a buyer uses Amount and Delivery on either storefront on a narrow screen
 - **THEN** products stack in reading order and the fixed bar shows the value or placeholder and the current step's action with the same sizing rules on both stores
-- **AND** the value and action fit without clipping, and the buyer can scroll the regular actions and final page content clear of the bar
+- **AND** the value and action fit without clipping, and neither the form nor the summary repeats the bar's button
 
 #### Scenario: Proportional design thumbnails
 - **WHEN** a buyer opens the design picker on either storefront
@@ -136,12 +156,12 @@ Petsies and Budsies SHALL use one responsive layout for all three steps, includi
 
 ### Requirement: Petsies responsive constructor layout
 
-Petsies SHALL use the shared constructor layout and standard form controls in Petsies colors and fonts. Both viewport layouts SHALL use the same wording, including headings, explanations, product and upgrade descriptions, delivery guidance and marketing copy. Only plush products SHALL be described as plush in controls, hints, summaries and recaps. The page SHALL retain the existing contrast, focus, error placement and mobile action bar behavior.
+Petsies SHALL use the shared constructor layout and standard form controls in Petsies colors and fonts. Both layouts SHALL use the same headings, explanations, product and upgrade descriptions, delivery guidance and marketing copy. Only plush products SHALL be described as plush in controls, hints, summaries and recaps. The page SHALL retain existing contrast, focus and error placement and use the shared action bar.
 
 #### Scenario: Browse the eight choices
 - **WHEN** a buyer views Amount on desktop
 - **THEN** each group displays its four radio cards in two columns, and the secondary group has its own full-width heading
-- **AND** the preview panel shows the selected card, applicable breakdown, value and Next, reachable even on short screens
+- **AND** the preview panel holds the selected card and its links, the calculation follows the form and the bottom bar shows the value or placeholder and the only “Next: Delivery” button
 
 #### Scenario: Compare and adjust upgrade prices
 - **WHEN** a buyer views eligible upgrades on desktop or mobile
@@ -160,7 +180,7 @@ Petsies SHALL use the shared constructor layout and standard form controls in Pe
 #### Scenario: Narrow screen
 - **WHEN** a buyer uses any step on a phone
 - **THEN** the cards stack in reading order and long names, variant descriptions and design titles wrap without clipping or horizontal page scrolling
-- **AND** the regular actions and final page content remain reachable above the fixed bar
+- **AND** the bar contains the only primary action and leaves all fields and page content reachable
 
 ### Requirement: Petsies photo-to-plush story
 
@@ -191,11 +211,11 @@ The guide SHALL match the size and reading order of the [ticket's printing guide
 
 ### Requirement: Card stays available for review
 
-The live card SHALL stay visible beside each step on desktop. Both stores SHALL match the visible card size in the ticket mockup and use the storefront's stacked layout on narrower screens. At every size the card's height SHALL follow the selected template's proportions. Buyers SHALL be able to enlarge the card on every step, read all text and return without changing their choices or step.
+On both stores the card panel SHALL stay to the left of the desktop form throughout the [approved flow](../../mockups/gift-card-personalization.html). It SHALL remain in view while scrolling when the panel fits. Narrower screens SHALL use the storefront's stacked layout. Every preview SHALL preserve the selected template's proportions. Buyers SHALL be able to enlarge the card on every step, read all text and return without changing their choices or step.
 
 #### Scenario: Compare the visible card with the reference
-- **WHEN** the buyer views any step at full desktop width
-- **THEN** the visible artwork is about 495 px wide, excluding the surrounding panel
+- **WHEN** the buyer views any step with room for the full desktop panel
+- **THEN** the visible artwork is about 495 px wide, excluding the surrounding panel, and about 330 px high for a standard 3:2 design
 - **WHEN** the buyer uses a tablet or phone in the storefront's narrow layout
 - **THEN** the preview and form stack so neither is squeezed into a narrow desktop column; the card is full width on Personalize and Delivery and compact on Amount
 - **AND** on a 390 px phone the visible card is about 354, 110 and 354 px wide respectively
@@ -205,8 +225,15 @@ The live card SHALL stay visible beside each step on desktop. Both stores SHALL 
 - **THEN** the card becomes shorter to show the entire new design without stretching or cropping, including in the enlarged view
 
 #### Scenario: Long desktop form
-- **WHEN** a buyer scrolls through designs, products or delivery controls
-- **THEN** the preview remains alongside the active form and the breakdown, edit controls and actions remain reachable even on short screens
+- **WHEN** a buyer scrolls through designs, products or delivery controls with room for the panel
+- **THEN** only the card and its associated links stay alongside the form; the Amount calculation follows its form and the Delivery review precedes its form, both scrolling with the page
+- **AND** on Amount the value or placeholder and the only Next button remain in the bottom bar
+
+#### Scenario: Short desktop window
+- **WHEN** the full-size panel would extend behind the site header or the Amount bar
+- **THEN** the card shrinks proportionally just enough to keep the panel and its links, including View larger and Edit card when available, in view between them
+- **WHEN** the window is too short to keep the panel in view at a readable size, as below about 570 px of window height in the approved mockup
+- **THEN** the card returns to full size and the panel scrolls with the page, so all links remain reachable and the Amount bar stays available
 
 #### Scenario: Review an estimate on mobile
 - **WHEN** a buyer moves from Personalize through Amount to Delivery with a calculated value

@@ -7,7 +7,8 @@ The Budsies and Petsies gift card pages ask buyers to set a budget before they c
 ## What Changes
 
 - Replace the two steps at `/giftcards/` with Personalize → Amount → Delivery. Collect both names once and keep the message optional. The Petsies memorial checkbox records Yes when checked and unanswered otherwise. Clearing it removes memorial upgrades and recalculates the balance.
-- Match the ticket's visible card sizes and preserve each design's proportions. Keep the value and action at the bottom during Amount on desktop and all three steps on mobile. Stop the bar at the end of the constructor. Let buyers enlarge the card and retain choices during edits.
+- Keep the desktop card and its links in view when they fit. The Amount calculation follows the form and the Delivery review precedes it. Buyers can enlarge the card, revisit completed steps and retain choices during edits.
+- Offer one primary action per step. Keep it with the value in the bottom bar during desktop Amount and all mobile steps. Stop the bar at the end of the constructor. Disable Amount Next until a valid value is ready.
 - Show products alongside the unselected amount options. Explain upgrade costs and the recipient's freedom to choose. Show estimated shipping and tax for the future order separately and include both by default. Allow excluding both. Offer one expandable calculation on Delivery; excluded estimates become amount-only cards in the cart, order and email.
 - Explain rounding up to the nearest $5 in a note beside the calculated value. Keep the cost breakdown limited to the product, upgrades and applicable shipping and tax.
 - Offer one “How to print your card” link per step, opening the same full-size informational guide. Match the [ticket mockup](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) in sections, size and wording, describing the photo-print file as a high-resolution 4 × 6 PNG in both places.

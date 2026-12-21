@@ -294,7 +294,7 @@ Delivery SHALL default to “Email it to me” and offer sending to the named re
 - **AND** entering a valid address clears the error without changing the existing email-destination behavior
 
 #### Scenario: Add to Cart validates an untouched buyer email
-- **WHEN** Your email is visible and empty and the buyer presses the regular Add to Cart button or its mobile bar equivalent without first leaving that field
+- **WHEN** Your email is visible and empty and the buyer presses Add to Cart without first leaving that field
 - **THEN** the required error appears, the existing first-error navigation applies and no card is added
 - **AND** delaying the displayed error does not weaken the required-email rule
 
@@ -357,40 +357,19 @@ Delivery SHALL show the value above an explanation that the recipient can use th
 - **THEN** Delivery shows Puerto Rico with the United States and Amount retains that selection and value
 - **AND** after changing to “I don't know” the recap shows neither a state nor the option text
 
-### Requirement: Mobile fixed bar shares regular actions
+### Requirement: Recipient-aware guidance
 
-The fixed bottom bar SHALL show the value or placeholder and current action on Amount only on desktop and on all three steps on mobile. Regular actions SHALL remain at the end of the summary or form. Wherever both are available, the actions SHALL share eligibility, validation and in-flight locking. Blocked actions SHALL reveal the first relevant error.
+The delivery question SHALL read “Who should get the gift card email?” The direct-delivery option, recipient email label, scheduling question, time-zone label and balance explanation SHALL follow the entered recipient name. Empty names SHALL use neutral wording. Guidance SHALL never change the name in the form or cart.
 
-#### Scenario: Actions change with the step
-- **WHEN** a desktop buyer moves through Personalize, Amount and Delivery or edits a card directly
-- **THEN** only Amount has a bottom bar, with the current value or placeholder and Next; Personalize and Delivery use their regular actions alone
-- **WHEN** a mobile buyer follows the same steps
-- **THEN** the bar shows Next on Personalize and Amount, Return to Delivery during a direct card edit and Add to Cart on Delivery
+#### Scenario: Recipient name entered then cleared
+- **WHEN** the buyer enters a recipient name and later clears it
+- **THEN** recipient guidance uses the name while present and returns to neutral wording when cleared
+- **AND** the form retains the buyer's literal input, and no placeholder or label becomes the submitted name
 
-#### Scenario: Same action from either location
-- **WHEN** the buyer uses the regular button or the corresponding bar action on mobile or on desktop Amount
-- **THEN** identical validation and behavior occur, with no duplicate add while pending
-- **AND** invalid email/date/zone/name scrolls to its first visible field error; invalid custom amounts show feedback at the field
-- **AND** the bar does not cover the page's final controls
-
-#### Scenario: Next before choosing a gift on either storefront
-- **WHEN** a buyer opens Amount without choosing an amount or product
-- **THEN** both Next actions are disabled, the value is unknown and Delivery cannot be opened
-
-#### Scenario: Next while the current product has no value on either storefront
-- **WHEN** a buyer selects a product, including after a valid amount, while its calculation is pending, failed or unavailable
-- **THEN** Amount stays open and neither Next action allows advancing
-- **AND** any previous value is cleared, the product stays selected and any rate error remains in the summary
-- **AND** a later result updates the value for the current choice without advancing automatically
-
-#### Scenario: Next with an invalid custom amount on either storefront
-- **WHEN** a buyer selects Other amount and leaves a blank, fractional or out-of-range entry
-- **THEN** Amount stays open with field feedback on blur and neither action allows advancing
-
-#### Scenario: Personalize and edit a gift on either storefront
-- **WHEN** a buyer activates Next with a preset, a valid Other amount or a completed product calculation
-- **THEN** Delivery opens with the value of the current choice
-- **AND** returning through the back link or the recap preserves the choice, configuration and value
+#### Scenario: Return to Delivery after changing the name
+- **WHEN** a buyer changes the recipient's name in Personalize and returns to Delivery
+- **THEN** the question stays the same and the direct option reads “Email it to {name}” with the revised name
+- **AND** the balance explanation and any visible recipient email, scheduling and time-zone labels use the revised name
 
 ### Requirement: One gift card through existing cart flow
 
@@ -578,7 +557,7 @@ Petsies SHALL value 1–5 units of one variant at its price plus selected eligib
 
 ### Requirement: Petsies personalization and delivery
 
-Only while the memorial checkbox is checked SHALL Petsies show `is_memorial: true` designs first, preserving order within each group. Selection SHALL follow the first design in picker order until a manual pick. Checkbox changes SHALL preserve any manual pick, including the current design. All previews, the picker and either submit action SHALL share the selection, value and personal fields. Delivery SHALL follow Petsies settings and the constructor's scheduling rules.
+Only while the memorial checkbox is checked SHALL Petsies show `is_memorial: true` designs first, preserving order within each group. Selection SHALL follow the first design in picker order until a manual pick. Checkbox changes SHALL preserve any manual pick, including the current design. All previews, the picker and submission SHALL share the selection, value and personal fields. Delivery SHALL follow Petsies settings and the constructor's scheduling rules.
 
 #### Scenario: Update the live preview before a manual pick
 - **GIVEN** Magento lists A, B, C, D with B and D marked and the unanswered gift previews A
@@ -614,19 +593,19 @@ Only while the memorial checkbox is checked SHALL Petsies show `is_memorial: tru
 #### Scenario: Personal fields and address switch
 - **WHEN** the buyer personalizes the gift
 - **THEN** both names are required, sender prefill respects typed edits, and the optional message has a 240-character limit and counter
-- **AND** Delivery initially shows Your email; selecting direct delivery replaces it with Recipient email and only the visible address is required, validated and used for card delivery
+- **AND** Delivery initially shows Your email; selecting direct delivery replaces it with the named recipient's email field and only the visible address is required, validated and used for card delivery
 
 #### Scenario: Send the card
-- **WHEN** the buyer chooses recipient delivery and submits from the form or mobile bar
+- **WHEN** the buyer chooses recipient delivery and submits on desktop or mobile
 - **THEN** Right after checkout is the default and only choice without valid scheduling settings; otherwise Pick a date and eligible Christmas morning use the configured time, recipient calendar day and required zone
-- **AND** both actions use the same validation, first-error navigation and pending lock; success opens the cart and failure keeps the completed form visible with feedback
+- **AND** both layouts use the same validation, first-error navigation and pending lock; success opens the cart and failure keeps the completed form visible with feedback
 
 ### Requirement: Optional memorial answer for every Petsies gift
 
-On Petsies only, Personalize SHALL show an initially unchecked optional checkbox under Choose a design labelled “Show memorial-friendly designs first” with “We’ll also show relevant memorial upgrades.” Both submit actions SHALL send `budsies_gift_card_memorial_answer` as `yes` if checked and `unanswered` otherwise, independently of builder choices. New cards SHALL never send `no`. Toggling alone SHALL NOT select a product or amount.
+On Petsies only, Personalize SHALL show an initially unchecked optional checkbox under Choose a design labelled “Show memorial-friendly designs first” with “We’ll also show relevant memorial upgrades.” Submission SHALL send `budsies_gift_card_memorial_answer` as `yes` if checked and `unanswered` otherwise, independently of builder choices. New cards SHALL never send `no`. Toggling alone SHALL NOT select a product or amount.
 
 #### Scenario: Answer before choosing a gift
-- **WHEN** a buyer checks the box by keyboard or pointer, fills both names and activates Next from the form or mobile bar
+- **WHEN** a buyer checks the box by keyboard or pointer, fills both names and activates Next
 - **THEN** Amount opens with no product or amount selected and the preview value stays unknown
 - **AND** the preference stays checked and eligible products offer memorial upgrades when selected
 
@@ -639,7 +618,7 @@ On Petsies only, Personalize SHALL show an initially unchecked optional checkbox
 - **WHEN** the buyer checks the box and changes product, switches amount paths or returns via Back or Edit
 - **THEN** the preference stays checked even on products without keepsakes, presets and Other amount
 - **AND** Back and Edit preserve the checkbox and gift choice; returning to an eligible product offers the relevant upgrades
-- **AND** either submit action sends `yes` while checked and `unanswered` after unchecking, including estimates excluding shipping and tax
+- **AND** submission sends `yes` while checked and `unanswered` after unchecking, including estimates excluding shipping and tax
 - **AND** presets and valid custom amounts stay exact without upgrades or builder choices whatever the answer
 
 #### Scenario: Budsies design choices
@@ -647,6 +626,52 @@ On Petsies only, Personalize SHALL show an initially unchecked optional checkbox
 - **THEN** no memorial control, ordering, keepsake eligibility or answer attribute applies
 
 ## ADDED Requirements
+
+### Requirement: One primary action per step
+
+Each step SHALL offer one primary action. The bottom bar SHALL contain the value or placeholder and that action on desktop Amount and every mobile step. Desktop Personalize and Delivery SHALL place the action at the end of the form. Personalize and Delivery SHALL reveal the first relevant error on an invalid attempt. Amount SHALL disable Next until a valid value is ready.
+
+#### Scenario: Actions change with the step
+- **WHEN** a buyer moves from Personalize through Amount to Delivery on desktop
+- **THEN** the actions are “Next: Choose an amount”, “Next: Delivery” and “Add to Cart”; only Amount has a bottom bar
+- **WHEN** a mobile buyer follows the same steps
+- **THEN** the bar shows Next, Next and Add to Cart respectively, with no duplicate button in the form or summary
+- **AND** either layout prevents a second submission while the first is pending
+
+#### Scenario: Next before choosing a gift on either storefront
+- **WHEN** a buyer opens Amount without choosing an amount or product
+- **THEN** Next is disabled, the value is unknown and Delivery cannot be opened
+- **AND** the desktop bar shows “Choose an amount to continue.” beside Next while the value is unknown and announces changes to the note to screen readers
+
+#### Scenario: Next while the current product has no value on either storefront
+- **WHEN** a buyer selects a product, including after a valid amount, while its calculation is pending, failed or unavailable
+- **THEN** Amount stays open with Next disabled
+- **AND** any previous value is cleared, the product stays selected and any rate error remains in the summary
+- **AND** a later result updates the value for the current choice without advancing automatically
+
+#### Scenario: Next with an invalid custom amount on either storefront
+- **WHEN** a buyer selects Other amount and leaves a blank, fractional or out-of-range entry
+- **THEN** Next stays disabled and the field shows feedback on blur
+
+#### Scenario: Personalize and edit a gift on either storefront
+- **WHEN** a preset, valid Other amount or completed product calculation supplies a value
+- **THEN** the desktop note disappears and Next becomes available on both layouts
+- **AND** activating Next opens Delivery with the current value; returning via Back or Edit amount preserves the choice, configuration and value
+
+### Requirement: Revisit completed steps
+
+The step indicator SHALL identify the current step and let buyers revisit completed steps by keyboard or pointer through the same navigation as Back and Edit. The current step and unvisited steps SHALL be inactive. During a direct card edit only Delivery SHALL be available in the indicator.
+
+#### Scenario: Navigate back without skipping a step
+- **WHEN** the buyer reaches Amount from Personalize
+- **THEN** only Personalize is available in the indicator and returns to the card without losing the amount choice
+- **WHEN** the buyer reaches Delivery
+- **THEN** Amount behaves like Edit amount and Personalize behaves like Edit card
+
+#### Scenario: Leave a direct edit through the indicator
+- **WHEN** a buyer edits the card from Delivery and activates Delivery in the indicator
+- **THEN** the same Personalize validation applies as for saving the edit; an invalid edit stays open at the first error
+- **AND** a valid edit returns to Delivery and clears the direct return, so going Back twice and advancing from Personalize next opens Amount
 
 ### Requirement: Assigned designs and live personalization
 
@@ -747,6 +772,7 @@ Delivery SHALL offer separate edits for the card and the amount. An edit of the 
 #### Scenario: Return with a revised gift
 - **WHEN** the buyer edits a name, message or design from Delivery and confirms the valid card
 - **THEN** Delivery reopens without another Amount visit, with the revised preview, unchanged balance, destination and timing
+- **AND** the single primary action for this edit reads “Save and return to delivery” on desktop and “Next” on mobile
 - **AND** the two name fields appear only in Personalize
 
 #### Scenario: A keepsake no longer applies
@@ -755,6 +781,10 @@ Delivery SHALL offer separate edits for the card and the amount. An edit of the 
 - **AND** submitting records `unanswered` and no memorial upgrade codes
 
 ## REMOVED Requirements
+
+### Requirement: Mobile fixed bar shares regular actions
+**Reason**: Repeating the primary action in both the form and bar is redundant. An unavailable Amount action cannot be used to navigate to an error.
+**Migration**: Use One primary action per step. Disable Amount Next until a valid value is ready and show the desktop guidance beside it.
 
 ### Requirement: Product summary combines shipping and taxes
 **Reason**: Buyers need to see the two estimated costs separately on both stores.
