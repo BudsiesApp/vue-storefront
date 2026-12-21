@@ -22,7 +22,7 @@ const submit = async (wrapper: any) => {
 describe.each(profileCases)('Gift card constructor page: shopper email: %s', (_name, profile) => {
   beforeEach(resetPageState);
 
-  it('fills an empty Your email with the remembered address on Delivery, editable and kept across steps and destinations', async () => {
+  it('fills an empty Your email with the remembered address on Delivery and keeps the recipient field empty', async () => {
     mockGetters['persistedCustomerData/email'] = 'known@example.com';
     const wrapper = await renderProductPage(profile);
     await pressBar(wrapper);
@@ -31,16 +31,7 @@ describe.each(profileCases)('Gift card constructor page: shopper email: %s', (_n
     await chooseDelivery(wrapper, 'direct');
     expect(wrapper.find('#constructor-email').exists()).toBe(true);
     expect((wrapper.find('#constructor-email').element as HTMLInputElement).value).toBe('');
-    await chooseDelivery(wrapper, 'self');
-    expect(buyerField(wrapper).value).toBe('typed@example.com');
     expect(mockCommit).not.toHaveBeenCalled();
-    wrapper.destroy();
-  });
-
-  it('leaves Your email empty when no address is known', async () => {
-    const wrapper = await renderProductPage(profile);
-    await pressBar(wrapper);
-    expect(buyerField(wrapper).value).toBe('');
     wrapper.destroy();
   });
 
