@@ -512,9 +512,11 @@ $amount-bar-height: 5.375rem;
   }
 
   ._constructor {
+    --constructor-gap: 2rem;
+
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    gap: var(--constructor-gap);
     box-sizing: border-box;
     max-width: 1190px;
     margin: auto;
@@ -716,8 +718,10 @@ $amount-bar-height: 5.375rem;
     }
   }
 
+  // Sits where the bar's own place ends, so the gap before and after it is moved to the far side.
   ._bar-sentinel {
     height: 1px;
+    margin: calc(var(--constructor-gap) * -1) 0 var(--constructor-gap);
   }
 
   ._bar-end {
@@ -741,7 +745,8 @@ $amount-bar-height: 5.375rem;
 
   @include for-mobile {
     ._constructor {
-      gap: var(--spacer-lg);
+      --constructor-gap: var(--spacer-lg);
+
       padding: var(--spacer-lg) var(--spacer-base);
     }
 
