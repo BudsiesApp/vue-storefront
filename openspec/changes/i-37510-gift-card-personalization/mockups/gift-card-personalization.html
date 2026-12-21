@@ -99,6 +99,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .recap{display:flex;flex-direction:column;gap:.75rem;padding-top:1rem;border-top:1px solid var(--border)}
 .recap-head{display:flex;justify-content:space-between;align-items:baseline;gap:.75rem;font-size:.9375rem}
 .recap-item{display:flex;gap:.75rem;align-items:center}
+.estimate>summary{list-style:none;cursor:pointer}
+.estimate>summary::-webkit-details-marker{display:none}
+.estimate .more{margin-left:auto;align-self:center;color:var(--accent);font-weight:700;font-size:.875rem;white-space:nowrap}
+.estimate .more::after{content:' ▾'}
+.estimate[open] .more::after{content:' ▴'}
+.estimate .rows{display:flex;flex-direction:column;gap:.5rem;margin-top:.875rem}
 .recap-item img{width:3.5rem;height:3.5rem;object-fit:contain;border-radius:8px;background:var(--image-bg);flex:none}
 .recap-item b{display:block}
 .recap-item span{font-size:.875rem;color:var(--muted)}
@@ -335,7 +341,8 @@ dialog::backdrop{background:#10233499}
   <span><b>Mockup</b><small>#37510 · not production code</small></span>
   <span><b>Store</b><span class="seg" id="storeSeg"><button type="button" aria-pressed="true" data-store="0">Budsies</button><button type="button" aria-pressed="false" data-store="1">Petsies</button></span></span>
   <span><b>View</b><span class="seg" id="viewSeg"><button type="button" aria-pressed="true" data-view="desktop">Desktop</button><button type="button" aria-pressed="false" data-view="mobile">Mobile</button></span></span>
-  <button type="button" class="plain" id="fill">Fill sample names</button>
+  <span><b>Print files</b><span class="seg" id="printSeg"><button type="button" aria-pressed="true" data-print="both">PDF + 4×6</button><button type="button" aria-pressed="false" data-print="pdf">PDF</button><button type="button" aria-pressed="false" data-print="off">None</button></span></span>
+  <button type="button" class="plain" id="fill">Fill names</button>
   <span class="spacer"></span>
   <button type="button" class="plain" id="notesBtn">Design notes</button>
 </div>
@@ -416,7 +423,7 @@ dialog::backdrop{background:#10233499}
             <label class="route"><input class="radio" type="radio" name="route" value="direct"><span><b id="directTitle">Email it to the recipient</b><small>Send it now or schedule a surprise.</small></span></label>
           </div>
           <div class="field email" id="fEmail"><label class="label" for="email" id="emailLabel">Your email *</label><input id="email" type="email" autocomplete="email"><span class="err" id="emailErr"></span></div>
-          <div class="self-note" id="selfNote"><p class="help">We’ll email you right after checkout. You’ll get a PDF to print at home and a high-resolution 4 × 6 image for a photo shop.</p><button type="button" class="link" data-act="guide">How to print your card</button></div>
+          <div class="self-note" id="selfNote"><p class="help" id="selfText"></p><button type="button" class="link" data-act="guide">How to print your card</button></div>
           <div class="timing" id="timing" hidden>
             <h3 class="q" id="whenLabel">When should they get it?</h3>
             <div class="opts" role="radiogroup" aria-labelledby="whenLabel">
@@ -466,9 +473,9 @@ dialog::backdrop{background:#10233499}
 <dialog id="guide" aria-labelledby="guideTitle">
   <div class="dlg-head"><h2 id="guideTitle">How to print your card</h2><button type="button" class="x" id="guideClose" aria-label="Close">✕</button></div>
   <div class="dlg-body guide">
-    <p>Choose <b>“Email it to me”</b> at delivery. After checkout, we’ll email you links to a personalized PDF and a high-resolution 4 × 6 JPG. You arrange the printing.</p>
+    <p id="gIntro"></p>
     <article><h3>Print at home</h3><p>Open the PDF from your email. Print on US Letter paper at <b>Actual size (100%)</b>, then cut along the trim marks. The gift code is already on the card.</p></article>
-    <article><h3>Order a 4 × 6 photo print</h3><ol><li>Download the high-resolution JPG from your email. The code is left blank so the shop won’t see it.</li><li>Upload it to a photo shop’s website. Choose a <b>4 × 6 print</b> and check that the preview shows the whole card.</li><li>Choose a pickup location. Confirm the price and pickup time before you pay the shop. Printing costs extra.</li><li>After pickup, <b>write the code from your email</b> on the blank line before you give the card.</li></ol>
+    <article id="gPhoto"><h3>Order a 4 × 6 photo print</h3><ol><li>Download the high-resolution JPG from your email. The code is left blank so the shop won’t see it.</li><li>Upload it to a photo shop’s website. Choose a <b>4 × 6 print</b> and check that the preview shows the whole card.</li><li>Choose a pickup location. Confirm the price and pickup time before you pay the shop. Printing costs extra.</li><li>After pickup, <b>write the code from your email</b> on the blank line before you give the card.</li></ol>
       <p class="tip">A single 4 × 6 print typically costs less than $1 in the US. Some shops offer same-day pickup. Prices, timing and artwork policies vary by location.</p>
       <p><b>Find a photo shop near you on Google Maps</b></p>
       <div class="shops"><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=CVS+Photo+near+me">CVS Photo near me ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=Walgreens+Photo+near+me">Walgreens Photo near me ↗</a></div>
@@ -479,7 +486,7 @@ dialog::backdrop{background:#10233499}
 </dialog>
 
 <dialog id="mail" aria-labelledby="mailTitle">
-  <div class="dlg-head"><h2 id="mailTitle">Delivery email to you (simulated)</h2><button type="button" class="x" id="mailClose" aria-label="Close">✕</button></div>
+  <div class="dlg-head"><h2 id="mailTitle">Delivery email with print links (#37512, for context)</h2><button type="button" class="x" id="mailClose" aria-label="Close">✕</button></div>
   <div class="dlg-body mail" id="mailBody"></div>
 </dialog>
 
@@ -513,7 +520,7 @@ dialog::backdrop{background:#10233499}
       <li>Petsies asks the memorial question with the ticket mockup’s checkbox, “Show memorial-friendly designs first”. Checking it shows memorial designs first and adds memorial upgrades; unchecking removes them.</li>
       <li>Both stores show shipping and estimated taxes as separate rows.</li>
       <li>The card prints the names as it does today, “Jamie,” and “— Aunt Liz”, so the preview matches the card that is emailed.</li>
-      <li>Printing is part of this ticket: a note under the card on Personalize, a note on “Email it to me” at Delivery, the “How to print your card” guide, and download links in the delivery email to the buyer (open it from the simulated cart line).</li>
+      <li>Printing guidance is part of this ticket: a note under the card on Personalize, a note under “Your email” when the card is emailed to the buyer, and the “How to print your card” guide. Each appears only for the files the store says its delivery email supplies (PDF, 4 × 6 JPG or both); with neither, all of it is hidden. Use “Print files in email” in the toolbar to see each case. The email and its links are #37512; the cart line opens a preview for context.</li>
       <li>Excluding shipping and tax adds the card as an amount only. Delivery shows what the amount was estimated from and says only the amount is added; the cart line has no “Covers” row.</li>
     </ul>
   </div>
@@ -585,6 +592,7 @@ const fresh = () => ({ step: 1, editReturn: false, to: '', from: '', msg: '', de
   product: null, qty: 1, include: true, country: 'US', usState: 'unknown', picked: {}, groupOn: false, route: 'self', buyerEmail: '', recipientEmail: '', when: 'now', date: '', zone: 0, errors: {} });
 const saved = [fresh(), fresh()];
 let store = 0, S = saved[0];
+let printing = 'both';
 const cfg = () => STORES[store];
 
 function designOrder () {
@@ -729,7 +737,11 @@ function render () {
   $('#deskNote').textContent = S.step === 2 && amt == null ? 'Choose an amount to continue.' : '';
   $('#deskAction').textContent = S.step === 1 ? (S.editReturn ? 'Save and return to delivery' : 'Next: Choose an amount') : S.step === 2 ? 'Next: Delivery' : 'Add to cart';
   $('#deskAction').disabled = S.step === 2 && amt == null;
-  $('#printNote').hidden = S.step !== 1;
+  $('#printNote').hidden = S.step !== 1 || printing === 'off';
+  $('#gIntro').innerHTML = printing === 'both'
+    ? 'Choose <b>“Email it to me”</b> at delivery. After checkout, we’ll email you links to a personalized PDF and a high-resolution 4 × 6 JPG. You arrange the printing.'
+    : 'Choose <b>“Email it to me”</b> at delivery. After checkout, we’ll email you a link to a personalized PDF. You arrange the printing.';
+  $('#gPhoto').hidden = printing !== 'both';
 
   const el = active && document.getElementById(active);
   if (el && document.activeElement !== el) el.focus({ preventScroll: true });
@@ -853,7 +865,7 @@ function renderRecap () {
     const upNames = q.ups.map(u => u[0]);
     const upsText = upNames.length ? (c.group ? 'Popular upgrades: ' : '') + upNames.join(' · ') : 'No upgrades';
     what = `<div class="recap-head"><strong>${!S.include ? 'Estimated from:' : store ? 'Calculated for:' : 'Your gift:'}</strong><button type="button" class="link" id="editAmount" data-act="amount">Edit amount</button></div>
-      <div class="recap-item"><img alt="" src="${PHOTOS[q.p.photo]}"><div><b>${esc(quantityLabel(q.p, S.qty))}</b><span>${esc(upsText)}<br>${S.include ? `Includes estimated shipping &amp; tax to ${q.country[2]}` : 'Shipping &amp; tax not included'}</span></div></div>${S.include ? '' : '<p class="only">Only the amount is added to the cart. The product and upgrades are just how you estimated it.</p>'}`;
+      <details class="estimate"><summary class="recap-item"><img alt="" src="${PHOTOS[q.p.photo]}"><div><b>${esc(quantityLabel(q.p, S.qty))}</b><span>${esc(upsText)}<br>${S.include ? `Includes estimated shipping &amp; tax to ${q.country[2]}` : 'Shipping &amp; tax not included'}</span></div><span class="more">Details</span></summary><div class="rows">${rowsHtml(q)}</div></details>${S.include ? '' : '<p class="only">Only the amount is added to the cart. The product and upgrades are just how you estimated it.</p>'}`;
   } else {
     what = `<div class="recap-head"><span><strong>Your gift:</strong> ${amt == null ? '' : `$${amt / 100} gift card`}</span><button type="button" class="link" id="editAmount" data-act="amount">Edit amount</button></div>`;
   }
@@ -869,6 +881,9 @@ function renderStep3 () {
   syncInput('#email', self ? S.buyerEmail : S.recipientEmail);
   $('#timing').hidden = self;
   $('#selfNote').hidden = !self;
+  $('#selfText').textContent = printing === 'both' ? 'We’ll email you right after checkout. You’ll get a PDF to print at home and a high-resolution 4 × 6 image for a photo shop.'
+    : printing === 'pdf' ? 'We’ll email you right after checkout, with a PDF to print at home.' : 'We’ll email you right after checkout.';
+  $('#selfNote [data-act=guide]').hidden = printing === 'off';
   $('#whenLabel').textContent = name ? `When should ${name} get it?` : 'When should they get it?';
   $('#zoneLabel').textContent = name ? `${name}’s time zone` : 'Their time zone';
   $$('input[name=when]').forEach(r => { r.checked = r.value === S.when; });
@@ -926,7 +941,7 @@ function showCart () {
   const covers = q && S.include ? `<dt>Covers</dt><dd>${esc(quantityLabel(q.p, S.qty))} · shipping &amp; tax to ${q.country[2]}${q.ups.length ? `<ul>${q.ups.map(u => `<li>${esc(u[0])}</li>`).join('')}</ul>` : ''}</dd>` : '';
   $('#cartBody').innerHTML = `<div class="cartline"><div class="gc" id="cartThumb"></div><div><div class="cart-title"><span>${c.name} Gift Card</span><span>${usd(amount())}</span></div>
     <dl class="details"><dt>For</dt><dd>${esc(S.to.trim())}</dd><dt>Email to</dt><dd>${esc(self ? S.buyerEmail : S.recipientEmail)}</dd><dt>From</dt><dd>${esc(S.from.trim())}</dd><dt>Delivery</dt><dd>${esc(when)}</dd>${covers}${S.msg.trim() ? `<dt>Message</dt><dd>${esc(S.msg.trim())}</dd>` : ''}</dl></div></div>
-    <p class="note">${q && !S.include ? 'Shipping &amp; tax were excluded, so the card is an amount only: the cart, the order and the email record no product or upgrades, and the line has no “Covers” row. ' : ''}“For” and “Email to” read correctly for either delivery choice. The cart does not keep which choice was made; that is #37512.</p>${self ? '<p style="margin:1rem 0 0;text-align:center"><button type="button" class="dlink" data-act="mail">Preview the delivery email you’ll get</button></p>' : ''}`;
+    <p class="note">${q && !S.include ? 'Shipping &amp; tax were excluded, so the card is an amount only: the cart, the order and the email record no product or upgrades, and the line has no “Covers” row. ' : ''}“For” and “Email to” read correctly for either delivery choice. The cart does not keep which choice was made; that is #37512.</p>${self && printing !== 'off' ? '<p style="margin:1rem 0 0;text-align:center"><button type="button" class="dlink" data-act="mail">Preview the delivery email with print links (#37512)</button></p>' : ''}`;
   $('#cart').showModal();
   renderCard($('#cartThumb'), S.design);
 }
@@ -935,9 +950,9 @@ function showCart () {
 function showMail () {
   $('#mailBody').innerHTML = `<h3>Your gift for ${esc(S.to.trim())} is ready!</h3><p>Here’s your personalized ${cfg().name} card to give in person.</p><div class="sample"><div class="gc" id="mailCard"></div></div>
     <div class="coupon">${usd(amount())} · DEMO-1234-5678</div>
-    <div class="dl"><button type="button" class="dlink">Download PDF to print at home</button><p>Includes the gift code.</p><button type="button" class="dlink">Download 4 × 6 JPG for a photo shop</button><p>Write the gift code on the blank line after pickup.</p></div>
+    <div class="dl"><button type="button" class="dlink">Download PDF to print at home</button><p>Includes the gift code.</p>${printing === 'both' ? '<button type="button" class="dlink">Download 4 × 6 JPG for a photo shop</button><p>Write the gift code on the blank line after pickup.</p>' : ''}</div>
     <button type="button" class="dlink" data-act="guide">How to print your card</button>
-    <p class="note">Preview only. The links stand for the PDF and JPG Magento already generates; the delivery email has to carry them.</p>`;
+    <p class="note">Context only: the email and its file links belong to #37512. The guide and its entry points appear only for the files the store says the email supplies.</p>`;
   $('#mail').showModal();
   renderCard($('#mailCard'), S.design);
   $('#mailClose').focus();
@@ -1045,6 +1060,12 @@ $('#viewSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   $('#frame').dataset.view = b.dataset.view;
   $$('#viewSeg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  render();
+});
+$('#printSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  printing = b.dataset.print;
+  $$('#printSeg button').forEach(x => x.setAttribute('aria-pressed', x === b));
   render();
 });
 $('#fill').onclick = () => {
