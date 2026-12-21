@@ -722,11 +722,12 @@ $amount-bar-height: 5.375rem;
 
     ._stepper {
       justify-content: center;
-      gap: 0.625rem;
+      // Tighter than the old two-step row: with the base gap the three labels overflow a 360px phone's padding.
+      gap: 0.5rem;
     }
 
     ._step-button {
-      gap: 0.625rem;
+      gap: 0.5rem;
       font-size: 0.875rem;
     }
 
