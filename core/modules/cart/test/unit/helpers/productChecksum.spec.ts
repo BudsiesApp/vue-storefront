@@ -50,6 +50,25 @@ describe('Cart productChecksum', () => {
     expect(productChecksum(sent)).toBe(productChecksum(giftCard({ is_date_delivery: 1, am_giftcard_date_delivery_timezone: 'Europe/London' }, choices())));
   });
 
+  it('separates cards by the email choice and the shipping and tax flag, keeping older identity', () => {
+    const legacy = productChecksum(giftCard({}, choices()));
+    const buyer = choices({ email_to: 'buyer' });
+    const recipient = choices({ email_to: 'recipient' });
+    expect(productChecksum(giftCard({}, buyer))).not.toBe(productChecksum(giftCard({}, recipient)));
+    expect(productChecksum(giftCard({}, buyer))).not.toBe(legacy);
+    expect(productChecksum(giftCard({}, buyer))).toBe(productChecksum(giftCard({}, { ...buyer })));
+
+    const included = choices({ email_to: 'buyer', include_shipping_and_tax: true });
+    const excluded = choices({ email_to: 'buyer', include_shipping_and_tax: false });
+    expect(productChecksum(giftCard({}, included))).not.toBe(productChecksum(giftCard({}, excluded)));
+    expect(productChecksum(giftCard({}, excluded))).not.toBe(productChecksum(giftCard({}, buyer)));
+
+    const deliveryOnly = (emailTo: string) => ({ email_to: emailTo });
+    expect(productChecksum(giftCard({}, deliveryOnly('buyer')))).not.toBe(productChecksum(giftCard({}, deliveryOnly('recipient'))));
+    expect(productChecksum(giftCard({}, deliveryOnly('buyer')))).not.toBe(productChecksum(giftCard()));
+    expect(productChecksum(giftCard({}, deliveryOnly('buyer')))).not.toBe(productChecksum(giftCard({}, buyer)));
+  });
+
   it('separates cards by every builder choice and the upgrade order', () => {
     const base = productChecksum(giftCard({}, choices()));
     expect(productChecksum(giftCard({}, choices()))).toBe(base);
@@ -60,6 +79,16 @@ describe('Cart productChecksum', () => {
     expect(productChecksum(giftCard({}, choices({ upgrade_codes: [] })))).not.toBe(base);
     expect(productChecksum(giftCard({}, choices({ shipping_country: 'CA' })))).not.toBe(base);
     expect(productChecksum(giftCard({}, choices()))).not.toBe(productChecksum(giftCard()));
+  });
+
+  it('keeps a card saved without an upgrade list apart from one saved with an empty list', () => {
+    const { upgrade_codes: omitted, ...withoutList } = choices({ email_to: 'buyer', include_shipping_and_tax: false });
+    const withEmptyList = choices({ upgrade_codes: [], email_to: 'buyer', include_shipping_and_tax: false });
+    const first = { ...giftCard({}, withoutList), server_item_id: 1 } as any;
+    const second = { ...giftCard({}, withEmptyList), server_item_id: 2 } as any;
+
+    expect(productChecksum(first)).not.toBe(productChecksum(second));
+    expect(productsEquals(first, second)).toBe(false);
   });
 
   it('separates otherwise identical cards by memorial answer and keeps legacy identity without one', () => {

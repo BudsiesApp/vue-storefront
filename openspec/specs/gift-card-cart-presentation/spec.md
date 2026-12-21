@@ -7,11 +7,12 @@ Let gift-card buyers review the saved recipient, delivery and product coverage b
 ## Requirements
 
 ### Requirement: Cart gift-card personalization
-Each gift-card line on the cart page SHALL show recipient name and destination email, sender name, virtual-card delivery and an optional message up to the existing 240-character limit, subject to the long-message disclosure rule. These details SHALL be visible without expanding ordinary product customizations. An empty message SHALL have no message row.
+
+Each cart gift-card line SHALL show the saved recipient name, destination email, sender, virtual-card delivery and optional message up to 240 characters under the long-message disclosure rule. Budsies and Petsies SHALL label the recipient and email destination separately, with the same labels for either delivery choice. Details SHALL be visible without expanding ordinary product customizations. An empty message SHALL have no message row.
 
 #### Scenario: Personalized card in the cart
-- **WHEN** a buyer opens the cart with a personalized virtual gift card and a short message
-- **THEN** its line shows the saved recipient name, destination email, sender name, delivery and entire short message
+- **WHEN** a buyer opens the cart with a personalized virtual gift card and a short message sent directly to the recipient
+- **THEN** its line shows the chosen amount, the saved recipient under “For”, the destination under “Email to”, sender name, delivery and entire short message
 - **AND** these details are visible without expanding a section
 
 #### Scenario: Empty message
@@ -19,8 +20,9 @@ Each gift-card line on the cart page SHALL show recipient name and destination e
 - **THEN** its other details remain visible without an empty message label or placeholder
 
 #### Scenario: Email it to me
-- **WHEN** a card was added using Email it to me instead
-- **THEN** the destination email shown is the saved card-delivery address, not the checkout contact address or an unsaved recipient address
+- **WHEN** a card added using Email it to me appears in the cart or is restored from Magento
+- **THEN** “For” names the intended recipient and “Email to” shows the address submitted for that card, whether prefilled or edited, independent of later changes to the shopper email or checkout contact address
+- **AND** the cart neither displays the recorded buyer/recipient choice nor infers it from the address; older cards use the same labels
 
 ### Requirement: Long cart messages start collapsed
 After whitespace folding and trimming, cart messages longer than 100 UTF-16 code units SHALL start collapsed with Show more. The preview SHALL cut at the last space within 90 units, or at that limit if none exists, without splitting a surrogate pair, drop trailing punctuation (.,;:!?), then add an ellipsis. Expansion SHALL reveal the full saved message with line breaks; Show less on its own line SHALL restore the preview. At 100 units or fewer, the message SHALL show whole without a control.
@@ -50,7 +52,8 @@ After whitespace folding and trimming, cart messages longer than 100 UTF-16 code
 - **AND** if that cut separates a surrogate pair, it moves back one unit so the displayed text contains the complete character or omits it entirely
 
 ### Requirement: Cart gift-card coverage
-Cards with saved product builder choices SHALL show a Covers summary containing covered quantity, product, selected upgrades and shipping country on the cart page. Quantity SHALL always appear per gift card, distinct from cart-line quantity, using the constructor's product and country phrases. Amount-only cards SHALL have no Covers row.
+
+Cards with saved product choices SHALL show a Covers summary containing quantity per card, product and selected upgrades. Use the constructor's product and country phrases. Include shipping to the saved country for included estimates and older product choices without an inclusion flag. When `include_shipping_and_tax` is `false`, Covers SHALL omit the shipping phrase and any suggestion that either charge is covered. Cards without a product SHALL have no Covers row.
 
 #### Scenario: Two upgraded Budsies per card
 - **WHEN** a line with cart quantity 1 covers two Budsies with Faux Fur Fabrics and Sneak Peek + Design Guarantee shipped to Canada
@@ -63,24 +66,38 @@ Cards with saved product builder choices SHALL show a Covers summary containing 
 - **AND** coverage quantity still describes one card rather than multiplying by line quantity
 
 #### Scenario: Selfie without upgrades and commission
-- **WHEN** one card covers a Selfie with no upgrades and another covers a Specialty Commission
+- **WHEN** one card covers a Selfie with no upgrades and another covers a Specialty Commission, both including shipping and tax
 - **THEN** each shows its own quantity, named product and shipping country, using phrases such as 1 Selfie, 1 Specialty Commission and shipping to the United States
 - **AND** neither invents an upgrade or displays internal product/upgrade codes
 
+#### Scenario: Excluded charges on either store
+- **WHEN** a calculated card with `include_shipping_and_tax: false` appears locally or after cart restoration on Budsies or Petsies
+- **THEN** Covers shows its quantity, product or variant and selected upgrades without a shipping destination or tax claim, even with a saved country
+
+#### Scenario: Education restores a Budsies cart
+- **WHEN** a buyer opens the same Budsies cart on Education with a calculated card that excluded shipping and tax
+- **THEN** Education retains the product and quantity in cart and compact checkout without a shipping phrase or tax claim, even with a saved country
+- **AND** only the cart shows the selected upgrades
+
 #### Scenario: Amount-only gift
-- **WHEN** a virtual card has no saved builder choices
+- **WHEN** a preset or custom amount has only `email_to` in builder choices or a legacy virtual card has no saved choices
 - **THEN** personalization and delivery remain visible and no Covers row or product configuration appears
 
 ### Requirement: One compact gift-card summary throughout checkout
-Every checkout item listing SHALL show recipient name, destination email and virtual-card delivery, plus covered quantity, product and shipping country when builder choices exist. Sender, message and upgrades SHALL NOT appear in checkout line details. This same summary SHALL be used in the desktop sidebar, review table and mobile review list.
+
+Every checkout item listing SHALL show recipient name, destination email and virtual-card delivery. Only cards with product choices SHALL show Covers, with quantity per card, product and the same shipping rule as in the cart. Sender, message, upgrades and the buyer/recipient choice SHALL NOT appear in checkout line details. This same summary SHALL be used in the desktop sidebar, review table and mobile review list.
 
 #### Scenario: Constructor card throughout checkout
-- **WHEN** the buyer views a product-covering card in the desktop sidebar, desktop review table or mobile review list
+- **WHEN** the buyer views a product card with shipping included or legacy product choices in the desktop sidebar, desktop review table or mobile review list
 - **THEN** each listing contains the same recipient, destination email, delivery and quantity/product/country coverage
 - **AND** none includes sender, message or upgrades
 
+#### Scenario: Product estimate excluding shipping and tax
+- **WHEN** a buyer reviews an excluded estimate in any checkout listing
+- **THEN** Covers identifies quantity and product or variant alone, without a shipping destination, tax claim or upgrade names
+
 #### Scenario: Amount-only checkout
-- **WHEN** the buyer views a virtual amount-only card in any checkout listing
+- **WHEN** the buyer views a virtual amount-only card in any checkout listing, including one with a recorded email choice
 - **THEN** recipient, destination email and delivery appear without Covers, sender, message or upgrades
 
 ### Requirement: Delivery reflects the saved recipient calendar day
@@ -142,6 +159,7 @@ The optional scheduled-zone suffix for virtual cards SHALL use a readable name o
 - **THEN** the suffix is omitted and the required date and delivery label remain readable
 
 ### Requirement: Detail labels follow available column width
+
 Gift-card detail labels SHALL occupy a separate column where the component has room and go inline with a colon in narrow columns, including the sidebar and phones. The same field order and detail level SHALL be retained when the layout changes.
 
 #### Scenario: Wide detail column
@@ -149,8 +167,8 @@ Gift-card detail labels SHALL occupy a separate column where the component has r
 - **THEN** the labels align in their own column beside their values
 
 #### Scenario: Narrow detail column
-- **WHEN** gift-card details render in the narrow sidebar or on a phone
-- **THEN** labels appear inline, such as To: followed by the recipient, with long values wrapping without clipping
+- **WHEN** the buyer views the sidebar or a phone cart
+- **THEN** labels appear inline with long values wrapping without clipping, including separate For: and Email to: labels in the Budsies and Petsies cart
 
 ### Requirement: Safe localized details preserve existing cart behavior
 New labels and coverage wording SHALL be translatable. Personal input SHALL remain plain text and readable on desktop/mobile without horizontal page overflow. Displaying gift-card details SHALL NOT mutate stored options, amounts, quantities or delivery, alter other products' options, or add card-detail editing controls.
@@ -171,17 +189,17 @@ New labels and coverage wording SHALL be translatable. Personal input SHALL rema
 
 ### Requirement: Petsies coverage names the saved variant
 
-Petsies product gifts SHALL identify the covered quantity per card, product including its size or fixed variant, and shipping country in the existing Covers text in cart and every checkout listing. Only the cart SHALL name each saved upgrade once, in saved order. Coverage SHALL derive from saved builder choices without constructor state, new detail rows or visible internal codes.
+Petsies product gifts SHALL identify the covered quantity per card and product including its size or fixed variant in the existing Covers text in cart and every checkout listing. The same shipping rule applies as for Budsies. Only the cart SHALL name each saved upgrade once, in saved order. Coverage SHALL derive from saved builder choices without constructor state, new detail rows or visible internal codes.
 
 #### Scenario: Different Forevers sizes
 - **WHEN** a buyer adds separate gift cards for different Forevers sizes
 - **THEN** the lines remain distinct and each keeps its own size after restoration and cart quantity changes
-- **AND** a card covering two Forevers 16" with Sneak Peek alone to Canada names two Forevers 16" and Canada in the cart, checkout sidebar, review table and mobile review list, with Sneak Peek + Design Guarantee only in cart
+- **AND** a card covering two Forevers 16" with Sneak Peek alone and shipping to Canada names two Forevers 16" and Canada in the cart, checkout sidebar, review table and mobile review list, with Sneak Peek + Design Guarantee only in cart
 
 #### Scenario: Restore a partial upgrade selection
 - **WHEN** a Forevers 16" gift with saved codes `toe_beans` and `weighted_plushies` is added and later restored from Magento
 - **THEN** both cart views name Toe Beans and Weighted Plush without Sneak Peek or “Add our most popular upgrades”
-- **AND** every checkout listing retains the variant, covered quantity and country without upgrade names
+- **AND** every checkout listing retains the variant and covered quantity without upgrade names, showing the country only for included estimates or legacy product choices
 
 #### Scenario: Restore a fixed variant
 - **WHEN** a Pajamas, Pet Pillows or Pet Photo Blankets gift is restored from Magento
