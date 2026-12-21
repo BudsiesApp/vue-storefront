@@ -40,13 +40,15 @@
         <strong class="_value-amount">{{ amount || '—' }}</strong>
       </div>
 
-      <p v-if="explanation" class="_explanation">
-        {{ explanation }}
-      </p>
+      <div class="_notes">
+        <p v-if="explanation" class="_explanation">
+          {{ explanation }}
+        </p>
 
-      <p class="_reassurance">
-        {{ arrivalNote }}
-      </p>
+        <p class="_reassurance">
+          {{ arrivalNote }}
+        </p>
+      </div>
     </div>
   </aside>
 </template>
@@ -105,6 +107,12 @@ export default defineComponent({
 
   // Cost rows sit closer to each other than to the total.
   ._rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacer-xs);
+  }
+
+  ._notes {
     display: flex;
     flex-direction: column;
     gap: var(--spacer-xs);
