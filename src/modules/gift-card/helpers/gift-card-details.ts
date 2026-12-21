@@ -71,7 +71,7 @@ function getCoverage (choices?: GiftCardBuilderChoices): GiftCardCoverage | unde
       petsies ? petsiesUpgradeNames[code] : constructorUpgradeNames[product][code]
     ),
     countryCode: choices.shipping_country || '',
-    ...(choices.include_shipping_and_tax === undefined ? {} : { includeShippingAndTax: choices.include_shipping_and_tax })
+    includeShippingAndTax: choices.include_shipping_and_tax
   };
 }
 

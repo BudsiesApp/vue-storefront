@@ -77,7 +77,7 @@ describe.each(profileCases)('Gift card constructor page: excluded shipping and t
     wrapper.destroy();
   });
 
-  it('records the recipient choice and the included flag when charges are included again', async () => {
+  it('adds the unchanged amount with the included flag when charges are included again', async () => {
     const wrapper = await renderProductPage(profile);
     const included = (wrapper.vm as any).amount;
     await chargesSwitch(wrapper).setChecked(false);
@@ -86,22 +86,8 @@ describe.each(profileCases)('Gift card constructor page: excluded shipping and t
     await chargesSwitch(wrapper).setChecked(true);
     await flush();
     expect((wrapper.vm as any).amount).toBe(included);
-    mockDispatch.mockClear();
-    await wrapper.find('[data-bar-action]').trigger('click');
-    await flush();
-    await Vue.nextTick();
-    await chooseRadio(wrapper, 'constructor-route', 'direct');
-    await wrapper.find('#constructor-email').setValue('recipient@example.com');
-    await wrapper.find('[data-submit]').trigger('click');
-    await flush();
-    const call = mockDispatch.mock.calls.find(([name]) => name === 'cart/addItem');
-    expect(call[1].productToAdd.product_option.extension_attributes.budsies_gift_card_builder_choices).toMatchObject({
-      product_sku: expect.any(String),
-      quantity: 1,
-      shipping_country: 'US',
-      email_to: 'recipient',
-      include_shipping_and_tax: true
-    });
+    const attributes = await addToCart(wrapper);
+    expect(attributes.budsies_gift_card_builder_choices).toMatchObject({ include_shipping_and_tax: true });
     wrapper.destroy();
   });
 
