@@ -37,7 +37,10 @@ export const petsiesConstructorConfig: ConstructorConfig = {
       named: '{name} can spend the full amount on anything at mypetsies.com.'
     },
     upgradeCopy: (_productId, sku) => ({ name: petsiesUpgradeNames[sku], description: upgradeDescriptions[sku] }),
-    recapLabel: amountChosen => amountChosen ? 'Your gift:' : 'Calculated for:',
+    recapLabel: (amountChosen, includeCharges) => {
+      if (amountChosen) return 'Your gift:';
+      return includeCharges ? 'Calculated for:' : 'Estimated from:';
+    },
     upgradeRecap: (translate, phrase, enabled, upgradeName) => {
       const product = translate(phrase.key, phrase.values);
       return translate(enabled ? '{product} · {upgrade}' : '{product} · no upgrades', { product, upgrade: upgradeName });

@@ -72,7 +72,7 @@ export const budsiesConstructorConfig: ConstructorConfig = {
       name: constructorUpgradeNames[productId][sku],
       description: upgradeDescriptions[productId][sku]
     }),
-    recapLabel: () => 'Your gift:',
+    recapLabel: (amountChosen, includeCharges) => !amountChosen && !includeCharges ? 'Estimated from:' : 'Your gift:',
     upgradeRecap: (translate, phrase, enabled, upgradeName) => enabled
       ? translate('{quantity} {plush} · Popular upgrades: {upgrades}', { ...phrase.values, upgrades: upgradeName.split(', ').join(' · ') })
       : translate('{quantity} {plush} · no upgrades', phrase.values),

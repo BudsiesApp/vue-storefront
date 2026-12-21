@@ -209,7 +209,7 @@ export default defineComponent({
   }
 
   @include for-mobile {
-    margin-bottom: 0;
+    margin-bottom: var(--spacer-lg);
     padding: 0;
     border: 0;
 

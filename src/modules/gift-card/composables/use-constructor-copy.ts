@@ -30,7 +30,7 @@ export function useConstructorCopy (config: ConstructorConfig, state: ReturnType
     if (!state.upgradeOptions.value.length) return stateRecap(t(phrase.key, phrase.values));
     return stateRecap(copy.upgradeRecap(t, phrase, state.upgradesEnabled.value, state.upgradeName.value));
   });
-  const recapLabel = computed(() => t(copy.recapLabel(!!state.amountChoice.value)));
+  const recapLabel = computed(() => t(copy.recapLabel(!!state.amountChoice.value, state.includeCharges.value)));
   const destination = computed(() => state.selectedStateName.value || countryPhrase.value);
   const shippingLabel = computed(() => t(copy.shippingLabel, { country: destination.value }));
   const taxesLabel = computed(() => copy.taxesLabel ? t(copy.taxesLabel, { country: destination.value }) : '');

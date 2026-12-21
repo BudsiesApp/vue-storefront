@@ -93,6 +93,7 @@ describe.each(profileCases)('Gift card constructor page: excluded shipping and t
     const labels = mini(wrapper).findAll('._row-label').wrappers.map(row => row.text());
     expect(labels).toHaveLength(1);
     expect(mini(wrapper).text()).toContain('Shipping & tax not included');
+    expect(mini(wrapper).find('._recap strong').text()).toBe('Estimated from:');
     expect(mini(wrapper).find('._only').text()).toContain('Only the amount is added to the cart');
     wrapper.destroy();
   });
@@ -115,6 +116,7 @@ describe.each(profileCases)('Gift card constructor page: excluded shipping and t
     await wrapper.find('[data-bar-action]').trigger('click');
     await flush();
     expect(notes()).toHaveLength(1);
+    expect(wrapper.find('.constructor-mini-summary ._recap strong').text()).not.toBe('Estimated from:');
     wrapper.destroy();
   });
 

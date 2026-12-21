@@ -45,7 +45,8 @@ export interface ConstructorCopy {
   taxesLabel: string,
   balance: { anonymous: string, named: string },
   upgradeCopy: (productId: string, sku: string) => ConstructorUpgradeCopy,
-  recapLabel: (amountChosen: boolean) => string,
+  /** The label above the recap; `includeCharges` is false when shipping and tax are left out of an estimate. */
+  recapLabel: (amountChosen: boolean, includeCharges: boolean) => string,
   upgradeRecap: (
     translate: ConstructorTranslate,
     phrase: { key: string, values: Record<string, string | number> },
