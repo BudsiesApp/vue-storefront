@@ -4,26 +4,31 @@
 
 - [ ] 1.1 Build the three named steps, current step, amount guidance, regular and fixed actions and step-one promotion once in `ConstructorPage`, `useConstructor` and `useConstructorCopy` on the Petsies app base. Exercise both existing `ConstructorConfig` objects in the same fixture and event tests. Check initial state, one browser view per visit and that store differences use configuration and slots without a second form or store-name branches.
 - [ ] 1.2 Separate name and message controls from delivery validation. Exercise both Next actions with a missing name, valid names alone, session prefill changes, the message limit and unsupported characters. Check no step shortcut skips required fields.
-- [ ] 1.3 Move the design picker and Petsies memorial controls into Personalize. Update the existing memorial and design tests for first render, manual selection, Yes/No/unanswered across amount paths, clearing keepsakes, and absence on Budsies.
+- [ ] 1.3 Move the picker to Personalize. Replace Petsies radios with the [specified checkbox and help text](specs/gift-card-constructor/spec.md#requirement-optional-memorial-answer-for-every-petsies-gift). Test keyboard use, initial and restored order, manual selection, `yes` and `unanswered` across all amount paths, no new `no` answers, legacy cart identity and absence on Budsies.
+- [ ] 1.4 On uncheck clear visible and hidden keepsakes, keeping regular choices. Test recalculation of eligibility, shortcut, tax, rounded value and saved codes after direct edit and after rechecking.
 
 ## 2. Live preview and layout
 
-- [ ] 2.1 Reuse the existing form controls and styles. Place the shared live preview beside each step and use the full/compact/full mobile sizes. Adjust the image and preview tests for immediate thumbnails, post-load speculation, placeholder changes and reuse of the selected background.
+- [ ] 2.1 Reuse the existing form controls and styles. Apply the [ticket preview sizes](specs/gift-card-page-presentation/spec.md#requirement-card-stays-available-for-review) to the sticky desktop and full/compact/full mobile card. Adjust preview tests for immediate thumbnails, post-load speculation, exported aspect ratios, placeholders and reuse of the background.
 - [ ] 2.2 Provide an enlarged, zoomable preview from each step. Check that a long message, value and design stay identical and closing restores focus and inputs.
+- [ ] 2.3 Extend the fixed bottom bar to desktop. Reserve clearance and check both widths share the current value, action, error navigation, disabled states and pending lock with the regular controls.
 
 ## 3. Amount and review
 
-- [ ] 3.1 Show the catalog groups with photos, descriptions and prices on entry. Update selection tests for no initial value, disabled Amount actions until valid, preset/custom/product switching, retained drafts and applicable bounds on both stores.
+- [ ] 3.1 Remove the extra budget subheading. Show “Pick a product to estimate the total.” with photos, descriptions and prices on entry. Explain upgrade costs and the recipient's choice in both upgrade modes. Test no initial value, disabled Amount actions until valid, preset/custom/product switching, retained drafts and bounds on both stores.
 - [ ] 3.2 Add the initially enabled shipping and tax choice and explain future-order costs, digital delivery and quantity on one card. Extend valuation and summary tests for included and excluded charges, $5 rounding, currency, pending/failed rates, retained destinations, Budsies upgrades and Petsies weighted shipping.
-- [ ] 3.3 Update the Delivery recap, store balance explanation and edit actions. Extend recap tests for exact amounts, expandable mobile estimates, Back, Edit amount and direct return after editing a card, including a changed memorial selection.
+- [ ] 3.3 Share separate shipping and estimated tax values in hints and breakdowns. Remove the combined display branch and check both configurations for zero tax, conversion and positive-only rounding with fees included and excluded.
+- [ ] 3.4 Remove the duplicate coverage note. Provide one expandable estimate on Delivery at both widths and keep the balance explanation and edits accessible. Test exact amounts without a calculation, included and excluded estimates, Back, Edit amount and direct return after editing a card, including a changed memorial selection.
 
 ## 4. Delivery and submission
 
 - [ ] 4.1 Default to Email it to me with a fixed email field position and separate stored inputs. Update delivery tests to check active-address validation, immediate buyer delivery after a scheduled selection, restored recipient scheduling, Christmas cutoffs, dates and zones.
 - [ ] 4.2 Connect both Add to Cart actions to the same validated submission. Extend payload tests for one card, personal fields, exact USD amounts, included builder data, independent Petsies answers, no delivery-choice flag, pending lock, rejection and success navigation.
 - [ ] 4.3 Keep the breakdown through Delivery when shipping and tax are excluded. In both configurations compare the submitted options with an equivalent Other amount gift: assert identical options and no builder choices carrying the estimated product, quantity or upgrades into the cart, order or email. Verify re-enabling both charges restores builder choices.
+- [ ] 4.4 Use the existing backend settings getter for optional `giftCardPrinting.homePdf` and `giftCardPrinting.photoShop`. Test missing, disabled, home-only, shop-only and both enabled independently of scheduling. Hide unavailable guidance and empty entry points.
+- [ ] 4.5 Build one informational guide for Personalize, buyer delivery below Your email and `/giftcards/#printing`. Check home PDF guidance, separate Maps and online order links, local price, availability, timing, payment and writing the code after pickup. Verify keyboard dismissal, retained state, direct arrival, no download screen and no shop suggestion for a PDF with the code.
 
 ## 5. Integration
 
-- [ ] 5.1 Inspect `/giftcards/` in a development browser on desktop and mobile, starting with Petsies and then Budsies. Use the [mockup](mockups/gift-card-personalization.html) for interactions and layout. Check focus, sticky preview, zoom, short-screen scrolling, product visibility, recap, errors, email switching and fixed-bar clearance. Verify each theme keeps its existing typography, colors and controls; leave minor stylistic differences alone.
+- [ ] 5.1 Inspect `/giftcards/` in a development browser on desktop and mobile, starting with Petsies and then Budsies. Compare the [mockup](mockups/gift-card-personalization.html) with the specified behavior. Measure the visible card at 390 px and full desktop width across all steps. Check focus, zoom, short-screen scrolling, product visibility, recap, errors, email switching and fixed-bar clearance. Retain existing typography, colors and controls.
 - [ ] 5.2 Run the affected gift-card suites and the app's `yarn lint`, `yarn type-check`, `yarn test:unit:maintained` and `yarn build` in the UI container. Confirm the shared module remains independent of selling-theme-only assets and the app diff has no gitlink edits.

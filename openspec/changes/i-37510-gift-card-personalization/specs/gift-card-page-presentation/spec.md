@@ -97,15 +97,20 @@ Showing a one-line field error SHALL NOT move other fields. Switching between re
 
 ### Requirement: Mobile fixed bar leaves page content reachable
 
-The mobile fixed action bar SHALL NOT prevent buyers from viewing or operating rendered page content. This SHALL apply to all three steps, including the marketing sections below the constructor, whether or not the seasonal Creativity Kit promotion is visible.
+The fixed bottom action bar SHALL leave content reachable on desktop and mobile on all three steps, including the marketing sections below the constructor, whether or not the seasonal Creativity Kit promotion is visible.
 
 #### Scenario: Reach the end of either step
 - **WHEN** a mobile buyer scrolls through either Personalize or Amount to the end of the rendered page content
 - **THEN** the final content and controls can be brought clear of the fixed bar and operated
 
+#### Scenario: Scroll with the fixed action visible
+- **WHEN** a desktop or mobile buyer scrolls any step, including Delivery with estimate details open
+- **THEN** the value or placeholder and current action stay at the bottom of the viewport, and all fields, errors, regular actions and final page content can scroll clear of the bar
+- **AND** opening the enlarged preview leaves its zoom and close controls unobstructed
+
 ### Requirement: Shared responsive layout across storefronts
 
-Petsies and Budsies SHALL use one responsive layout for all three steps, including product and price spacing, section dividers, the mobile fixed bar and its button width. Design thumbnails SHALL preserve the proportions of the artwork on both storefronts. Each storefront SHALL retain its colors, typography, control styling, artwork, marketing and promotions even where they differ slightly from the mockup.
+Petsies and Budsies SHALL use one responsive layout for all three steps, including product and price spacing, section dividers, the fixed bar and its button width. Design thumbnails SHALL preserve the proportions of the artwork on both storefronts. Each storefront SHALL retain its colors, typography, control styling, artwork, marketing and promotions even where they differ slightly from the mockup.
 
 #### Scenario: Desktop product groups
 - **WHEN** a buyer opens gift selection on desktop
@@ -135,11 +140,11 @@ Petsies SHALL use the shared constructor layout and standard form controls in Pe
 #### Scenario: Browse the eight choices
 - **WHEN** a buyer views Amount on desktop
 - **THEN** each group displays its four radio cards in two columns, and the secondary group has its own full-width heading
-- **AND** the right panel shows the selected card preview, applicable breakdown, value and Next, reachable even on short screens
+- **AND** the preview panel shows the selected card, applicable breakdown, value and Next, reachable even on short screens
 
 #### Scenario: Compare and adjust upgrade prices
 - **WHEN** a buyer views eligible upgrades on desktop or mobile
-- **THEN** “Make it extra special (optional)” explains “We’ll add the cost to your gift card. Your friend gets to choose the upgrades when they order.”
+- **THEN** “Make it extra special (optional)” explains “We’ll add the cost to the card. {name} can choose the upgrades when ordering.” using the recipient's name
 - **AND** the rounded white panel separates rows with fine rules. Each row shows the thumbnail on the left, the name without an “Add” prefix above its description, and the price before a right-aligned switch. Prices move below the copy on mobile and indicate the per-unit cost for multiple units.
 - **AND** when two or more upgrades are eligible, a pale blue header shows “Add our most popular upgrades”, the selected count below the title, the full set price per plush and a right-aligned switch. The count includes only eligible upgrades (e.g. “1 of 3 selected”). The panel has no subtotal footer.
 - **AND** clicking anywhere on a row or header toggles its switch. Every switch has a label, a visible keyboard focus indicator and supports Space.
@@ -175,7 +180,14 @@ On all three steps Petsies SHALL render a Christmas hero above the constructor a
 
 ### Requirement: Card stays available for review
 
-The live card SHALL stay visible beside each step on desktop. On mobile it SHALL use the full available width on Personalize and Delivery and a compact view on Amount. Buyers SHALL be able to enlarge it on every step, read all text and return without changing their choices or step.
+The live card SHALL stay visible beside each step on desktop. Its visible width SHALL match the [ticket mockup](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) on both stores. All sizes SHALL preserve the selected design's exported proportions, including wide designs. Buyers SHALL be able to enlarge the card on every step, read all text and return without changing their choices or step.
+
+#### Scenario: Compare the visible card with the reference
+- **WHEN** the constructor has more than 780 px of available width
+- **THEN** the card takes 46% of the width remaining after a 4.5% column gap, within a centered 1190 px maximum including 32 px padding per side (about 495 px wide at maximum)
+- **WHEN** the available width is 780 px or less
+- **THEN** the centered content uses up to 510 px including 18 px padding per side; the card takes 100% of the inner width on Personalize and Delivery and 31% on Amount
+- **AND** at 390 px the card is about 354, 110 and 354 px wide respectively, with height derived from the artwork, without stretching or cropping
 
 #### Scenario: Long desktop form
 - **WHEN** a buyer scrolls through designs, products or delivery controls

@@ -32,7 +32,7 @@ The constructor SHALL offer Budsie, Selfie and Specialty Commission at catalog s
 - **WHEN** a buyer first opens Amount on Budsies on mobile or desktop
 - **THEN** the three products are already visible with their photos, descriptions and current prices, without opening a calculator
 - **AND** no preset, Other amount, Budsie, Selfie or Specialty Commission is selected
-- **AND** the chosen design (initially the first assigned design) remains, and the preview, summary and mobile bar show an unknown gift card value even after rates arrive
+- **AND** the chosen design (initially the first assigned design) remains, and the preview, summary and fixed bar show an unknown gift card value even after rates arrive
 - **AND** quantity, destination, upgrades and product breakdown appear only for a selected product where applicable
 - **AND** the first product selection starts with quantity 1, United States and upgrades off
 - **AND** Budsie uses `CustomBudsie1_bundle` and upgrades `faux_furs`/`sneak_peek`; Selfie uses `CustomSelfie_bundle` and `sneak_peek`/`recordable_voice`
@@ -84,12 +84,12 @@ The buyer SHALL be able to select fixed storefront $50/$100/$150 amounts or Othe
 
 ### Requirement: Amount gifts hide product configuration
 
-While a preset or Other amount is active, the product choices SHALL remain available. Quantity, destination, upgrades and the shipping and tax switch SHALL be hidden. Product breakdowns, hints and rounding SHALL be absent from Amount, the Delivery recap and the mobile bar. Only the chosen amount SHALL determine the gift value, independently of rates.
+While a preset or Other amount is active, the product choices SHALL remain available. Quantity, destination, upgrades and the shipping and tax switch SHALL be hidden. Product breakdowns, hints and rounding SHALL be absent from Amount, the Delivery recap and the fixed bar. Only the chosen amount SHALL determine the gift value, independently of rates.
 
 #### Scenario: Amount with failed or pending rates
 - **WHEN** an amount is selected while product shipping rates are pending, failed or unavailable
 - **THEN** its value is shown and valid Next/Add to Cart do not wait for those rates
-- **AND** no shipping/tax/upgrades/rounding labels, hints, notes or stale product summary appear in any step or the mobile bar
+- **AND** no shipping/tax/upgrades/rounding labels, hints, notes or stale product summary appear in any step or the fixed bar
 - **AND** Amount explains general use of the balance without promising product coverage
 
 ### Requirement: Cent-based product valuation rounded to five dollars
@@ -98,7 +98,7 @@ Product value SHALL start with quantity × (catalog product price + enabled upgr
 
 #### Scenario: V5 Budsie example
 - **WHEN** one Budsie is $139.00, upgrades are off, shipping is $15.95, goods tax is 10% and shipping tax is 0%
-- **THEN** tax is $13.90, Shipping & taxes is $29.85, subtotal is $168.85, rounding difference is $1.15 and value is $170.00
+- **THEN** shipping is $15.95, estimated tax is $13.90, subtotal is $168.85, rounding difference is $1.15 and value is $170.00
 
 #### Scenario: Fractional catalog price is retained
 - **WHEN** one Selfie costs $129.95 with no upgrades, shipping $15.95 and zero tax
@@ -120,18 +120,19 @@ Product value SHALL start with quantity × (catalog product price + enabled upgr
 - **WHEN** goods, shipping and cent-rounded tax sum to $170.00
 - **THEN** value stays $170.00 and rounding difference is zero
 
-### Requirement: Product summary combines shipping and taxes
+### Requirement: Constructor currency display retains cents
 
-On Budsies, Amount SHALL list product, aggregate Popular upgrades for all plush units when enabled, a positive-only Rounded up to the nearest $5 difference and Gift Card Value. With estimates included it SHALL show one Shipping & taxes row and a combined country hint for the selected quantity. No separate Tax row SHALL exist.
+Constructor prices SHALL display two decimal places. Non-USD units and rows, including shipping and tax separately, SHALL use normal storefront conversion without upward rounding. The final value SHALL convert the USD value directly. Minor-unit gaps in converted row sums SHALL remain accepted. Preview and cart input SHALL keep USD; global cart/checkout formatting SHALL remain unchanged.
 
-#### Scenario: Upgrades and rounding visible
-- **WHEN** a ready two-Budsie gift has both upgrades and a positive rounding difference
-- **THEN** one Popular upgrades row covers both units and both upgrades, before Shipping & taxes
-- **AND** the rounding row shows only the difference and the value includes it
+#### Scenario: Currency conversion
+- **WHEN** the $170.00 V5 example is displayed at EUR rate 0.86
+- **THEN** the product is €119.54, shipping €13.72, estimated tax €11.95, rounding €0.99 and value €146.20
+- **AND** preview and cart input remain USD 170.00
 
-#### Scenario: Zero tax and zero rounding
-- **WHEN** tax and rounding are zero
-- **THEN** the combined Shipping & taxes row still shows shipping, no Tax row exists and the rounding row is hidden
+#### Scenario: Accepted converted rounding gap
+- **WHEN** the same gift is displayed at EUR rate 0.8502
+- **THEN** rows show €118.18, €13.56, €11.82 and €0.98 (sum €144.54), but directly converted value is €144.53
+- **AND** the one-cent difference from the row sum is accepted without changing the value or rows
 
 ### Requirement: Optional US recipient state
 
@@ -170,20 +171,20 @@ Both destination fields in Amount SHALL reuse checkout's searchable single-choic
 
 ### Requirement: State selection refines product value
 
-When shipping and tax are included, a chosen US region SHALL supply both tax rates for the existing cent-based calculation, including enabled upgrades in goods. Shipping prices SHALL still depend on SKU, quantity and country. The shipping hint, Shipping & taxes, rounding, gift value, mobile bar, preview and submitted USD amount SHALL reflect the same valuation. Selecting “I don't know” SHALL restore the top-level US estimate.
+When shipping and tax are included, a chosen US region SHALL supply both tax rates for the existing cent-based calculation, including enabled upgrades in goods. Shipping prices SHALL still depend on SKU, quantity and country. The separate shipping and tax values, rounding, gift value, fixed bar, preview and submitted USD amount SHALL reflect the same valuation. Selecting “I don't know” SHALL restore the top-level US estimate.
 
 #### Scenario: Change states and restore the nationwide estimate
 - **GIVEN** goods cost $139, shipping costs $15.95 and the US rates are both 11.75%
 - **WHEN** the buyer selects California at 11.75% on goods and 0% on shipping
-- **THEN** Shipping & taxes is $32.29 and the card is $175
+- **THEN** shipping is $15.95, estimated tax is $16.34 and the card is $175
 - **WHEN** the buyer selects Georgia at 9% on both
-- **THEN** Shipping & taxes is $29.90 and the card is $170
+- **THEN** shipping is $15.95, estimated tax is $13.95 and the card is $170
 - **WHEN** the buyer selects “I don't know”
-- **THEN** Shipping & taxes is $34.16 and the card is $175
+- **THEN** shipping is $15.95, estimated tax is $18.21 and the card is $175
 
 #### Scenario: Explicit zero and nationwide estimates are both valid
 - **WHEN** the same gift is valued for a region where Magento returns two zero rates
-- **THEN** Shipping & taxes is $15.95 and the card is $155
+- **THEN** shipping is $15.95, estimated tax is $0.00 and the card is $155
 - **AND** selecting a collecting region with no applicable rates uses Magento's nationwide pair instead, yielding $175
 
 #### Scenario: Change the selected product
@@ -293,7 +294,7 @@ Delivery SHALL default to “Email it to me” and offer sending to the named re
 - **AND** entering a valid address clears the error without changing the existing email-destination behavior
 
 #### Scenario: Add to Cart validates an untouched buyer email
-- **WHEN** Your email is visible and empty and the buyer presses regular or fixed mobile Add to Cart without first leaving that field
+- **WHEN** Your email is visible and empty and the buyer presses regular or fixed Add to Cart without first leaving that field
 - **THEN** the required error appears, the existing first-error navigation applies and no card is added
 - **AND** delaying the displayed error does not weaken the required-email rule
 
@@ -337,7 +338,13 @@ Buyer delivery SHALL always be immediate. Direct recipient delivery SHALL defaul
 
 ### Requirement: Editable recap and retained in-page choices
 
-Delivery SHALL show the value once above an explanation that the recipient can use the balance on anything in that store, pay a difference or keep the remainder. For calculations it SHALL recap the product or variant, quantity, eligible upgrades chosen and whether shipping and tax are included, with country and any known US state only when included. Back and Edit SHALL retain in-page choices. No cross-reload persistence is required.
+Delivery SHALL show the value above an explanation that the recipient can use the balance on anything in that store, pay a difference or keep the remainder. Calculated gifts SHALL have one expandable estimate on desktop and mobile. Back and Edit SHALL retain in-page choices. No cross-reload persistence is required.
+
+#### Scenario: Review one calculation
+- **WHEN** a buyer reaches Delivery with a calculated amount
+- **THEN** a single summary identifies the product or variant and quantity and opens the calculation in place without another summary or separate Show calculation control
+- **AND** the details show product and selected upgrade costs, upgrade names, applicable rounding and either separate shipping and tax estimates with country and any known US state or an indication that both charges are excluded
+- **AND** collapsing the details retains the value, edit actions and balance explanation; preset and custom amounts have no calculation disclosure
 
 #### Scenario: Edit any gift kind
 - **WHEN** the buyer uses Back or edits the value from Delivery to revisit Amount, or goes back again to Personalize
@@ -351,10 +358,10 @@ Delivery SHALL show the value once above an explanation that the recipient can u
 
 ### Requirement: Mobile fixed bar shares regular actions
 
-Mobile SHALL show a fixed bottom bar with the value or placeholder and the current action: Next on Personalize and Amount, Return to Delivery for a direct card edit, Add to Cart only on Delivery. Regular actions SHALL remain at the end of the summary/form. Both paths SHALL share eligibility, validation and in-flight locking. Blocked actions SHALL reveal the first relevant error.
+Desktop and mobile SHALL show a fixed bottom bar with the value or placeholder and the current action: Next on Personalize and Amount, Return to Delivery for a direct card edit, Add to Cart only on Delivery. Regular actions SHALL remain at the end of the summary/form. Both paths SHALL share eligibility, validation and in-flight locking. Blocked actions SHALL reveal the first relevant error.
 
 #### Scenario: Same action from either location
-- **WHEN** the buyer invokes Next or Add to Cart from the bar or regular button
+- **WHEN** the buyer invokes Next, Return to Delivery or Add to Cart from the bar or regular button on desktop or mobile
 - **THEN** identical validation and behavior occur, with no duplicate add while pending
 - **AND** invalid email/date/zone/name scrolls to its first visible field error; invalid custom amounts show feedback at the field
 - **AND** the bar does not cover the page's final controls
@@ -413,6 +420,21 @@ An empty message field SHALL show a general example before amount selection and 
 - **THEN** the message hint changes to the corresponding gift context
 - **AND** the preview retains its empty-message placeholder and submission retains an empty message
 
+### Requirement: Delivery choices describe the configured service
+
+Delivery choices SHALL use radio controls and show Magento's configured send time in both the Pick a date and Christmas morning labels whenever each choice is available. The page SHALL mention a printable PDF only if the store's email supplies it. Time-zone labels SHALL use readable names and cities (for example, `Eastern Time (New York)`) without a detected-zone annotation. Scheduling SHALL use Magento's original time-zone identifier.
+
+#### Scenario: Configured delivery time
+- **WHEN** Christmas morning is available with a configured delivery time
+- **THEN** its label shows December 25 and that time in 12-hour lowercase form, omitting zero minutes
+- **AND** times `07:00`, `07:30`, `13:30` and `00:00` display as `7am`, `7:30am`, `1:30pm` and `12am`
+- **AND** the labels do not change delivery eligibility, validation or the submitted schedule
+
+#### Scenario: Long detected time-zone label on mobile
+- **WHEN** the browser-matched Magento time-zone label wraps on mobile
+- **THEN** the complete label remains readable and clear of the dropdown arrow
+- **AND** the dropdown remains operable
+
 ### Requirement: Petsies product and variant selection
 
 Petsies SHALL offer exactly eight mutually exclusive product cards, each with a catalog photo, name, applicable variant, short description and current variant price. A catalog special, including zero, SHALL take precedence over regular price; campaigns, struck prices and illustrative mockup prices SHALL NOT be used. No photo, pet type or further variant selection SHALL be required. Petsies SHALL start each new gift with no amount or product selected.
@@ -422,7 +444,7 @@ Petsies SHALL offer exactly eight mutually exclusive product cards, each with a 
 - **THEN** the first product group shows Forevers 10", Forevers 16", Forevers 24" and Huggables, in order
 - **AND** “Looking for something different?” groups Golf Head Covers, Pajamas (Short Shirt & Shorts set), Pet Pillows (18") and Pet Photo Blankets (Woven 50" × 60") in that order
 - **AND** no preset, Other amount or product, including Forevers 10", is selected
-- **AND** both groups show photos, descriptions and prices without opening a calculator; the personalized design remains and the preview, summary and mobile bar show an unknown gift card value even after rates arrive
+- **AND** both groups show photos, descriptions and prices without opening a calculator; the personalized design remains and the preview, summary and fixed bar show an unknown gift card value even after rates arrive
 - **AND** quantity, destination, upgrades and product breakdown appear only for a selected product where applicable
 - **AND** the first product selection starts with quantity one, United States, “I don't know” for state and all upgrades off
 
@@ -438,7 +460,7 @@ Petsies SHALL offer exactly eight mutually exclusive product cards, each with a 
 
 ### Requirement: Petsies upgrade selection
 
-Each upgrade SHALL start off with its own switch, name, catalog image, per-unit price and gift-oriented description. Eligibility depends on product and size; memorial upgrades also require Yes. For two or more eligible upgrades, “Add our most popular upgrades” SHALL be checked exactly when all eligible upgrades are on. Turning it on SHALL enable those upgrades without changing hidden preferences. Turning it off SHALL clear every preference. Individual switches SHALL remain independent.
+Each upgrade SHALL start off with its own switch, name, catalog image, per-unit price and gift-oriented description. Eligibility depends on product, size and the memorial checkbox. For two or more eligible upgrades, “Add our most popular upgrades” SHALL be checked exactly when all eligible upgrades are on. Turning it on SHALL enable those upgrades without changing hidden preferences. Turning it off SHALL clear every preference. Individual switches SHALL remain independent.
 
 #### Scenario: Eligible upgrades by variant
 - **WHEN** a buyer browses the Petsies products
@@ -448,7 +470,7 @@ Each upgrade SHALL start off with its own switch, name, catalog image, per-unit 
 - **AND** Golf Head Covers shows only its individual Sneak Peek switch, without “Add our most popular upgrades”
 
 #### Scenario: Offer the selected product's memorial options
-- **WHEN** the buyer answers Yes for a calculated gift
+- **WHEN** the buyer checks the memorial preference for a calculated gift
 - **THEN** all three Forevers sizes append Memory Pocket (`memory_pocket`) then Heartbeat Sound Insert (`heartbeat_insert`) after Weighted Plush in the existing list
 - **AND** Huggables lists exactly Sneak Peek, Weighted Plush, Heartbeat Sound Insert in that order; the other four products add neither keepsake
 - **AND** these upgrades start off and can be combined freely with each other and regular upgrades
@@ -458,15 +480,15 @@ Each upgrade SHALL start off with its own switch, name, catalog image, per-unit 
 
 #### Scenario: Expand and adjust a previously selected set
 - **GIVEN** a Forevers buyer enabled “Add our most popular upgrades” before answering
-- **WHEN** the buyer chooses Yes
+- **WHEN** the buyer checks the memorial preference
 - **THEN** the shortcut becomes unchecked, the selected count and full set price reflect the expanded set and the current selections and estimate stay the same
 - **AND** turning the shortcut on selects the full set once; switching off Memory Pocket removes only its contribution and unchecks the shortcut
-- **AND** the breakdown, rounded gift value, mobile bar, preview, recap, submitted amount and any saved upgrade codes follow the active selections; codes are saved only with shipping and tax included
+- **AND** the breakdown, rounded gift value, fixed bar, preview, recap, submitted amount and any saved upgrade codes follow the active selections; codes are saved only with shipping and tax included
 
 #### Scenario: Remove memorial suggestions
-- **WHEN** the buyer changes Yes to No
-- **THEN** all memorial preferences clear, including hidden ones, and the estimate, recap, any saved codes and full set return to regular upgrades only, as for an unanswered question
-- **AND** regular preferences remain intact and another Yes cannot reactivate a previously selected keepsake
+- **WHEN** the buyer unchecks the memorial preference
+- **THEN** every selected keepsake clears, including hidden ones, and the estimate, recap, any saved codes and full set update immediately using regular upgrades only
+- **AND** regular preferences remain intact and checking again cannot reactivate a previously selected keepsake
 
 #### Scenario: Explain the new upgrades as gifts
 - **WHEN** the buyer reads the eligible upgrade descriptions
@@ -509,7 +531,7 @@ Each upgrade SHALL start off with its own switch, name, catalog image, per-unit 
 
 ### Requirement: Petsies gift value and purchase
 
-Petsies SHALL value 1–5 units of one variant at its price plus selected eligible upgrades per unit, adding the cheapest applicable shipping and existing cent-based taxes unless excluded. Round USD up to a multiple of $5, keeping exact multiples. All steps, the fixed mobile bar, preview and submission SHALL use that valuation under existing display-currency rules. Each successful submission SHALL add one virtual Petsies gift card.
+Petsies SHALL value 1–5 units of one variant at its price plus selected eligible upgrades per unit, adding the cheapest applicable shipping and existing cent-based taxes unless excluded. Round USD up to a multiple of $5, keeping exact multiples. All steps, the fixed bar, preview and submission SHALL use that valuation under existing display-currency rules. Each successful submission SHALL add one virtual Petsies gift card.
 
 #### Scenario: Change the selected upgrades
 - **WHEN** a buyer adds or removes an upgrade
@@ -549,27 +571,27 @@ Petsies SHALL value 1–5 units of one variant at its price plus selected eligib
 
 ### Requirement: Petsies personalization and delivery
 
-Only after Yes SHALL Petsies show `is_memorial: true` designs first, preserving order within each group. Selection SHALL follow the first design in picker order until a manual pick. Answer changes SHALL preserve any manual pick, including the current design. All previews, the picker and either submit action SHALL share the selection, value and personal fields. Delivery SHALL follow Petsies settings and the constructor's scheduling rules.
+Only while the memorial checkbox is checked SHALL Petsies show `is_memorial: true` designs first, preserving order within each group. Selection SHALL follow the first design in picker order until a manual pick. Checkbox changes SHALL preserve any manual pick, including the current design. All previews, the picker and either submit action SHALL share the selection, value and personal fields. Delivery SHALL follow Petsies settings and the constructor's scheduling rules.
 
 #### Scenario: Update the live preview before a manual pick
 - **GIVEN** Magento lists A, B, C, D with B and D marked and the unanswered gift previews A
-- **WHEN** the buyer answers Yes in step 1
+- **WHEN** the buyer checks the memorial preference in Personalize
 - **THEN** Personalize immediately shows B selected and previewed with picker order B, D, A, C
 - **AND** all previews honor `gift-card-preview-rendering` on calculated, preset and custom amount paths
-- **AND** returning without picking a design and answering No restores A in all previews and the order A, B, C, D
-- **AND** answering Yes again and submitting without a manual pick sends B
+- **AND** returning without picking a design and unchecking restores A in all previews and the order A, B, C, D
+- **AND** checking again and submitting without a manual pick sends B
 
 #### Scenario: No marked design
-- **WHEN** the buyer answers Yes with no assigned design marked as memorial
+- **WHEN** the buyer checks the preference with no assigned design marked as memorial
 - **THEN** the order stays the same and all previews keep showing the selected design; a missing flag counts as unmarked
 
 #### Scenario: Explicitly choose the automatic selection
-- **GIVEN** Yes automatically selected the first memorial design B instead of the usual first design A
-- **WHEN** the buyer activates B in Personalize, reaches Delivery, returns via Edit and answers No
+- **GIVEN** checking the preference automatically selected the first memorial design B instead of the usual first design A
+- **WHEN** the buyer activates B in Personalize, reaches Delivery, returns via Edit and unchecks the preference
 - **THEN** A appears first again but B stays selected in the picker, all previews and the submitted card
 
 #### Scenario: Choose another design
-- **WHEN** the buyer picks C, advances to Amount, uses Back and changes the answer from Yes to No and back to Yes
+- **WHEN** the buyer picks C, advances to Amount, uses Back and unchecks then rechecks the preference
 - **THEN** the picker reorders each time while all previews, the selected thumbnail and the submitted card keep C
 
 #### Scenario: Choose a design without cropping
@@ -588,29 +610,29 @@ Only after Yes SHALL Petsies show `is_memorial: true` designs first, preserving 
 - **AND** Delivery initially shows Your email; selecting direct delivery replaces it with Recipient email and only the visible address is required, validated and used for card delivery
 
 #### Scenario: Send the card
-- **WHEN** the buyer chooses recipient delivery and submits from the form or mobile bar
+- **WHEN** the buyer chooses recipient delivery and submits from the form or fixed bar
 - **THEN** Right after checkout is the default and only choice without valid scheduling settings; otherwise Pick a date and eligible Christmas morning use the configured time, recipient calendar day and required zone
 - **AND** both actions use the same validation, first-error navigation and pending lock; success opens the cart and failure keeps the completed form visible with feedback
 
 ### Requirement: Optional memorial answer for every Petsies gift
 
-Personalize SHALL place the optional “Is this gift for someone who has lost a pet?” under Choose a design on Petsies only. Neither Yes nor No SHALL be preselected. Buyers SHALL be able to skip it or switch between answers without a separate clear control. Both submit actions SHALL send the current Petsies answer independently of builder choices. Answering alone SHALL NOT select a product or amount.
+On Petsies only, Personalize SHALL show an initially unchecked optional checkbox under Choose a design labelled “Show memorial-friendly designs first” with “We’ll also show relevant memorial upgrades.” Both submit actions SHALL send `budsies_gift_card_memorial_answer` as `yes` if checked and `unanswered` otherwise, independently of builder choices. New cards SHALL never send `no`. Toggling alone SHALL NOT select a product or amount.
 
 #### Scenario: Answer before choosing a gift
-- **WHEN** a buyer answers Yes or No, fills both names and activates either Next button
+- **WHEN** a buyer checks the box by keyboard or pointer, fills both names and activates either Next button
 - **THEN** Amount opens with no product or amount selected and the preview value stays unknown
-- **AND** the answer remains selected and the preview follows the existing design order for that answer
+- **AND** the preference stays checked and eligible products offer memorial upgrades when selected
 
 #### Scenario: Skip the question
-- **WHEN** a buyer proceeds without answering on any path
+- **WHEN** a buyer leaves the checkbox unchecked on any path
 - **THEN** the buyer can personalize and submit an otherwise valid card with `budsies_gift_card_memorial_answer: "unanswered"`
-- **AND** neither option is selected on returning to step 1
+- **AND** standard design order applies, no memorial upgrades are offered and the checkbox stays unchecked on return
 
 #### Scenario: Answer on one path and buy on another
-- **WHEN** the buyer answers Yes and changes product, switches amount paths or returns via Back or Edit
-- **THEN** the question under Choose a design retains Yes even on products without keepsakes, and the buyer can switch to No
-- **AND** both Back and Edit preserve the current answer, whether Yes or No, and the buyer's gift choice
-- **AND** either submit action sends the latest answer as `yes` or `no` even without upgrades
+- **WHEN** the buyer checks the box and changes product, switches amount paths or returns via Back or Edit
+- **THEN** the preference stays checked even on products without keepsakes, presets and Other amount
+- **AND** Back and Edit preserve the checkbox and gift choice; returning to an eligible product offers the relevant upgrades
+- **AND** either submit action sends `yes` while checked and `unanswered` after unchecking, including estimates excluding shipping and tax
 - **AND** presets and valid custom amounts stay exact without upgrades or builder choices whatever the answer
 
 #### Scenario: Budsies design choices
@@ -621,7 +643,7 @@ Personalize SHALL place the optional “Is this gift for someone who has lost a 
 
 ### Requirement: Assigned designs and live personalization
 
-Personalize SHALL show all product 740 designs as named thumbnails without a count limit, in Magento order except for Petsies after Yes. The first design in picker order SHALL be the default. Changing amount options SHALL preserve the selection and personal text. All previews SHALL use the selected template's rendering contract, live USD value and personal-field placeholders.
+Personalize SHALL show all product 740 designs as named thumbnails without a count limit, in Magento order except while the Petsies memorial preference is checked. The first design in picker order SHALL be the default. Changing amount options SHALL preserve the selection and personal text. All previews SHALL use the selected template's rendering contract, live USD value and personal-field placeholders.
 
 #### Scenario: Placeholder becomes personal text
 - **WHEN** the buyer chooses a design and types or clears a name or message before selecting an amount
@@ -638,6 +660,54 @@ Personalize SHALL show all product 740 designs as named thumbnails without a cou
 - **WHEN** an assigned design has a long Admin title
 - **THEN** its full title wraps within the picker without shortening, renaming or truncation
 - **AND** a later Admin title change is reflected once the updated catalog data reaches the page, without a frontend release
+
+### Requirement: Amount choices and estimate guidance
+
+Both stores SHALL show the amount choices directly, with no additional budget subheading, and introduce the product calculator with “Pick a product to estimate the total.” The optional upgrades section SHALL explain that the cost goes on the card and the recipient chooses upgrades when ordering. Amount SHALL show the calculation once, without a second coverage explanation below the card.
+
+#### Scenario: Compare a preset with a product estimate
+- **WHEN** a buyer opens Amount and selects a product with upgrades
+- **THEN** the product prompt appears alongside the visible choices and “Make it extra special (optional)” explains the upgrade cost and choice using the recipient's name
+- **AND** the gift value below the card does not repeat the breakdown or list what the card covers
+
+### Requirement: Product summary separates shipping and tax
+
+Both stores SHALL show separate estimated shipping and estimated tax values for the selected quantity whenever charges are included, including in destination hints and the expanded Delivery calculation. Amount SHALL list product, aggregate selected upgrades when enabled, applicable charges, a positive-only rounding difference and Gift Card Value. Excluding charges SHALL omit both fee rows while keeping applicable rounding.
+
+#### Scenario: Upgrades and rounding visible
+- **WHEN** a ready two-Budsie gift has both upgrades, included charges and a positive rounding difference
+- **THEN** one Popular upgrades row covers both units and both upgrades, before the separate shipping and tax rows
+- **AND** the rounding row shows only the difference and the value includes it
+
+#### Scenario: Zero tax and zero rounding
+- **WHEN** charges are included and tax and rounding are zero on either store
+- **THEN** shipping and $0.00 estimated tax appear separately and the rounding row is hidden
+
+### Requirement: Printing guide follows the files in the delivery email
+
+Both stores SHALL offer one informational guide from Personalize, below Your email for Email it to me, and at `/giftcards/#printing`. Each printing option SHALL appear only when the store advertises the corresponding file in its delivery email. With neither option available the guide and its entry points SHALL stay hidden. The guide SHALL have no download screen and SHALL preserve the buyer's step and form.
+
+#### Scenario: Neither file is available
+- **WHEN** the store provides no printing settings or enables neither option
+- **THEN** the page makes no printing promise, even with the printing fragment, and the constructor remains usable
+
+#### Scenario: Home printing only
+- **WHEN** the store confirms that the email provides a printable PDF but has no link to a code-free shop file
+- **THEN** Personalize offers printing to give in person and the buyer email field has guidance below it explaining that the email includes a printable PDF for home printing
+- **AND** the guide offers only home printing, with no suggestion to share the PDF or code with a shop
+- **AND** switching to recipient delivery hides the buyer's guide entry without moving the email field
+
+#### Scenario: Photo-shop file becomes available
+- **WHEN** the store confirms that the delivery email links a file without the gift code for photo-shop printing
+- **THEN** the guide explains how to use that file and write in the code after pickup, keeping the code private and the home PDF out of the shop
+- **AND** a Google Maps search for nearby photo shops is separate from online ordering links for CVS Photo and Walgreens Photo
+- **AND** the buyer is told to confirm availability, timing and price locally and arrange and pay for printing themselves
+- **AND** home instructions appear alongside this option only when the email also provides the PDF
+
+#### Scenario: Open and close the guide
+- **WHEN** a buyer opens the guide from the form or follows the store's printing link from an email
+- **THEN** the same available instructions open without a login, saved card or gift code in the URL
+- **AND** closing the guide returns to the originating control when present and leaves the constructor state intact
 
 ### Requirement: Shipping and tax belong to the future order
 
@@ -664,10 +734,15 @@ Delivery SHALL offer separate edits for the card and the amount. An edit of the 
 - **AND** the two name fields appear only in Personalize
 
 #### Scenario: A keepsake no longer applies
-- **WHEN** a buyer changes Yes to No while editing a Petsies card from Delivery with a keepsake selected
+- **WHEN** a buyer unchecks the memorial preference while editing a Petsies card from Delivery with a keepsake selected
 - **THEN** the return to Delivery uses the recalculated balance and recap without that keepsake and retains the other eligible selections
+- **AND** submitting records `unanswered` and no memorial upgrade codes
 
 ## REMOVED Requirements
+
+### Requirement: Product summary combines shipping and taxes
+**Reason**: Buyers need to see the two estimated costs separately on both stores.
+**Migration**: Use Product summary separates shipping and tax with the existing valuation.
 
 ### Requirement: Assigned designs and two-step live preview
 **Reason**: The design picker now opens on arrival.
