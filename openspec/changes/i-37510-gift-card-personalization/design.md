@@ -2,7 +2,7 @@
 
 ## Context
 
-Both `/giftcards/` pages mount `ConstructorPage.vue` from `src/modules/gift-card`. Today the first step owns the amount selector, memorial controls and summary; the second renders another preview, the picker and a single validation group for names, message, email and delivery. `useConstructor` already holds their values for the page lifetime. The [approved mockup](mockups/gift-card-personalization.html) at `9c6fc85ff` shows the three steps and interactions. Its prices, rates and cart line are examples.
+Both `/giftcards/` pages mount `ConstructorPage.vue` from `src/modules/gift-card`. Today the first step owns the amount selector, memorial controls and summary; the second renders another preview, the picker and a single validation group for names, message, email and delivery. `useConstructor` already holds their values for the page lifetime. The [approved mockup](mockups/gift-card-personalization.html) shows the three steps and interactions. Its prices, rates and cart line are examples.
 
 ## Goals / Non-Goals
 
@@ -20,7 +20,11 @@ Reuse the existing theme controls and styles. Limit style changes to the new int
 
 ### Keep the draft in the mounted page
 
-Use the existing step ref and one local return-to-Delivery flag. Make completed steps buttons that reuse Back and Edit. From Amount, Personalize acts like Back. From Delivery, Amount acts like Edit amount and Personalize acts like Edit card. Only opening Personalize from Delivery sets the flag. During that edit, the Delivery indicator and the primary action both validate Personalize and return directly using the existing `canContinue` check. Clear the flag on leaving the edit, including through the indicator. Keep the mounted page's SSR boundary, once-only events, theme slots and seasonal promotion in step one.
+Use the existing step ref and one local return-to-Delivery flag. Make completed steps buttons that reuse Back and Edit. From Amount, Personalize acts like Back. From Delivery, Amount acts like Edit amount and Personalize acts like Edit card. Only opening Personalize from Delivery sets the flag. During that edit, the Delivery indicator and the primary action both validate Personalize and return directly using the existing `canContinue` check. Clear the flag on leaving the edit, including through the indicator. Keep the mounted page's SSR boundary and once-only events.
+
+### Keep the Creativity Kit outside the steps
+
+Render the existing `promotion` slot once in `ConstructorPage`, after the entire form and its action bar and before How it works. Remove the step condition from the slot. The Budsies theme already sets `kitAvailable` on mount using `creativityKitInSeason`; that remains the only visibility check. Keep its live image and `/gift-box/` link. Petsies supplies no promotion slot content.
 
 Split `ConstructorFields` into personal and delivery controls, each with its own vee-validate observer and first-error anchors. Keep `ConstructorDelivery` for timing. Personalize validates trimmed names and the card selection. Only Personalize and Delivery scroll to the first error on an invalid attempt. Reuse the name check if session prefill clears on logout. Limit submission to Delivery, validate only active fields and keep the pending lock.
 

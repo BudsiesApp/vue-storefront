@@ -27,9 +27,14 @@ On both Budsies and Petsies the page SHALL render its hero above the constructor
 #### Scenario: Marketing visibility across steps
 - **WHEN** a buyer views the constructor on mobile or desktop and changes steps
 - **THEN** all three steps show the hero, How it works, reviews and FAQ on mobile and desktop
-- **AND** on Budsies only, mobile uses the desktop hero subtitle, introduction, Creativity Kit and How it works copy, with the shorter rating and no hero delivery paragraph
+- **AND** on Budsies only, mobile uses the desktop hero subtitle, introduction, in-season Creativity Kit and How it works copy, with the shorter rating and no hero delivery paragraph
 - **AND** on Petsies, mobile keeps the full desktop wording, including the rating and hero delivery paragraph, and neither layout shows the Creativity Kit
 - **AND** Personalize, Amount and Delivery fit on mobile without abbreviations and the current step is identified
+
+#### Scenario: Reach the seasonal promotion below the entire form
+- **WHEN** a Budsies buyer scrolls past the form on any step in season on desktop or mobile
+- **THEN** the Creativity Kit appears once after the complete form, including any calculation and action bar, and before How it works
+- **AND** the bar stops before the promotion so its image, text and link are unobstructed
 
 ### Requirement: Page-specific styling stays local
 
@@ -152,7 +157,7 @@ Petsies and Budsies SHALL use one responsive layout for all three steps, includi
 #### Scenario: Brand identity and form feedback
 - **WHEN** a buyer selects a product, triggers a field error or moves between steps on either storefront
 - **THEN** the page retains that store's colors, fonts and familiar form controls, with readable prices, labels and messages and visible selection and keyboard focus indicators
-- **AND** the hero, card artwork and marketing remain specific to that store, and the seasonal Creativity Kit appears only on Budsies during step one when in season
+- **AND** the hero, card artwork and marketing remain specific to that store, and the in-season Creativity Kit stays below the form on Budsies across all three steps
 
 ### Requirement: Petsies responsive constructor layout
 

@@ -260,19 +260,6 @@ The constructor SHALL NOT show a generated coverage sentence under the preview, 
 - **THEN** no generated sentence or outside-template fallback appears
 - **AND** product submission with shipping and tax still carries builder choices
 
-### Requirement: Step-one Creativity Kit link
-
-Step 1 (Personalize) on Budsies SHALL be followed by a Creativity Kit promotion with the live kit image and a link to `/gift-box/`, only from October 25 through the end of December 15 each year in `America/New_York`, evaluated on page load. It SHALL be hidden outside that window and throughout Amount and Delivery, without a manually maintained season year.
-
-#### Scenario: Change steps
-- **WHEN** the buyer advances from step 1 to step 2 and returns during the promotion window
-- **THEN** the kit block is hidden in step 2 and shown again after step 1 with the same destination
-
-#### Scenario: Eastern seasonal boundaries
-- **WHEN** a page is opened at `2026-10-25T03:59:59Z`, `2026-10-25T04:00:00Z`, `2026-12-16T04:59:59Z` or `2026-12-16T05:00:00Z`
-- **THEN** the step 1 kit block is respectively hidden, shown, shown or hidden
-- **AND** the same local-date rule applies in later years regardless of the buyer's browser time zone
-
 ### Requirement: Conditional card email destination
 
 Delivery SHALL default to “Email it to me” and offer sending to the named recipient. Each choice SHALL remember its own address in the same field position. Only the active address SHALL be required, validated and used as the card destination. Revealing an empty field SHALL show no required error until blur or Add to Cart. Order confirmation SHALL keep today's order-email behavior.
@@ -627,6 +614,19 @@ On Petsies only, Personalize SHALL show an initially unchecked optional checkbox
 
 ## ADDED Requirements
 
+### Requirement: Seasonal Creativity Kit below the form
+
+Budsies SHALL show one Creativity Kit promotion below the entire form, independent of the current step. Only the existing seasonal window SHALL control its visibility: October 25 through the end of December 15 each year in `America/New_York`, evaluated on page load. The promotion SHALL retain the live kit image and `/gift-box/` link. Petsies SHALL omit it year-round.
+
+#### Scenario: Change steps and edit in season
+- **WHEN** a Budsies buyer opens the page in season, moves through Personalize, Amount and Delivery, then edits the card or amount and returns
+- **THEN** the same single promotion remains below the form with its image and link throughout
+
+#### Scenario: Eastern seasonal boundaries
+- **WHEN** a Budsies page is opened at `2026-10-25T03:59:59Z`, `2026-10-25T04:00:00Z`, `2026-12-16T04:59:59Z` or `2026-12-16T05:00:00Z`
+- **THEN** the promotion is respectively hidden, shown, shown or hidden on every step
+- **AND** the same local-date rule applies in later years regardless of the buyer's browser time zone
+
 ### Requirement: One primary action per step
 
 Each step SHALL offer one primary action. The bottom bar SHALL contain the value or placeholder and that action on desktop Amount and every mobile step. Desktop Personalize and Delivery SHALL place the action at the end of the form. Personalize and Delivery SHALL reveal the first relevant error on an invalid attempt. Amount SHALL disable Next until a valid value is ready.
@@ -781,6 +781,10 @@ Delivery SHALL offer separate edits for the card and the amount. An edit of the 
 - **AND** submitting records `unanswered` and no memorial upgrade codes
 
 ## REMOVED Requirements
+
+### Requirement: Step-one Creativity Kit link
+**Reason**: The promotion belongs below the complete form and stays available throughout the purchase in season.
+**Migration**: Use Seasonal Creativity Kit below the form and retain the existing Budsies seasonal check.
 
 ### Requirement: Mobile fixed bar shares regular actions
 **Reason**: Repeating the primary action in both the form and bar is redundant. An unavailable Amount action cannot be used to navigate to an error.
