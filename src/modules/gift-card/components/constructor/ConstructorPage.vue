@@ -669,8 +669,6 @@ $amount-bar-height: 5.375rem;
 
   ._next {
     @include constructor-action;
-
-    margin-top: 2rem;
   }
 
   ._calculation {
