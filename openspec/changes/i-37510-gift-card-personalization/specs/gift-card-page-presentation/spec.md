@@ -38,8 +38,8 @@ The gift card page's colors and input styling SHALL apply only within that page,
 #### Scenario: Petsies design colors
 - **WHEN** the mockup differs slightly from the existing Petsies styling
 - **THEN** the page keeps the existing theme colors and controls, including darker gray radio and checkbox boundaries for 3:1 contrast
-- **AND** the text exceptions are the customization system's error color (`#f53f00`, 3.75:1 on white), the How it works eyebrow (`#14809F`, 4.18:1 on its background) and the review rating line (`#F5B301`, 1.85:1 on white)
-- **AND** the pale border exception (`#C9CCD5`, 1.61:1 on white) applies to unselected product cards, amount buttons and switched-off upgrade switches
+- **AND** the existing text exceptions are the customization system's error color (3.75:1 on white), the How it works eyebrow (4.18:1 on its background) and the review rating line (1.85:1 on white)
+- **AND** the existing pale border exception (1.61:1 on white) applies to unselected product cards, amount buttons and switched-off upgrade switches
 
 #### Scenario: Local styling does not leak
 - **WHEN** a buyer views any constructor step or selects a gift, design or delivery choice
@@ -97,16 +97,17 @@ Showing a one-line field error SHALL NOT move other fields. Switching between re
 
 ### Requirement: Mobile fixed bar leaves page content reachable
 
-The fixed bottom action bar SHALL leave content reachable on desktop and mobile on all three steps, including the marketing sections below the constructor, whether or not the seasonal Creativity Kit promotion is visible.
+The bottom action bar SHALL stay in view while buyers use Amount on desktop or any step on mobile. It SHALL stop at the end of the constructor and leave all controls and subsequent content unobstructed, including the seasonal Creativity Kit promotion, How it works, Reviews and FAQ.
 
 #### Scenario: Reach the end of either step
 - **WHEN** a mobile buyer scrolls through either Personalize or Amount to the end of the rendered page content
-- **THEN** the final content and controls can be brought clear of the fixed bar and operated
+- **THEN** the bar stops with the constructor and the buyer can read and operate the sections below it without the bar covering them
 
 #### Scenario: Scroll with the fixed action visible
-- **WHEN** a desktop or mobile buyer scrolls any step, including Delivery with estimate details open
-- **THEN** the value or placeholder and current action stay at the bottom of the viewport, and all fields, errors, regular actions and final page content can scroll clear of the bar
+- **WHEN** a buyer scrolls through Amount on desktop or any step on mobile, including a mobile Delivery estimate with details open
+- **THEN** the current value or placeholder and action stay at the bottom of the screen while the constructor is in view, and all fields, errors and regular actions can scroll clear of the bar
 - **AND** opening the enlarged preview leaves its zoom and close controls unobstructed
+- **AND** scrolling past the constructor moves the bar out of view; scrolling back restores it on the applicable steps
 
 ### Requirement: Shared responsive layout across storefronts
 
@@ -180,14 +181,18 @@ On all three steps Petsies SHALL render a Christmas hero above the constructor a
 
 ### Requirement: Card stays available for review
 
-The live card SHALL stay visible beside each step on desktop. Its visible width SHALL match the [ticket mockup](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) on both stores. All sizes SHALL preserve the selected design's exported proportions, including wide designs. Buyers SHALL be able to enlarge the card on every step, read all text and return without changing their choices or step.
+The live card SHALL stay visible beside each step on desktop. Both stores SHALL match the visible card size in the ticket mockup and use the storefront's stacked layout on narrower screens. At every size the card's height SHALL follow the selected template's proportions. Buyers SHALL be able to enlarge the card on every step, read all text and return without changing their choices or step.
 
 #### Scenario: Compare the visible card with the reference
-- **WHEN** the constructor has more than 780 px of available width
-- **THEN** the card takes 46% of the width remaining after a 4.5% column gap, within a centered 1190 px maximum including 32 px padding per side (about 495 px wide at maximum)
-- **WHEN** the available width is 780 px or less
-- **THEN** the centered content uses up to 510 px including 18 px padding per side; the card takes 100% of the inner width on Personalize and Delivery and 31% on Amount
-- **AND** at 390 px the card is about 354, 110 and 354 px wide respectively, with height derived from the artwork, without stretching or cropping
+- **WHEN** the buyer views any step at full desktop width
+- **THEN** the visible artwork is about 495 px wide, excluding the surrounding panel
+- **WHEN** the buyer uses a tablet or phone in the storefront's narrow layout
+- **THEN** the preview and form stack so neither is squeezed into a narrow desktop column; the card is full width on Personalize and Delivery and compact on Amount
+- **AND** on a 390 px phone the visible card is about 354, 110 and 354 px wide respectively
+
+#### Scenario: Switch between card shapes
+- **WHEN** the buyer switches from a standard design to a wider design at the same preview width
+- **THEN** the card becomes shorter to show the entire new design without stretching or cropping, including in the enlarged view
 
 #### Scenario: Long desktop form
 - **WHEN** a buyer scrolls through designs, products or delivery controls

@@ -126,12 +126,12 @@ Constructor prices SHALL display two decimal places. Non-USD units and rows, inc
 
 #### Scenario: Currency conversion
 - **WHEN** the $170.00 V5 example is displayed at EUR rate 0.86
-- **THEN** the product is €119.54, shipping €13.72, estimated tax €11.95, rounding €0.99 and value €146.20
+- **THEN** the product is €119.54, shipping €13.72, estimated tax €11.95 and value €146.20, with a rounding note and no extra cost row
 - **AND** preview and cart input remain USD 170.00
 
 #### Scenario: Accepted converted rounding gap
-- **WHEN** the same gift is displayed at EUR rate 0.8502
-- **THEN** rows show €118.18, €13.56, €11.82 and €0.98 (sum €144.54), but directly converted value is €144.53
+- **WHEN** a $139.00 product with $15.95 shipping and $15.05 tax totals exactly $170.00 at EUR rate 0.8502
+- **THEN** rows show €118.18, €13.56 and €12.80 (sum €144.54), but directly converted value is €144.53
 - **AND** the one-cent difference from the row sum is accepted without changing the value or rows
 
 ### Requirement: Optional US recipient state
@@ -229,7 +229,7 @@ When estimates are included, product gifts SHALL retain product/aggregate upgrad
 
 #### Scenario: Unshippable quantity
 - **WHEN** shipping is included and a valid rate response has no method for the selected product/quantity
-- **THEN** the summary shows “Sorry, we currently don't ship to {country}.”, hides the rounding difference and blocks the product action
+- **THEN** the summary shows “Sorry, we currently don't ship to {country}.”, hides the rounding note and blocks the product action
 - **AND** selecting another available product/quantity or a valid amount can proceed
 
 #### Scenario: Failure and country revisit
@@ -294,7 +294,7 @@ Delivery SHALL default to “Email it to me” and offer sending to the named re
 - **AND** entering a valid address clears the error without changing the existing email-destination behavior
 
 #### Scenario: Add to Cart validates an untouched buyer email
-- **WHEN** Your email is visible and empty and the buyer presses regular or fixed Add to Cart without first leaving that field
+- **WHEN** Your email is visible and empty and the buyer presses the regular Add to Cart button or its mobile bar equivalent without first leaving that field
 - **THEN** the required error appears, the existing first-error navigation applies and no card is added
 - **AND** delaying the displayed error does not weaken the required-email rule
 
@@ -343,7 +343,8 @@ Delivery SHALL show the value above an explanation that the recipient can use th
 #### Scenario: Review one calculation
 - **WHEN** a buyer reaches Delivery with a calculated amount
 - **THEN** a single summary identifies the product or variant and quantity and opens the calculation in place without another summary or separate Show calculation control
-- **AND** the details show product and selected upgrade costs, upgrade names, applicable rounding and either separate shipping and tax estimates with country and any known US state or an indication that both charges are excluded
+- **AND** the details show product and selected upgrade costs, upgrade names and either separate shipping and tax estimates with country and any known US state or an indication that both charges are excluded
+- **AND** when the estimate was rounded up, a single note explains the rounding without adding a cost row
 - **AND** collapsing the details retains the value, edit actions and balance explanation; preset and custom amounts have no calculation disclosure
 
 #### Scenario: Edit any gift kind
@@ -358,10 +359,16 @@ Delivery SHALL show the value above an explanation that the recipient can use th
 
 ### Requirement: Mobile fixed bar shares regular actions
 
-Desktop and mobile SHALL show a fixed bottom bar with the value or placeholder and the current action: Next on Personalize and Amount, Return to Delivery for a direct card edit, Add to Cart only on Delivery. Regular actions SHALL remain at the end of the summary/form. Both paths SHALL share eligibility, validation and in-flight locking. Blocked actions SHALL reveal the first relevant error.
+The fixed bottom bar SHALL show the value or placeholder and current action on Amount only on desktop and on all three steps on mobile. Regular actions SHALL remain at the end of the summary or form. Wherever both are available, the actions SHALL share eligibility, validation and in-flight locking. Blocked actions SHALL reveal the first relevant error.
+
+#### Scenario: Actions change with the step
+- **WHEN** a desktop buyer moves through Personalize, Amount and Delivery or edits a card directly
+- **THEN** only Amount has a bottom bar, with the current value or placeholder and Next; Personalize and Delivery use their regular actions alone
+- **WHEN** a mobile buyer follows the same steps
+- **THEN** the bar shows Next on Personalize and Amount, Return to Delivery during a direct card edit and Add to Cart on Delivery
 
 #### Scenario: Same action from either location
-- **WHEN** the buyer invokes Next, Return to Delivery or Add to Cart from the bar or regular button on desktop or mobile
+- **WHEN** the buyer uses the regular button or the corresponding bar action on mobile or on desktop Amount
 - **THEN** identical validation and behavior occur, with no duplicate add while pending
 - **AND** invalid email/date/zone/name scrolls to its first visible field error; invalid custom amounts show feedback at the field
 - **AND** the bar does not cover the page's final controls
@@ -595,7 +602,7 @@ Only while the memorial checkbox is checked SHALL Petsies show `is_memorial: tru
 - **AND** Delivery initially shows Your email; selecting direct delivery replaces it with Recipient email and only the visible address is required, validated and used for card delivery
 
 #### Scenario: Send the card
-- **WHEN** the buyer chooses recipient delivery and submits from the form or fixed bar
+- **WHEN** the buyer chooses recipient delivery and submits from the form or mobile bar
 - **THEN** Right after checkout is the default and only choice without valid scheduling settings; otherwise Pick a date and eligible Christmas morning use the configured time, recipient calendar day and required zone
 - **AND** both actions use the same validation, first-error navigation and pending lock; success opens the cart and failure keeps the completed form visible with feedback
 
@@ -604,7 +611,7 @@ Only while the memorial checkbox is checked SHALL Petsies show `is_memorial: tru
 On Petsies only, Personalize SHALL show an initially unchecked optional checkbox under Choose a design labelled “Show memorial-friendly designs first” with “We’ll also show relevant memorial upgrades.” Both submit actions SHALL send `budsies_gift_card_memorial_answer` as `yes` if checked and `unanswered` otherwise, independently of builder choices. New cards SHALL never send `no`. Toggling alone SHALL NOT select a product or amount.
 
 #### Scenario: Answer before choosing a gift
-- **WHEN** a buyer checks the box by keyboard or pointer, fills both names and activates either Next button
+- **WHEN** a buyer checks the box by keyboard or pointer, fills both names and activates Next from the form or mobile bar
 - **THEN** Amount opens with no product or amount selected and the preview value stays unknown
 - **AND** the preference stays checked and eligible products offer memorial upgrades when selected
 
@@ -657,25 +664,25 @@ Both stores SHALL show the amount choices directly, with no additional budget su
 
 ### Requirement: Product summary separates shipping and tax
 
-Both stores SHALL show separate estimated shipping and estimated tax values for the selected quantity whenever charges are included, including in destination hints and the expanded Delivery calculation. Amount SHALL list product, aggregate selected upgrades when enabled, applicable charges, a positive-only rounding difference and Gift Card Value. Excluding charges SHALL omit both fee rows while keeping applicable rounding.
+Both stores SHALL show separate shipping and tax estimates when included, in destination hints, the Amount breakdown and expanded Delivery calculation. Excluding them SHALL omit both fee rows. When a calculated balance increases through rounding, Amount and Delivery SHALL each explain “Rounded up to the nearest $5” once as a note. Rounding SHALL never appear as an itemized cost.
 
 #### Scenario: Upgrades and rounding visible
 - **WHEN** a ready two-Budsie gift has both upgrades, included charges and a positive rounding difference
 - **THEN** one Popular upgrades row covers both units and both upgrades, before the separate shipping and tax rows
-- **AND** the rounding row shows only the difference and the value includes it
+- **AND** the gift card value includes the increase and the note explains it without showing a separate charge
 
 #### Scenario: Zero tax and zero rounding
 - **WHEN** charges are included and tax and rounding are zero on either store
-- **THEN** shipping and $0.00 estimated tax appear separately and the rounding row is hidden
+- **THEN** shipping and $0.00 estimated tax appear separately and there is no rounding note or rounding charge
 
 ### Requirement: Home printing and optional photo-shop guidance
 
-Both stores SHALL offer one informational guide from Personalize, below Your email for Email it to me, and at `/giftcards/#printing`. It SHALL always tell buyers to print the card from their gift card email at home without naming a file type. Photo-shop guidance SHALL appear only when the delivery email links a print file without the gift code. The guide SHALL have no download screen and SHALL preserve the buyer's step and form.
+On both stores, Personalize and Delivery below Your email for Email it to me SHALL use the same “How to print your card” link text and open the same guide as `/giftcards/#printing`. The guide SHALL always explain home printing without naming a file type. Photo-shop instructions SHALL appear as a second section only when the email links a file without the gift code. There SHALL be no separate guide links or popups per method and no download screen.
 
 #### Scenario: Print at home with the current email
 - **WHEN** a buyer opens the guide on either store, including when printing settings are absent
 - **THEN** the guide says “Print the card from your gift card email at home.” whether the email links the card or attaches it
-- **AND** until a separate file without the gift code is linked, no shop instructions, searches or ordering links appear at any entry point
+- **AND** until a separate file without the gift code is linked, nothing mentions photo shops or hints at a future option, including headings, links and disabled controls
 
 #### Scenario: Switch delivery destinations
 - **WHEN** the buyer goes from Personalize to Delivery and switches between the two destinations
@@ -684,7 +691,8 @@ Both stores SHALL offer one informational guide from Personalize, below Your ema
 
 #### Scenario: Photo-shop file becomes available
 - **WHEN** the store confirms that the delivery email links a file without the gift code for photo-shop printing
-- **THEN** the guide retains home printing and directs the buyer to send only the file without the gift code to the shop and write in the code after pickup
+- **THEN** the same guide shows both sections together with no second popup or choice of guides
+- **AND** the shop section directs the buyer to send only the file without the gift code and write in the code after pickup
 - **AND** a Google Maps search for nearby photo shops is separate from online ordering links for CVS Photo and Walgreens Photo
 - **AND** the buyer is told to confirm availability, timing and price locally and arrange and pay for printing themselves
 
@@ -700,6 +708,7 @@ Both stores SHALL explain that the card arrives by email and the optional shippi
 #### Scenario: Exclude charges with a pending or failed estimate
 - **WHEN** two $139 Budsies with $15 and $69 upgrades each are selected and the buyer turns off the initially enabled shipping and tax option while rates are unavailable
 - **THEN** the $446 goods total rounds to $450, Next works, and the summary, preview, fixed bar, Delivery and submission agree on that value in USD
+- **AND** Amount and Delivery explain the increase with a note, without listing $4 as a charge
 - **AND** Delivery identifies the two Budsies, upgrades and exclusion; a late rate response cannot change that value
 - **AND** the exclusion cannot make a missing catalog price valid
 
