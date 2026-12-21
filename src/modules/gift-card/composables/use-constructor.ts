@@ -315,12 +315,18 @@ export function useConstructor (config: ConstructorConfig) {
           extension_attributes: {
             am_giftcard_options: options,
             ...(config.memorialEnabled ? { budsies_gift_card_memorial_answer: memorialAnswer.value } : {}),
-            ...(selectedProduct.value && item.value && includeCharges.value ? { budsies_gift_card_builder_choices: makeBuilderChoices(
-              selectedProduct.value.variantSku,
-              quantity.value,
-              active.value.map(upgrade => upgrade.option.sku as string),
-              country.value
-            ) } : {})
+            budsies_gift_card_builder_choices: {
+              email_to: emailToMe.value ? 'buyer' : 'recipient',
+              ...(selectedProduct.value && item.value ? {
+                ...makeBuilderChoices(
+                  selectedProduct.value.variantSku,
+                  quantity.value,
+                  active.value.map(upgrade => upgrade.option.sku as string),
+                  country.value
+                ),
+                include_shipping_and_tax: includeCharges.value
+              } : {})
+            }
           }
         }
       };

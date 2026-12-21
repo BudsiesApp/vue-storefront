@@ -110,7 +110,7 @@ describe.each(profileCases)('Gift card constructor page: selection and amounts: 
     await new Promise(resolve => setTimeout(resolve, 0));
     const add = mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem');
     expect(add[1].productToAdd.product_option.extension_attributes.am_giftcard_options.am_giftcard_amount_custom).toBe(117);
-    expect(add[1].productToAdd.product_option.extension_attributes).not.toHaveProperty('budsies_gift_card_builder_choices');
+    expect(add[1].productToAdd.product_option.extension_attributes.budsies_gift_card_builder_choices).toEqual({ email_to: 'recipient' });
     wrapper.destroy();
   });
 

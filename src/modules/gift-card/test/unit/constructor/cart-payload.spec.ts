@@ -77,7 +77,7 @@ describe.each(profileCases)('Gift card constructor page: cart payload: %s', (_na
     const add = mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem');
     const attributes = add[1].productToAdd.product_option.extension_attributes;
     expect(attributes.am_giftcard_options).toMatchObject({ am_giftcard_amount: 0, am_giftcard_amount_custom: 150 });
-    expect(attributes).not.toHaveProperty('budsies_gift_card_builder_choices');
+    expect(attributes.budsies_gift_card_builder_choices).toEqual({ email_to: 'recipient' });
     wrapper.destroy();
   });
 
@@ -121,7 +121,9 @@ describe.each(profileCases)('Gift card constructor page: cart payload: %s', (_na
       product_sku: profile.builderSku,
       quantity: 2,
       upgrade_codes: profile.retainedUpgradeCodes,
-      shipping_country: 'US'
+      shipping_country: 'US',
+      email_to: 'recipient',
+      include_shipping_and_tax: true
     });
     expect(extensionAttributes.am_giftcard_options).not.toHaveProperty('am_giftcard_covers');
     wrapper.destroy();
@@ -206,7 +208,9 @@ describe.each(profileCases)('Gift card constructor page: cart payload: %s', (_na
                 product_sku: profile.builderSku,
                 quantity: 1,
                 upgrade_codes: [],
-                shipping_country: 'US'
+                shipping_country: 'US',
+                email_to: 'recipient',
+                include_shipping_and_tax: true
               }
             }
           }

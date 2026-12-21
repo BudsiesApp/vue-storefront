@@ -155,6 +155,28 @@ describe('gift card details', () => {
       expect(getGiftCardDetails(baseOptions)?.coverage).toBeUndefined();
     });
 
+    it('has no coverage for a delivery-only card in either role', () => {
+      for (const email_to of ['buyer', 'recipient'] as const) {
+        expect(getGiftCardDetails(baseOptions, { email_to })?.coverage).toBeUndefined();
+      }
+    });
+
+    it('exposes the saved flag only when it was saved, and keeps the country for an excluded card', () => {
+      const product = makeBuilderChoices(constructorBundleSkus.budsie, 2, ['faux_furs'], 'CA');
+      const coverage = (extra: object) => getGiftCardDetails(baseOptions, { ...product, ...extra })?.coverage;
+
+      expect(coverage({})).not.toHaveProperty('includeShippingAndTax');
+      expect(coverage({ email_to: 'buyer', include_shipping_and_tax: true })).toMatchObject({ includeShippingAndTax: true, countryCode: 'CA' });
+      expect(coverage({ email_to: 'recipient', include_shipping_and_tax: false })).toMatchObject({
+        product: 'budsie', quantity: 2, upgrades: ['Faux Fur Fabrics'], countryCode: 'CA', includeShippingAndTax: false
+      });
+    });
+
+    it('does not expose the recorded role', () => {
+      const details = getGiftCardDetails(baseOptions, { ...makeBuilderChoices(constructorBundleSkus.budsie, 1, [], 'US'), email_to: 'buyer' });
+      expect(JSON.stringify(details)).not.toMatch(/buyer|recipient"/);
+    });
+
     it('reads options and choices from a cart item', () => {
       const details = getCartItemGiftCardDetails({
         product_option: {

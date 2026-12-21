@@ -22,7 +22,9 @@ export interface GiftCardCoverage {
   quantity: number,
   /** English upgrade names, in saved order. */
   upgrades: string[],
-  countryCode: string
+  countryCode: string,
+  /** False when the estimate left out shipping and tax; absent for older product choices. */
+  includeShippingAndTax?: boolean
 }
 
 export interface GiftCardDetails {
@@ -57,17 +59,18 @@ function getDelivery (options: AmGiftCardOptions): GiftCardDelivery {
 }
 
 function getCoverage (choices?: GiftCardBuilderChoices): GiftCardCoverage | undefined {
-  if (!choices) return undefined;
+  if (!choices?.product_sku) return undefined;
   const petsies = petsiesProductByVariantSku(choices.product_sku);
   const product = petsies?.id || constructorProductBySku(choices.product_sku);
   if (!product) return undefined;
   return {
     product,
-    quantity: choices.quantity,
-    upgrades: choices.upgrade_codes.map(code =>
+    quantity: choices.quantity as number,
+    upgrades: (choices.upgrade_codes as string[]).map(code =>
       petsies ? petsiesUpgradeNames[code] : constructorUpgradeNames[product][code]
     ),
-    countryCode: choices.shipping_country
+    countryCode: choices.shipping_country as string,
+    ...(choices.include_shipping_and_tax === undefined ? {} : { includeShippingAndTax: choices.include_shipping_and_tax })
   };
 }
 

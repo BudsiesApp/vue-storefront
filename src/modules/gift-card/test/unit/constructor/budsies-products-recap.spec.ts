@@ -87,7 +87,9 @@ describe('Budsies gift card constructor: products, grouped upgrades, recap and d
       expect(cartOptions()).toHaveLength(1);
       expect(cartOptions()[0]).not.toHaveProperty('budsies_gift_card_memorial_answer');
       expect(cartOptions()[0]).toHaveProperty('am_giftcard_options');
-      expect(Object.prototype.hasOwnProperty.call(cartOptions()[0], 'budsies_gift_card_builder_choices')).toBe(path === 'calculated');
+      const choices = cartOptions()[0].budsies_gift_card_builder_choices;
+      expect(choices.email_to).toBe('recipient');
+      expect(Object.prototype.hasOwnProperty.call(choices, 'product_sku')).toBe(path === 'calculated');
       wrapper.destroy();
     }
   });

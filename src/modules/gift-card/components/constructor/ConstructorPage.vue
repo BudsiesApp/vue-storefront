@@ -155,7 +155,6 @@
               :rows="amountChoice ? [] : summaryRows"
               :charges-note="chargesNote"
               :rounding-note="roundingNote"
-              :amount-only-note="amountOnlyNote"
               @edit="editAmount"
             />
 
@@ -453,9 +452,6 @@ export default defineComponent({
     const chargesNote = computed(() => state.includeCharges.value
       ? i18n.t('Includes estimated shipping & tax to {country}', { country: copy.countryName.value }).toString()
       : i18n.t('Shipping & tax not included').toString());
-    const amountOnlyNote = computed(() => !state.amountChoice.value && !state.includeCharges.value
-      ? i18n.t('Only the amount is added to the cart. The product and upgrades are just how you estimated it.').toString()
-      : '');
     return {
       ...state,
       ...copy,
@@ -463,7 +459,6 @@ export default defineComponent({
       cardFonts,
       forLabel,
       chargesNote,
-      amountOnlyNote,
       selection,
       deliveryValue,
       root,

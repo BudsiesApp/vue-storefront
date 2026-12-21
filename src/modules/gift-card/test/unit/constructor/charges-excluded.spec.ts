@@ -38,7 +38,7 @@ describe.each(profileCases)('Gift card constructor page: excluded shipping and t
     };
   });
 
-  it('adds the same card as an equivalent Other amount and carries no estimate details', async () => {
+  it('adds the same card as an equivalent Other amount, differing only in its saved estimate choices', async () => {
     const calculated = await renderProductPage(profile);
     await chargesSwitch(calculated).setChecked(false);
     await flush();
@@ -53,24 +53,31 @@ describe.each(profileCases)('Gift card constructor page: excluded shipping and t
     const equivalent = await addToCart(other);
     other.destroy();
 
-    expect(excluded).toEqual(equivalent);
-    expect(excluded).not.toHaveProperty('budsies_gift_card_builder_choices');
+    expect(excluded.am_giftcard_options).toEqual(equivalent.am_giftcard_options);
     expect(excluded.am_giftcard_options.am_giftcard_amount_custom).toBe(dollars);
+    expect(equivalent.budsies_gift_card_builder_choices).toEqual({ email_to: 'buyer' });
+    expect(excluded.budsies_gift_card_builder_choices).toMatchObject({ email_to: 'buyer', include_shipping_and_tax: false });
   });
 
-  it('leaves the product, quantity and upgrades out of the card even when they set the amount', async () => {
+  it('keeps the product, quantity and upgrades on the card with an explicit exclusion flag', async () => {
     const wrapper = await renderProductPage(profile);
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
     await wrapper.find('input[name=constructor-upgrades]').setChecked();
     await chargesSwitch(wrapper).setChecked(false);
     await flush();
     const attributes = await addToCart(wrapper);
-    expect(attributes).not.toHaveProperty('budsies_gift_card_builder_choices');
-    expect(JSON.stringify(attributes)).not.toMatch(/quantity|upgrade_codes|product_sku/);
+    expect(attributes.budsies_gift_card_builder_choices).toEqual({
+      product_sku: profile.builderSku,
+      quantity: 2,
+      upgrade_codes: profile.retainedUpgradeCodes,
+      shipping_country: 'US',
+      email_to: 'buyer',
+      include_shipping_and_tax: false
+    });
     wrapper.destroy();
   });
 
-  it('restores the builder choices when shipping and tax are included again', async () => {
+  it('records the recipient choice and the included flag when charges are included again', async () => {
     const wrapper = await renderProductPage(profile);
     const included = (wrapper.vm as any).amount;
     await chargesSwitch(wrapper).setChecked(false);
@@ -79,8 +86,22 @@ describe.each(profileCases)('Gift card constructor page: excluded shipping and t
     await chargesSwitch(wrapper).setChecked(true);
     await flush();
     expect((wrapper.vm as any).amount).toBe(included);
-    const attributes = await addToCart(wrapper);
-    expect(attributes.budsies_gift_card_builder_choices).toMatchObject({ product_sku: expect.any(String), quantity: 1, shipping_country: 'US' });
+    mockDispatch.mockClear();
+    await wrapper.find('[data-bar-action]').trigger('click');
+    await flush();
+    await Vue.nextTick();
+    await chooseRadio(wrapper, 'constructor-route', 'direct');
+    await wrapper.find('#constructor-email').setValue('recipient@example.com');
+    await wrapper.find('[data-submit]').trigger('click');
+    await flush();
+    const call = mockDispatch.mock.calls.find(([name]) => name === 'cart/addItem');
+    expect(call[1].productToAdd.product_option.extension_attributes.budsies_gift_card_builder_choices).toMatchObject({
+      product_sku: expect.any(String),
+      quantity: 1,
+      shipping_country: 'US',
+      email_to: 'recipient',
+      include_shipping_and_tax: true
+    });
     wrapper.destroy();
   });
 
@@ -94,7 +115,7 @@ describe.each(profileCases)('Gift card constructor page: excluded shipping and t
     expect(labels).toHaveLength(1);
     expect(mini(wrapper).text()).toContain('Shipping & tax not included');
     expect(mini(wrapper).find('._recap strong').text()).toBe('Estimated from:');
-    expect(mini(wrapper).find('._only').text()).toContain('Only the amount is added to the cart');
+    expect(mini(wrapper).text()).not.toContain('Only the amount is added to the cart');
     wrapper.destroy();
   });
 

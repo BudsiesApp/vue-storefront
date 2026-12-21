@@ -254,7 +254,7 @@ describe('Petsies Gift card constructor page: memorial answer', () => {
     wrapper.destroy();
   });
 
-  it('sends a checked box without upgrades and an unchecked one with exact preset and custom amounts and no builder choices', async () => {
+  it('sends a checked box without upgrades and an unchecked one with exact preset and custom amounts and only the email choice', async () => {
     mockGetters['product/getProductBySkuDictionary'] = {
       ...mockProducts, am_gift_card: { ...mockProducts.am_gift_card, am_open_amount_min: 25, am_open_amount_max: 500 }
     };
@@ -272,7 +272,7 @@ describe('Petsies Gift card constructor page: memorial answer', () => {
         const attributes = await submit(wrapper);
         expect(attributes.budsies_gift_card_memorial_answer).toBe(sent);
         expect(attributes.am_giftcard_options.am_giftcard_amount_custom).toBe(amount === 'preset' ? 100 : 85);
-        expect(attributes).not.toHaveProperty('budsies_gift_card_builder_choices');
+        expect(attributes.budsies_gift_card_builder_choices).toEqual({ email_to: 'recipient' });
         wrapper.destroy();
       }
     }

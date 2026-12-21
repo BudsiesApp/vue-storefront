@@ -43,10 +43,6 @@
       {{ recap }}
     </p>
 
-    <p v-if="amountOnlyNote" class="_only">
-      {{ amountOnlyNote }}
-    </p>
-
     <div class="_value">
       <span>{{ $t('Gift card value') }}</span>
       <strong class="_value-amount">{{ amount }}</strong>
@@ -74,8 +70,7 @@ export default defineComponent({
     /** The calculation behind a product estimate; empty for preset and custom amounts. */
     rows: { type: Array as PropType<SummaryRow[]>, default: () => [] },
     chargesNote: { type: String, default: '' },
-    roundingNote: { type: String, default: '' },
-    amountOnlyNote: { type: String, default: '' }
+    roundingNote: { type: String, default: '' }
   }
 });
 </script>
@@ -112,19 +107,12 @@ export default defineComponent({
   }
 
   ._plain,
-  ._only,
   ._balance {
     margin: 0;
     color: $constructor-muted;
     font-size: 0.875rem;
     font-weight: var(--font-light);
     line-height: 1.35;
-  }
-
-  ._only {
-    padding: var(--spacer-xs) var(--spacer-sm);
-    border-radius: $constructor-card-radius;
-    background: $constructor-image-background;
   }
 
   ._estimate-summary {
