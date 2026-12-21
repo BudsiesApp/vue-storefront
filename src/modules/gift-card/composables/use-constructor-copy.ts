@@ -40,7 +40,7 @@ export function useConstructorCopy (config: ConstructorConfig, state: ReturnType
     if (state.productId.value) return roundingNote.value;
     return state.amountChoice.value ? t(copy.amountExplanation) : t('Choose an amount or a product to see the gift card value.');
   });
-  const messagePlaceholder = computed(() => t(copy.messagePlaceholder(!!state.amountChoice.value, state.productId.value)));
+  const messagePlaceholder = computed(() => t(copy.messagePlaceholder(!!state.amountChoice.value || !state.productId.value, state.productId.value)));
   const name = computed(() => state.recipient.value.trim());
   const recipientCopy = computed(() => {
     if (!name.value) {

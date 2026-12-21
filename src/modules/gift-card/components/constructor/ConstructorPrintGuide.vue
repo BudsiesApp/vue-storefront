@@ -1,6 +1,7 @@
 <template>
   <SfModal :visible="visible" class="constructor-print-guide" @close="$emit('close')">
-    <div class="_guide" role="document">
+    <!-- This element scrolls itself, so its touches must not reach the modal's iOS page-scroll lock. -->
+    <div class="_guide" role="document" @touchmove.stop>
       <h2 class="_title">
         {{ $t('How to print your card') }}
       </h2>

@@ -23,10 +23,10 @@ const brand = {
   budsies: {
     recapLabel: 'Your gift:',
     firstTitle: '1 Budsie · no upgrades',
-    namedBalance: 'Alex gets the full balance',
+    namedBalance: 'Alex can spend the full amount on anything at budsies.com.',
     placeholder: "Merry Christmas, sweetie! Can't wait to see what you draw. Love you!",
-    upgradedTitle: '2 Budsies · popular upgrades',
-    otherTitle: '2 Selfies · popular upgrades'
+    upgradedTitle: '2 Budsies · Popular upgrades: Faux Fur Fabrics · Sneak Peek + Design Guarantee',
+    otherTitle: '2 Selfies · Popular upgrades: Sneak Peek · Voice Recorder + Sewn-in Pouch'
   }
 };
 

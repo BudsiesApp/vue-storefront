@@ -7,7 +7,8 @@
         :title="$t('Your gift card')"
       />
 
-      <div class="_pane" tabindex="0" :aria-label="$t('Zoomable gift card').toString()">
+      <!-- The modal locks page scrolling on iOS by cancelling touch moves; this pane scrolls itself, so its touches must not reach that lock. -->
+      <div class="_pane" tabindex="0" :aria-label="$t('Zoomable gift card').toString()" @touchmove.stop>
         <div class="_canvas" :style="{ width: `${zoom * 100}%` }">
           <constructor-preview
             v-if="template"

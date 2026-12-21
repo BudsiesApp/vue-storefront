@@ -42,7 +42,7 @@
           <template #label>
             <span class="_route-copy">
               <strong>{{ recipientCopy.emailToRecipient }}</strong>
-              <small>{{ $t('Send it now or schedule a surprise.') }}</small>
+              <small>{{ scheduling ? $t('Send it now or schedule a surprise.') : $t('Send it right after checkout.') }}</small>
             </span>
           </template>
         </SfRadio>
@@ -214,6 +214,8 @@ export default defineComponent({
       type: Boolean,
       required: true
     },
+    /** False when only immediate delivery is available. */
+    scheduling: { type: Boolean, default: true },
     submitting: {
       type: Boolean,
       required: true

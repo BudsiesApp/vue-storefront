@@ -65,16 +65,17 @@ export const budsiesConstructorConfig: ConstructorConfig = {
     shippingLabel: 'Shipping to {country}',
     taxesLabel: 'Estimated taxes to {country}',
     balance: {
-      anonymous: 'They get the full balance — any leftover can be spent on anything at budsies.com.',
-      named: '{name} gets the full balance — any leftover can be spent on anything at budsies.com.'
+      anonymous: 'They can spend the full amount on anything at budsies.com.',
+      named: '{name} can spend the full amount on anything at budsies.com.'
     },
     upgradeCopy: (productId, sku): ConstructorUpgradeCopy => ({
       name: constructorUpgradeNames[productId][sku],
       description: upgradeDescriptions[productId][sku]
     }),
     recapLabel: () => 'Your gift:',
-    upgradeRecap: (translate, phrase, enabled) =>
-      translate(enabled ? '{quantity} {plush} · popular upgrades' : '{quantity} {plush} · no upgrades', phrase.values),
+    upgradeRecap: (translate, phrase, enabled, upgradeName) => enabled
+      ? translate('{quantity} {plush} · Popular upgrades: {upgrades}', { ...phrase.values, upgrades: upgradeName.split(', ').join(' · ') })
+      : translate('{quantity} {plush} · no upgrades', phrase.values),
     amountExplanation: 'Good for anything they dream up at budsies.com: Budsies, Selfies, puppets, pillows and more.',
     messagePlaceholder: (amountChosen, productId) => {
       if (amountChosen) return 'Merry Christmas, sweetie! Can\'t wait to see what you create. Love you!';
@@ -82,6 +83,8 @@ export const budsiesConstructorConfig: ConstructorConfig = {
         ? 'Merry Christmas, sweetie! Can\'t wait to see which photo you pick. Love you!'
         : 'Merry Christmas, sweetie! Can\'t wait to see what you draw. Love you!';
     },
-    arrivalNote: () => 'Arrives by email in minutes — or on the date you choose.'
+    arrivalNote: scheduling => scheduling
+      ? 'Arrives by email in minutes — or on the date you choose.'
+      : 'Arrives by email in minutes.'
   }
 };

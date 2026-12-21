@@ -171,6 +171,7 @@
               :delivery-time="deliveryTime"
               :recipient-copy="recipientCopy"
               :ready="canContinue"
+              :scheduling="schedulingAvailable"
               :submitting="submitting"
               @submit="submit"
               @show-guide="showGuide"
@@ -295,10 +296,19 @@ export default defineComponent({
       step.value = target;
       return scrollToTop();
     };
+    // Only Delivery returns straight to itself after a card edit; Amount continues to Amount like Back does.
     const editCard = () => {
-      returnToDelivery.value = true;
+      returnToDelivery.value = step.value === 3;
       return open(1);
     };
+    // A name can disappear after Personalize, such as a prefilled sender when the session ends.
+    const namesMissing = () => !state.recipient.value.trim() || !state.sender.value.trim();
+    const reviewNames = async (fromDelivery: boolean) => {
+      returnToDelivery.value = fromDelivery;
+      await open(1);
+      await personal.value?.validate();
+    };
+    const submit = () => namesMissing() ? reviewNames(true) : state.submit();
     const editAmount = () => open(2);
     const back = () => open(step.value === 3 ? 2 : 1);
     async function next () {
@@ -309,7 +319,10 @@ export default defineComponent({
         await open(direct && canContinue.value ? 3 : 2);
         return;
       }
-      if (step.value === 2 && canContinue.value) await open(3);
+      if (step.value === 2 && canContinue.value) {
+        if (namesMissing()) return reviewNames(false);
+        await open(3);
+      }
     }
     function goTo (target: number) {
       if (stepState(target) !== '-done') return;
@@ -440,6 +453,7 @@ export default defineComponent({
       catalogAlert,
       personal,
       deliveryFields,
+      submit,
       detailsOpen,
       guideOpen,
       zoomOpen,
