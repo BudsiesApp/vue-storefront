@@ -7,6 +7,7 @@ import {
   renderPage,
   renderProductPage,
   fillNames,
+  chooseRadio,
   flush,
   pressBar,
   resetPageState,
@@ -32,6 +33,38 @@ describe.each(profileCases)('Gift card constructor page: three-step flow: %s', (
     const buttons = wrapper.findAll('._step-button').wrappers.map(button => button.attributes('disabled'));
     expect(buttons).toEqual([undefined, 'disabled', 'disabled']);
     wrapper.destroy();
+  });
+
+  it('moves keyboard focus to the new step heading after a successful Next and leaves it in place when Next is refused', async () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const wrapper = await renderPage(profile, host);
+    const heading = () => wrapper.find('._step-title h1').element as HTMLElement;
+    // A control after the heading in document order is reachable by Tab once the heading holds focus.
+    const followsHeading = (selector: string) =>
+      Boolean(heading().compareDocumentPosition(wrapper.find(selector).element) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    await wrapper.find('[data-next]').trigger('click');
+    await flush();
+    expect(document.activeElement).not.toBe(heading());
+
+    await fillNames(wrapper);
+    await wrapper.find('[data-next]').trigger('click');
+    await flush();
+    expect(stepOf(wrapper)).toBe(2);
+    expect(document.activeElement).toBe(heading());
+    expect(followsHeading('input[name=product]')).toBe(true);
+
+    await chooseRadio(wrapper, 'product', profile.productId);
+    await wrapper.find('[data-bar-action]').trigger('click');
+    await flush();
+    await Vue.nextTick();
+    expect(stepOf(wrapper)).toBe(3);
+    expect(document.activeElement).toBe(heading());
+    expect(followsHeading('input[name=constructor-route]')).toBe(true);
+    expect(followsHeading('[data-bar-action]')).toBe(true);
+    wrapper.destroy();
+    host.remove();
   });
 
   it('moves to finished steps from the indicator and returns straight to Delivery after a card edit', async () => {

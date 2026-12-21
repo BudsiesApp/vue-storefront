@@ -296,6 +296,13 @@ export default defineComponent({
       step.value = target;
       return scrollToTop();
     };
+    // After a successful Next the keyboard continues from the new step's heading into its controls; the scroll stays as it is.
+    const advance = async (target: 2 | 3) => {
+      await open(target);
+      const title = root.value?.querySelector<HTMLElement>('._step-title h1');
+      title?.setAttribute('tabindex', '-1');
+      title?.focus({ preventScroll: true });
+    };
     // Only Delivery returns straight to itself after a card edit; Amount continues to Amount like Back does.
     const editCard = () => {
       returnToDelivery.value = step.value === 3;
@@ -316,12 +323,12 @@ export default defineComponent({
         if (!(await personal.value?.validate())) return;
         const direct = returnToDelivery.value;
         returnToDelivery.value = false;
-        await open(direct && canContinue.value ? 3 : 2);
+        await advance(direct && canContinue.value ? 3 : 2);
         return;
       }
       if (step.value === 2 && canContinue.value) {
         if (namesMissing()) return reviewNames(false);
-        await open(3);
+        await advance(3);
       }
     }
     function goTo (target: number) {
