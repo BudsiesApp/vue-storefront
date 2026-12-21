@@ -45,6 +45,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 .constructor{max-width:1190px;margin:auto;padding:3rem 32px 2rem;display:flex;flex-direction:column;gap:2rem}
 .heading{display:flex;flex-direction:column;align-items:center;gap:1.5rem}
+/* One spacing scale, the theme's Storefront UI spacers: 4 label→control · 8 heading→help, list rows · 16 heading→controls, cards in a list, inside cards · 24 fields of one group, box padding · 32 sections and the step's action · 40 desktop columns */
 .stepper{display:flex;align-items:center;gap:1rem;margin:0;padding:0;list-style:none}
 .step button{display:flex;align-items:center;gap:1rem;border:0;background:none;padding:0;color:var(--muted);font-size:.9375rem;cursor:default}
 .step .circle{display:flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;border-radius:50%;background:#e2e5ec;color:var(--muted);font-weight:700}
@@ -58,22 +59,22 @@ button,input,select,textarea{font:inherit;color:inherit}
 .step-title{grid-column:2;margin:0;font-size:2.625rem;font-weight:700;color:var(--title);line-height:1.2;text-align:center}
 .back[hidden]+.step-title{grid-column:1/-1}
 .step-title{text-wrap:balance}
-.intro{margin:-.75rem 0 0;color:var(--muted);text-align:center}
+.intro{margin:-1rem 0 0;color:var(--muted);text-align:center}
 
-.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'panel recap' 'panel form' 'panel sum';gap:0 3.25rem;align-items:start}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'panel recap' 'panel form' 'panel sum';gap:0 2.5rem;align-items:start}
 /* Desktop: the card stays in view below the site header; the calculation and review sit with the form and scroll with the page */
-.panel{grid-area:panel;position:sticky;top:calc(var(--head-h,0px) + 1rem);display:flex;flex-direction:column;gap:1rem;padding:1.25rem;border:1px solid var(--border);border-radius:var(--radius);background:#fff}
+.panel{grid-area:panel;position:sticky;top:calc(var(--head-h,0px) + 1rem);display:flex;flex-direction:column;gap:1rem;padding:1.5rem;border:1px solid var(--border);border-radius:var(--radius);background:#fff}
 /* The card shrinks, keeping its proportions, only when the panel would not fit between the site header and the Amount bar */
-.panel{--chrome:7.25rem}
-.page[data-step="1"] .panel{--chrome:12.5rem}
+.panel{--chrome:7.75rem}
+.page[data-step="1"] .panel{--chrome:13rem}
 .page[data-step="2"]{--bar-h:5.375rem}
 .panel .card-block>.gc{width:100%;max-width:max(15rem,calc((100vh - var(--head-h,0px) - var(--bar-h,0px) - 2rem - var(--chrome)) * 580 / 387));margin-inline:auto}
 /* Too short for the card beside the form: the panel scrolls with the page at full size */
 @media (max-height:569px){.panel{position:static}.panel .card-block>.gc{max-width:none}}
 .layout>.recap{grid-area:recap;margin-bottom:2rem}
 .layout>.form{grid-area:form}
-.layout>.sum.amount{grid-area:sum;margin-top:2.5rem}
-.layout>.recap,.layout>.sum.amount{padding:1.25rem;border:1px solid var(--border);border-radius:var(--radius)}
+.layout>.sum.amount{grid-area:sum;margin-top:2rem}
+.layout>.recap,.layout>.sum.amount{padding:1.5rem;border:1px solid var(--border);border-radius:var(--radius)}
 .panel-title{margin:0;font-size:1.125rem;font-weight:700}
 .card-block{display:flex;flex-direction:column;gap:.5rem}
 .card-info{display:none}
@@ -93,6 +94,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 /* Summary rows (reused from ConstructorSummary) */
 .sum{display:flex;flex-direction:column;gap:1rem}
+.sum .rows{display:flex;flex-direction:column;gap:.5rem}
+.value+.expl{margin-top:-.5rem}
 .sum h3{margin:0;font-size:1rem;font-weight:700}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:.75rem;font-size:.875rem}
 .row .l{color:var(--muted)}
@@ -109,15 +112,15 @@ button,input,select,textarea{font:inherit;color:inherit}
 .action-note{margin:.5rem 0 0;color:var(--muted);font-size:.8125rem;text-align:center}
 
 /* Delivery recap in the panel */
-.recap{display:flex;flex-direction:column;gap:.75rem}
-.recap-head{display:flex;justify-content:space-between;align-items:baseline;gap:.75rem;font-size:.9375rem}
-.recap-item{display:flex;gap:.75rem;align-items:center}
+.recap{display:flex;flex-direction:column;gap:1rem}
+.recap-head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;font-size:.9375rem}
+.recap-item{display:flex;gap:1rem;align-items:center}
 .estimate>summary{list-style:none;cursor:pointer}
 .estimate>summary::-webkit-details-marker{display:none}
 .estimate .more{margin-left:auto;align-self:center;color:var(--accent);font-weight:700;font-size:.875rem;white-space:nowrap}
 .estimate .more::after{content:' ▾'}
 .estimate[open] .more::after{content:' ▴'}
-.estimate .rows{display:flex;flex-direction:column;gap:.5rem;margin-top:.875rem}
+.estimate .rows{display:flex;flex-direction:column;gap:.5rem;margin-top:1rem}
 .recap-item img{width:3.5rem;height:3.5rem;object-fit:contain;border-radius:8px;background:var(--image-bg);flex:none}
 .recap-item b{display:block}
 .recap-item span{font-size:.875rem;color:var(--muted)}
@@ -125,26 +128,26 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 /* Form */
 .form{min-width:0}
-.block+.block{margin-top:2.25rem}
+.block+.block{margin-top:2rem}
 .q{margin:0;font-size:1.25rem;font-weight:700;color:var(--text)}
-.help{margin:.375rem 0 0;color:var(--muted);font-size:.875rem}
+.help{margin:.5rem 0 0;color:var(--muted);font-size:.875rem}
 .label{display:block;font-weight:700}
-.pills{display:flex;flex-wrap:wrap;gap:.625rem;margin-top:.75rem}
+.pills{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
 .pill{min-width:3.5rem;padding:.625rem 1rem;border:1px solid var(--border);border-radius:var(--radius);background:#fff;font-weight:700;cursor:pointer}
 .pill.wide{min-width:6.5rem}
 .pill[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--selected)}
-.custom{display:flex;flex-direction:column;gap:.25rem;margin-top:1rem;max-width:14rem}
+.custom{display:flex;flex-direction:column;gap:.25rem;margin-top:1.5rem;max-width:14rem}
 .money{display:flex;align-items:baseline;gap:.25rem;border-bottom:1px solid var(--underline)}
 .money input{border:0;outline:0;padding:.375rem 0;width:100%;font-weight:300;background:none}
-.memorial{margin:.25rem 0 1.25rem}
-.check{display:flex;align-items:center;gap:.625rem;font-weight:700;cursor:pointer;margin-top:.75rem}
+.memorial{margin:1rem 0 0}
+.check{display:flex;align-items:center;gap:.625rem;font-weight:700;cursor:pointer}
 .check input{appearance:none;flex:none;display:grid;place-content:center;width:1.375rem;height:1.375rem;margin:0;border:1px solid var(--control);border-radius:4px;background:#fff;cursor:pointer}
 .check input:checked{background:var(--accent);border-color:var(--accent)}
 .check input:checked::after{content:'✓';color:#fff;font-size:.875rem;font-weight:700;line-height:1}
 .check input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.memorial .help{margin-left:2rem}
+.memorial .help{margin:.25rem 0 0 2rem}
 
-.designs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.625rem;margin-top:1rem;padding:4px;margin-inline:-4px}
+.designs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1rem;margin-top:1rem;padding:4px;margin-inline:-4px}
 .petsies .designs{grid-template-columns:repeat(4,minmax(0,1fr))}
 .design-name{margin:.5rem 0 0;color:var(--muted);font-size:.875rem}
 .design{display:flex;flex-direction:column;gap:.375rem;border:0;background:none;padding:0;color:var(--muted);font-size:.8125rem;line-height:1.25;text-align:center;cursor:pointer;overflow-wrap:anywhere}
@@ -154,26 +157,28 @@ button,input,select,textarea{font:inherit;color:inherit}
 .design:focus-visible{outline:none}
 .design:focus-visible img{outline:2px solid var(--accent);outline-offset:5px}
 
-.fields{display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem}
+.fields{display:grid;grid-template-columns:minmax(0,1fr);gap:.25rem}
 .field{display:flex;flex-direction:column}
 .field input{border:0;border-bottom:1px solid var(--underline);padding:.375rem 0;font-weight:300;font-size:1rem;outline:0;background:none;border-radius:0;width:100%}
 .field input:focus{border-bottom-color:var(--accent);box-shadow:0 1px 0 var(--accent)}
 .field select{margin-top:.25rem;border:0;border-bottom:1px solid var(--underline);padding:.375rem 0;font-weight:300;background:none;border-radius:0}
 .err{min-height:1.25rem;padding-top:.25rem;color:var(--error);font-size:.844rem}
 .field.invalid input{border-bottom-color:var(--error)}
-.msg{margin-top:1.25rem}
-.msg textarea{display:block;width:100%;margin-top:.5rem;min-height:5.5rem;padding:.75rem 1rem;border:1px solid var(--underline);border-radius:0;font-weight:300;resize:none;field-sizing:content}
+.msg{margin-top:.25rem}
+.msg textarea{display:block;width:100%;margin-top:.25rem;min-height:5.5rem;padding:.75rem 1rem;border:1px solid var(--underline);border-radius:0;font-weight:300;resize:none;field-sizing:content}
 .counter{display:block;text-align:right;color:var(--muted);font-size:.8125rem;margin-top:.25rem}
 .form .action{margin-top:2rem}
 
-.divided{padding-top:2.25rem;border-top:1px solid var(--divider)}
-.groups{display:flex;flex-direction:column;gap:1.25rem;margin-top:.75rem}
+.divided{padding-top:2rem;border-top:1px solid var(--divider)}
+.groups{display:flex;flex-direction:column;gap:1.5rem;margin-top:1rem}
+.group{display:flex;flex-direction:column;gap:1rem}
 .other{font-weight:700;margin:0}
 .products{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
-.product{position:relative;display:flex;gap:.75rem;align-items:center;text-align:left;padding:.75rem;border:1px solid var(--border);border-radius:var(--radius);background:#fff;cursor:pointer;box-shadow:inset 0 0 0 2px transparent}
+.product{position:relative;display:flex;gap:1rem;align-items:center;text-align:left;padding:1rem;border:1px solid var(--border);border-radius:var(--radius);background:#fff;cursor:pointer;box-shadow:inset 0 0 0 2px transparent}
 .product.span{grid-column:1/-1}
 .product[aria-checked=true]{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);background:var(--selected)}
-.product img{width:5.5rem;height:5.5rem;object-fit:contain;flex:none}
+.product img{flex:none;width:35%;max-width:7.5rem;height:auto;aspect-ratio:1;object-fit:contain}
+.product>span:last-child{flex:1;min-width:0}
 .product .n{display:block;font-size:1.125rem;font-weight:700;line-height:1.2}
 .product .v{display:block;font-size:.875rem;font-weight:700;margin-top:.25rem}
 .product .c{display:block;color:var(--muted);font-size:.875rem;margin-top:.25rem}
@@ -186,8 +191,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .stepperq button:disabled{color:#b8bcc6;cursor:default}
 .stepperq output{min-width:2rem;text-align:center;font-weight:700}
 
-.box{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-top:.75rem}
-.switch-row{position:relative;display:flex;align-items:center;gap:.75rem;padding:1rem;cursor:pointer}
+/* No overflow clipping on the box: its dropdowns open over the content below. The first and last rows take its rounded corners. */
+.box{border:1px solid var(--border);border-radius:var(--radius);margin-top:1rem}
+.box>:first-child{border-top-left-radius:inherit;border-top-right-radius:inherit}
+.box>:last-child{border-bottom-left-radius:inherit;border-bottom-right-radius:inherit}
+.switch-row{position:relative;display:flex;align-items:center;gap:1rem;padding:1rem;cursor:pointer}
 .switch-row .t{flex:1;min-width:0}
 .switch-row .t b{display:block}
 .switch-row .t small{display:block;color:var(--muted);font-size:.8125rem;margin-top:.125rem}
@@ -203,17 +211,17 @@ button,input,select,textarea{font:inherit;color:inherit}
 .up{border-top:1px solid var(--divider)}
 .up img{width:3.5rem;height:3.5rem;object-fit:contain;border-radius:8px;flex:none}
 .includes{margin:0;padding:0 1rem;font-size:.875rem;color:var(--muted)}
-.static{display:flex;gap:.75rem;align-items:center;padding:.75rem 1rem}
+.static{display:flex;gap:1rem;align-items:center;padding:.5rem 1rem}
 .static img{width:3.5rem;height:3.5rem;object-fit:contain;flex:none}
 .static b{display:block}
 .static span{color:var(--muted);font-size:.875rem}
 .dest{padding:1rem;border-top:1px solid var(--divider);display:flex;flex-direction:column;gap:1rem}
-.dest .two{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
-.rates{display:flex;flex-direction:column;gap:.375rem}
+.dest .two{display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem}
+.rates{display:flex;flex-direction:column;gap:.5rem}
 .offnote{padding:0 1rem 1rem;margin:0;color:var(--muted);font-size:.875rem}
 
-.routes{display:flex;flex-direction:column;gap:.75rem;margin-top:.75rem}
-.route,.opt{display:flex;align-items:flex-start;gap:.75rem;cursor:pointer}
+.routes{display:flex;flex-direction:column;gap:1rem;margin-top:1rem}
+.route,.opt{display:flex;align-items:flex-start;gap:1rem;cursor:pointer}
 .route{padding:1rem;border:1px solid var(--border);border-radius:var(--radius)}
 .route:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);background:var(--selected)}
 .route b{display:block}
@@ -222,93 +230,97 @@ button,input,select,textarea{font:inherit;color:inherit}
 .radio:checked{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 4px #fff}
 .radio:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .email{margin-top:1.5rem}
-.timing{margin-top:1.75rem;padding-top:1.5rem;border-top:1px solid var(--divider)}
-.opts{display:flex;flex-direction:column;gap:.875rem;margin-top:.875rem}
+.timing{margin-top:2rem;padding-top:2rem;border-top:1px solid var(--divider)}
+.opts{display:flex;flex-direction:column;gap:1rem;margin-top:1rem}
 .opt{align-items:center}
-.schedule{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem}
+.schedule{display:grid;grid-template-columns:1fr 1fr;gap:.25rem 1.5rem;margin-top:1.5rem}
 
-.kit{display:flex;align-items:center;gap:1.5rem;padding:1.25rem 1.5rem;border:1px solid #f1dfbd;border-radius:12px;background:#fff6e4}
+.kit{display:flex;align-items:center;gap:1.5rem;padding:1.5rem;border:1px solid #f1dfbd;border-radius:12px;background:#fff6e4}
 .kit svg{flex:none;width:6rem;height:6rem}
 .kit h2{margin:0 0 .25rem;font-size:1.25rem}
 .kit p{margin:0 0 .5rem;color:var(--muted)}
 
 .mobile-bar{display:none}
-.bar-desk{position:sticky;bottom:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:1.5rem;padding:1rem 0;border-top:1px solid var(--border);background:#fff;box-shadow:0 -10px 12px -12px #00000026}
+.bar-desk{position:sticky;bottom:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:1.5rem;padding:1rem 0;border-top:1px solid var(--border);background:#fff}
+.bar-desk.floating{box-shadow:0 -10px 12px -12px #00000026}
 .bar-desk .bv{display:flex;flex-direction:column;color:var(--muted);font-size:.875rem}
 .bar-desk .bv strong{color:var(--accent);font-size:1.5rem;line-height:1.2}
 .bar-desk .bv strong.none{color:var(--muted);font-size:1rem;font-weight:300;line-height:1.5}
-.bar-desk .end{display:flex;align-items:center;gap:1.25rem}
+.bar-desk .end{display:flex;align-items:center;gap:1rem}
 .bar-desk .action{width:auto;min-width:18rem;padding:.875rem 2rem}
 .bar-desk .action-note{margin:0}
 .page:not([data-step="2"]) .bar-desk{display:none}
-.print-note{margin:0;padding:.75rem 1rem;border-radius:var(--radius);background:var(--selected);font-size:.875rem;text-align:center}
+.print-note{margin:0;padding:1rem;border-radius:var(--radius);background:var(--selected);font-size:.875rem;text-align:center}
 .print-note b{display:block}
 .self-note{margin-top:.25rem}
 .self-note .help{margin:0 0 .25rem}
 
 /* Mobile: the storefront's <1024px layout */
 @container page (max-width:1023px){
-  .constructor{padding:1.5rem 18px;gap:1.5rem}
+  .constructor{padding:2rem 1.5rem;gap:2rem}
   .page .bar-desk,.form #next1,.form #add{display:none}
   .page .at-d{display:none}
   .page .at-m{display:block}
-  .heading{align-items:stretch;gap:1.25rem}
+  .heading{align-items:stretch;gap:1.5rem}
   .stepper{justify-content:center;gap:.5rem}
   .step button{gap:.5rem;font-size:.875rem}
   .step .circle{width:1.75rem;height:1.75rem;font-size:.875rem}
   .step-line{width:1.25rem}
-  .title-row{display:flex;flex-direction:column;align-items:flex-start;gap:.25rem}
+  /* The theme's phone h1 (1.375rem) beside Back on one row */
+  .title-row{display:flex;align-items:center;gap:1rem}
   .back{font-size:.875rem}
-  .step-title{font-size:1.875rem;align-self:stretch}
+  .step-title{font-size:1.375rem;flex:1;min-width:0}
   .page:not([data-step="1"]) .step-title{text-align:left}
-  .intro{margin:-.5rem 0 0;font-size:.9375rem}
-  .layout{display:flex;flex-direction:column;align-items:stretch;gap:1.5rem}
+  .intro{margin:-1rem 0 0;font-size:.9375rem}
+  .layout{display:flex;flex-direction:column;align-items:stretch;gap:2rem}
   .panel{display:contents}
   .layout>.recap,.layout>.sum.amount{margin:0}
   .panel .card-block>.gc{max-width:none}
   .panel-title{display:none}
   .card-block{order:1}
-  .print-note{order:1}
+  .print-note{order:1;margin-top:-1rem}
   .layout>.recap{order:1;padding:0;border:0}
   .form{order:2}
   .layout>.sum.amount{order:3;padding:1rem}
   .value strong{font-size:1.375rem}
   .q{font-size:1.125rem}
-  .block+.block,#options>.block:first-child{margin-top:1.75rem}
-  .switch-row.up{display:grid;grid-template-columns:3rem minmax(0,1fr) auto;grid-template-areas:'img t sw' 'img price sw';gap:.25rem .75rem;padding:.875rem}
+  .block+.block,#options>.block:first-child{margin-top:2rem}
+  .switch-row.up{display:grid;grid-template-columns:3rem minmax(0,1fr) auto;grid-template-areas:'img t sw' 'img price sw';gap:.25rem 1rem;padding:1rem}
   .switch-row.up img{grid-area:img;width:3rem;height:3rem}
   .switch-row.up .t{grid-area:t}
   .switch-row.up .price{grid-area:price;text-align:left;white-space:normal}
   .switch-row.up .price small{display:inline;margin-left:.25rem}
   .switch-row.up .track,.switch-row.set .track{grid-area:sw}
-  .switch-row.set{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'t sw' 'price sw';gap:.25rem .75rem}
+  .switch-row.set{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'t sw' 'price sw';gap:.25rem 1rem}
   .switch-row.set .t{grid-area:t}
   .switch-row.set .price{grid-area:price;text-align:left;white-space:normal}
   .switch-row .price{font-size:.8125rem}
   .fields,.dest .two,.schedule{grid-template-columns:1fr}
-  .designs{gap:.4375rem}
+  /* Thumbnails are one compact picker on a phone */
+  .designs{gap:.5rem}
   .petsies .designs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin}
   .petsies .design{flex:none;width:22%;scroll-snap-align:start}
   .design{padding:3px}
-  .products{grid-template-columns:1fr}
-  .product img{width:4.5rem;height:4.5rem}
   .product .n{font-size:1rem}
   .action{font-size:.9375rem;padding:.8125rem}
-  .page[data-step="2"] .card-block{display:grid;grid-template-columns:31% minmax(0,1fr);align-items:center;gap:.9375rem}
-  .page[data-step="2"] .card-info{display:flex;flex-direction:column;gap:.125rem;font-size:.875rem}
+  .page[data-step="2"] .card-block{display:grid;grid-template-columns:31% minmax(0,1fr);align-items:center;gap:1rem}
+  .page[data-step="2"] .card-info{display:flex;flex-direction:column;gap:.25rem;font-size:.875rem}
   .page[data-step="2"] .card-info b{font-size:1rem}
   .page[data-step="2"] .card-info strong{color:var(--accent);font-size:1.125rem}
   .page[data-step="2"] .card-info .none{color:var(--muted);font-weight:300}
   .page[data-step="2"] .card-links{display:none}
   .page[data-step="2"] .card-info .links{display:flex;flex-wrap:wrap;gap:.25rem 1rem;margin-top:.25rem}
   .page[data-step="2"] .card-info .link{white-space:nowrap}
-  .kit{flex-direction:column;align-items:flex-start;gap:.75rem;padding:1rem}
+  .kit{flex-direction:column;align-items:flex-start;gap:1rem;padding:1rem}
   .kit svg{width:4.5rem;height:4.5rem}
-  .mobile-bar{position:sticky;bottom:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:.75rem;height:4.5rem;padding:0 1rem;border-top:1px solid var(--border);background:#fff;box-shadow:0 -2px 8px #00000014}
+  .mobile-bar{position:sticky;bottom:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:.75rem;height:4.5rem;padding:0 1.5rem;border-top:1px solid var(--border);background:#fff}
+  .mobile-bar.floating{box-shadow:0 -2px 8px #00000014}
   .mobile-bar .bv{display:flex;flex-direction:column;color:var(--muted);font-size:.875rem}
   .mobile-bar .bv strong{color:var(--accent);font-size:1.375rem;line-height:1.2}
   .mobile-bar .action{width:auto;min-width:min(10.5rem,50%)}
 }
+/* One product per row only where two would squeeze the text */
+@container page (max-width:559px){.products{grid-template-columns:1fr}.product.span{grid-column:auto}}
 @container page (max-width:430px){.step .label{max-width:5.5rem}.recap-item img{width:3rem;height:3rem}}
 
 /* Dialogs */
@@ -356,7 +368,8 @@ body:has(dialog[open]){overflow:hidden}
 #guide.compact .g-head h2,#guide.compact h3{font-size:16px}
 .dlink{color:var(--accent);font-weight:700}
 .dlink{border:0;background:none;padding:0;text-decoration:underline;cursor:pointer;font-size:.9375rem}
-@media (max-width:560px){#zoom .dlg-body{padding:.875rem}}
+@media (max-width:1023px){dialog,#zoom,#guide{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0}}
+@media (max-width:560px){#zoom .dlg-body{padding:1rem}}
 @media (max-width:560px){.cartline{grid-template-columns:5.5rem minmax(0,1fr)}.details{grid-template-columns:minmax(0,1fr)}.details dt{margin-top:.25rem}}
 </style>
 </head>
@@ -425,11 +438,12 @@ body:has(dialog[open]){overflow:hidden}
       <!-- Step 2: Amount -->
       <section class="form" id="s2" aria-label="Amount" hidden>
         <div class="block">
-          <div class="pills" id="presets" role="group" aria-label="Gift card amount"></div>
+          <h2 class="q" id="amountLabel">Choose an amount</h2>
+          <div class="pills" id="presets" role="group" aria-labelledby="amountLabel"></div>
           <label class="custom" id="custom" hidden><span class="label">Amount in USD</span><span class="money"><span aria-hidden="true">$</span><input id="customInput" type="number" inputmode="numeric" step="1" min="5"></span><span class="err" id="customErr"></span></label>
         </div>
         <div class="block divided">
-          <h2 class="q" id="productLabel">Pick a product to estimate the total</h2>
+          <h2 class="q" id="productLabel">Or pick a product to estimate the total</h2>
           <p class="help" id="productsHelp"></p>
           <div class="groups" id="groups"></div>
         </div>
@@ -495,7 +509,7 @@ body:has(dialog[open]){overflow:hidden}
 
 <dialog id="guide" aria-labelledby="guideTitle">
   <div class="g-head"><h2 id="guideTitle">How to print your card</h2><button type="button" class="g-close" id="guideClose">Close ✕</button></div>
-  <p class="g-muted">Choose <b>“Email it to me”</b> at delivery. After checkout, we’ll email you links to a personalized PDF and a high-resolution <span class="nb">4 × 6</span> PNG. You arrange the printing.</p>
+  <p class="g-muted">Choose <b>“Email it to me”</b> at delivery. After checkout, we’ll email you links to a personalized PDF and a high-resolution <span class="nb">4 × 6</span> PNG to print at home or at a photo shop.</p>
   <article><h3>Print at home</h3>Open the PDF from your email. Print on US Letter paper at <b>Actual size (100%)</b>, then cut along the trim marks. The gift code is already on the card.</article>
   <article><h3>Order a <span class="nb">4 × 6</span> photo print</h3><ol><li>Download the high-resolution <span class="nb">4 × 6</span> PNG from your email. The code is left blank so the shop won’t see it.</li><li>Upload it to a photo shop’s website. Choose a <b><span class="nb">4 × 6</span> print</b> and check that the preview shows the whole card.</li><li>Choose a pickup location. Confirm the price and pickup time before you pay the shop. Printing costs extra.</li><li>After pickup, <b>write the code from your email</b> on the blank line before you give the card.</li></ol>
     <p class="tip">A single <span class="nb">4 × 6</span> print typically costs less than $1 in the US. Some shops offer same-day pickup. Prices, timing and artwork policies vary by location.</p>
@@ -513,9 +527,10 @@ body:has(dialog[open]){overflow:hidden}
     <p>Personalize → Amount → Delivery on the Budsies and Petsies gift card pages, built from the page’s existing parts: the step indicator, the bordered “Your gift card” panel with its rows and value, radio product cards, underlined fields, switches and the mobile fixed bar. Switch store and view at the top. Prices, rates and the cart line are samples. The Petsies header, hero and “How it works” are pictures captured from the storefront, so the sticky header takes its real height; Budsies shows placeholders there.</p>
     <h3>Layout</h3>
     <ul>
-      <li>Desktop: the “Your gift card” panel holds the card and stays in view on the left, just below the site header, while the form scrolls. At 1366 × 768 it keeps the full 495 × 330 card above the Amount bar. In shorter windows the card shrinks, keeping its proportions, so the panel and its View larger / Edit card links stay between the site header and the bar; below about 570 px of height the panel scrolls with the page instead. The calculation on Amount comes after the form, and the review on Delivery comes before it; both scroll with the page and are never cut off.</li>
+      <li>Desktop: the “Your gift card” panel holds the card and stays in view on the left, just below the site header, while the form scrolls. At 1366 × 768 it keeps the full 495 × 330 card above the Amount bar. In shorter windows the card shrinks, keeping its proportions, so the panel and its View larger / Edit card links stay between the site header and the bar; below about 570 px of height the panel scrolls with the page instead. The calculation on Amount comes after the form, and the review on Delivery comes before it; both scroll with the page and are never cut off. The calculation stays in the form column: under the card the sticky panel would need about 750 px between the site header and the Amount bar, and a 1366 × 768 window has about 500.</li>
       <li>Mobile: full card on Personalize, a compact card row on Amount with the calculation after the products, and the full card again on Delivery with the review and its “Details”.</li>
-      <li>Buttons: on desktop, Personalize and Delivery end with their button, and Amount has a bar fixed to the bottom of the screen with the value and <b>Next: Delivery</b>. On mobile, the existing fixed bar carries the value and the step’s action on every step, and the form has no second copy of that button.</li>
+      <li>Buttons: on desktop, Personalize and Delivery end with their button, and Amount has a bar fixed to the bottom of the screen with the value and <b>Next: Delivery</b>. On mobile, the existing fixed bar carries the value and the step’s action on every step, and the form has no second copy of that button. A bar has its shadow only while it floats over the page; docked at the end of the constructor it has just its top line.</li>
+      <li>Phone titles use the theme’s phone heading size (1.375rem) and sit on one row with ← Back. Phone and tablet dialogs fill the screen, as the storefront’s modals do.</li>
       <li>Click the card, or <b>View larger</b>, to open the zoomable view.</li>
     </ul>
     <h3>Foundation</h3>
@@ -530,7 +545,9 @@ body:has(dialog[open]){overflow:hidden}
       <li>The card preview has the ticket mockup’s size: about 495 × 330 px on a 1366 px desktop, with the constructor 1190 px wide like the mockup, and the full column width on mobile. Design thumbnails sit five to a row for Budsies and four for Petsies, as in the mockup; the selected design’s name shows under them.</li>
       <li>On desktop, Amount gets a bar fixed to the bottom of the screen with the value and <b>Next: Delivery</b>, because its form is long and the value changes as the buyer picks options lower down. It is the step’s only Next button.</li>
       <li>On mobile, the buttons inside the page (“Next: Personalize” in the summary, “Add to Cart” after the fields) go away; today they repeat the fixed bar’s button.</li>
-      <li>Amount has no sub-header above the $50 / $100 / $150 / Other amount choices; the step title introduces them. The products follow under “Pick a product to estimate the total”.</li>
+      <li>Amount is titled “Gift card amount”. Its two ways to set the value have parallel headings: “Choose an amount” over $50 / $100 / $150 / Other amount, and “Or pick a product to estimate the total” over the products.</li>
+      <li>Product pictures take 35% of the card’s width, up to 7.5rem: about 80 px in the two desktop columns, 100–110 px on a phone. Two products sit to a row from about 560 px of width, so tablets no longer stretch one card across the screen.</li>
+      <li>Spacing uses only the theme’s spacers, each with one meaning: 4 px label to its control; 8 px heading to its help text and between rows of one list; 16 px heading to its controls, between cards or options of a list and inside a card; 24 px between fields of one group (from one underline to the next label, the reserved error line included) and inside boxes; 32 px between sections and before the step’s button; 40 px between the desktop columns. The only exception: 8 px between design thumbnails on a phone, where they form one compact picker.</li>
       <li>“Choose a design” and the Petsies memorial checkbox move into the Personalize form.</li>
       <li>The delivery choice becomes two option cards instead of the “Email it to me instead” checkbox, in the existing option-card style.</li>
     </ul>
@@ -539,7 +556,7 @@ body:has(dialog[open]){overflow:hidden}
       <li>Petsies asks the memorial question with the ticket mockup’s checkbox, “Show memorial-friendly designs first”. Checking it shows memorial designs first and adds memorial upgrades; unchecking removes them.</li>
       <li>Both stores show shipping and estimated taxes as separate rows.</li>
       <li>The card prints the names as it does today, “Jamie,” and “— Aunt Liz”, so the preview matches the card that is emailed.</li>
-      <li>Printing guidance is part of this ticket. One “How to print your card” guide, identical on every step: the ticket mockup’s guide with its sections, wording and size, in the store’s fonts and colors, except that the photo-print file is a high-resolution 4 × 6 PNG instead of a JPG. Each screen has one link to it: the note under the card on Personalize; the card’s links on Amount; on Delivery, under “Your email” when the card is emailed to the buyer, as in the ticket mockup, or the card’s links when it is sent to the recipient.</li>
+      <li>Printing guidance is part of this ticket. One “How to print your card” guide, the same wherever it opens: the ticket mockup’s guide with its sections, wording and size, in the store’s fonts and colors, except that the photo-print file is a high-resolution 4 × 6 PNG instead of a JPG. Each screen has at most one link to it: the note under the card on Personalize; the card’s links on Amount; on Delivery, only under “Your email” when the card is emailed to the buyer, as in the ticket mockup. Sending it to the recipient offers no printing guide. The introduction ends “… to print at home or at a photo shop.” instead of “You arrange the printing.”</li>
       <li>The Budsies Creativity Kit section sits below the whole form, the same on every step. Only its existing seasonal availability decides whether it shows; the mockup shows it as in season.</li>
       <li>Rounding up to the nearest $5 is a note under the breakdown, not a line of it.</li>
       <li>Excluding shipping and tax adds the card as an amount only. Delivery shows what the amount was estimated from and says only the amount is added; the cart line has no “Covers” row.</li>
@@ -714,7 +731,7 @@ function renderCard (el, design) {
   el.innerHTML = html.join('');
 }
 
-const TITLES = ['', '', 'Choose your gift card amount', 'Send your gift card'];
+const TITLES = ['', '', 'Gift card amount', 'Send your gift card'];
 const isMobile = () => $('#page').getBoundingClientRect().width < 1024;
 function syncInput (sel, v) { const el = $(sel); if (el.value !== v) el.value = v; }
 
@@ -767,8 +784,8 @@ function render () {
   $('#deskNote').textContent = amt == null ? 'Choose an amount to continue.' : '';
   $('#deskAction').disabled = amt == null;
   $('#printNote').hidden = S.step !== 1;
-  // One guide link per screen: on Delivery it sits under "Your email" when the card is emailed to the buyer
-  $('#cardGuide').hidden = S.step === 1 || (S.step === 3 && S.route === 'self');
+  // One guide link per screen; on Delivery only under "Your email" when the card is emailed to the buyer
+  $('#cardGuide').hidden = S.step !== 2;
 
   const el = active && document.getElementById(active);
   if (el && document.activeElement !== el) el.focus({ preventScroll: true });
@@ -807,12 +824,12 @@ function renderStep2 () {
   $('#customErr').textContent = S.choice === 'other' && S.customTouched && !customValid() ? `Enter whole dollars from $5 to $${c.max.toLocaleString('en-US')}.` : '';
   $('#productsHelp').textContent = c.productsHelp;
   const groups = [c.products.slice(0, c.primary), c.products.slice(c.primary)];
-  $('#groups').innerHTML = groups.map((g, gi) => (gi ? `<p class="other">${esc(c.otherTitle)}</p>` : '') +
+  $('#groups').innerHTML = groups.map((g, gi) => '<div class="group">' + (gi ? `<p class="other">${esc(c.otherTitle)}</p>` : '') +
     `<div class="products" role="radiogroup" aria-label="${gi ? esc(c.otherTitle) : 'Products'}">` + g.map(p => {
       const on = !S.choice && S.product === p.id;
       const span = g.length % 2 === 1 && p === g[g.length - 1];
       return `<button type="button" role="radio" class="product ${span ? 'span' : ''}" id="product-${p.id}" aria-checked="${on}" data-product="${p.id}">${p.badge ? `<span class="badge">${p.badge}</span>` : ''}<img alt="" src="${PHOTOS[p.photo]}"><span><span class="n">${esc(p.name)}</span>${p.variant ? `<span class="v">${esc(p.variant)}</span>` : ''}<span class="c">${esc(p.caption)}</span><span class="pr">${usd(Math.round(p.price * 100))}</span></span></button>`;
-    }).join('') + '</div>').join('');
+    }).join('') + '</div></div>').join('');
 
   const p = !S.choice && product();
   if (!p) { $('#options').innerHTML = ''; return; }
@@ -867,7 +884,7 @@ function renderAmountSummary () {
   if (S.step !== 2) return;
   const q = !S.choice ? quote() : null;
   const amt = amount();
-  el.innerHTML = `${q ? `<h3>${esc(cfg().sumTitle)}</h3>${rowsHtml(q)}` : ''}
+  el.innerHTML = `${q ? `<h3>${esc(cfg().sumTitle)}</h3><div class="rows">${rowsHtml(q)}</div>` : ''}
     <div class="value ${q ? 'ruled' : ''}"><span>Gift card value</span><strong class="${amt == null ? 'none' : ''}">${amt == null ? '—' : usd(amt)}</strong></div>
     <p class="expl">${esc(q ? ROUND_NOTE : amt == null ? 'Choose an amount or a product to see the gift card value.' : cfg().generic)}</p>
     <p class="reassure">Arrives by email in minutes — or on the date you choose.</p>`;
@@ -1081,6 +1098,14 @@ new ResizeObserver(([entry]) => {
 const params = new URLSearchParams(location.search);
 if (params.get('store') === 'petsies') $('#storeSeg button[data-store="1"]').click();
 if (params.get('view') === 'mobile') $('#viewSeg button[data-view="mobile"]').click();
+// The bars float over the page until they reach their place at the end; only a floating bar has a shadow.
+for (const bar of $$('.bar-desk, .mobile-bar')) {
+  const end = document.createElement('div');
+  end.setAttribute('aria-hidden', 'true');
+  end.style.height = '1px';
+  bar.after(end);
+  new IntersectionObserver(([e]) => bar.classList.toggle('floating', !e.isIntersecting && e.boundingClientRect.top > 0)).observe(end);
+}
 document.fonts.ready.then(() => { fitCache.clear(); render(); });
 render();
 </script>
