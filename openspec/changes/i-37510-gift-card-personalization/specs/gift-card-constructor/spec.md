@@ -262,11 +262,11 @@ The constructor SHALL NOT show a generated coverage sentence under the preview, 
 
 ### Requirement: Conditional card email destination
 
-Delivery SHALL default to “Email it to me” and offer sending to the named recipient. Each choice SHALL remember its own address in the same field position. Only the active address SHALL be required, validated and used as the card destination. Revealing an empty field SHALL show no required error until blur or Add to Cart. Order confirmation SHALL keep today's order-email behavior.
+Delivery SHALL default to “Email it to me” and offer sending to the named recipient. Each choice SHALL keep its own address in the page draft and use the same field position. Only the active address SHALL be required, validated and used as the card destination. Revealing an empty field SHALL show no required error until blur or Add to Cart. Order confirmation SHALL keep today's order-email behavior.
 
 #### Scenario: Email to buyer
-- **WHEN** the buyer accepts the default, enters a valid Your email and submits
-- **THEN** the card's Amasty recipient email is the buyer-entered address, without requiring the hidden recipient email
+- **WHEN** the buyer accepts the default and submits a valid address in Your email, whether prefilled or edited
+- **THEN** the card's Amasty recipient email is that address, without requiring the hidden recipient email
 - **AND** recipient name, sender, message and design are unchanged; the card goes immediately to that address with no schedule and builder choices record `email_to: "buyer"`
 
 #### Scenario: Email to recipient
@@ -276,7 +276,7 @@ Delivery SHALL default to “Email it to me” and offer sending to the named re
 
 #### Scenario: Toggle back and invalid active address
 - **WHEN** the buyer switches to recipient delivery, enters an address, selects Email it to me and then returns to recipient delivery
-- **THEN** the remembered recipient email returns and Your email is hidden, unrequired and unused
+- **THEN** the recipient email from the page draft returns and Your email is hidden, unrequired and unused
 - **AND** missing/invalid active email shows field feedback and blocks addition, while a hidden invalid email does not
 
 #### Scenario: Newly revealed buyer email remains untouched
@@ -292,17 +292,16 @@ Delivery SHALL default to “Email it to me” and offer sending to the named re
 
 ### Requirement: Personal fields preserve existing limits and prefill
 
-Personalize alone SHALL collect both required names and the optional message with its 240-character limit and counter. Browser-only sender prefill SHALL follow the session while empty or untouched. A non-empty typed or edited sender SHALL survive session start, login or logout even if it equals the account name. Buyer-email prefill MAY be added.
+Personalize alone SHALL collect both required names and the optional message with its 240-character limit and counter. Browser-only sender prefill SHALL follow the session while empty or untouched. A non-empty typed or edited sender SHALL survive session start, login or logout even if it equals the account name.
 
 #### Scenario: Names and message
 - **WHEN** a required name is empty or a message is typed/pasted beyond the limit
 - **THEN** blank names block leaving Personalize and adding the card, and the message retains at most 240 characters with the existing counter
-- **AND** if logout clears an untouched prefill on a later step, the next forward action returns to the missing field before proceeding
+- **AND** if logout clears the untouched sender name on a later step, the next forward action returns to the missing name before proceeding
 
 #### Scenario: Session changes
 - **WHEN** client session initializes, logs in or logs out and the sender field is empty or still holds the prefilled name
 - **THEN** sender name updates to the current customer's full name, empty after logout
-- **AND** if optional Your email prefill exists, it remains editable/client-only and is cleared on logout
 
 #### Scenario: Typed sender name survives session changes
 - **WHEN** a guest types a sender name before the client session finishes initializing, or a logged-in buyer edits the prefilled name, and a session start, login or logout follows
@@ -390,6 +389,7 @@ Valid submission on either store SHALL add one virtual product 740 card with des
 #### Scenario: Cart rejection
 - **WHEN** the add is rejected by the backend or local cart
 - **THEN** the failure is shown, inputs remain and no cart navigation occurs
+- **AND** the attempt neither changes the remembered shopper email nor reports a shopper email update
 
 ### Requirement: Stable cart identity and quantity-only updates
 
@@ -618,7 +618,7 @@ Only while the memorial checkbox is checked SHALL Petsies show `is_memorial: tru
 #### Scenario: Personal fields and address switch
 - **WHEN** the buyer personalizes the gift
 - **THEN** both names are required, sender prefill respects typed edits, and the optional message has a 240-character limit and counter
-- **AND** Delivery initially shows Your email; selecting direct delivery replaces it with the named recipient's email field and only the visible address is required, validated and used for card delivery
+- **AND** Delivery initially shows editable Your email, prefilled when known; selecting direct delivery replaces it with the named recipient's email field and only the visible address is required, validated and used for card delivery
 
 #### Scenario: Send the card
 - **WHEN** the buyer chooses recipient delivery and submits on desktop or mobile
@@ -651,6 +651,40 @@ On Petsies only, Personalize SHALL show an initially unchecked optional checkbox
 - **THEN** no memorial control, ordering, keepsake eligibility or answer attribute applies
 
 ## ADDED Requirements
+
+### Requirement: Shopper email on gift card delivery
+
+On Budsies and Petsies, Your email SHALL use the store's shopper email prefill and stay visible and editable while “Email it to me” is selected. Only a successful Add to Cart with that choice SHALL save the submitted address as the remembered shopper email. The store SHALL report changes through its existing Google Tag Manager shopper data events. Recipient delivery SHALL never save or report either address as the shopper's email.
+
+#### Scenario: Open Delivery with an empty buyer email
+- **WHEN** Delivery opens with Your email empty
+- **THEN** the browser fills it with the signed-in account email, otherwise the last remembered shopper email, leaving it blank if neither is known
+- **AND** the store never prefills the recipient field with shopper data
+
+#### Scenario: Edit a prefilled buyer email
+- **WHEN** a guest changes the address in Your email and returns to Delivery after editing the card or amount
+- **THEN** the edited address is still visible and editable, including after switching to recipient delivery and back
+- **AND** these edits and step changes alone leave the store's remembered email and shopper reporting unchanged
+
+#### Scenario: Sign in and sign out during personalization
+- **WHEN** a buyer signs in with a guest address in Your email
+- **THEN** the account email replaces it and remains editable without changing the recipient address
+- **AND** signing out forgets the store's remembered email and clears an untouched prefill, while a manually edited address survives only in the page draft
+
+#### Scenario: Remember a guest's email after adding the card
+- **WHEN** a guest adds a card with “Email it to me” and a new address
+- **THEN** the store remembers that address for subsequent visits and empty checkout email fields
+- **AND** the existing Google Tag Manager `user_data_changed` event reports the new shopper email and its usual hashes
+
+#### Scenario: Send to a different address while signed in
+- **WHEN** a signed-in buyer edits Your email and adds the card with “Email it to me”
+- **THEN** the submitted address is the card destination and the store remembers it
+- **AND** the account email still takes precedence for shopper reporting and prefill of other empty fields while signed in
+
+#### Scenario: Keep a recipient's address separate from shopper data
+- **WHEN** a buyer edits Your email, switches to recipient delivery and adds the card with a recipient address
+- **THEN** the card keeps its recipient address and the store's remembered shopper email stays unchanged
+- **AND** neither the recipient address nor the hidden buyer draft is reported as a shopper email update
 
 ### Requirement: Seasonal Creativity Kit below the form
 

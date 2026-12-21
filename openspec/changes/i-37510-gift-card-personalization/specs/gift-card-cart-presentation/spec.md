@@ -17,7 +17,7 @@ Each cart gift-card line SHALL show the saved recipient name, destination email,
 
 #### Scenario: Email it to me
 - **WHEN** a card added using Email it to me appears in the cart or is restored from Magento
-- **THEN** “For” names the intended recipient and “Email to” shows the buyer-entered card destination, independent of the checkout contact address or an unsaved recipient address
+- **THEN** “For” names the intended recipient and “Email to” shows the address submitted for that card, whether prefilled or edited, independent of later changes to the shopper email or checkout contact address
 - **AND** the cart neither displays the recorded buyer/recipient choice nor infers it from the address; older cards use the same labels
 
 ### Requirement: Cart gift-card coverage

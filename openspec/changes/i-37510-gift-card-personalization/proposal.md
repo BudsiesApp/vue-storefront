@@ -16,6 +16,7 @@ The Budsies and Petsies gift card pages ask buyers to set a budget before they c
 - Follow the [approved mockup](mockups/gift-card-personalization.html) for spacing, smaller responsive product photos and two product columns on tablets. Keep dropdowns clear of surrounding panels. On phones and tablets put Back beside the step title where available and open both dialogs full screen.
 - Offer “How to print your card” on Personalize and Amount, and on Delivery only below Your email for **Email it to me**. These links and `/giftcards/#printing` open one full-size guide. Keep the [ticket guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) with two wording changes: identify the high-resolution 4 × 6 PNG in both places and explain that buyers print the card themselves at home or at a photo shop.
 - Default to **Email it to me** with immediate delivery. Keep separate addresses and the existing scheduling options for direct delivery. Distinguish the person named on the card from the email destination in the cart.
+- Prefill **Your email** from the shopper's account or last remembered email and keep it visible and editable for **Email it to me**. Only a successful add with that choice updates the store's remembered email for other forms and existing Google Tag Manager reporting. Keep recipient addresses out of shopper data.
 
 ## Capabilities
 
@@ -25,7 +26,7 @@ None.
 
 ### Modified Capabilities
 
-- `gift-card-constructor`: step order, validation, estimate, review, delivery and submission.
+- `gift-card-constructor`: step order, validation, estimate, review, delivery, submission and shopper email prefill and storage.
 - `gift-card-page-presentation`: three-step layout, responsive preview and controls.
 - `gift-card-preview-rendering`: live text, placeholders and proportions at each preview size.
 - `gift-card-cart-presentation`: separate recipient and email labels on Budsies and Petsies, and accurate cart and checkout coverage on both stores and on Education when it restores a Budsies cart.

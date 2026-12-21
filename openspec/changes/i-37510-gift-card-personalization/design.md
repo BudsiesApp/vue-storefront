@@ -6,7 +6,7 @@ Both `/giftcards/` pages mount `ConstructorPage.vue` from `src/modules/gift-card
 
 ## Goals / Non-Goals
 
-Keep one shared flow and one source of truth for the selected design and USD amount. Preserve the existing catalog, store differences, currency conversion, prefill, date rules, image renderer and cart transport. Magento's companion change extends builder choice storage. No new route, persistent draft, dependency, product configuration or email work. The guide explains printing. Leave file generation, PDF attachment settings and email links unchanged. There is no download screen.
+Keep one shared flow and one source of truth for the selected design and USD amount. Preserve the existing catalog, store differences, currency conversion, sender prefill, date rules, image renderer and cart transport. Reuse the storefront's shopper email storage. Magento's companion change extends builder choice storage. No new route, persistent card draft, dependency, product configuration or email template changes. The guide explains printing. Leave file generation, PDF attachment settings and email links unchanged. There is no download screen.
 
 ## Decisions
 
@@ -70,7 +70,17 @@ Represent delivery-only and product choices separately in `GiftCardBuilderChoice
 
 In `getGiftCardDetails`, derive coverage only from a saved product. Keep `GiftCardCoverage.countryCode: string` and map the saved boolean, when present, to `includeShippingAndTax?: boolean`. Budsies, Petsies and Education omit the separator and shipping phrase only for explicit `false` in [cart and checkout](specs/gift-card-cart-presentation/spec.md). This preserves legacy coverage and lets Education display a restored Budsies cart without a constructor. Keep the role private and upgrade names in cart only. Remove `amountOnlyNote` from the Delivery review; retain the exclusion indication and single balance explanation. These rules supersede the mockup's amount-only note, sample cart and annotations about discarding choices.
 
-Default `emailToMe` to true. Keep “Who should get the gift card email?” unchanged. Use the recipient name in “Email it to {name}”, the recipient email and timing controls and the balance explanation. Keep separate address refs with only the active provider mounted at the same position. Keep the recipient's schedule in memory. Derive effective scheduling from direct delivery and the selected timing; apply it to visible validation, Christmas cutoff checks and Amasty options alike. For the buyer send only the buyer-entered address as the card destination with immediate timing. The recorded choice never overrides the active address or schedule.
+Default `emailToMe` to true. Keep “Who should get the gift card email?” unchanged. Use the recipient name in “Email it to {name}”, the recipient email and timing controls and the balance explanation. Keep separate address refs with only the active provider mounted at the same position. Keep the recipient's schedule in memory. Derive effective scheduling from direct delivery and the selected timing; apply it to visible validation, Christmas cutoff checks and Amasty options alike. For buyer delivery use the submitted Your email with immediate timing. The recorded choice never overrides the active address or schedule.
+
+### Remember the shopper email when the cart accepts a card sent to the buyer
+
+In `useConstructor`, read `PERSISTED_CUSTOMER_EMAIL` from `persisted-customer-data` through the existing `useStore()` instance. Match `usePersistedEmail`'s empty-field and sign-in behavior. The page mounts two steps before Delivery, so fill an empty `buyerEmail` on entering Delivery in the browser. Keep the input visible and editable for “Email it to me”. Preserve the two drafts across step and destination changes. Never bind the recipient's `email` to shopper data.
+
+Extend the page's existing session listeners and cleanup. On `user-after-loggedin`, fill `buyerEmail` with the account email even if a guest address was present. On `user-after-logout`, clear an untouched prefill, retaining a typed draft. The shared module already clears the stored email on logout.
+
+Use the destination choice and address submitted to `cart/addItem`. Both destinations share `am_giftcard_recipient_email`, so only `email_to: "buyer"` qualifies. After the call succeeds and the existing cart notification check passes, commit `SET_PERSISTED_CUSTOMER_EMAIL` with that submitted address before navigating to the cart. This keeps edits, failed adds and recipient delivery out of shopper data.
+
+The existing module stores the address and emits `customer_data_changed` when the effective shopper data changes. Google Tag Manager then reports `user_data_changed` with `customerEmail` and the [existing email hashes](../../specs/ecommerce-data-layer/spec.md#requirement-customer-email-hashes). The account email takes precedence while signed in. An unchanged effective email needs no extra event. No direct storage writes, tracking calls or theme changes are needed for this behavior.
 
 ### Offer one full-size printing guide where buyers can use it
 
