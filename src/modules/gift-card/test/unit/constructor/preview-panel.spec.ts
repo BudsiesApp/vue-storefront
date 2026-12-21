@@ -56,14 +56,14 @@ describe.each(profileCases)('Gift card constructor page: card preview and zoom: 
     expect(previews(wrapper)).toHaveLength(2);
     expect(props(previews(wrapper).at(1))).toEqual(props(previews(wrapper).at(0)));
     expect(previews(wrapper).at(1).props('message')).toBe(long);
-    const canvas = () => wrapper.find('.constructor-preview-panel ._pane > ._canvas').attributes('style');
+    const canvas = () => wrapper.find('.constructor-card-zoom ._pane > ._canvas').attributes('style');
     expect(canvas()).toContain('width: 100%');
     await wrapper.find('button[aria-label="Zoom in"]').trigger('click');
     expect(canvas()).toContain('width: 150%');
     for (let step = 0; step < 8; step++) await wrapper.find('button[aria-label="Zoom in"]').trigger('click');
     expect(canvas()).toContain('width: 400%');
     expect(wrapper.find('button[aria-label="Zoom in"]').attributes('disabled')).toBe('disabled');
-    await wrapper.findAll('.constructor-preview-panel ._zoom-bar button').at(2).trigger('click');
+    await wrapper.findAll('.constructor-card-zoom ._zoom-bar button').at(2).trigger('click');
     expect(canvas()).toContain('width: 100%');
     expect(wrapper.find('button[aria-label="Zoom out"]').attributes('disabled')).toBe('disabled');
     wrapper.destroy();
@@ -79,7 +79,7 @@ describe.each(profileCases)('Gift card constructor page: card preview and zoom: 
     (card.element as HTMLElement).focus();
     await card.trigger('keydown', { key: 'Enter' });
     expect(previews(wrapper)).toHaveLength(2);
-    wrapper.find('.constructor-preview-panel').findComponent({ name: 'SfModal' }).vm.$emit('close');
+    wrapper.findComponent({ name: 'ConstructorCardZoom' }).findComponent({ name: 'SfModal' }).vm.$emit('close');
     await Vue.nextTick();
     await Vue.nextTick();
     expect(previews(wrapper)).toHaveLength(1);

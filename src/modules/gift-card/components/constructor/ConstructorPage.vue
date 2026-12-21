@@ -77,6 +77,7 @@
           :for-label="forLabel"
           :guide-link="guideLinkOnCard"
           @edit="editCard"
+          @zoom="showZoom"
           @show-guide="showGuide"
         />
 
@@ -206,6 +207,15 @@
     <slot name="reviews" />
     <slot name="faq" :scheduling="schedulingAvailable" />
 
+    <constructor-card-zoom
+      :visible="zoomOpen"
+      :template="selectedDesign"
+      :recipient="recipient"
+      :sender="sender"
+      :message="message"
+      :balance="amount"
+      @close="closeZoom"
+    />
     <constructor-print-guide :visible="guideOpen" @close="closeGuide" />
   </main>
 </template>
@@ -228,6 +238,7 @@ import ConstructorDeliveryFields from './ConstructorDeliveryFields.vue';
 import ConstructorSummary from './ConstructorSummary.vue';
 import ConstructorMiniSummary from './ConstructorMiniSummary.vue';
 import ConstructorPrintGuide from './ConstructorPrintGuide.vue';
+import ConstructorCardZoom from './ConstructorCardZoom.vue';
 
 const stepNames = ['Personalize', 'Amount', 'Delivery'];
 
@@ -242,7 +253,8 @@ export default defineComponent({
     ConstructorDeliveryFields,
     ConstructorSummary,
     ConstructorMiniSummary,
-    ConstructorPrintGuide
+    ConstructorPrintGuide,
+    ConstructorCardZoom
   },
   props: {
     config: {
@@ -263,6 +275,8 @@ export default defineComponent({
     const detailsOpen = ref(false);
     const guideOpen = ref(false);
     let guideOpener: HTMLElement | null = null;
+    const zoomOpen = ref(false);
+    let zoomOpener: HTMLElement | null = null;
     const { step, returnToDelivery, canContinue } = state;
 
     // Completed steps are the only actionable ones; during a direct card edit that is Delivery alone.
@@ -310,6 +324,15 @@ export default defineComponent({
       return { mobile, desktop: step.value === 2 ? i18n.t('Next: Delivery').toString() : mobile };
     });
 
+    const showZoom = () => {
+      zoomOpener = document.activeElement as HTMLElement | null;
+      zoomOpen.value = true;
+    };
+    const closeZoom = async () => {
+      zoomOpen.value = false;
+      await nextTick();
+      zoomOpener?.focus({ preventScroll: true });
+    };
     const showGuide = () => {
       guideOpener = document.activeElement as HTMLElement | null;
       guideOpen.value = true;
@@ -419,6 +442,9 @@ export default defineComponent({
       deliveryFields,
       detailsOpen,
       guideOpen,
+      zoomOpen,
+      showZoom,
+      closeZoom,
       guideLinkOnCard,
       barDisabled,
       barLabel,

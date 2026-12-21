@@ -17,9 +17,9 @@
         role="button"
         tabindex="0"
         :aria-label="$t('View larger card').toString()"
-        @click="openZoom"
-        @keydown.enter.prevent="openZoom"
-        @keydown.space.prevent="openZoom"
+        @click="$emit('zoom')"
+        @keydown.enter.prevent="$emit('zoom')"
+        @keydown.space.prevent="$emit('zoom')"
       >
         <constructor-preview
           :template="template"
@@ -36,7 +36,7 @@
       </div>
 
       <div class="_links">
-        <SfButton type="button" class="_link sf-button--pure" data-view-larger @click="openZoom">
+        <SfButton type="button" class="_link sf-button--pure" data-view-larger @click="$emit('zoom')">
           {{ $t('View larger') }}
         </SfButton>
         <SfButton
@@ -67,45 +67,12 @@
       </SfButton>
     </div>
 
-    <SfModal :visible="zoomed" class="_zoom" @close="closeZoom">
-      <div class="_zoom-body">
-        <SfHeading
-          class="_question sf-heading--left sf-heading--no-underline"
-          :level="2"
-          :title="$t('Your gift card')"
-        />
-        <div class="_pane" tabindex="0" :aria-label="$t('Zoomable gift card').toString()">
-          <div class="_canvas" :style="{ width: `${zoom * 100}%` }">
-            <constructor-preview
-              v-if="template"
-              :template="template"
-              :recipient="recipient"
-              :sender="sender"
-              :message="message"
-              :balance="balance"
-            />
-          </div>
-        </div>
-        <div class="_zoom-bar">
-          <SfButton type="button" class="sf-button--outline" :disabled="zoom <= 1" :aria-label="$t('Zoom out').toString()" @click="zoom -= 0.5">
-            −
-          </SfButton>
-          <output>{{ Math.round(zoom * 100) }}%</output>
-          <SfButton type="button" class="sf-button--outline" :disabled="zoom >= 4" :aria-label="$t('Zoom in').toString()" @click="zoom += 0.5">
-            +
-          </SfButton>
-          <SfButton type="button" class="sf-button--outline" :disabled="zoom === 1" @click="zoom = 1">
-            {{ $t('Fit') }}
-          </SfButton>
-        </div>
-      </div>
-    </SfModal>
   </aside>
 </template>
 
 <script lang="ts">
-import { defineComponent, nextTick, PropType, ref } from 'vue';
-import { SfButton, SfHeading, SfModal } from '@storefront-ui/vue';
+import { defineComponent, PropType } from 'vue';
+import { SfButton, SfHeading } from '@storefront-ui/vue';
 import ConstructorPreview from './ConstructorPreview.vue';
 import { adaptGiftCardImage } from '../../helpers/amasty-contract';
 
@@ -113,7 +80,7 @@ type ConstructorTemplate = ReturnType<typeof adaptGiftCardImage>;
 
 export default defineComponent({
   name: 'ConstructorPreviewPanel',
-  components: { SfButton, SfHeading, SfModal, ConstructorPreview },
+  components: { SfButton, SfHeading, ConstructorPreview },
   props: {
     step: { type: Number, required: true },
     template: {
@@ -129,22 +96,6 @@ export default defineComponent({
     forLabel: { type: String, required: true },
     /** Whether the single printing guide link belongs among the card's links. */
     guideLink: { type: Boolean, default: false }
-  },
-  setup () {
-    const zoomed = ref(false);
-    const zoom = ref(1);
-    let opener: HTMLElement | null = null;
-    const openZoom = () => {
-      opener = document.activeElement as HTMLElement | null;
-      zoom.value = 1;
-      zoomed.value = true;
-    };
-    const closeZoom = async () => {
-      zoomed.value = false;
-      await nextTick();
-      opener?.focus({ preventScroll: true });
-    };
-    return { zoomed, zoom, openZoom, closeZoom };
   }
 });
 </script>
@@ -230,38 +181,6 @@ $card-ratio: calc(580 / 387);
     background: $constructor-selected-background;
     font-size: 0.875rem;
     text-align: center;
-  }
-
-  ._zoom-body {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    width: min(47.25rem, 86vw);
-  }
-
-  ._pane {
-    max-height: 62vh;
-    overflow: auto;
-    border-radius: $constructor-image-radius;
-    background: $constructor-image-background;
-    overscroll-behavior: contain;
-  }
-
-  ._canvas {
-    margin: auto;
-  }
-
-  ._zoom-bar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
-
-    output {
-      min-width: 3.5rem;
-      text-align: center;
-      font-variant-numeric: tabular-nums;
-    }
   }
 
   @include for-mobile {

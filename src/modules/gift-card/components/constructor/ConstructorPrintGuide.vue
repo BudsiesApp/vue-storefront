@@ -84,8 +84,10 @@ export default defineComponent({
 @import './form';
 
 .constructor-print-guide {
+  --modal-width: min(40rem, 94vw);
+
   ._guide {
-    width: min(590px, 88vw);
+    width: 100%;
     max-height: 80vh;
     overflow-y: auto;
     overscroll-behavior: contain;
