@@ -325,7 +325,7 @@ Buyer delivery SHALL always be immediate. Direct recipient delivery SHALL defaul
 
 ### Requirement: Editable recap and retained in-page choices
 
-Delivery SHALL show the value above an explanation that the recipient can use the balance on anything in that store, pay a difference or keep the remainder. Calculated gifts SHALL have one expandable estimate on desktop and mobile. Back and Edit SHALL retain in-page choices. No cross-reload persistence is required.
+Below the gift card value, Delivery SHALL show one sentence explaining that the recipient can spend the full amount on anything at that store. Calculated gifts SHALL have one expandable estimate on desktop and mobile. Back and Edit SHALL retain in-page choices. No cross-reload persistence is required.
 
 #### Scenario: Review one calculation
 - **WHEN** a buyer reaches Delivery with a calculated amount
