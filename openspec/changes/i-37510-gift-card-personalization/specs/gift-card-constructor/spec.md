@@ -429,7 +429,7 @@ An empty message field SHALL show a general example before amount selection and 
 
 ### Requirement: Delivery choices describe the configured service
 
-Delivery choices SHALL use radio controls and show Magento's configured send time in both the Pick a date and Christmas morning labels whenever each choice is available. The shared printing guide SHALL describe the home PDF and photo-print JPG. Time-zone labels SHALL use readable names and cities (for example, `Eastern Time (New York)`) without a detected-zone annotation. Scheduling SHALL use Magento's original time-zone identifier.
+Delivery choices SHALL use radio controls and show Magento's configured send time in both the Pick a date and Christmas morning labels whenever each choice is available. The shared printing guide SHALL describe the home PDF with the gift code and the photo-print PNG without it. Time-zone labels SHALL use readable names and cities (for example, `Eastern Time (New York)`) without a detected-zone annotation. Scheduling SHALL use Magento's original time-zone identifier.
 
 #### Scenario: Configured delivery time
 - **WHEN** Christmas morning is available with a configured delivery time
@@ -692,13 +692,13 @@ Both stores SHALL show separate shipping and tax estimates when included, in des
 
 ### Requirement: One complete printing guide on every step
 
-On both stores, Personalize, Amount and Delivery SHALL each offer “How to print your card” and open the same full-size guide as `/giftcards/#printing`. The guide SHALL use the exact wording, order, sections and links of the [ticket mockup's guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) on every visit, independent of store settings or email version. There SHALL be no separate popup per method or download screen.
+On both stores, Personalize, Amount, Delivery and `/giftcards/#printing` SHALL open one full-size “How to print your card” guide. It SHALL match the [ticket guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) in wording, order, sections and links except that both photo-print format references SHALL say PNG. There SHALL be no conditional wording, separate popup per method or download screen.
 
 #### Scenario: Find the same guide throughout the purchase
 - **WHEN** a buyer visits Personalize, opens Amount before choosing a value, then visits Delivery and switches email destinations
-- **THEN** the same link text and complete guide are available on every step regardless of the amount or delivery choice
+- **THEN** the same link text and complete guide are available on every step regardless of the amount, delivery choice, store settings or email version
 - **AND** the link below Your email for buyer delivery opens that same guide
-- **AND** the introduction reads: Choose “Email it to me” at delivery. After checkout, we’ll email you links to a personalized PDF and a high-resolution 4 × 6 JPG. You arrange the printing.
+- **AND** the introduction reads: Choose “Email it to me” at delivery. After checkout, we’ll email you links to a personalized PDF and a high-resolution 4 × 6 PNG. You arrange the printing.
 
 #### Scenario: Print at home
 - **WHEN** a buyer reads “Print at home”
@@ -706,7 +706,8 @@ On both stores, Personalize, Amount and Delivery SHALL each offer “How to prin
 
 #### Scenario: Compare nearby and online printing options
 - **WHEN** a buyer reads “Order a 4 × 6 photo print”
-- **THEN** the four numbered steps explain downloading the high-resolution JPG with the code left blank, uploading that file and checking the whole card fits a 4 × 6 print, arranging pickup and confirming price and timing before paying the shop, then writing the code from the email on the blank line after pickup
+- **THEN** the first of four numbered steps reads “Download the high-resolution PNG from your email. The code is left blank so the shop won’t see it.”
+- **AND** the remaining steps explain uploading that file and checking the whole card fits a 4 × 6 print, arranging pickup and confirming price and timing before paying the shop, then writing the code from the email on the blank line after pickup
 - **AND** the tip retains the typical US price, possible same-day pickup and local variation in price, timing and artwork policies from the mockup
 - **AND** Google Maps searches for nearby CVS Photo and Walgreens Photo locations are grouped separately from the CVS Photo and Walgreens Photo online ordering links
 - **AND** the guide asks buyers to confirm that their chosen store offers printing and pickup

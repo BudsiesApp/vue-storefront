@@ -58,7 +58,7 @@ Default `emailToMe` to true. Use two labelled alternatives and keep the existing
 
 Use one dialog in the shared constructor. Offer “How to print your card” on Personalize, Amount and Delivery regardless of the selected value or delivery destination. Keep the link below Your email for buyer delivery. Open the same dialog for `/giftcards/#printing` via `useRoute()` after mount. The fragment carries no personal data.
 
-Use the [ticket mockup's guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) as the reference for size, wording and section order. Use the same translation keys for every entry point. Always include the introduction, home PDF instructions, four photo-print steps, price and pickup tip, nearby searches and online ordering links. Keep Google Maps searches separate from online orders at CVS Photo and Walgreens Photo. External links carry no card data.
+Use the [ticket mockup's guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) as the reference for size, wording and section order. Change only the photo-print file name to PNG in the introduction and first photo-print step. Magento already generates PNG images, so no JPEG conversion is needed. Use the same translation keys for every entry point. Always include the introduction, home PDF instructions, four photo-print steps, price and pickup tip, nearby searches and online ordering links. Keep Google Maps searches separate from online orders at CVS Photo and Walgreens Photo. External links carry no card data.
 
 The guide needs no feature flag, email detection or alternate wording. #37512 can link to the same guide and supply the files without changing the storefront.
 
@@ -66,7 +66,7 @@ The guide needs no feature flag, email detection or alternate wording. #37512 ca
 
 - After submission a calculation excluding shipping and tax is indistinguishable from an equivalent amount-only gift. Review of the estimate ends at Delivery. Calculations including both charges retain their full builder data.
 - The current recipient-oriented email also goes to buyers choosing their own address. It delivers the code. Buyer-specific templates, saved destination choice and print links belong to #37512.
-- The operator accepted a temporary mismatch for independent release. Until #37512 supplies the personalized PDF and code-free 4 × 6 JPG, production emails link a PNG showing the redeemable code and PDF attachments are off. A buyer who sends that PNG to a shop exposes the code to anyone who can see it.
+- The operator accepted a temporary mismatch for independent release. Production emails link a PNG showing the redeemable code and PDF attachments are off. A buyer who sends today's PNG to a shop exposes the code to anyone who can see it. #37512 supplies the home-print PDF with the code and the 4 × 6 photo-print PNG with a blank code line.
 
 ## Migration Plan
 
