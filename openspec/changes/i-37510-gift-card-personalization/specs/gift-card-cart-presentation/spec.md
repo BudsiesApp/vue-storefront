@@ -40,8 +40,13 @@ Cards with saved product choices SHALL show a Covers summary containing quantity
 - **AND** neither invents an upgrade or displays internal product/upgrade codes
 
 #### Scenario: Excluded charges on either store
-- **WHEN** a calculated card with `include_shipping_and_tax: false` appears locally or after cart restoration
+- **WHEN** a calculated card with `include_shipping_and_tax: false` appears locally or after cart restoration on Budsies or Petsies
 - **THEN** Covers shows its quantity, product or variant and selected upgrades without a shipping destination or tax claim, even with a saved country
+
+#### Scenario: Education restores a Budsies cart
+- **WHEN** a buyer opens the same Budsies cart on Education with a calculated card that excluded shipping and tax
+- **THEN** Education retains the product and quantity in cart and compact checkout without a shipping phrase or tax claim, even with a saved country
+- **AND** only the cart shows the selected upgrades
 
 #### Scenario: Amount-only gift
 - **WHEN** a preset or custom amount has only `email_to` in builder choices or a legacy virtual card has no saved choices

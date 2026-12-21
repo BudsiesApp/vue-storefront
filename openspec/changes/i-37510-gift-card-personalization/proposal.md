@@ -28,8 +28,8 @@ None.
 - `gift-card-constructor`: step order, validation, estimate, review, delivery and submission.
 - `gift-card-page-presentation`: three-step layout, responsive preview and controls.
 - `gift-card-preview-rendering`: live text, placeholders and proportions at each preview size.
-- `gift-card-cart-presentation`: separate labels for the recipient and email destination, and coverage based on the saved product and inclusion flag.
+- `gift-card-cart-presentation`: separate recipient and email labels on Budsies and Petsies, and accurate cart and checkout coverage on both stores and on Education when it restores a Budsies cart.
 
 ## Impact
 
-Build on `petsies-theme` and change the shared `src/modules/gift-card` constructor once for both stores. Use the existing store configurations and theme styles. The matching `vsf-capybara` change supplies cart and checkout presentation, translations and page integration. Magento's companion `gift-card-builder-choice-storage` change extends the existing cart attribute. The VSF API forwards it unchanged. Keep product settings, rates and Amasty options intact. #37512 supplies buyer-specific email selection and print files.
+Build on `petsies-theme` and change the shared `src/modules/gift-card` constructor once for Budsies and Petsies. The matching `vsf-capybara` changes supply cart and checkout presentation, translations and page integration. Education needs only the shipping phrase condition and a focused component test. Keep the shared helpers compatible with BulkOrders and Waggables. Magento's companion `gift-card-builder-choice-storage` change extends the existing cart attribute. The VSF API forwards it unchanged. Keep product settings, rates and Amasty options intact. #37512 supplies buyer-specific email selection and print files.
