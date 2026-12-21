@@ -138,7 +138,7 @@ When recipient name, message or sender name contains characters the selected car
 
 ### Requirement: Mobile fixed bar leaves page content reachable
 
-The bottom action bar SHALL stay in view while buyers use Amount on desktop or any step on mobile. It SHALL stop at the end of the constructor and leave all controls and subsequent content unobstructed, including the seasonal Creativity Kit promotion, How it works, Reviews and FAQ.
+The bottom action bar SHALL stay in view while buyers use Amount on desktop or any step on mobile. It SHALL cast a shadow only while floating over content. It SHALL stop at the end of the constructor and leave all controls and subsequent content unobstructed, including the seasonal Creativity Kit promotion, How it works, Reviews and FAQ.
 
 #### Scenario: Reach the end of either step
 - **WHEN** a mobile buyer scrolls through either Personalize or Amount to the end of the rendered page content
@@ -150,13 +150,25 @@ The bottom action bar SHALL stay in view while buyers use Amount on desktop or a
 - **AND** opening the enlarged preview leaves its zoom and close controls unobstructed
 - **AND** scrolling past the constructor moves the bar out of view; scrolling back restores it on the applicable steps
 
+#### Scenario: Dock the action bar at the end of the constructor
+- **WHEN** the bar floats over content on desktop Amount or any mobile step
+- **THEN** a subtle shadow separates it from the content behind it
+- **WHEN** the bar reaches its place at the end of the constructor
+- **THEN** only the top line remains, without a shadow, until the bar floats over content again
+
 ### Requirement: Shared responsive layout across storefronts
 
-Petsies and Budsies SHALL use one responsive layout for all three steps, including product and price spacing, section dividers, the fixed bar and its button width. Amount product photos SHALL scale proportionally with the available product card width. Design thumbnails SHALL preserve the proportions of the artwork on both storefronts. Each storefront SHALL retain its colors, typography, control styling, artwork, marketing and promotions even where they differ slightly from the mockup.
+Petsies and Budsies SHALL share the [approved layout](../../mockups/gift-card-personalization.html) for product and price spacing, dividers, the fixed bar and its button width. Amount SHALL show two products per row from about 560 px of page width and one below that. Photos and design thumbnails SHALL keep their proportions. Each store SHALL retain its colors, typography, control styling, artwork, marketing and promotions.
 
 #### Scenario: Compare products at different widths
 - **WHEN** a buyer narrows or widens the Amount form within the desktop grid or the stacked mobile layout
-- **THEN** product photos resize with their cards without distortion, and names, descriptions and prices remain readable without clipping, overlap or horizontal scrolling
+- **THEN** each photo takes 35% of the product card's inner width up to 120 px at the default text size, about 80 px in the desktop grid and 100–110 px on a typical phone
+- **AND** names, descriptions and prices remain readable without clipping, overlap or horizontal scrolling
+
+#### Scenario: Browse products on a tablet
+- **WHEN** the page is 768 px wide and the preview and form are stacked
+- **THEN** the product grid still shows two cards per row, with a lone final product spanning the row
+- **AND** narrowing the page below 560 px stacks the products in reading order
 
 #### Scenario: Desktop product groups
 - **WHEN** a buyer opens gift selection on desktop
@@ -165,7 +177,7 @@ Petsies and Budsies SHALL use one responsive layout for all three steps, includi
 - **AND** each Petsies group still shows four products in two rows
 
 #### Scenario: Mobile actions on both steps
-- **WHEN** a buyer uses Amount and Delivery on either storefront on a narrow screen
+- **WHEN** a buyer uses Amount and Delivery on either storefront below 560 px of page width
 - **THEN** products stack in reading order and the fixed bar shows the value or placeholder and the current step's action with the same sizing rules on both stores
 - **AND** the value and action fit without clipping, and neither the form nor the summary repeats the bar's button
 
@@ -203,7 +215,7 @@ Petsies SHALL use the shared constructor layout and standard form controls in Pe
 - **AND** the figure uses all eligible upgrades for the current variant in the display currency, regardless of quantity or selection; only selected upgrades enter the breakdown
 
 #### Scenario: Narrow screen
-- **WHEN** a buyer uses any step on a phone
+- **WHEN** a buyer uses any step on a phone below 560 px of page width
 - **THEN** the cards stack in reading order and long names, variant descriptions and design titles wrap without clipping or horizontal page scrolling
 - **AND** the bar contains the only primary action and leaves all fields and page content reachable
 
@@ -224,22 +236,45 @@ On all three steps Petsies SHALL render a Christmas hero above the constructor a
 
 ## ADDED Requirements
 
+### Requirement: Consistent spacing across the three steps
+
+Both stores SHALL use the [mockup's spacing scale](../../mockups/gift-card-personalization.html) across all steps. At the default text size, labels SHALL sit 4 px from their controls, headings 8 px from help text and 16 px from controls. Sections and the form's primary action SHALL be separated by 32 px. Desktop columns SHALL be 40 px apart.
+
+#### Scenario: Enter personal details
+- **WHEN** a buyer views the design picker and fields on Personalize
+- **THEN** design thumbnails are 16 px apart on desktop and 8 px apart in the compact phone picker
+- **AND** fields in one group have 24 px from one underline to the next label, including the space for a one-line error
+
+#### Scenario: Compare options and read the breakdown
+- **WHEN** a buyer compares product cards, selects delivery options or reviews a calculation
+- **THEN** cards and options in a list are 16 px apart, with 16 px inside cards and 24 px inside the surrounding desktop panels
+- **AND** rows within one list, including the Amount breakdown and expanded Delivery estimate, are 8 px apart
+
+### Requirement: Mobile step titles share a row with Back
+
+On phones and tablets, both stores SHALL use the theme's phone heading size (22 px at default text size) for step titles. Personalize SHALL keep its centered store-specific title. Where Back is available it SHALL sit beside the left-aligned step title.
+
+#### Scenario: Read the current step on a phone
+- **WHEN** a buyer moves from Personalize to Amount and then Delivery on a 390 px phone
+- **THEN** Personalize has no Back button, and Back appears to the left of “Gift card amount” and “Send your gift card” on their respective steps
+- **AND** each of those two titles fits on the same line as Back without clipping or overlap
+
 ### Requirement: Full-size printing guide
 
-The guide SHALL match the size and reading order of the [ticket's printing guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) wherever it opens. It SHALL show the introduction, home instructions, numbered photo-print steps, practical tip and distinct nearby and online link groups in one readable view. The complete content SHALL remain reachable on short screens.
+The guide SHALL match the desktop size and reading order of the [ticket's printing guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html). It SHALL show the introduction, home instructions, numbered photo-print steps, practical tip and distinct nearby and online link groups in one readable view. The complete content SHALL remain reachable on short screens.
 
 #### Scenario: Read the full guide on desktop or phone
 - **WHEN** a buyer opens “How to print your card” from Personalize, Amount, buyer delivery or `/giftcards/#printing`
-- **THEN** the guide opens at the beginning, about 590 px wide on a roomy desktop and nearly the full screen width on a phone
+- **THEN** the guide opens at the beginning, about 590 px wide on a roomy desktop and full screen on phones and tablets
 - **AND** the buyer can scroll through every section and use the links and close control without horizontal scrolling, clipping or interference from the constructor bar
 - **AND** no method selector, collapsed instructions or second dialog stands between the buyer and the photo-print section
 
-### Requirement: Mobile dialogs fit the screen
+### Requirement: Full-screen dialogs on phones and tablets
 
-On both stores the enlarged card and the printing guide SHALL fit the phone screen with equal side margins, including when they fill the width. The dialog header and body SHALL align, with no exposed strip of the page on the right.
+In the storefront's mobile layout below 1024 px, the enlarged card dialog and the printing guide SHALL fill the visible screen edge to edge on both stores. The header and body SHALL align without outer gaps or exposed page content.
 
-#### Scenario: Open and use either dialog on a phone
-- **WHEN** a buyer opens View larger or How to print your card on a phone
+#### Scenario: Open and use either dialog on a phone or tablet
+- **WHEN** a buyer opens View larger or How to print your card on a phone or tablet
 - **THEN** the dialog stays aligned while the buyer scrolls the guide or zooms and pans the card
 - **AND** the close control remains reachable and the page does not scroll sideways
 
@@ -252,7 +287,7 @@ On both stores the card panel SHALL stay to the left of the desktop form through
 - **THEN** the visible artwork is about 495 px wide, excluding the surrounding panel, and about 330 px high for a standard 3:2 design
 - **WHEN** the buyer uses a tablet or phone in the storefront's narrow layout
 - **THEN** the preview and form stack so neither is squeezed into a narrow desktop column; the card is full width on Personalize and Delivery and compact on Amount
-- **AND** on a 390 px phone the visible card is about 354, 110 and 354 px wide respectively
+- **AND** on a 390 px phone with 24 px side margins the visible card is about 342, 106 and 342 px wide respectively, with the compact card using 31% of the row
 
 #### Scenario: Switch between card shapes
 - **WHEN** the buyer switches from a standard design to a wider design at the same preview width
@@ -260,7 +295,7 @@ On both stores the card panel SHALL stay to the left of the desktop form through
 
 #### Scenario: Long desktop form
 - **WHEN** a buyer scrolls through designs, products or delivery controls with room for the panel
-- **THEN** only the card and its associated links stay alongside the form; the Amount calculation follows its form and the Delivery review precedes its form, both scrolling with the page
+- **THEN** only the card and its associated links stay in view on the left; the Amount breakdown follows the form in the right column and the Delivery review precedes its form in that column, both scrolling with the page
 - **AND** on Amount the value or placeholder and the only Next button remain in the bottom bar
 
 #### Scenario: Short desktop window

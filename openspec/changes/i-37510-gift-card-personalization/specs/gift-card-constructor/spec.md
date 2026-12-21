@@ -695,7 +695,13 @@ Personalize SHALL show all product 740 designs as named thumbnails without a cou
 
 ### Requirement: Amount choices and estimate guidance
 
-Both stores SHALL show the amount choices directly, with no additional budget subheading, and introduce the product calculator with “Pick a product to estimate the total.” The optional upgrades section SHALL explain that the cost goes on the card and the recipient chooses upgrades when ordering. Amount SHALL show the calculation once, without a second coverage explanation below the card.
+Both stores SHALL title Amount “Gift card amount” and show the two ways to set the value under parallel headings. The optional upgrades section SHALL explain that the cost goes on the card and the recipient chooses upgrades when ordering. Amount SHALL show the calculation once, without a second coverage explanation below the card.
+
+#### Scenario: Identify both ways to set the amount
+- **WHEN** a buyer first opens Amount on either store
+- **THEN** “Choose an amount” appears above the presets and Other amount and gives that group its accessible name
+- **AND** “Or pick a product to estimate the total” appears above the visible product choices at the same heading level
+- **AND** neither group has a selection and Next remains disabled
 
 #### Scenario: Compare a preset with a product estimate
 - **WHEN** a buyer opens Amount and selects a product with upgrades
@@ -733,9 +739,8 @@ On both stores, Personalize and Amount SHALL always offer exactly one “How to 
 
 #### Scenario: Understand who prints the card
 - **WHEN** a buyer opens the guide from any available link or directly at `/giftcards/#printing`
-- **THEN** the introduction begins: Choose “Email it to me” at delivery. After checkout, we’ll email you links to a personalized PDF and a high-resolution 4 × 6 PNG.
-- **AND** the introduction ends by telling buyers in plain language that they can print the card themselves at home or at a photo shop
-- **AND** apart from that ending and the two “high-resolution 4 × 6 PNG” references, the wording, order, sections and links match the [ticket guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html)
+- **THEN** the [approved introduction](../../mockups/gift-card-personalization.html#guide) reads: Choose “Email it to me” at delivery. After checkout, we’ll email you links to a personalized PDF and a high-resolution 4 × 6 PNG to print at home or at a photo shop.
+- **AND** apart from this introduction and the PNG reference in the first photo-print step, the wording, order, sections and links match the [ticket guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html)
 
 #### Scenario: Print at home
 - **WHEN** a buyer reads “Print at home”

@@ -16,7 +16,7 @@ Both brands run the app's `petsies-theme` branch. Implement the step layout, val
 
 Each theme's `pages/GiftCardConstructor.vue` selects the existing `ConstructorConfig` from the app's `helpers/petsies-constructor-config.ts` or `helpers/budsies-constructor-config.ts`. Keep product definitions and grouping, copy, `memorialEnabled`, `upgradeMode`, `preferenceFor`, `ratesUpgradeSku`, `recipientCalendarCheck` and `kitSku` there. Reuse the configured individual and grouped upgrade controls. Common steps need no brand checks. Keep translations, inherited colors and fonts, artwork, marketing slots and the seasonal kit content in the theme.
 
-Reuse the existing theme controls and styles. Limit style changes to the new interactions, changed layout or a material usability or accessibility difference. Keep minor differences in colors, typography, spacing and control appearance from the mockup. The card itself continues to use Magento's exported design fonts.
+Reuse the existing theme controls, colors and fonts. Apply the approved spacing, heading sizes and responsive layout in the shared constructor. The card itself continues to use Magento's exported design fonts.
 
 ### Keep the draft in the mounted page
 
@@ -38,21 +38,23 @@ Move the existing keepsake preference filter into the page's checkbox update. On
 
 Separate the picker from `ConstructorPreviewPanel`. Place `ConstructorPreview` in one responsive preview area outside the step switch. Keep its exported dimensions, fitting, glyph notes, sample code, value placeholder and image sources. Render the visible thumbnails with Personalize and reuse `useDesignImagePreload` for speculative work after load. The companion theme's `gift-card-design-images` spec distinguishes visible requests from speculation. Never wait for preload completion.
 
-Keep the desktop card panel on the left. Only the card and its links stay in view. Place the Amount calculation after the form and the Delivery review before its form, so both scroll with the page. Follow the storefront's existing transition to stacked content so tablet buyers see the full, compact and full card in step order.
+Keep the desktop card panel on the left. Only the card and its links stay in view. In the right column, place the Amount breakdown after the form and the Delivery review before its form. Both scroll with the page. At 1366 × 768 the header and Amount bar leave about 500 px for the panel; putting the breakdown under the card would require about 750 px. Below 1024 px stack the preview and form, keeping the full, compact and full card in step order.
 
 Measure the [preview size](specs/gift-card-page-presentation/spec.md#requirement-card-stays-available-for-review) by the visible artwork. Keep the standard card at about 495 × 330 px wherever it fits. Use the exported template proportions from first render and when switching designs. In shorter desktop windows shrink the card proportionally so the panel and links fit below the header and above the Amount bar when present. In very short windows (below about 570 px in the mockup), restore full size and scroll the panel with the page.
 
-Use one primary action per step with the same handler across layouts. On desktop, place it at the end of Personalize and Delivery and in the bottom bar on Amount. On mobile the bottom bar holds the only primary action on every step. Keep the bar within the constructor so it leaves Reviews and FAQ clear.
+Use one primary action per step with the same handler across layouts. On desktop, place it at the end of Personalize and Delivery and in the bottom bar on Amount. On mobile the bottom bar holds the only primary action on every step. Keep the bar within the constructor. Show its top line throughout and its shadow only while floating. Use the end of the constructor to distinguish floating from docked, as in the [mockup](mockups/gift-card-personalization.html). Keep the bar clear of the seasonal kit and marketing sections.
 
-Open an accessible enlarged view on demand using the existing `SfModal` pattern, the same preview props and a scrollable surface with zoom controls. Scale the rendered design as a unit, retain the same image variant and return focus on close. On phones, align the header and body of both the enlarged view and printing guide with equal space on each side. Keep zooming and panning inside the enlarged view.
+Open an accessible enlarged view on demand using the existing `SfModal` pattern, the same preview props and a scrollable surface with zoom controls. Scale the rendered design as a unit, retain the same image variant and return focus on close. Use the storefront's full-screen modal layout for the enlarged card and guide on phones and tablets. Keep zooming and panning inside the enlarged view.
 
 ### Keep related controls together and lists usable
 
-Use the storefront's spacing and sizing consistently across all steps. Keep labels and help close to their fields, allow for inline errors and group calculation rows more tightly than separate sections. Size calculator photos with the available product card width so the text and prices stay readable. Keep the country, US state and time-zone lists clear of their enclosing panels and the action bar. Preserve search and keyboard selection, including for options reached by scrolling.
+Use the theme's existing spacers for the [shared spacing scale](specs/gift-card-page-presentation/spec.md#requirement-consistent-spacing-across-the-three-steps). Count reserved error space once within each field gap. Group the cost rows together on Amount and in Delivery details. On phones and tablets use the theme's 1.375rem heading size. Keep Personalize centered and put Back beside the title on Amount and Delivery.
+
+Keep two products per row down to 560 px of page width, even when the preview stacks above the form. Below that, show one per row. Use 35% of the product card's inner width for the photo, capped at 7.5rem. Keep the country, US state and time-zone lists clear of their enclosing panels and the action bar. Preserve search and keyboard selection, including for options reached by scrolling.
 
 ### Make shipping and tax one choice
 
-Show presets and Other amount directly without the extra budget subheading. Introduce the visible groups in `ConstructorSelection` with “Pick a product to estimate the total.” Share one translated upgrade explanation across both upgrade modes, using the existing recipient-name interpolation. Keep inactive inputs and preferences in `useConstructor`; only the active choice contributes. Use one initially true inclusion ref. When on, reuse the existing Vuex rate entries, weighted keys, country and optional state, tax rates and rate feedback unchanged.
+Set the Amount title to “Gift card amount” in `useConstructorCopy`. In `ConstructorSelection`, use “Choose an amount” as the visible and accessible label for presets and Other amount. Give “Or pick a product to estimate the total” the same heading level. Share one translated upgrade explanation across both upgrade modes, using the existing recipient-name interpolation. Keep inactive inputs and preferences in `useConstructor`; only the active choice contributes. Use one initially true inclusion ref. When on, reuse the existing Vuex rate entries, weighted keys, country and optional state, tax rates and rate feedback unchanged.
 
 Both stores use the Petsies separate shipping and tax rows. Remove the redundant combined `shippingDisplay` path and use `shippingCents` and `taxCents` separately in hints and summaries, including zero tax. Supply both label keys on Budsies. Show the breakdown once on Amount without a coverage note below the value. On Delivery use one disclosure for calculated amounts on both screen sizes: the product and quantity summary opens the existing breakdown with upgrade and destination details. Keep the store balance explanation outside the disclosure.
 
@@ -70,13 +72,9 @@ Default `emailToMe` to true. Keep “Who should get the gift card email?” unch
 
 Use one dialog in the shared constructor. Always show “How to print your card” once in the note under the card on Personalize and among the card’s links on Amount, including during edits. The guide starts by asking buyers to choose Email it to me. On Delivery, show the link only below Your email while `emailToMe` is true. Keep it out of the Delivery preview for both destinations. Open the same dialog for `/giftcards/#printing` via `useRoute()` after mount. The fragment carries no personal data.
 
-Use the [ticket mockup's guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) as the reference for size, wording and section order. Say “high-resolution 4 × 6 PNG” in the introduction and first photo-print step. End the introduction by explaining in plain language that buyers print the card themselves at home or at a photo shop. Magento already generates PNG images, so no JPEG conversion is needed. Use the same translation keys for every entry point. Always include the introduction, home PDF instructions, four photo-print steps, price and pickup tip, nearby searches and online ordering links. Keep Google Maps searches separate from online orders at CVS Photo and Walgreens Photo. External links carry no card data.
+Use the [approved guide](mockups/gift-card-personalization.html#guide) with its introduction ending “PNG to print at home or at a photo shop.” Keep “high-resolution 4 × 6 PNG” in the introduction and first photo-print step. Magento already generates PNG images, so no JPEG conversion is needed. Use the same translation keys for every entry point. Always include the introduction, home PDF instructions, four photo-print steps, price and pickup tip, nearby searches and online ordering links. Keep Google Maps searches separate from online orders at CVS Photo and Walgreens Photo. External links carry no card data.
 
 The guide needs no feature flag, email detection or alternate wording. #37512 can link to the same guide and supply the files without changing the storefront.
-
-## Pending UX approval
-
-The final wording of the introduction is open. A heading for fixed amounts, a smaller desktop product photo size, moving the Amount calculation below the desktop preview, changing the docked bar shadow and putting smaller mobile titles beside Back are proposals. Keep the existing layout decisions above until UX approves a revision.
 
 ## Risks / Trade-offs
 
