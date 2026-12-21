@@ -115,7 +115,7 @@
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, PropType, ref, shallowRef, watch } from 'vue';
+import { computed, defineComponent, onBeforeUnmount, onMounted, PropType, ref, shallowRef, watch } from 'vue';
 import { ValidationObserver, ValidationProvider } from 'vee-validate';
 import { SfInput } from '@storefront-ui/vue';
 import { useI18n } from '@vue-storefront/core/application-services';
@@ -201,16 +201,8 @@ export default defineComponent({
       return validateAndGoToFirstError();
     }
 
-    async function focusRecipient () {
-      await nextTick();
-      const input = recipientAnchor.value?.querySelector('input');
-      input?.focus({ preventScroll: true });
-      input?.scrollIntoView({ block: 'center' });
-    }
-
     return {
       validate,
-      focusRecipient,
       messageLimit: MESSAGE_LIMIT,
       recipientModel: field('recipient'),
       senderModel: field('sender'),

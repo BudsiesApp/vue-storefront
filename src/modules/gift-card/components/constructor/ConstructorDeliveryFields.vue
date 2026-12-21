@@ -347,13 +347,7 @@ export default defineComponent({
   }
 
   ._guide-link {
-    display: inline-flex;
-    color: var(--gift-card-accent);
-    font: inherit;
-    font-size: 0.875rem;
-    font-weight: var(--font-bold);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    @include constructor-text-link;
   }
 
   ._delivery {

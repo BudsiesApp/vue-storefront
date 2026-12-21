@@ -57,7 +57,6 @@
 
       <p
         v-if="!ready"
-        ref="catalogAlert"
         class="_error"
         role="alert"
       >
@@ -157,8 +156,6 @@
               :charges-note="chargesNote"
               :rounding-note="roundingNote"
               :amount-only-note="amountOnlyNote"
-              :open="detailsOpen"
-              @toggle="detailsOpen = $event"
               @edit="editAmount"
             />
 
@@ -270,10 +267,8 @@ export default defineComponent({
     const copy = useConstructorCopy(props.config, state);
     useDesignImagePreload(state.designs, { memorialFirst: props.config.memorialEnabled });
     const root = ref<HTMLElement | null>(null);
-    const catalogAlert = ref<HTMLElement | null>(null);
-    const personal = ref<{ validate: () => Promise<boolean>; focusRecipient: () => void } | null>(null);
+    const personal = ref<{ validate: () => Promise<boolean> } | null>(null);
     const deliveryFields = ref<{ onSubmit: () => Promise<void> } | null>(null);
-    const detailsOpen = ref(false);
     const guideOpen = ref(false);
     let guideOpener: HTMLElement | null = null;
     const zoomOpen = ref(false);
@@ -450,11 +445,9 @@ export default defineComponent({
       selection,
       deliveryValue,
       root,
-      catalogAlert,
       personal,
       deliveryFields,
       submit,
-      detailsOpen,
       guideOpen,
       zoomOpen,
       showZoom,
@@ -509,7 +502,7 @@ $amount-bar-height: 5.375rem;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 1.5rem;
+    gap: 2rem;
   }
 
   ._stepper {
@@ -608,11 +601,6 @@ $amount-bar-height: 5.375rem;
     grid-column: 2;
     line-height: 1.2;
     text-align: center;
-    text-wrap: balance;
-  }
-
-  ._back:not(:first-child) ~ ._step-title {
-    grid-column: 2;
   }
 
   ._intro {
@@ -729,21 +717,21 @@ $amount-bar-height: 5.375rem;
 
     ._heading {
       align-items: stretch;
-      gap: var(--spacer-base);
+      gap: var(--spacer-lg);
     }
 
     ._stepper {
       justify-content: center;
-      gap: 0.5rem;
+      gap: 0.625rem;
     }
 
     ._step-button {
-      gap: 0.5rem;
+      gap: 0.625rem;
       font-size: 0.875rem;
     }
 
     ._step-label {
-      max-width: 5.5rem;
+      max-width: 5.25rem;
     }
 
     ._step-circle {
@@ -754,7 +742,7 @@ $amount-bar-height: 5.375rem;
     }
 
     ._step-line {
-      width: 1.25rem;
+      width: 1.875rem;
     }
 
     ._title-row {

@@ -763,9 +763,7 @@ $stepper-sign-weight: 2px;
   }
 
   ._box {
-    @include constructor-card;
-
-    overflow: hidden;
+    @include constructor-switch-box;
   }
 
   ._switch-row {
@@ -782,48 +780,7 @@ $stepper-sign-weight: 2px;
     font-weight: var(--font-bold);
   }
 
-  ._switch-input {
-    position: absolute;
-    opacity: 0;
-    width: 1px;
-    height: 1px;
-  }
-
-  ._switch {
-    position: relative;
-    flex: none;
-    width: 3.25rem;
-    height: 1.75rem;
-    border-radius: 1.75rem;
-    background: $constructor-border;
-    transition: background-color 0.2s;
-
-    &::after {
-      position: absolute;
-      top: 0.1875rem;
-      left: 0.1875rem;
-      width: 1.375rem;
-      height: 1.375rem;
-      border-radius: 50%;
-      background: var(--c-white);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-      content: '';
-      transition: transform 0.2s;
-    }
-  }
-
-  ._switch-input:checked + ._switch {
-    background: var(--gift-card-accent);
-
-    &::after {
-      transform: translateX(1.5rem);
-    }
-  }
-
-  ._switch-input:focus-visible + ._switch {
-    outline: 2px solid var(--gift-card-accent);
-    outline-offset: 2px;
-  }
+  @include constructor-switch;
 
   ._destination-fields,
   ._off-note {

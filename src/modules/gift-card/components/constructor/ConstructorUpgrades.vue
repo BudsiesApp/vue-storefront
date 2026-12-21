@@ -119,20 +119,15 @@ export default defineComponent({
 
 $upgrade-thumbnail-size: 4rem;
 $upgrade-thumbnail-mobile-size: 3rem;
-$switch-width: 3.25rem;
-$switch-height: 1.75rem;
-$switch-mobile-width: 2.75rem;
-$switch-mobile-height: 1.5rem;
-$switch-off: $constructor-border;
 
 .constructor-upgrades {
   @include constructor-form;
 
   ._box {
-    @include constructor-card;
-
-    overflow: hidden;
+    @include constructor-switch-box;
   }
+
+  @include constructor-switch;
 
   ._switch-row {
     position: relative;
@@ -195,48 +190,9 @@ $switch-off: $constructor-border;
     white-space: nowrap;
   }
 
-  ._switch-input {
-    grid-area: switch;
-    position: absolute;
-    opacity: 0;
-    width: 1px;
-    height: 1px;
-  }
-
+  ._switch-input,
   ._switch {
     grid-area: switch;
-    position: relative;
-    width: $switch-width;
-    height: $switch-height;
-    border-radius: $switch-height;
-    background: $switch-off;
-    transition: background-color 0.2s;
-
-    &::after {
-      position: absolute;
-      top: 0.1875rem;
-      left: 0.1875rem;
-      width: calc(#{$switch-height} - 0.375rem);
-      height: calc(#{$switch-height} - 0.375rem);
-      border-radius: 50%;
-      background: var(--c-white);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-      content: '';
-      transition: transform 0.2s;
-    }
-  }
-
-  ._switch-input:checked + ._switch {
-    background: var(--gift-card-accent);
-
-    &::after {
-      transform: translateX(calc(#{$switch-width} - #{$switch-height}));
-    }
-  }
-
-  ._switch-input:focus-visible + ._switch {
-    outline: 2px solid var(--gift-card-accent);
-    outline-offset: 2px;
   }
 
   @include for-mobile {
@@ -254,20 +210,6 @@ $switch-off: $constructor-border;
 
     ._upgrade-image {
       width: $upgrade-thumbnail-mobile-size;
-    }
-
-    ._switch {
-      width: $switch-mobile-width;
-      height: $switch-mobile-height;
-
-      &::after {
-        width: calc(#{$switch-mobile-height} - 0.375rem);
-        height: calc(#{$switch-mobile-height} - 0.375rem);
-      }
-    }
-
-    ._switch-input:checked + ._switch::after {
-      transform: translateX(calc(#{$switch-mobile-width} - #{$switch-mobile-height}));
     }
   }
 }

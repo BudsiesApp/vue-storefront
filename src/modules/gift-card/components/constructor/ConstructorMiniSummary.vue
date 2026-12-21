@@ -16,8 +16,6 @@
     <details
       v-if="rows.length"
       class="_estimate"
-      :open="open"
-      @toggle="$emit('toggle', $event.target.open)"
     >
       <summary class="_estimate-summary">
         <span class="_estimate-copy">
@@ -77,8 +75,7 @@ export default defineComponent({
     rows: { type: Array as PropType<SummaryRow[]>, default: () => [] },
     chargesNote: { type: String, default: '' },
     roundingNote: { type: String, default: '' },
-    amountOnlyNote: { type: String, default: '' },
-    open: { type: Boolean, default: false }
+    amountOnlyNote: { type: String, default: '' }
   }
 });
 </script>
