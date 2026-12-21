@@ -288,6 +288,34 @@ describe('Petsies Gift card constructor page: memorial answer', () => {
     wrapper.destroy();
   });
 
+  it('recalculates the Delivery estimate after a direct card edit changes the memorial selection', async () => {
+    const wrapper = await renderAmountPage(profile);
+    await chooseRadio(wrapper, 'product', 'forevers_16');
+    await answer(wrapper, 'yes');
+    await preference(wrapper, 'memoryPocket').setChecked();
+    const withKeepsake = (wrapper.vm as any).amount;
+    await openDelivery(wrapper);
+    const mini = () => wrapper.find('.constructor-mini-summary');
+    expect(mini().text()).toContain('Memory Pocket');
+    await wrapper.find('[data-edit-card]').trigger('click');
+    await flush();
+    await wrapper.find('input[name=constructor-memorial]').setChecked(false);
+    await wrapper.find('[data-next]').trigger('click');
+    await flush();
+    expect(stepOf(wrapper)).toBe(3);
+    expect((wrapper.vm as any).amount).toBeLessThan(withKeepsake);
+    expect(mini().text()).not.toContain('Memory Pocket');
+    expect(mini().find('._value-amount').text()).toBe('$' + ((wrapper.vm as any).amount / 100).toFixed(2));
+    await wrapper.find('[data-edit-card]').trigger('click');
+    await flush();
+    await wrapper.find('input[name=constructor-memorial]').setChecked(true);
+    await wrapper.find('[data-next]').trigger('click');
+    await flush();
+    expect(mini().text()).not.toContain('Memory Pocket');
+    expect((wrapper.vm as any).amount).toBeLessThan(withKeepsake);
+    wrapper.destroy();
+  });
+
   describe('design selection', () => {
     const interleaved = () => {
       mockGetters['product/getProductBySkuDictionary'] = designs([

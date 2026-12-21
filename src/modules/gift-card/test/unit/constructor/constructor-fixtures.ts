@@ -417,8 +417,9 @@ export const profiles: StoreProfile[] = [
 
 export const profileCases = profiles.map(profile => [profile.name, profile] as const);
 
-export async function renderPage (profile: StoreProfile = profiles[0]) {
+export async function renderPage (profile: StoreProfile = profiles[0], attachTo?: HTMLElement) {
   const wrapper = mount(ConstructorPage, {
+    attachTo,
     propsData: { config: profile.config },
     mocks: { $t: (key: string, vars: any = {}) => mockI18n.t(key, vars) }
   });
