@@ -6,7 +6,7 @@ Both `/giftcards/` pages mount `ConstructorPage.vue` from `src/modules/gift-card
 
 ## Goals / Non-Goals
 
-Keep one shared flow and one source of truth for the selected design and USD amount. Preserve the existing catalog, store differences, currency conversion, prefill, date rules, image renderer and cart transport. No new route, persistent draft, dependency, product configuration, backend or email work. The guide explains printing. Leave file generation, PDF attachment settings and email links unchanged. There is no download screen.
+Keep one shared flow and one source of truth for the selected design and USD amount. Preserve the existing catalog, store differences, currency conversion, prefill, date rules, image renderer and cart transport. Magento's companion change extends builder choice storage. No new route, persistent draft, dependency, product configuration or email work. The guide explains printing. Leave file generation, PDF attachment settings and email links unchanged. There is no download screen.
 
 ## Decisions
 
@@ -62,11 +62,15 @@ Remove the rounding row from `useConstructorSummary`. When `roundingCents` is po
 
 When off, call `constructorValuation` with the same item, active upgrades and quantity but zero shipping and both tax rates zero, before checking rate availability. This uses the existing cent math and $5 ceiling. Suppress destination inputs, fee rows, stale loading/errors and hints via the same inclusion ref in selection, `useConstructorSummary` and `useConstructorCopy`. Keep country and state for re-enabling. Existing background rate requests can complete; they cannot affect an excluded calculation. The active valuation supplies the preview and payload in USD and the converted summary, bar and recap. Preserve the distinction between an intentional exclusion and unavailable included rates.
 
-### Keep the cart contract
+### Save the active choices on each card
 
-`makeBuilderChoices` requires `shipping_country`. Restored lines with these choices always claim shipping coverage in cart and checkout. Call it only for a product estimate with shipping and tax included. With both excluded, retain the product breakdown locally through Delivery and submit exactly the same options as an Other amount card of that rounded value. Omit `budsies_gift_card_builder_choices` entirely. This keeps the cart, order and gift card email amount-only, with no estimated product, quantity or upgrades recorded. Keep the Petsies answer independent of that decision. Continue using `makeConstructorCardOptions` and one `cart/addItem` for quantity one; preserve the current response handling. `vsf-capybara` renders the [cart labels](specs/gift-card-cart-presentation/spec.md) from saved options.
+Use the existing `budsies_gift_card_builder_choices` attribute for the [submission contract](specs/gift-card-constructor/spec.md#requirement-one-gift-card-through-existing-cart-flow). Map `emailToMe` directly to `email_to` (`buyer` or `recipient`). For a preset or Other amount, send just that member, even with remembered product inputs. For a calculated amount, extend `makeBuilderChoices` with the role and `include_shipping_and_tax` from `includeCharges`. Keep the existing SKU, quantity, ordered codes and country. The country can be the retained default when excluded and does not imply coverage. Never infer inclusion from the charge amount: included tax can be zero.
 
-Default `emailToMe` to true. Keep “Who should get the gift card email?” unchanged. Use the recipient name in “Email it to {name}”, the recipient email and timing controls and the balance explanation. Keep separate address refs with only the active provider mounted at the same position. Keep the recipient's schedule in memory. Derive effective scheduling from direct delivery and the selected timing; apply it to visible validation, Christmas cutoff checks and Amasty options alike. For the buyer send only the buyer-entered address as the card destination with immediate timing. Neither comparing addresses nor adding a cart flag is necessary.
+Represent delivery-only and product choices separately in `GiftCardBuilderChoices`, allowing the original product shape on reads. Extend `giftCardBuilderChoicesIdentity` in a fixed order for supplied members, preserving explicit `false` and the existing identity for older cards. Reuse the current cart option forwarding, quantity-only updates, independent Petsies answer, `makeConstructorCardOptions` and one `cart/addItem` for quantity one. The VSF API update and pull routes pass through the complete cart item. Magento owns persistence through order conversion.
+
+In `getGiftCardDetails`, derive coverage only from a saved product. Supply the country for display unless the flag is explicitly false. This preserves legacy product coverage. Both themes use that result for [cart and checkout](specs/gift-card-cart-presentation/spec.md), keeping the role private and upgrade names in cart only. Remove `amountOnlyNote` from the Delivery review; retain the exclusion indication and single balance explanation. These rules supersede the mockup's amount-only note, sample cart and annotations about discarding choices.
+
+Default `emailToMe` to true. Keep “Who should get the gift card email?” unchanged. Use the recipient name in “Email it to {name}”, the recipient email and timing controls and the balance explanation. Keep separate address refs with only the active provider mounted at the same position. Keep the recipient's schedule in memory. Derive effective scheduling from direct delivery and the selected timing; apply it to visible validation, Christmas cutoff checks and Amasty options alike. For the buyer send only the buyer-entered address as the card destination with immediate timing. The recorded choice never overrides the active address or schedule.
 
 ### Offer one full-size printing guide where buyers can use it
 
@@ -78,10 +82,9 @@ The guide needs no feature flag, email detection or alternate wording. #37512 ca
 
 ## Risks / Trade-offs
 
-- After submission a calculation excluding shipping and tax is indistinguishable from an equivalent amount-only gift. Review of the estimate ends at Delivery. Calculations including both charges retain their full builder data.
-- The current recipient-oriented email also goes to buyers choosing their own address. It delivers the code. Buyer-specific templates, saved destination choice and print links belong to #37512.
+- The current recipient-oriented email also goes to buyers choosing their own address. It delivers the code. #37512 will use the saved choice for template selection and supply print links. Older cards without a choice keep the existing recipient email.
 - The operator accepted a temporary mismatch for independent release. Production emails link a PNG showing the redeemable code and PDF attachments are off. A buyer who sends today's PNG to a shop exposes the code to anyone who can see it. #37512 supplies the home-print PDF with the code and the 4 × 6 photo-print PNG with a blank code line.
 
 ## Migration Plan
 
-Pair the app's `37510-gift-card-personalization` branch off `petsies-theme` with the matching `vsf-capybara` branches suffixed `-petsies` and `-budsies` targeting their respective themes. CI selects companion theme PRs by ticket number; payment stays on `optimuspro`. Leave gitlinks untouched. Release each storefront with its matching theme independently of #37512. To roll back, restore the previous app and theme revisions together. No data migration is needed.
+Pair the app's `37510-gift-card-personalization` branch off `petsies-theme` with the matching `vsf-capybara` branches suffixed `-petsies` and `-budsies` targeting their respective themes. CI selects companion theme PRs by ticket number; payment stays on `optimuspro`. Leave gitlinks untouched. Release compatible Magento storage first, then the app with its themes independently of #37512. During rollback retain support for reading new cards in Magento and the storefront: older readers assume all choices describe products with shipping. No data migration is needed.

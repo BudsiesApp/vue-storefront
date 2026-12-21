@@ -253,12 +253,12 @@ When a selected design is available, its preview SHALL render from Personalize t
 
 ### Requirement: No generated coverage sentence
 
-The constructor SHALL NOT show a generated coverage sentence under the preview, inside the template or elsewhere, nor send `am_giftcard_covers`. Product estimates including shipping and tax SHALL still send structured builder choices.
+The constructor SHALL NOT show a generated coverage sentence under the preview, inside the template or elsewhere, nor send `am_giftcard_covers`. Every submission SHALL send structured builder choices.
 
 #### Scenario: Old template coverage element
 - **WHEN** the selected template has a `covers` element or lacks one
 - **THEN** no generated sentence or outside-template fallback appears
-- **AND** product submission with shipping and tax still carries builder choices
+- **AND** calculated cards carry the selected product and upgrades whether or not the estimate includes shipping and tax
 
 ### Requirement: Conditional card email destination
 
@@ -267,7 +267,12 @@ Delivery SHALL default to “Email it to me” and offer sending to the named re
 #### Scenario: Email to buyer
 - **WHEN** the buyer accepts the default, enters a valid Your email and submits
 - **THEN** the card's Amasty recipient email is the buyer-entered address, without requiring the hidden recipient email
-- **AND** recipient name, sender, message and design are unchanged; the card goes immediately to that address with no schedule or additional delivery-choice attribute
+- **AND** recipient name, sender, message and design are unchanged; the card goes immediately to that address with no schedule and builder choices record `email_to: "buyer"`
+
+#### Scenario: Email to recipient
+- **WHEN** the buyer selects recipient delivery and submits a valid immediate or scheduled card
+- **THEN** builder choices record `email_to: "recipient"` and the Amasty fields carry the active recipient address and selected timing
+- **AND** this holds even when the buyer entered the same address for both choices
 
 #### Scenario: Toggle back and invalid active address
 - **WHEN** the buyer switches to recipient delivery, enters an address, selects Email it to me and then returns to recipient delivery
@@ -331,6 +336,7 @@ Below the gift card value, Delivery SHALL show one sentence explaining that the 
 - **WHEN** a buyer reaches Delivery with a calculated amount
 - **THEN** a single summary identifies the product or variant and quantity and opens the calculation in place without another summary or separate Show calculation control
 - **AND** the details show product and selected upgrade costs, upgrade names and either separate shipping and tax estimates with country and any known US state or an indication that both charges are excluded
+- **AND** Delivery never says that only the amount is added to the cart
 - **AND** when the estimate was rounded up, a single note explains the rounding without adding a cost row
 - **AND** collapsing the details retains the value, edit actions and balance explanation; preset and custom amounts have no calculation disclosure
 
@@ -360,29 +366,61 @@ The delivery question SHALL read “Who should get the gift card email?” The d
 
 ### Requirement: One gift card through existing cart flow
 
-Valid submission SHALL add one virtual product 740 card with the design, names, message, active delivery details and chosen USD custom value. Product estimates including shipping and tax SHALL send sibling builder choices. Presets, Other and estimates excluding shipping and tax SHALL omit builder choices. Successful add SHALL navigate to cart; failures SHALL remain visible with inputs retained.
+Valid submission on either store SHALL add one virtual product 740 card with design, names, message, active delivery details and chosen USD custom value. Every card SHALL send `product_option.extension_attributes.budsies_gift_card_builder_choices` beside `am_giftcard_options` with `email_to` set to `buyer` or `recipient`. Calculated cards SHALL also send product choices and boolean `include_shipping_and_tax`. Success SHALL open the cart; failures SHALL remain visible with inputs retained.
 
 #### Scenario: Product builder choices
-- **WHEN** two upgraded Budsies in the zero-tax $470.00 example are submitted
-- **THEN** cart quantity is 1, custom amount 470 and choices are `CustomBudsie1_bundle`, quantity 2, `["faux_furs","sneak_peek"]`, `US`
+- **WHEN** two upgraded Budsies in the zero-tax $470.00 example are submitted with both charges included
+- **THEN** cart quantity is 1, custom amount 470 and the choices include the active `email_to`, `product_sku: "CustomBudsie1_bundle"`, `quantity: 2`, `upgrade_codes: ["faux_furs","sneak_peek"]`, `shipping_country: "US"` and `include_shipping_and_tax: true` even though estimated tax is zero
 - **AND** commission instead sends `specialtyCommission_bundle`, its quantity/country and `upgrade_codes: []`
 
 #### Scenario: Amount without remembered choices
 - **WHEN** a preset or Other amount is submitted after a product was configured
-- **THEN** that amount is the card value, no builder-choices attribute is sent and rates are not awaited
+- **THEN** that amount is the card value and rates are not awaited
+- **AND** builder choices contain only the active `email_to`, with no SKU, quantity, upgrade list, country or shipping and tax flag
 - **AND** both use `am_giftcard_amount: 0` and `am_giftcard_amount_custom` equal to the selected USD amount, regardless of Magento's preset list
 - **AND** selected design, names, active email, message and delivery use the existing Amasty fields
 
 #### Scenario: Submit an estimate without shipping and tax
 - **GIVEN** Delivery shows the chosen product, quantity, selected upgrades and rounded value with shipping and tax excluded
 - **WHEN** a buyer submits that estimate on either storefront
-- **THEN** the cart, order and gift card email use the personalized amount-only card with the reviewed balance; no estimated product, quantity or upgrades are recorded or shown after submission
-- **AND** no builder choices are sent and neither cart nor checkout shows a Covers row
+- **THEN** the card keeps the reviewed balance and sends the active `email_to`, product or variant SKU, quantity per card, ordered upgrade codes, retained country and `include_shipping_and_tax: false`
+- **AND** the cart and order items keep those choices; the generated card and email show no builder choices
 - **AND** the Petsies memorial answer is still sent independently; Budsies omits it
 
 #### Scenario: Cart rejection
 - **WHEN** the add is rejected by the backend or local cart
 - **THEN** the failure is shown, inputs remain and no cart navigation occurs
+
+### Requirement: Stable cart identity and quantity-only updates
+
+Cards with different amounts, personalization, designs, delivery modes, builder choices or memorial answers SHALL remain distinct. Identity SHALL include the recorded email choice and shipping and tax flag when present. Otherwise-identical scheduled cards MAY merge despite different dates/zones. Cart quantity changes SHALL preserve stored choices, memorial answer, value and schedule.
+
+#### Scenario: Round-trip and distinct choices
+- **WHEN** Magento returns equivalent amount and builder choices with a nonempty date in any format and no scheduling flag
+- **THEN** the card remains one scheduled line; different choices or immediate/scheduled mode remain distinct, and cards without choices remain supported
+
+#### Scenario: Same address or balance with different choices
+- **WHEN** otherwise identical immediate cards use the same address for buyer and recipient delivery, or equal-value calculations differ only in the inclusion flag
+- **THEN** each card matches only its own line after reload without another add, regardless of object key order
+- **AND** an excluded calculation remains distinct from a preset or custom amount of equal value
+
+#### Scenario: Legacy choices remain unchanged
+- **WHEN** a cart returns an older card with four product fields or no choices
+- **THEN** it matches its original line without inferring an email choice or adding a shipping and tax flag
+
+#### Scenario: Accepted scheduled-date merging
+- **WHEN** otherwise-identical scheduled cards differ only by chosen date or zone
+- **THEN** they may merge into one line with one stored date/zone; no new identity discriminator is required
+
+#### Scenario: Existing line quantity update
+- **WHEN** an otherwise identical gift card is added again or its cart quantity changes
+- **THEN** only cart quantity is sent, preserving the stored amount, schedule, answer and all builder choices including any quantity per card
+
+#### Scenario: Memorial answers survive cart reconciliation
+- **WHEN** otherwise identical Petsies cards carry `yes`, `no` and `unanswered` in `product_option.extension_attributes.budsies_gift_card_memorial_answer`
+- **THEN** each matches only its own returned line after reload without another add, including for preset and custom amounts with delivery-only choices and older cards without choices
+- **AND** the cart can name selected memorial upgrades from saved codes, but neither cart nor checkout displays the answer and checkout still omits upgrade names
+- **AND** callers that omit the attribute keep their existing identity and payload
 
 ### Requirement: Message examples are hints only
 
@@ -499,7 +537,7 @@ Each upgrade SHALL start off with its own switch, name, catalog image, per-unit 
 
 #### Scenario: Switch to a product without upgrades
 - **WHEN** the buyer chooses Pajamas, Pet Pillows, Pet Photo Blankets or an amount after selecting upgrades
-- **THEN** no upgrade controls, line, charge or recap names appear; an included product estimate saves an empty upgrade list and amount gifts omit builder choices
+- **THEN** no upgrade controls, line, charge or recap names appear; every product estimate saves an empty upgrade list and amount gifts save only `email_to` in builder choices
 - **AND** returning to an eligible product restores the individual preferences, as does returning from personalization, unless the buyer cleared them
 
 ### Requirement: Petsies gift value and purchase
@@ -510,7 +548,7 @@ Petsies SHALL value 1–5 units of one variant at its price plus selected eligib
 - **WHEN** a buyer adds or removes an upgrade
 - **THEN** taxable goods reflect the selection and included shipping tax uses the applicable base or combined shipping price
 - **AND** one breakdown row shows the combined upgrade cost for all units and disappears when none are selected
-- **AND** the recap names each selected eligible upgrade and estimates with shipping and tax save exactly their codes, once each in display order
+- **AND** the recap names each selected eligible upgrade and every estimate saves exactly their codes, once each in display order
 
 #### Scenario: Two upgraded Forevers with a known state
 - **GIVEN** a Forevers 16" costs $249, Sneak Peek costs $89, shipping for two is $18.95 and the selected US state taxes goods at 11.75% and shipping at zero
@@ -536,7 +574,7 @@ Petsies SHALL value 1–5 units of one variant at its price plus selected eligib
 - **WHEN** the buyer selects $50, $100, $150 or Other amount
 - **THEN** the product is deselected and quantity, destination, shipping, taxes, upgrades and rounding disappear, even if rates failed
 - **AND** Other requires whole USD within the Petsies gift card's inclusive open limits; empty, fractional or out-of-range input shows field feedback and blocks advancement and submission
-- **AND** a valid amount is submitted exactly as a custom amount without builder choices, even after configuring a product
+- **AND** a valid amount is submitted exactly as a custom amount with only `email_to` in builder choices, even after configuring a product
 
 #### Scenario: Product value above the configured limit
 - **WHEN** a calculated value exceeds the Petsies open maximum and Magento rejects the add
@@ -606,7 +644,7 @@ On Petsies only, Personalize SHALL show an initially unchecked optional checkbox
 - **THEN** the preference stays checked even on products without keepsakes, presets and Other amount
 - **AND** Back and Edit preserve the checkbox and gift choice; returning to an eligible product offers the relevant upgrades
 - **AND** submission sends `yes` while checked and `unanswered` after unchecking, including estimates excluding shipping and tax
-- **AND** presets and valid custom amounts stay exact without upgrades or builder choices whatever the answer
+- **AND** presets and valid custom amounts stay exact and carry only `email_to` in builder choices whatever the answer
 
 #### Scenario: Budsies design choices
 - **WHEN** the buyer personalizes or submits any Budsies gift
