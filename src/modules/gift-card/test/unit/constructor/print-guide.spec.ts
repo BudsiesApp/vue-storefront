@@ -1,8 +1,8 @@
 import {
   chooseDelivery,
+  chooseRadio,
   flush,
   fillNames,
-  openDelivery,
   profileCases,
   pressBar,
   renderProductPage,
@@ -13,10 +13,10 @@ import Vue from 'vue';
 
 type Page = Awaited<ReturnType<typeof renderPage>>;
 
-// The ticket mockup's guide, word for word, except for the PNG file in the introduction and first photo-print step.
+// The ticket mockup's guide, word for word, except for the introduction and the PNG file in the first photo-print step.
 const guideText = [
   'How to print your card',
-  'Choose “Email it to me” at delivery. After checkout, we’ll email you links to a personalized PDF and a high-resolution 4 × 6 PNG. You arrange the printing.',
+  'Choose “Email it to me” at delivery. After checkout, we’ll email you links to a personalized PDF and a high-resolution 4 × 6 PNG to print at home or at a photo shop.',
   'Print at home',
   'Open the PDF from your email. Print on US Letter paper at Actual size (100%), then cut along the trim marks. The gift code is already on the card.',
   'Order a 4 × 6 photo print',
@@ -61,7 +61,7 @@ describe.each(profileCases)('Gift card constructor page: printing guide: %s', (_
     expect(guide(wrapper).exists()).toBe(false);
   };
 
-  it('shows the same complete guide from all four entry points and keeps the form state', async () => {
+  it('shows the same complete guide from Personalize, Amount and buyer delivery and keeps the form state', async () => {
     const wrapper = await renderPage(profile);
     await fillNames(wrapper);
     await wrapper.find('#constructor-message').setValue('Merry Christmas');
@@ -71,12 +71,35 @@ describe.each(profileCases)('Gift card constructor page: printing guide: %s', (_
     await check(wrapper);
     await wrapper.findAll('.constructor-selection ._amounts button').at(0).trigger('click');
     await pressBar(wrapper);
-    await check(wrapper);
-    await chooseDelivery(wrapper, 'direct');
+    expect(link(wrapper).element.closest('.constructor-fields')).not.toBeNull();
     await check(wrapper);
     await wrapper.find('[data-edit-card]').trigger('click');
     await flush();
     expect((wrapper.find('#constructor-message').element as HTMLTextAreaElement).value).toBe('Merry Christmas');
+    wrapper.destroy();
+  });
+
+  it('offers no guide link for recipient delivery and restores one below Your email on switching back', async () => {
+    const wrapper = await renderPage(profile);
+    await fillNames(wrapper);
+    await wrapper.find('[data-next]').trigger('click');
+    await flush();
+    await wrapper.findAll('.constructor-selection ._amounts button').at(0).trigger('click');
+    await pressBar(wrapper);
+    await chooseDelivery(wrapper, 'direct');
+    expect(wrapper.findAll('[data-print-guide]')).toHaveLength(0);
+    await chooseRadio(wrapper, 'delivery', 'date');
+    expect(wrapper.findAll('[data-print-guide]')).toHaveLength(0);
+    await chooseDelivery(wrapper, 'self');
+    expect(link(wrapper).element.closest('.constructor-fields')).not.toBeNull();
+    await chooseDelivery(wrapper, 'direct');
+    await wrapper.find('[data-edit-card]').trigger('click');
+    await flush();
+    await check(wrapper);
+    await wrapper.find('[data-next]').trigger('click');
+    await flush();
+    expect(wrapper.find('#constructor-email').exists()).toBe(true);
+    expect(wrapper.findAll('[data-print-guide]')).toHaveLength(0);
     wrapper.destroy();
   });
 
@@ -97,7 +120,7 @@ describe.each(profileCases)('Gift card constructor page: printing guide: %s', (_
 
   it('closes from its own button', async () => {
     const wrapper = await renderProductPage(profile);
-    await openDelivery(wrapper);
+    await pressBar(wrapper);
     await link(wrapper).trigger('click');
     await guide(wrapper).find('._close').trigger('click');
     expect(guide(wrapper).exists()).toBe(false);

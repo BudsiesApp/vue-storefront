@@ -177,7 +177,11 @@
         </div>
       </div>
 
-      <div class="_bar">
+      <div
+        ref="bar"
+        class="_bar"
+        :class="{ '-floating': barFloating }"
+      >
         <div class="_bar-value">
           <span>{{ $t('Gift card value') }}</span>
           <strong :class="{ '-unknown': !formattedAmount }">{{ formattedAmount || '—' }}</strong>
@@ -269,6 +273,8 @@ export default defineComponent({
     const root = ref<HTMLElement | null>(null);
     const personal = ref<{ validate: () => Promise<boolean> } | null>(null);
     const deliveryFields = ref<{ onSubmit: () => Promise<void> } | null>(null);
+    const bar = ref<HTMLElement | null>(null);
+    const barFloating = ref(false);
     const guideOpen = ref(false);
     let guideOpener: HTMLElement | null = null;
     const zoomOpen = ref(false);
@@ -350,8 +356,8 @@ export default defineComponent({
       await nextTick();
       guideOpener?.focus({ preventScroll: true });
     };
-    // One guide link per step: under the card on Personalize, among its links on Amount, and on Delivery beside the active destination.
-    const guideLinkOnCard = computed(() => step.value === 2 || (step.value === 3 && !state.emailToMe.value));
+    // One guide link per step: in the note under the card on Personalize, among the card's links on Amount, and on Delivery only below Your email.
+    const guideLinkOnCard = computed(() => step.value === 2);
 
     const selection = computed({
       get: () => ({
@@ -394,10 +400,29 @@ export default defineComponent({
       }
     });
 
+    // A floating bar is pinned to the bottom of the screen; one at its place at the end of the constructor is docked.
+    let barFrame = 0;
+    const updateBar = () => {
+      barFrame = 0;
+      const rect = bar.value?.getBoundingClientRect();
+      barFloating.value = !!rect && !!rect.height && rect.bottom >= document.documentElement.clientHeight - 1;
+    };
+    const scheduleBarUpdate = () => {
+      barFrame ||= requestAnimationFrame(updateBar);
+    };
+
     // The card panel stays below the sticky site header, so its offset follows that header's height.
     let headerObserver: ResizeObserver | undefined;
+    let layoutObserver: ResizeObserver | undefined;
     onMounted(() => {
       emitPageRenderedEvent();
+      window.addEventListener('scroll', scheduleBarUpdate, { passive: true });
+      window.addEventListener('resize', scheduleBarUpdate, { passive: true });
+      if (root.value) {
+        layoutObserver = new ResizeObserver(scheduleBarUpdate);
+        layoutObserver.observe(root.value);
+      }
+      updateBar();
       const header = document.querySelector('._floating-elements');
       if (header && root.value) {
         const update = () => root.value?.style.setProperty('--site-header-height', `${header.getBoundingClientRect().height}px`);
@@ -416,7 +441,14 @@ export default defineComponent({
         EventBus.$emit(ProductEvent.PRODUCT_PAGE_SHOW, product);
       });
     });
-    onBeforeUnmount(() => headerObserver?.disconnect());
+    watch(step, scheduleBarUpdate, { flush: 'post' });
+    onBeforeUnmount(() => {
+      headerObserver?.disconnect();
+      layoutObserver?.disconnect();
+      window.removeEventListener('scroll', scheduleBarUpdate);
+      window.removeEventListener('resize', scheduleBarUpdate);
+      cancelAnimationFrame(barFrame);
+    });
 
     // The selected card's font for each field, when it prints with the card format's faces.
     const cardFonts = computed(() => {
@@ -445,6 +477,8 @@ export default defineComponent({
       selection,
       deliveryValue,
       root,
+      bar,
+      barFloating,
       personal,
       deliveryFields,
       submit,
@@ -612,7 +646,7 @@ $amount-bar-height: 5.375rem;
   ._layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 3.25rem;
+    gap: var(--spacer-xl);
     align-items: start;
   }
 
@@ -640,7 +674,7 @@ $amount-bar-height: 5.375rem;
   }
 
   ._calculation {
-    margin-top: 2.5rem;
+    margin-top: var(--spacer-lg);
   }
 
   ._error {
@@ -658,11 +692,15 @@ $amount-bar-height: 5.375rem;
     box-sizing: border-box;
     align-items: center;
     justify-content: space-between;
-    gap: 1.5rem;
-    padding: 1rem 0;
+    gap: var(--spacer-base);
+    padding: var(--spacer-sm) 0;
     border-top: 1px solid $constructor-border;
     background: var(--c-white);
-    box-shadow: 0 -10px 12px -12px rgba(0, 0, 0, 0.15);
+
+    // Only a bar floating over content casts a shadow; docked at the end of the form it keeps its top line.
+    &.-floating {
+      box-shadow: 0 -10px 12px -12px rgba(0, 0, 0, 0.15);
+    }
   }
 
   &.-step2 ._bar {
@@ -746,21 +784,23 @@ $amount-bar-height: 5.375rem;
       width: 1.875rem;
     }
 
+    // The theme's phone heading size lets the title share a row with Back.
     ._title-row {
       display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: var(--spacer-xs);
+      align-items: center;
+      gap: var(--spacer-sm);
     }
 
     ._back {
+      flex: none;
       font-size: 0.875rem;
     }
 
     ._step-title {
-      --heading-title-font-size: 1.875rem;
+      --heading-title-font-size: 1.375rem;
 
-      align-self: stretch;
+      flex: 1;
+      min-width: 0;
     }
 
     &:not(.-step1) ._step-title {
@@ -794,7 +834,10 @@ $amount-bar-height: 5.375rem;
       padding: 0 var(--spacer-base);
       margin: 0 calc(var(--spacer-base) * -1);
       height: 4.5rem;
-      box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
+
+      &.-floating {
+        box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
+      }
     }
 
     ._bar-value strong {

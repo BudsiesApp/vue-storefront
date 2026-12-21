@@ -135,8 +135,8 @@ $upgrade-thumbnail-mobile-size: 3rem;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     grid-template-areas: 'image copy price switch';
     align-items: center;
-    gap: 0.75rem;
-    padding: 1rem;
+    gap: var(--spacer-sm);
+    padding: var(--spacer-sm);
     color: $constructor-text;
     font-size: 0.9375rem;
     line-height: 1.35;
@@ -172,7 +172,7 @@ $upgrade-thumbnail-mobile-size: 3rem;
   ._count,
   ._upgrade-description {
     display: block;
-    margin-top: 0.25rem;
+    margin-top: var(--spacer-2xs);
     color: $constructor-muted;
     font-size: 0.875rem;
     font-weight: var(--font-light);
@@ -199,8 +199,8 @@ $upgrade-thumbnail-mobile-size: 3rem;
     ._switch-row {
       grid-template-columns: auto minmax(0, 1fr) auto;
       grid-template-areas: 'image copy switch' 'image price switch';
-      gap: 0.25rem 0.625rem;
-      padding: 0.875rem;
+      gap: var(--spacer-2xs) var(--spacer-sm);
+      padding: var(--spacer-sm);
     }
 
     ._popular {

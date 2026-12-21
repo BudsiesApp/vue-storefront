@@ -288,30 +288,28 @@ export default defineComponent({
 
   display: flex;
   flex-direction: column;
-  // Text fields end with a line kept for their error, so the gap after them is small.
-  gap: var(--spacer-xs);
 
   ._form-field {
-    margin-top: 1.5rem;
+    margin-top: var(--spacer-base);
   }
 
   ._form-field .sf-input {
     @include constructor-input;
 
-    margin-top: 0.25rem;
+    margin-top: var(--spacer-2xs);
   }
 
   ._routes {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-    margin-top: 0.75rem;
+    gap: var(--spacer-sm);
+    margin-top: var(--spacer-sm);
   }
 
   ._route-option {
     @include constructor-option;
 
-    --radio-container-padding: 1rem;
+    --radio-container-padding: var(--spacer-sm);
     --radio-container-align-items: flex-start;
     --radio-background: transparent;
 
@@ -331,7 +329,7 @@ export default defineComponent({
     }
 
     small {
-      margin-top: 0.125rem;
+      margin-top: var(--spacer-2xs);
       color: $constructor-muted;
       font-size: 0.875rem;
       font-weight: var(--font-light);
@@ -339,10 +337,10 @@ export default defineComponent({
   }
 
   ._self-note {
-    margin-top: 0.25rem;
+    margin-top: var(--spacer-2xs);
 
     ._help {
-      margin: 0 0 0.25rem;
+      margin: 0 0 var(--spacer-2xs);
     }
   }
 
@@ -351,15 +349,15 @@ export default defineComponent({
   }
 
   ._delivery {
-    margin: 1.75rem 0 0;
-    padding-top: 1.5rem;
+    margin: var(--spacer-lg) 0 0;
+    padding-top: var(--spacer-lg);
     border-top: $constructor-border-width solid $constructor-divider-light;
   }
 
   ._submit {
     @include constructor-action;
 
-    margin-top: 2rem;
+    margin-top: var(--spacer-lg);
 
     @include for-mobile {
       display: none;

@@ -89,9 +89,9 @@ export default defineComponent({
 
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  margin-bottom: 2rem;
-  padding: 1.25rem;
+  gap: var(--spacer-sm);
+  margin-bottom: var(--spacer-lg);
+  padding: var(--spacer-base);
   color: $constructor-text;
 
   ._recap {
@@ -130,7 +130,7 @@ export default defineComponent({
   ._estimate-summary {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: var(--spacer-sm);
     list-style: none;
     cursor: pointer;
 
@@ -169,8 +169,8 @@ export default defineComponent({
   ._rows {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
-    margin-top: 0.875rem;
+    gap: var(--spacer-xs);
+    margin-top: var(--spacer-sm);
   }
 
   ._row {

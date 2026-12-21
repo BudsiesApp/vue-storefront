@@ -10,7 +10,7 @@ export function useConstructorCopy (config: ConstructorConfig, state: ReturnType
   const i18n = useI18n();
   const t = (key: string, values: Record<string, string | number> = {}) => i18n.t(key, values).toString();
   const stepTitle = computed(() => t(
-    ['', copy.stepOneTitle, 'Choose your gift card amount', 'Send your gift card'][state.step.value]
+    ['', copy.stepOneTitle, 'Gift card amount', 'Send your gift card'][state.step.value]
   ));
   const countryName = computed(() =>
     state.countryOptions.find(option => option.code === state.country.value)?.name || ''

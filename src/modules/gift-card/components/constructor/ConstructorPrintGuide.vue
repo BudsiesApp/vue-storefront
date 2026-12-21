@@ -8,7 +8,7 @@
 
       <p class="_muted">
         {{ $t('Choose') }} <b>{{ $t('“Email it to me”') }}</b> {{ $t('at delivery. After checkout, we’ll email you links to a personalized PDF and a high-resolution') }}
-        <span class="_nb">{{ $t('4 × 6') }}</span> {{ $t('PNG. You arrange the printing.') }}
+        <span class="_nb">{{ $t('4 × 6') }}</span> {{ $t('PNG to print at home or at a photo shop.') }}
       </p>
 
       <article class="_section">
@@ -82,20 +82,27 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
+@import '~@storefront-ui/shared/styles/helpers/breakpoints';
 @import './form';
 
+// Below 1024px the modal fills the screen; its content scrolls itself.
 .constructor-print-guide {
-  --modal-width: min(40rem, 94vw);
-
   ._guide {
     width: 100%;
-    max-height: 80vh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
     color: $constructor-text;
     font-size: 0.875rem;
     line-height: 1.55;
     overflow-wrap: anywhere;
+  }
+
+  @include for-desktop {
+    --modal-width: min(590px, 94vw);
+
+    ._guide {
+      max-height: 80vh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
   }
 
   ._title {

@@ -170,12 +170,12 @@ $detail-indent: 2.125rem;
 
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--spacer-sm);
 
   ._options {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: var(--spacer-sm);
   }
 
   ._option {
@@ -208,7 +208,7 @@ $detail-indent: 2.125rem;
   ._detail {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: var(--spacer-2xs);
     padding-left: $detail-indent;
   }
 
@@ -236,14 +236,6 @@ $detail-indent: 2.125rem;
 
   ._detail .sf-input {
     @include constructor-input;
-  }
-
-  @include for-mobile {
-    gap: 0.625rem;
-
-    ._options {
-      gap: 0.625rem;
-    }
   }
 }
 </style>

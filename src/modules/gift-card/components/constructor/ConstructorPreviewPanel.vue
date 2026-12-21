@@ -113,8 +113,8 @@ $card-ratio: calc(580 / 387);
 
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1.25rem;
+  gap: var(--spacer-sm);
+  padding: var(--spacer-base);
 
   &.-step1 {
     --panel-chrome: 12.5rem;
@@ -127,7 +127,7 @@ $card-ratio: calc(580 / 387);
   ._block {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--spacer-xs);
   }
 
   // The card shrinks, keeping its proportions, only when the panel would not fit between the site header and the bar.
@@ -179,7 +179,6 @@ $card-ratio: calc(580 / 387);
 
   @include for-mobile {
     padding: 0;
-    gap: var(--spacer-sm);
 
     ._title {
       display: none;

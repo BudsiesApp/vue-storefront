@@ -33,7 +33,15 @@ describe.each(profileCases)('Gift card constructor page: selection and amounts: 
     expect(wrapper.findAll('.constructor-selection input[name=product]:checked')).toHaveLength(0);
     expect(wrapper.findAll('._product-price')).toHaveLength(profile.config.products.length);
     expect(wrapper.findAll('._product-caption')).toHaveLength(profile.config.products.length);
-    expect(wrapper.find('.constructor-selection').text()).toContain('Pick a product to estimate the total.');
+    expect(wrapper.find('._step-title').text()).toBe('Gift card amount');
+    const headings = wrapper.findAll('.constructor-selection ._question');
+    expect(headings.wrappers.slice(0, 2).map(heading => [heading.find('h1, h2, h3, h4').element.tagName, heading.text()])).toEqual([
+      ['H3', 'Choose an amount'],
+      ['H3', 'Or pick a product to estimate the total']
+    ]);
+    const group = wrapper.find('.constructor-selection ._amounts');
+    expect(group.attributes('aria-labelledby')).toBe(headings.at(0).attributes('id'));
+    expect(group.attributes('aria-label')).toBeUndefined();
     expect(wrapper.find('.constructor-selection').text()).not.toContain('Already have a budget in mind?');
     await wrapper.find('[data-bar-action]').trigger('click');
     expect((wrapper.vm as any).step).toBe(2);

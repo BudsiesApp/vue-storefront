@@ -53,11 +53,7 @@ $constructor-star: #f5b301;
   }
 
   ._block + ._block {
-    margin-top: 2.25rem;
-
-    @include for-mobile {
-      margin-top: var(--spacer-lg);
-    }
+    margin-top: var(--spacer-lg);
   }
 }
 
@@ -212,11 +208,12 @@ $constructor-star: #f5b301;
   }
 
   // A one-line error moves nothing; a wrapped one pushes the content below rather than covering it.
+  // The reserved line and the 4px gap that follows put the next label 24px below the underline.
   ::v-deep .sf-input__error-message {
     box-sizing: border-box;
     height: auto;
-    min-height: calc(var(--font-xs) * 1.2 + 0.25rem);
-    padding-top: 0.25rem;
+    min-height: 1.25rem;
+    padding-top: var(--spacer-2xs);
   }
 }
 

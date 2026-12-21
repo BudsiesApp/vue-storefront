@@ -8,22 +8,24 @@
         :title="cardTitle"
       />
 
-      <div
-        v-for="row in rows"
-        :key="row.key"
-        class="_row"
-      >
-        <span class="_row-label">
-          {{ row.label }}
+      <div v-if="rows.length" class="_rows">
+        <div
+          v-for="row in rows"
+          :key="row.key"
+          class="_row"
+        >
+          <span class="_row-label">
+            {{ row.label }}
 
-          <small v-if="row.detail">
-            {{ row.detail }}
-          </small>
-        </span>
+            <small v-if="row.detail">
+              {{ row.detail }}
+            </small>
+          </span>
 
-        <span class="_row-price">
-          {{ row.amount }}
-        </span>
+          <span class="_row-price">
+            {{ row.amount }}
+          </span>
+        </div>
       </div>
 
       <p v-if="ratesStatus === 'failed'" class="_alert" role="alert">
@@ -93,13 +95,19 @@ export default defineComponent({
 
   display: flex;
   flex-direction: column;
-  gap: var(--spacer-base);
-  padding: 1.25rem;
+  padding: var(--spacer-base);
 
   ._card {
     display: flex;
     flex-direction: column;
-    gap: var(--spacer-base);
+    gap: var(--spacer-sm);
+  }
+
+  // Cost rows sit closer to each other than to the total.
+  ._rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacer-xs);
   }
 
   ._card-title {
@@ -152,7 +160,7 @@ export default defineComponent({
     line-height: 1.35;
 
     &.-ruled {
-      padding-top: var(--spacer-base);
+      padding-top: var(--spacer-sm);
       border-top: $constructor-border-width solid $constructor-border;
     }
   }
@@ -176,12 +184,7 @@ export default defineComponent({
   }
 
   @include for-mobile {
-    gap: 0.75rem;
-    padding: var(--spacer-base);
-
-    ._card {
-      gap: 0.75rem;
-    }
+    padding: var(--spacer-sm);
 
     ._card-title {
       --heading-title-font-size: 0.875rem;

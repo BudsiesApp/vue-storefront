@@ -50,7 +50,8 @@ describe('Petsies gift card constructor: products, recap and delivery', () => {
     const blocks = selection.findAll('._block');
     expect(blocks).toHaveLength(2);
     expect(blocks.at(0).findAll('._amounts button').wrappers.map(button => button.text())).toEqual(['$50', '$100', '$150', 'Other amount']);
-    expect(blocks.at(1).find('._question').text()).toBe('Pick a product to estimate the total.');
+    expect(blocks.at(0).find('._question').text()).toBe('Choose an amount');
+    expect(blocks.at(1).find('._question').text()).toBe('Or pick a product to estimate the total');
     expect(blocks.at(1).find('._help').text().replace(/\s+/g, ' ')).toBe('Your friend can still choose anything they love at mypetsies.com.');
     expect(blocks.at(1).findAll('._product-option')).toHaveLength(8);
     expect(selection.text()).not.toContain('lost a pet');

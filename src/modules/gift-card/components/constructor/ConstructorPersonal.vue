@@ -14,7 +14,7 @@
       @update:memorial="$emit('update:memorial', $event)"
     />
 
-    <div class="_names">
+    <div class="_fields">
       <validation-provider
         v-slot="{ errors }"
         slim
@@ -79,35 +79,35 @@
           </p>
         </div>
       </validation-provider>
-    </div>
 
-    <div class="_custom-message-container">
-      <label for="constructor-message" class="_field-label">
-        {{ $t('Your message') }} <span class="_optional">{{ $t('(optional)') }}</span>
-      </label>
+      <div class="_custom-message-container">
+        <label for="constructor-message" class="_field-label">
+          {{ $t('Your message') }} <span class="_optional">{{ $t('(optional)') }}</span>
+        </label>
 
-      <textarea
-        id="constructor-message"
-        ref="messageInput"
-        v-model="messageModel"
-        class="_custom-message"
-        :maxlength="messageLimit"
-        rows="3"
-        :placeholder="messagePlaceholder"
-        :aria-describedby="unprintable.message ? 'constructor-message-unprintable' : undefined"
-      />
+        <textarea
+          id="constructor-message"
+          ref="messageInput"
+          v-model="messageModel"
+          class="_custom-message"
+          :maxlength="messageLimit"
+          rows="3"
+          :placeholder="messagePlaceholder"
+          :aria-describedby="unprintable.message ? 'constructor-message-unprintable' : undefined"
+        />
 
-      <p
-        v-if="unprintable.message"
-        id="constructor-message-unprintable"
-        class="_unprintable"
-      >
-        {{ $t("Emoji and some special characters can't be printed on the card and will show as boxes.") }}
-      </p>
+        <p
+          v-if="unprintable.message"
+          id="constructor-message-unprintable"
+          class="_unprintable"
+        >
+          {{ $t("Emoji and some special characters can't be printed on the card and will show as boxes.") }}
+        </p>
 
-      <span class="_counter">
-        {{ $t('{count} / {limit}', { count: message.length, limit: messageLimit }) }}
-      </span>
+        <span class="_counter">
+          {{ $t('{count} / {limit}', { count: message.length, limit: messageLimit }) }}
+        </span>
+      </div>
     </div>
 
     <slot />
@@ -225,28 +225,25 @@ export default defineComponent({
 
   display: flex;
   flex-direction: column;
-  gap: 2.25rem;
+  gap: var(--spacer-lg);
 
-  @include for-mobile {
-    gap: var(--spacer-lg);
-  }
-
-  ._names {
+  ._fields {
     display: flex;
     flex-direction: column;
     // Text fields end with a line kept for their error, so the gap after them is small.
-    gap: var(--spacer-xs);
+    gap: var(--spacer-2xs);
   }
 
   ._form-field .sf-input {
     @include constructor-input;
 
-    margin-top: 0.25rem;
+    margin-top: var(--spacer-2xs);
   }
 
   // A field never shows the note and its required error at once, so the note takes the error's line.
   ._form-field .sf-input + ._unprintable {
-    margin-top: calc(var(--font-xs) * -1.2);
+    margin-top: -1.25rem;
+    padding-top: var(--spacer-2xs);
   }
 
   ._optional {
@@ -257,7 +254,7 @@ export default defineComponent({
     display: block;
     box-sizing: border-box;
     width: 100%;
-    margin-top: 0.25rem;
+    margin-top: var(--spacer-2xs);
     padding: 0.75rem 1rem;
     border: $constructor-border-width solid var(--gift-card-underline);
     border-radius: 0;
@@ -278,7 +275,7 @@ export default defineComponent({
   }
 
   ._unprintable {
-    margin: 0.375rem 0 0;
+    margin: var(--spacer-2xs) 0 0;
     color: $constructor-muted;
     font-size: 0.875rem;
     font-weight: var(--font-light);
@@ -287,7 +284,7 @@ export default defineComponent({
 
   ._counter {
     display: block;
-    margin-top: 0.375rem;
+    margin-top: var(--spacer-2xs);
     color: $constructor-muted;
     font-size: 0.875rem;
     font-weight: var(--font-light);

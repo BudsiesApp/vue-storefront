@@ -70,21 +70,22 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
+@import '~@storefront-ui/shared/styles/helpers/breakpoints';
 @import './form';
 
+// Below 1024px the modal fills the screen, so the card pane takes the height under the heading.
 .constructor-card-zoom {
   @include constructor-form;
-  --modal-width: min(50rem, 94vw);
 
   ._zoom-body {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: var(--spacer-sm);
     width: 100%;
   }
 
   ._pane {
-    max-height: 62vh;
+    max-height: calc(100vh - 14rem);
     overflow: auto;
     border-radius: $constructor-image-radius;
     background: $constructor-image-background;
@@ -105,6 +106,14 @@ export default defineComponent({
       min-width: 3.5rem;
       text-align: center;
       font-variant-numeric: tabular-nums;
+    }
+  }
+
+  @include for-desktop {
+    --modal-width: min(50rem, 94vw);
+
+    ._pane {
+      max-height: 62vh;
     }
   }
 }

@@ -119,14 +119,14 @@ $upgrade-thumbnail-mobile-size: 3rem;
 
     display: flex;
     flex-direction: column;
-    gap: var(--spacer-base);
-    padding: 1.25rem;
+    gap: var(--spacer-sm);
+    padding: var(--spacer-sm);
   }
 
   ._switch-row {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: var(--spacer-sm);
     cursor: pointer;
   }
 
@@ -159,7 +159,7 @@ $upgrade-thumbnail-mobile-size: 3rem;
   ._upgrade {
     display: flex;
     align-items: center;
-    gap: var(--spacer-base);
+    gap: var(--spacer-sm);
 
     img {
       flex: none;
@@ -178,7 +178,7 @@ $upgrade-thumbnail-mobile-size: 3rem;
   }
 
   ._upgrade-description {
-    margin: 0.25rem 0 0;
+    margin: var(--spacer-2xs) 0 0;
     color: $constructor-muted;
     font-size: 0.875rem;
     font-weight: var(--font-light);
@@ -187,8 +187,6 @@ $upgrade-thumbnail-mobile-size: 3rem;
 
   @include for-mobile {
     ._box {
-      gap: 0.75rem;
-      padding: 0.875rem;
       border-radius: 12px;
     }
 
@@ -197,8 +195,6 @@ $upgrade-thumbnail-mobile-size: 3rem;
     }
 
     ._upgrade {
-      gap: 0.625rem;
-
       img {
         width: $upgrade-thumbnail-mobile-size;
         height: $upgrade-thumbnail-mobile-size;

@@ -109,11 +109,11 @@ $check-size: 1.375rem;
 
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: var(--spacer-sm);
 
   ._memorial {
     ._help {
-      margin: 0.25rem 0 0 calc(#{$check-size} + 0.625rem);
+      margin: var(--spacer-2xs) 0 0 calc(#{$check-size} + 0.625rem);
     }
   }
 
@@ -168,7 +168,7 @@ $check-size: 1.375rem;
   ._designs {
     display: grid;
     grid-template-columns: repeat(auto-fill, #{$design-width});
-    gap: var(--spacer-base);
+    gap: var(--spacer-sm);
   }
 
   ._design-option {
@@ -223,11 +223,9 @@ $check-size: 1.375rem;
   }
 
   @include for-mobile {
-    gap: var(--spacer-sm);
-
     ._designs {
       grid-template-columns: repeat($design-mobile-columns, minmax(0, 1fr));
-      gap: var(--spacer-sm) var(--spacer-xs);
+      gap: var(--spacer-xs);
     }
 
     ._design {

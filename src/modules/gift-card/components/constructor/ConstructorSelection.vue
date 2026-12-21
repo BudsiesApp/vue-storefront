@@ -1,7 +1,14 @@
 <template>
   <div class="constructor-selection">
     <section class="_block _amount">
-      <div class="_amounts" role="group" :aria-label="$t('Gift card amount').toString()">
+      <SfHeading
+        id="constructor-amount-label"
+        class="_question sf-heading--left sf-heading--no-underline"
+        :level="3"
+        :title="$t('Choose an amount')"
+      />
+
+      <div class="_amounts _widget" role="group" aria-labelledby="constructor-amount-label">
         <SfButton
           v-for="preset in presets"
           :key="preset"
@@ -48,7 +55,7 @@
         id="constructor-product-label"
         class="_question sf-heading--left sf-heading--no-underline"
         :level="3"
-        :title="$t('Pick a product to estimate the total.')"
+        :title="$t('Or pick a product to estimate the total')"
       />
 
       <p class="_help">
@@ -398,8 +405,8 @@ export default defineComponent({
 @import '~@storefront-ui/shared/styles/helpers/breakpoints';
 @import './form';
 
-$product-thumbnail-size: 6.25rem;
-$product-thumbnail-mobile-size: 4.75rem;
+$product-thumbnail-share: 35%;
+$product-thumbnail-max-size: 7.5rem;
 $stepper-sign-size: 0.75rem;
 $stepper-sign-weight: 2px;
 
@@ -409,7 +416,8 @@ $stepper-sign-weight: 2px;
   ._products {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
+    gap: var(--spacer-sm);
+    margin-top: 0;
 
     &.-amount-selected ._product-option {
       --radio-checkmark-transition: none;
@@ -425,21 +433,18 @@ $stepper-sign-weight: 2px;
   ._products-group {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: var(--spacer-sm);
+    margin-top: var(--spacer-sm);
 
     + ._products-group {
-      margin-top: 1.5rem;
-
-      ._products {
-        margin-top: 0;
-      }
+      margin-top: var(--spacer-base);
     }
   }
 
   ._product-option {
     @include constructor-option;
 
-    --radio-container-padding: 0.875rem;
+    --radio-container-padding: var(--spacer-sm);
     --radio-content-margin: 0;
     --radio-background: #{$constructor-selected-background};
     --radio-container-align-items: flex-start;
@@ -463,16 +468,18 @@ $stepper-sign-weight: 2px;
 
   ._product {
     display: flex;
-    gap: 0.75rem;
+    gap: var(--spacer-sm);
     align-items: flex-start;
     flex: 1;
     min-width: 0;
     text-align: left;
   }
 
+  // The photo scales with the card and stops growing at 7.5rem.
   ._product-image {
     flex: none;
-    width: $product-thumbnail-size;
+    width: $product-thumbnail-share;
+    max-width: $product-thumbnail-max-size;
     overflow: hidden;
     background: $constructor-image-background;
     border-radius: $constructor-image-radius;
@@ -537,10 +544,6 @@ $stepper-sign-weight: 2px;
     padding-top: 0.25rem;
   }
 
-  ._amount ._amounts {
-    margin-top: 0;
-  }
-
   ._other-title {
     grid-column: 1 / -1;
     font-size: 1rem;
@@ -580,9 +583,9 @@ $stepper-sign-weight: 2px;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.25rem;
+    gap: var(--spacer-2xs);
     flex-basis: 100%;
-    margin-top: 0.25rem;
+    margin-top: var(--spacer-sm);
   }
 
   ._custom-amount-label {
@@ -688,12 +691,6 @@ $stepper-sign-weight: 2px;
     }
   }
 
-  ._ship {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-
   ._destination {
     --multiselect-margin: 0;
     --multiselect-tags-min-height: 0;
@@ -725,14 +722,14 @@ $stepper-sign-weight: 2px;
   }
 
   ._state-label {
-    margin-top: var(--spacer-sm);
+    margin-top: var(--spacer-base);
   }
 
   ._shipping {
     display: flex;
     flex-direction: column;
     gap: var(--spacer-xs);
-    margin-top: var(--spacer-xs);
+    margin-top: var(--spacer-base);
     font-size: 0.875rem;
     color: $constructor-muted;
   }
@@ -754,16 +751,15 @@ $stepper-sign-weight: 2px;
   }
 
   ._products-section {
-    padding-top: 2.25rem;
+    padding-top: var(--spacer-lg);
     border-top: $constructor-border-width solid $constructor-divider-light;
-
-    @include for-mobile {
-      padding-top: var(--spacer-lg);
-    }
   }
 
+  // Its country and state lists open over the content below, so the box must not clip them.
   ._box {
     @include constructor-switch-box;
+
+    overflow: visible;
   }
 
   ._switch-row {
@@ -791,7 +787,7 @@ $stepper-sign-weight: 2px;
   ._destination-fields {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: var(--spacer-2xs);
   }
 
   ._off-note {
@@ -800,27 +796,24 @@ $stepper-sign-weight: 2px;
     font-size: 0.875rem;
   }
 
-  @include for-mobile {
+  // Two products per row stay until the page is too narrow for their text.
+  @media (max-width: 559px) {
     ._products {
       grid-template-columns: minmax(0, 1fr);
-      gap: 1rem;
     }
 
-    ._product-option {
-      --radio-container-padding: 0.75rem;
+    ._products ._product-option:last-child:nth-child(odd) {
+      grid-column: auto;
     }
+  }
 
+  @include for-mobile {
     ._quantity {
-      row-gap: 0.75rem;
+      row-gap: var(--spacer-xs);
     }
 
     ._product {
       align-items: center;
-      gap: 0.75rem;
-    }
-
-    ._product-image {
-      width: $product-thumbnail-mobile-size;
     }
 
     ._product-name {
