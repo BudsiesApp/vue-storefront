@@ -226,7 +226,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .bar-desk .end{display:flex;align-items:center;gap:1.25rem}
 .bar-desk .action{width:auto;min-width:18rem;padding:.875rem 2rem}
 .bar-desk .action-note{margin:0}
-.form #next1,.form #add,.panel .foot{display:none}
+.page:not([data-step="2"]) .bar-desk,.panel .foot{display:none}
 .print-note{margin:0;padding:.75rem 1rem;border-radius:var(--radius);background:var(--selected);font-size:.875rem;text-align:center}
 .print-note b{display:block}
 .self-note{margin-top:.25rem}
@@ -235,8 +235,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* Mobile: the storefront's <1024px layout */
 @container page (max-width:1023px){
   .constructor{padding:1.5rem 18px;gap:1.5rem}
-  .bar-desk{display:none}
-  .form #next1,.form #add,.panel .foot{display:block}
+  .page .bar-desk{display:none}
+  .panel .foot{display:block}
   .heading{align-items:stretch;gap:1.25rem}
   .stepper{justify-content:center;gap:.5rem}
   .step button{gap:.5rem;font-size:.875rem}
@@ -324,6 +324,9 @@ dialog::backdrop{background:#10233499}
 .guide ol{margin:.25rem 0;padding-left:1.25rem}
 .guide .tip{padding:.75rem 1rem;border-radius:8px;background:var(--selected)}
 .guide .shops{display:flex;flex-wrap:wrap;gap:1rem;margin:.25rem 0}
+.guide .later{margin-top:.5rem;padding:0 1rem;border:2px dashed #9aa0ad;border-radius:8px;background:#fafbfc}
+.guide .later article{border-top:0;opacity:.75}
+.guide .later-tag{margin:.75rem 0 0;padding:.375rem .625rem;border-radius:6px;background:#1f2430;color:#fff;font:600 12px/1.4 system-ui,sans-serif}
 .guide a,.dlink{color:var(--accent);font-weight:700}
 .dlink{border:0;background:none;padding:0;text-decoration:underline;cursor:pointer;font-size:.9375rem}
 @media (max-width:560px){#zoom .dlg-body{padding:.875rem}}
@@ -335,7 +338,6 @@ dialog::backdrop{background:#10233499}
   <span><b>Mockup</b><small>#37510 · not production code</small></span>
   <span><b>Store</b><span class="seg" id="storeSeg"><button type="button" aria-pressed="true" data-store="0">Budsies</button><button type="button" aria-pressed="false" data-store="1">Petsies</button></span></span>
   <span><b>View</b><span class="seg" id="viewSeg"><button type="button" aria-pressed="true" data-view="desktop">Desktop</button><button type="button" aria-pressed="false" data-view="mobile">Mobile</button></span></span>
-  <span><b>Photo-shop file in email</b><span class="seg" id="printSeg"><button type="button" aria-pressed="true" data-print="off">No (today)</button><button type="button" aria-pressed="false" data-print="on">Yes</button></span></span>
   <button type="button" class="plain" id="fill">Fill names</button>
   <span class="spacer"></span>
   <button type="button" class="plain" id="notesBtn">Design notes</button>
@@ -417,7 +419,7 @@ dialog::backdrop{background:#10233499}
             <label class="route"><input class="radio" type="radio" name="route" value="direct"><span><b id="directTitle">Email it to the recipient</b><small>Send it now or schedule a surprise.</small></span></label>
           </div>
           <div class="field email" id="fEmail"><label class="label" for="email" id="emailLabel">Your email *</label><input id="email" type="email" autocomplete="email"><span class="err" id="emailErr"></span></div>
-          <div class="self-note" id="selfNote"><p class="help" id="selfText"></p><button type="button" class="link" data-act="guide">How to print your card</button></div>
+          <div class="self-note" id="selfNote"><p class="help">We’ll email you the card right after checkout to print or forward.</p><button type="button" class="link" data-act="guide">How to print your card</button></div>
           <div class="timing" id="timing" hidden>
             <h3 class="q" id="whenLabel">When should they get it?</h3>
             <div class="opts" role="radiogroup" aria-labelledby="whenLabel">
@@ -435,7 +437,7 @@ dialog::backdrop{background:#10233499}
       </section>
     </div>
 
-    <div class="bar-desk" id="deskBar"><span class="bv"><span>Gift card value</span><strong id="deskValue">—</strong></span><span class="end"><span class="action-note" id="deskNote" aria-live="polite"></span><button type="button" class="action" id="deskAction">Next: Choose an amount</button></span></div>
+    <div class="bar-desk" id="deskBar"><span class="bv"><span>Gift card value</span><strong id="deskValue">—</strong></span><span class="end"><span class="action-note" id="deskNote" aria-live="polite"></span><button type="button" class="action" id="deskAction">Next: Delivery</button></span></div>
 
     <section class="kit" id="kit">
       <svg viewBox="0 0 96 96" aria-hidden="true"><rect x="10" y="38" width="76" height="50" rx="6" fill="#f2c14e"/><rect x="6" y="26" width="84" height="16" rx="4" fill="#e9a93a"/><rect x="43" y="26" width="10" height="62" fill="#10743c"/><path d="M48 26c-8-14-24-12-20-2 3 6 20 2 20 2zm0 0c8-14 24-12 20-2-3 6-20 2-20 2z" fill="#10743c"/></svg>
@@ -469,13 +471,14 @@ dialog::backdrop{background:#10233499}
   <div class="dlg-body guide">
     <p>Choose <b>“Email it to me”</b> at delivery. We’ll email you the card right after checkout, and you arrange the printing.</p>
     <article><h3>Print at home</h3><p>Print the card from your gift card email at home. Choose <b>Actual size (100%)</b>, then trim around the card. The gift code is printed on it, so keep it private until you give the card.</p></article>
+    <div class="later" role="note" aria-label="Mockup annotation"><p class="later-tag">Mockup only · this section stays hidden in #37510. It appears in this same guide once #37512 adds the 4 × 6 file without the gift code to the email. No link, label or toggle changes.</p>
     <article id="gPhoto"><h3>Order a 4 × 6 photo print</h3><ol><li>Download the 4 × 6 file from your email. It leaves the gift code blank, so send only this file to the shop.</li><li>Upload it to a photo shop’s website. Choose a <b>4 × 6 print</b> and check that the preview shows the whole card.</li><li>Choose a pickup location. Confirm the price and pickup time before you pay the shop. Printing costs extra.</li><li>After pickup, <b>write the code from your email</b> on the blank line before you give the card.</li></ol>
       <p class="tip">A single 4 × 6 print typically costs less than $1 in the US. Some shops offer same-day pickup. Prices, timing and artwork policies vary by location.</p>
       <p><b>Find a photo shop near you on Google Maps</b></p>
       <div class="shops"><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=CVS+Photo+near+me">CVS Photo near me ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=Walgreens+Photo+near+me">Walgreens Photo near me ↗</a></div>
       <p>Check with the store to confirm it offers photo printing and pickup.</p>
       <p><b>Order a 4 × 6 photo print online</b></p>
-      <div class="shops"><a target="_blank" rel="noopener noreferrer" href="https://www.cvs.com/photo/photo-prints-prodid-7201007?skuId=455392">CVS Photo ↗</a><a target="_blank" rel="noopener noreferrer" href="https://photo.walgreens.com/store/prints-and-enlargements-details">Walgreens Photo ↗</a></div></article>
+      <div class="shops"><a target="_blank" rel="noopener noreferrer" href="https://www.cvs.com/photo/photo-prints-prodid-7201007?skuId=455392">CVS Photo ↗</a><a target="_blank" rel="noopener noreferrer" href="https://photo.walgreens.com/store/prints-and-enlargements-details">Walgreens Photo ↗</a></div></article></div>
   </div>
 </dialog>
 
@@ -486,7 +489,7 @@ dialog::backdrop{background:#10233499}
     <p>Personalize → Amount → Delivery on the Budsies and Petsies gift card pages, built from the page’s existing parts: the step indicator, the bordered “Your gift card” panel with its rows and value, radio product cards, underlined fields, switches and the mobile fixed bar. Switch store and view at the top. Prices, rates and the cart line are samples.</p>
     <h3>Layout</h3>
     <ul>
-      <li>Desktop: the “Your gift card” panel stays on the left and sticks while the form scrolls. It holds the card on every step, the calculation and <b>Next</b> on Amount, and the review on Delivery. A long panel scrolls on its own on short screens.</li>
+      <li>Desktop: the “Your gift card” panel stays on the left and sticks while the form scrolls. It holds the card on every step, the calculation on Amount, and the review on Delivery. A long panel scrolls on its own on short screens.</li>
       <li>Mobile: full card on Personalize, a compact card row on Amount with the calculation after the products, and the full card again on Delivery with the calculation behind “Show calculation”.</li>
       <li>Click the card, or <b>View larger</b>, to open the zoomable view.</li>
     </ul>
@@ -500,7 +503,7 @@ dialog::backdrop{background:#10233499}
       <li>Three steps instead of two. Completed steps in the step indicator are links back; steps ahead are not.</li>
       <li>The “Your gift card” panel sits on the left on every step and sticks while the form scrolls, so the card doesn’t switch sides between steps.</li>
       <li>The card preview has the ticket mockup’s size: about 495 × 330 px on a 1366 px desktop, with the constructor 1190 px wide like the mockup, and the full column width on mobile. Design thumbnails sit five to a row for Budsies and four for Petsies, as in the mockup; the selected design’s name shows under them.</li>
-      <li>A sticky bar at the bottom carries the value and the step’s main action on desktop too. On desktop it replaces the button at the end of the form and in the panel; mobile keeps its fixed bar and in-form buttons.</li>
+      <li>On desktop, Amount gets a bar fixed to the bottom of the screen with the value and <b>Next: Delivery</b>, because its form is long and the value changes as the buyer picks options. It replaces the button in the panel. Personalize and Delivery keep the button at the end of the form. Mobile keeps its fixed bar on every step, as today.</li>
       <li>“Choose a design” and the Petsies memorial checkbox move into the Personalize form.</li>
       <li>The delivery choice becomes two option cards instead of the “Email it to me instead” checkbox, in the existing option-card style.</li>
     </ul>
@@ -509,7 +512,8 @@ dialog::backdrop{background:#10233499}
       <li>Petsies asks the memorial question with the ticket mockup’s checkbox, “Show memorial-friendly designs first”. Checking it shows memorial designs first and adds memorial upgrades; unchecking removes them.</li>
       <li>Both stores show shipping and estimated taxes as separate rows.</li>
       <li>The card prints the names as it does today, “Jamie,” and “— Aunt Liz”, so the preview matches the card that is emailed.</li>
-      <li>Printing guidance is part of this ticket: a note under the card on Personalize, a link under “Your email” when the card is emailed to the buyer, and the “How to print your card” guide. Home printing is always offered and names no file type. The photo-shop section appears only when the store says its email links a 4 × 6 file without the gift code; use “Photo-shop file in email” in the toolbar to see both cases.</li>
+      <li>Printing guidance is part of this ticket: a note under the card on Personalize, a link under “Your email” when the card is emailed to the buyer, and the “How to print your card” guide. There is one guide. In this ticket it covers printing at home and names no file type. Its photo-shop section, marked with a dashed outline in the mockup, stays hidden until #37512 adds a 4 × 6 file without the gift code to the email; then it appears in the same guide.</li>
+      <li>Rounding up to the nearest $5 is a note under the breakdown, not a line of it.</li>
       <li>Excluding shipping and tax adds the card as an amount only. Delivery shows what the amount was estimated from and says only the amount is added; the cart line has no “Covers” row.</li>
     </ul>
   </div>
@@ -581,7 +585,6 @@ const fresh = () => ({ step: 1, editReturn: false, to: '', from: '', msg: '', de
   product: null, qty: 1, include: true, country: 'US', usState: 'unknown', picked: {}, groupOn: false, route: 'self', buyerEmail: '', recipientEmail: '', when: 'now', date: '', zone: 0, errors: {} });
 const saved = [fresh(), fresh()];
 let store = 0, S = saved[0];
-let photoShop = false;
 const cfg = () => STORES[store];
 
 function designOrder () {
@@ -721,13 +724,11 @@ function render () {
   const bar = $('#barAction');
   bar.textContent = S.step === 3 ? 'Add to Cart' : 'Next';
   bar.disabled = S.step === 2 && amt == null;
-  $('#deskValue').textContent = S.step === 1 ? 'Chosen in the next step' : amt == null ? '—' : usd(amt);
-  $('#deskValue').classList.toggle('none', S.step === 1 || amt == null);
-  $('#deskNote').textContent = S.step === 2 && amt == null ? 'Choose an amount to continue.' : '';
-  $('#deskAction').textContent = S.step === 1 ? (S.editReturn ? 'Save and return to delivery' : 'Next: Choose an amount') : S.step === 2 ? 'Next: Delivery' : 'Add to cart';
-  $('#deskAction').disabled = S.step === 2 && amt == null;
+  $('#deskValue').textContent = amt == null ? '—' : usd(amt);
+  $('#deskValue').classList.toggle('none', amt == null);
+  $('#deskNote').textContent = amt == null ? 'Choose an amount to continue.' : '';
+  $('#deskAction').disabled = amt == null;
   $('#printNote').hidden = S.step !== 1;
-  $('#gPhoto').hidden = !photoShop;
 
   const el = active && document.getElementById(active);
   if (el && document.activeElement !== el) el.focus({ preventScroll: true });
@@ -805,6 +806,7 @@ function renderStep2 () {
       </div></section>${upsHtml}`;
 }
 
+const ROUND_NOTE = 'The total is rounded up to the nearest $5.';
 function rowsHtml (q) {
   const c = cfg();
   const rows = [[quantityLabel(q.p, S.qty), q.goods]];
@@ -813,18 +815,7 @@ function rowsHtml (q) {
     if (c.combined) rows.push([`Shipping & taxes to ${q.country[2]}`, q.shipping + q.tax]);
     else { rows.push([`Shipping to ${q.country[2]}`, q.shipping]); rows.push([`Estimated taxes to ${q.country[2]}`, q.tax]); }
   } else rows.push(['Shipping & tax', 'Not included']);
-  if (q.rounding > 0) rows.push(['Rounded up to the nearest $5', q.rounding]);
   return rows.map(([l, v]) => `<div class="row"><span class="l">${esc(l)}</span><span class="p">${typeof v === 'number' ? usd(v) : esc(v)}</span></div>`).join('');
-}
-function explanation (q) {
-  const c = cfg();
-  if (!q) return c.generic;
-  if (store === 0) return S.include
-    ? 'Covers the plushie, shipping & tax, rounded up to the nearest $5. Every dollar stays part of the gift — any leftover can be spent at budsies.com.'
-    : 'Covers the plushie and upgrades, rounded up to the nearest $5. Shipping & tax are paid at checkout. The card is added as an amount only, without the plushie or upgrades. Any leftover can be spent at budsies.com.';
-  return S.include
-    ? 'We add up the product cost, selected upgrades, shipping & tax, then round up to the nearest $5. Your friend can spend the full amount on anything at mypetsies.com.'
-    : 'We add up the product cost and selected upgrades, then round up to the nearest $5. Shipping & tax are paid at checkout. The card is added as an amount only, without the product or upgrades. Your friend can spend the full amount on anything at mypetsies.com.';
 }
 function renderAmountSummary () {
   const el = $('#amountSum');
@@ -834,7 +825,7 @@ function renderAmountSummary () {
   const amt = amount();
   el.innerHTML = `${q ? `<h3>${esc(cfg().sumTitle)}</h3>${rowsHtml(q)}` : ''}
     <div class="value ${q ? 'ruled' : ''}"><span>Gift card value</span><strong class="${amt == null ? 'none' : ''}">${amt == null ? '—' : usd(amt)}</strong></div>
-    ${q ? '' : `<p class="expl">${esc(amt == null ? 'Choose an amount or a product to see the gift card value.' : explanation(q))}</p>`}
+    <p class="expl">${esc(q ? ROUND_NOTE : amt == null ? 'Choose an amount or a product to see the gift card value.' : cfg().generic)}</p>
     <div class="foot"><button type="button" class="action" id="next2" ${amt == null ? 'disabled' : ''}>Next: Delivery</button>${amt == null ? '<p class="action-note">Choose an amount to continue.</p>' : ''}</div>
     <p class="reassure">Arrives by email in minutes — or on the date you choose.</p>`;
 }
@@ -851,7 +842,7 @@ function renderRecap () {
     const upNames = q.ups.map(u => u[0]);
     const upsText = upNames.length ? (c.group ? 'Popular upgrades: ' : '') + upNames.join(' · ') : 'No upgrades';
     what = `<div class="recap-head"><strong>${!S.include ? 'Estimated from:' : store ? 'Calculated for:' : 'Your gift:'}</strong><button type="button" class="link" id="editAmount" data-act="amount">Edit amount</button></div>
-      <details class="estimate"><summary class="recap-item"><img alt="" src="${PHOTOS[q.p.photo]}"><div><b>${esc(quantityLabel(q.p, S.qty))}</b><span>${esc(upsText)}<br>${S.include ? `Includes estimated shipping &amp; tax to ${q.country[2]}` : 'Shipping &amp; tax not included'}</span></div><span class="more">Details</span></summary><div class="rows">${rowsHtml(q)}</div></details>${S.include ? '' : '<p class="only">Only the amount is added to the cart. The product and upgrades are just how you estimated it.</p>'}`;
+      <details class="estimate"><summary class="recap-item"><img alt="" src="${PHOTOS[q.p.photo]}"><div><b>${esc(quantityLabel(q.p, S.qty))}</b><span>${esc(upsText)}<br>${S.include ? `Includes estimated shipping &amp; tax to ${q.country[2]}` : 'Shipping &amp; tax not included'}</span></div><span class="more">Details</span></summary><div class="rows">${rowsHtml(q)}<p class="expl">${ROUND_NOTE}</p></div></details>${S.include ? '' : '<p class="only">Only the amount is added to the cart. The product and upgrades are just how you estimated it.</p>'}`;
   } else {
     what = `<div class="recap-head"><span><strong>Your gift:</strong> ${amt == null ? '' : `$${amt / 100} gift card`}</span><button type="button" class="link" id="editAmount" data-act="amount">Edit amount</button></div>`;
   }
@@ -867,7 +858,6 @@ function renderStep3 () {
   syncInput('#email', self ? S.buyerEmail : S.recipientEmail);
   $('#timing').hidden = self;
   $('#selfNote').hidden = !self;
-  $('#selfText').textContent = photoShop ? 'We’ll email you right after checkout. Print it at home or order a 4 × 6 photo print.' : 'We’ll email you right after checkout. Print it at home or forward it.';
   $('#whenLabel').textContent = name ? `When should ${name} get it?` : 'When should they get it?';
   $('#zoneLabel').textContent = name ? `${name}’s time zone` : 'Their time zone';
   $$('input[name=when]').forEach(r => { r.checked = r.value === S.when; });
@@ -1030,12 +1020,6 @@ $('#viewSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   $('#frame').dataset.view = b.dataset.view;
   $$('#viewSeg button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  render();
-});
-$('#printSeg').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  photoShop = b.dataset.print === 'on';
-  $$('#printSeg button').forEach(x => x.setAttribute('aria-pressed', x === b));
   render();
 });
 $('#fill').onclick = () => {
