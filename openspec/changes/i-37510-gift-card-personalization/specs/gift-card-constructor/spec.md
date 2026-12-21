@@ -692,13 +692,20 @@ Both stores SHALL show separate shipping and tax estimates when included, in des
 
 ### Requirement: One complete printing guide on every step
 
-On both stores, Personalize, Amount, Delivery and `/giftcards/#printing` SHALL open one full-size “How to print your card” guide. It SHALL match the [ticket guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) in wording, order, sections and links except that both photo-print format references SHALL say PNG. There SHALL be no conditional wording, separate popup per method or download screen.
+On both stores, each step SHALL offer exactly one “How to print your card” link to the same full-size guide as `/giftcards/#printing`. It SHALL match the [ticket guide](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) in wording, order, sections and links except that both file references SHALL say “high-resolution 4 × 6 PNG”. There SHALL be no conditional wording, separate popup per method or download screen.
 
 #### Scenario: Find the same guide throughout the purchase
 - **WHEN** a buyer visits Personalize, opens Amount before choosing a value, then visits Delivery and switches email destinations
 - **THEN** the same link text and complete guide are available on every step regardless of the amount, delivery choice, store settings or email version
-- **AND** the link below Your email for buyer delivery opens that same guide
+- **AND** Personalize shows the link in the note under the card and Amount shows it among the card’s links
 - **AND** the introduction reads: Choose “Email it to me” at delivery. After checkout, we’ll email you links to a personalized PDF and a high-resolution 4 × 6 PNG. You arrange the printing.
+
+#### Scenario: Move the single Delivery link when the destination changes
+- **WHEN** the buyer selects Email it to me
+- **THEN** “How to print your card” appears only below Your email
+- **WHEN** the buyer switches to sending the card to the recipient
+- **THEN** the link appears only among the card’s links
+- **AND** switching back restores the link below Your email and removes it from the card’s links
 
 #### Scenario: Print at home
 - **WHEN** a buyer reads “Print at home”
@@ -706,7 +713,7 @@ On both stores, Personalize, Amount, Delivery and `/giftcards/#printing` SHALL o
 
 #### Scenario: Compare nearby and online printing options
 - **WHEN** a buyer reads “Order a 4 × 6 photo print”
-- **THEN** the first of four numbered steps reads “Download the high-resolution PNG from your email. The code is left blank so the shop won’t see it.”
+- **THEN** the first of four numbered steps reads “Download the high-resolution 4 × 6 PNG from your email. The code is left blank so the shop won’t see it.”
 - **AND** the remaining steps explain uploading that file and checking the whole card fits a 4 × 6 print, arranging pickup and confirming price and timing before paying the shop, then writing the code from the email on the blank line after pickup
 - **AND** the tip retains the typical US price, possible same-day pickup and local variation in price, timing and artwork policies from the mockup
 - **AND** Google Maps searches for nearby CVS Photo and Walgreens Photo locations are grouped separately from the CVS Photo and Walgreens Photo online ordering links
