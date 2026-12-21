@@ -801,10 +801,6 @@ $stepper-sign-weight: 2px;
     ._products {
       grid-template-columns: minmax(0, 1fr);
     }
-
-    ._products ._product-option:last-child:nth-child(odd) {
-      grid-column: auto;
-    }
   }
 
   @include for-mobile {

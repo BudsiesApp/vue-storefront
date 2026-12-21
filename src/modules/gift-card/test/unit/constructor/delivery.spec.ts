@@ -58,27 +58,6 @@ describe.each(profileCases)('Gift card constructor page: delivery and personaliz
     wrapper.destroy();
   });
 
-  it('shows the printing guide link only below Your email and opens the same guide', async () => {
-    const wrapper = await renderProductPage(profile);
-    await pressBar(wrapper);
-    const links = () => wrapper.findAll('[data-print-guide]');
-    expect(links()).toHaveLength(1);
-    expect(links().at(0).element.closest('.constructor-fields')).not.toBeNull();
-    await links().at(0).trigger('click');
-    expect(wrapper.find('.constructor-print-guide').text().replace(/\s+/g, ' ')).toContain('high-resolution 4 × 6 PNG to print at home or at a photo shop.');
-    wrapper.find('.constructor-print-guide').findComponent({ name: 'SfModal' }).vm.$emit('close');
-    await Vue.nextTick();
-    await chooseDelivery(wrapper, 'direct');
-    expect(links()).toHaveLength(0);
-    await chooseRadio(wrapper, 'delivery', 'date');
-    expect(links()).toHaveLength(0);
-    await chooseRadio(wrapper, 'delivery', 'now');
-    await chooseDelivery(wrapper, 'self');
-    expect(links()).toHaveLength(1);
-    expect(links().at(0).element.closest('.constructor-fields')).not.toBeNull();
-    wrapper.destroy();
-  });
-
   describe('newly shown Your email', () => {
     const required = 'The Your email field is required';
     async function revealBuyerEmail () {

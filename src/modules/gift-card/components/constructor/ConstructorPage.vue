@@ -178,7 +178,6 @@
       </div>
 
       <div
-        ref="bar"
         class="_bar"
         :class="{ '-floating': barFloating }"
       >
@@ -201,6 +200,7 @@
           </SfButton>
         </div>
       </div>
+      <div ref="barSentinel" class="_bar-sentinel" aria-hidden="true" />
 
       <slot name="promotion" />
     </section>
@@ -273,7 +273,7 @@ export default defineComponent({
     const root = ref<HTMLElement | null>(null);
     const personal = ref<{ validate: () => Promise<boolean> } | null>(null);
     const deliveryFields = ref<{ onSubmit: () => Promise<void> } | null>(null);
-    const bar = ref<HTMLElement | null>(null);
+    const barSentinel = ref<HTMLElement | null>(null);
     const barFloating = ref(false);
     const guideOpen = ref(false);
     let guideOpener: HTMLElement | null = null;
@@ -400,29 +400,19 @@ export default defineComponent({
       }
     });
 
-    // A floating bar is pinned to the bottom of the screen; one at its place at the end of the constructor is docked.
-    let barFrame = 0;
-    const updateBar = () => {
-      barFrame = 0;
-      const rect = bar.value?.getBoundingClientRect();
-      barFloating.value = !!rect && !!rect.height && rect.bottom >= document.documentElement.clientHeight - 1;
-    };
-    const scheduleBarUpdate = () => {
-      barFrame ||= requestAnimationFrame(updateBar);
-    };
+    // A bar is floating while the end of the constructor is still below the screen; once that end is reached, the bar is docked.
+    let barObserver: IntersectionObserver | undefined;
 
     // The card panel stays below the sticky site header, so its offset follows that header's height.
     let headerObserver: ResizeObserver | undefined;
-    let layoutObserver: ResizeObserver | undefined;
     onMounted(() => {
       emitPageRenderedEvent();
-      window.addEventListener('scroll', scheduleBarUpdate, { passive: true });
-      window.addEventListener('resize', scheduleBarUpdate, { passive: true });
-      if (root.value) {
-        layoutObserver = new ResizeObserver(scheduleBarUpdate);
-        layoutObserver.observe(root.value);
+      if (barSentinel.value) {
+        barObserver = new IntersectionObserver(([entry]) => {
+          barFloating.value = !entry.isIntersecting && entry.boundingClientRect.top > 0;
+        });
+        barObserver.observe(barSentinel.value);
       }
-      updateBar();
       const header = document.querySelector('._floating-elements');
       if (header && root.value) {
         const update = () => root.value?.style.setProperty('--site-header-height', `${header.getBoundingClientRect().height}px`);
@@ -441,13 +431,9 @@ export default defineComponent({
         EventBus.$emit(ProductEvent.PRODUCT_PAGE_SHOW, product);
       });
     });
-    watch(step, scheduleBarUpdate, { flush: 'post' });
     onBeforeUnmount(() => {
       headerObserver?.disconnect();
-      layoutObserver?.disconnect();
-      window.removeEventListener('scroll', scheduleBarUpdate);
-      window.removeEventListener('resize', scheduleBarUpdate);
-      cancelAnimationFrame(barFrame);
+      barObserver?.disconnect();
     });
 
     // The selected card's font for each field, when it prints with the card format's faces.
@@ -477,7 +463,7 @@ export default defineComponent({
       selection,
       deliveryValue,
       root,
-      bar,
+      barSentinel,
       barFloating,
       personal,
       deliveryFields,
@@ -724,6 +710,10 @@ $amount-bar-height: 5.375rem;
         line-height: 1.5;
       }
     }
+  }
+
+  ._bar-sentinel {
+    height: 1px;
   }
 
   ._bar-end {

@@ -316,6 +316,11 @@ window.scrollTo = jest.fn();
   public disconnect () {}
 };
 
+(global as any).IntersectionObserver = class {
+  public observe () {}
+  public disconnect () {}
+};
+
 const destinationFields = ['constructor-country', 'constructor-state'];
 
 export function destinationField (wrapper: ReturnType<typeof mount>, name: string) {
