@@ -39,7 +39,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .stub{flex-wrap:wrap}
 #options>.block:first-child{margin-top:2.25rem}
 
-.constructor{max-width:60rem;margin:auto;padding:3rem 1.5rem 5rem;display:flex;flex-direction:column;gap:2rem}
+.constructor{max-width:1190px;margin:auto;padding:3rem 32px 2rem;display:flex;flex-direction:column;gap:2rem}
 .heading{display:flex;flex-direction:column;align-items:center;gap:1.5rem}
 .stepper{display:flex;align-items:center;gap:1rem;margin:0;padding:0;list-style:none}
 .step button{display:flex;align-items:center;gap:1rem;border:0;background:none;padding:0;color:var(--muted);font-size:.9375rem;cursor:default}
@@ -56,8 +56,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .step-title{text-wrap:balance}
 .intro{margin:-.75rem 0 0;color:var(--muted);text-align:center}
 
-.layout{display:grid;grid-template-columns:minmax(0,44fr) minmax(0,56fr);gap:2.5rem;align-items:start}
-.panel{position:sticky;top:3.25rem;max-height:calc(100vh - 4.25rem);overflow:auto;display:flex;flex-direction:column;gap:1rem;padding:1.25rem;border:1px solid var(--border);border-radius:var(--radius);background:#fff;overscroll-behavior:contain}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2.5rem 3.25rem;align-items:start}
+.panel{position:sticky;top:3.25rem;max-height:calc(100vh - 10rem);overflow:auto;display:flex;flex-direction:column;gap:1rem;padding:1.25rem;border:1px solid var(--border);border-radius:var(--radius);background:#fff;overscroll-behavior:contain}
 .frame[data-view=mobile] .panel{position:static;max-height:none}
 .panel-title{margin:0;font-size:1.125rem;font-weight:700}
 .card-block{display:flex;flex-direction:column;gap:.5rem}
@@ -102,8 +102,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .recap-item img{width:3.5rem;height:3.5rem;object-fit:contain;border-radius:8px;background:var(--image-bg);flex:none}
 .recap-item b{display:block}
 .recap-item span{font-size:.875rem;color:var(--muted)}
-.recap details summary{cursor:pointer;color:var(--accent);font-weight:700;font-size:.875rem}
-.recap details .rows{display:flex;flex-direction:column;gap:.5rem;margin-top:.75rem}
 .balance{margin:0;color:var(--muted);font-size:.875rem}
 
 /* Form */
@@ -120,9 +118,16 @@ button,input,select,textarea{font:inherit;color:inherit}
 .money{display:flex;align-items:baseline;gap:.25rem;border-bottom:1px solid var(--underline)}
 .money input{border:0;outline:0;padding:.375rem 0;width:100%;font-weight:300;background:none}
 .memorial{margin:.25rem 0 1.25rem}
-.memorial .qq{font-weight:700;font-size:1rem;color:var(--text)}
+.check{display:flex;align-items:center;gap:.625rem;font-weight:700;cursor:pointer;margin-top:.75rem}
+.check input{appearance:none;flex:none;display:grid;place-content:center;width:1.375rem;height:1.375rem;margin:0;border:1px solid var(--control);border-radius:4px;background:#fff;cursor:pointer}
+.check input:checked{background:var(--accent);border-color:var(--accent)}
+.check input:checked::after{content:'✓';color:#fff;font-size:.875rem;font-weight:700;line-height:1}
+.check input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.memorial .help{margin-left:2rem}
 
-.designs{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.25rem,1fr));gap:1rem;margin-top:1rem}
+.designs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.625rem;margin-top:1rem;padding:4px;margin-inline:-4px}
+.petsies .designs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.design-name{margin:.5rem 0 0;color:var(--muted);font-size:.875rem}
 .design{display:flex;flex-direction:column;gap:.375rem;border:0;background:none;padding:0;color:var(--muted);font-size:.8125rem;line-height:1.25;text-align:center;cursor:pointer;overflow-wrap:anywhere}
 .design img{display:block;width:100%;aspect-ratio:580/387;border-radius:8px;box-shadow:0 0 0 1px var(--border)}
 .design[aria-checked=true]{color:var(--text);font-weight:700}
@@ -208,10 +213,24 @@ button,input,select,textarea{font:inherit;color:inherit}
 .kit p{margin:0 0 .5rem;color:var(--muted)}
 
 .mobile-bar{display:none}
+.bar-desk{position:sticky;bottom:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:1.5rem;padding:1rem 0;border-top:1px solid var(--border);background:#fff;box-shadow:0 -10px 12px -12px #00000026}
+.bar-desk .bv{display:flex;flex-direction:column;color:var(--muted);font-size:.875rem}
+.bar-desk .bv strong{color:var(--accent);font-size:1.5rem;line-height:1.2}
+.bar-desk .bv strong.none{color:var(--muted);font-size:1rem;font-weight:300;line-height:1.5}
+.bar-desk .end{display:flex;align-items:center;gap:1.25rem}
+.bar-desk .action{width:auto;min-width:18rem;padding:.875rem 2rem}
+.bar-desk .action-note{margin:0}
+.form #next1,.form #add,.panel .foot{display:none}
+.print-note{margin:0;padding:.75rem 1rem;border-radius:var(--radius);background:var(--selected);font-size:.875rem;text-align:center}
+.print-note b{display:block}
+.self-note{margin-top:.25rem}
+.self-note .help{margin:0 0 .25rem}
 
 /* Mobile: the storefront's <1024px layout */
 @container page (max-width:1023px){
-  .constructor{padding:1.5rem 1rem;gap:1.5rem}
+  .constructor{padding:1.5rem 18px;gap:1.5rem}
+  .bar-desk{display:none}
+  .form #next1,.form #add,.panel .foot{display:block}
   .heading{align-items:stretch;gap:1.25rem}
   .stepper{justify-content:center;gap:.5rem}
   .step button{gap:.5rem;font-size:.875rem}
@@ -226,6 +245,7 @@ button,input,select,textarea{font:inherit;color:inherit}
   .panel{display:contents}
   .panel-title{display:none}
   .card-block{order:1}
+  .print-note{order:1}
   .recap{order:1;padding-top:0;border-top:0}
   .form{order:2}
   .sum.amount{order:3;padding:1rem;border:1px solid var(--border);border-radius:var(--radius)}
@@ -243,12 +263,15 @@ button,input,select,textarea{font:inherit;color:inherit}
   .switch-row.set .price{grid-area:price;text-align:left;white-space:normal}
   .switch-row .price{font-size:.8125rem}
   .fields,.dest .two,.schedule{grid-template-columns:1fr}
-  .designs{grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem .5rem}
+  .designs{gap:.4375rem}
+  .petsies .designs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin}
+  .petsies .design{flex:none;width:22%;scroll-snap-align:start}
+  .design{padding:3px}
   .products{grid-template-columns:1fr}
   .product img{width:4.5rem;height:4.5rem}
   .product .n{font-size:1rem}
   .action{font-size:.9375rem;padding:.8125rem}
-  .page[data-step="2"] .card-block{display:grid;grid-template-columns:34% minmax(0,1fr);align-items:center;gap:.875rem}
+  .page[data-step="2"] .card-block{display:grid;grid-template-columns:31% minmax(0,1fr);align-items:center;gap:.9375rem}
   .page[data-step="2"] .card-info{display:flex;flex-direction:column;gap:.125rem;font-size:.875rem}
   .page[data-step="2"] .card-info b{font-size:1rem}
   .page[data-step="2"] .card-info strong{color:var(--accent);font-size:1.125rem}
@@ -266,6 +289,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 /* Dialogs */
 dialog{border:0;border-radius:12px;padding:0;max-width:min(46rem,94vw);width:100%;max-height:92dvh;color:#232631;font-family:var(--dlg-font,system-ui)}
+#zoom{max-width:min(47.25rem,94vw)}
 dialog::backdrop{background:#10233499}
 .dlg-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.25rem;background:#fff;border-bottom:1px solid #e3e5ea}
 .dlg-head h2{margin:0;font-size:1.125rem}
@@ -288,6 +312,21 @@ dialog::backdrop{background:#10233499}
 .notes h3:first-child{margin-top:0}
 .notes p,.notes li{font-size:.9375rem;line-height:1.5}
 .notes ul{padding-left:1.2rem;margin:.25rem 0}
+.guide p,.guide li{font-size:.9375rem;line-height:1.5}
+.guide article{padding:1rem 0;border-top:1px solid #e3e5ea}
+.guide h3{margin:0 0 .375rem;font-size:1.125rem;color:var(--accent)}
+.guide ol{margin:.25rem 0;padding-left:1.25rem}
+.guide .tip{padding:.75rem 1rem;border-radius:8px;background:var(--selected)}
+.guide .shops{display:flex;flex-wrap:wrap;gap:1rem;margin:.25rem 0}
+.guide a,.dlink{color:var(--accent);font-weight:700}
+.mail{text-align:center}
+.mail h3{margin:0;color:var(--accent);font-size:1.25rem}
+.mail .sample{max-width:24rem;margin:1rem auto}
+.mail .coupon{display:inline-block;padding:.5rem 1.25rem;border:1px dashed var(--accent);border-radius:8px;font-weight:700}
+.mail .dl{margin:1rem auto;max-width:24rem;padding:.75rem 1rem;border-radius:8px;background:var(--selected)}
+.mail .dl p{margin:.125rem 0 .625rem;font-size:.875rem}
+.dlink{border:0;background:none;padding:0;text-decoration:underline;cursor:pointer;font-size:.9375rem}
+@media (max-width:560px){#zoom .dlg-body{padding:.875rem}}
 @media (max-width:560px){.cartline{grid-template-columns:5.5rem minmax(0,1fr)}.details{grid-template-columns:minmax(0,1fr)}.details dt{margin-top:.25rem}}
 </style>
 </head>
@@ -323,6 +362,7 @@ dialog::backdrop{background:#10233499}
           <div class="card-info" id="cardInfo"></div>
           <div class="card-links"><button type="button" class="link" id="viewLarger">View larger</button><button type="button" class="link" id="editCard">Edit card</button></div>
         </div>
+        <div class="print-note" id="printNote"><b>Send it by email or print it to give in person.</b><button type="button" class="link" data-act="guide">How to print your card</button></div>
         <div class="sum amount" id="amountSum"></div>
         <div class="recap" id="recap"></div>
       </aside>
@@ -332,14 +372,11 @@ dialog::backdrop{background:#10233499}
         <div class="block">
           <h2 class="q" id="designLabel">Choose a design</h2>
           <div class="memorial" id="memorial">
-            <p class="help" style="margin-top:.5rem"><span class="qq" id="memQ">Is this gift for someone who has lost a pet?</span> (optional)</p>
-            <div class="pills" role="radiogroup" aria-labelledby="memQ">
-              <button type="button" class="pill wide" role="radio" aria-checked="false" aria-pressed="false" data-mem="yes">Yes</button>
-              <button type="button" class="pill wide" role="radio" aria-checked="false" aria-pressed="false" data-mem="no">No</button>
-            </div>
-            <p class="help">Yes brings memorial designs forward and adds keepsake upgrades to the products.</p>
+            <label class="check"><input type="checkbox" id="memCheck" aria-describedby="memHelp">Show memorial-friendly designs first</label>
+            <p class="help" id="memHelp">We’ll also show relevant memorial upgrades.</p>
           </div>
           <div class="designs" id="designs" role="radiogroup" aria-labelledby="designLabel"></div>
+          <p class="design-name" id="designName" aria-live="polite"></p>
         </div>
         <div class="block">
           <div class="fields">
@@ -359,7 +396,6 @@ dialog::backdrop{background:#10233499}
       <section class="form" id="s2" aria-label="Amount" hidden>
         <div class="block">
           <h2 class="q" id="budgetLabel">Already have a budget in mind?</h2>
-          <p class="help">Choose your own gift card amount.</p>
           <div class="pills" id="presets" role="group" aria-labelledby="budgetLabel"></div>
           <label class="custom" id="custom" hidden><span class="label">Amount in USD</span><span class="money"><span aria-hidden="true">$</span><input id="customInput" type="number" inputmode="numeric" step="1" min="5"></span><span class="err" id="customErr"></span></label>
         </div>
@@ -376,10 +412,11 @@ dialog::backdrop{background:#10233499}
         <div class="block">
           <h2 class="q" id="routeLabel">Who should get the gift card email?</h2>
           <div class="routes" role="radiogroup" aria-labelledby="routeLabel">
-            <label class="route"><input class="radio" type="radio" name="route" value="self" checked><span><b>Email it to me</b><small>We’ll email it to you right after checkout. Forward it or give it in person.</small></span></label>
-            <label class="route"><input class="radio" type="radio" name="route" value="direct"><span><b id="directTitle">Email it to the recipient</b><small>Send it right after checkout or schedule it.</small></span></label>
+            <label class="route"><input class="radio" type="radio" name="route" value="self" checked><span><b>Email it to me</b><small>I’ll print it or forward it myself.</small></span></label>
+            <label class="route"><input class="radio" type="radio" name="route" value="direct"><span><b id="directTitle">Email it to the recipient</b><small>Send it now or schedule a surprise.</small></span></label>
           </div>
           <div class="field email" id="fEmail"><label class="label" for="email" id="emailLabel">Your email *</label><input id="email" type="email" autocomplete="email"><span class="err" id="emailErr"></span></div>
+          <div class="self-note" id="selfNote"><p class="help">We’ll email you right after checkout. You’ll get a PDF to print at home and a high-resolution 4 × 6 image for a photo shop.</p><button type="button" class="link" data-act="guide">How to print your card</button></div>
           <div class="timing" id="timing" hidden>
             <h3 class="q" id="whenLabel">When should they get it?</h3>
             <div class="opts" role="radiogroup" aria-labelledby="whenLabel">
@@ -396,6 +433,8 @@ dialog::backdrop{background:#10233499}
         </div>
       </section>
     </div>
+
+    <div class="bar-desk" id="deskBar"><span class="bv"><span>Gift card value</span><strong id="deskValue">—</strong></span><span class="end"><span class="action-note" id="deskNote" aria-live="polite"></span><button type="button" class="action" id="deskAction">Next: Choose an amount</button></span></div>
 
     <section class="kit" id="kit">
       <svg viewBox="0 0 96 96" aria-hidden="true"><rect x="10" y="38" width="76" height="50" rx="6" fill="#f2c14e"/><rect x="6" y="26" width="84" height="16" rx="4" fill="#e9a93a"/><rect x="43" y="26" width="10" height="62" fill="#10743c"/><path d="M48 26c-8-14-24-12-20-2 3 6 20 2 20 2zm0 0c8-14 24-12 20-2-3 6-20 2-20 2z" fill="#10743c"/></svg>
@@ -424,6 +463,26 @@ dialog::backdrop{background:#10233499}
   <div class="dlg-body" id="cartBody"></div>
 </dialog>
 
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="dlg-head"><h2 id="guideTitle">How to print your card</h2><button type="button" class="x" id="guideClose" aria-label="Close">✕</button></div>
+  <div class="dlg-body guide">
+    <p>Choose <b>“Email it to me”</b> at delivery. After checkout, we’ll email you links to a personalized PDF and a high-resolution 4 × 6 JPG. You arrange the printing.</p>
+    <article><h3>Print at home</h3><p>Open the PDF from your email. Print on US Letter paper at <b>Actual size (100%)</b>, then cut along the trim marks. The gift code is already on the card.</p></article>
+    <article><h3>Order a 4 × 6 photo print</h3><ol><li>Download the high-resolution JPG from your email. The code is left blank so the shop won’t see it.</li><li>Upload it to a photo shop’s website. Choose a <b>4 × 6 print</b> and check that the preview shows the whole card.</li><li>Choose a pickup location. Confirm the price and pickup time before you pay the shop. Printing costs extra.</li><li>After pickup, <b>write the code from your email</b> on the blank line before you give the card.</li></ol>
+      <p class="tip">A single 4 × 6 print typically costs less than $1 in the US. Some shops offer same-day pickup. Prices, timing and artwork policies vary by location.</p>
+      <p><b>Find a photo shop near you on Google Maps</b></p>
+      <div class="shops"><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=CVS+Photo+near+me">CVS Photo near me ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=Walgreens+Photo+near+me">Walgreens Photo near me ↗</a></div>
+      <p>Check with the store to confirm it offers photo printing and pickup.</p>
+      <p><b>Order a 4 × 6 photo print online</b></p>
+      <div class="shops"><a target="_blank" rel="noopener noreferrer" href="https://www.cvs.com/photo/photo-prints-prodid-7201007?skuId=455392">CVS Photo ↗</a><a target="_blank" rel="noopener noreferrer" href="https://photo.walgreens.com/store/prints-and-enlargements-details">Walgreens Photo ↗</a></div></article>
+  </div>
+</dialog>
+
+<dialog id="mail" aria-labelledby="mailTitle">
+  <div class="dlg-head"><h2 id="mailTitle">Delivery email to you (simulated)</h2><button type="button" class="x" id="mailClose" aria-label="Close">✕</button></div>
+  <div class="dlg-body mail" id="mailBody"></div>
+</dialog>
+
 <dialog id="notes" aria-labelledby="notesTitle">
   <div class="dlg-head"><h2 id="notesTitle">Design notes</h2><button type="button" class="x" id="notesClose" aria-label="Close">✕</button></div>
   <div class="dlg-body notes">
@@ -444,15 +503,18 @@ dialog::backdrop{background:#10233499}
     <ul>
       <li>Three steps instead of two. Completed steps in the step indicator are links back; steps ahead are not.</li>
       <li>The “Your gift card” panel sits on the left on every step and sticks while the form scrolls, so the card doesn’t switch sides between steps.</li>
-      <li>“Choose a design” and the memorial question move into the Personalize form. The panel keeps the card.</li>
+      <li>The card preview has the ticket mockup’s size: about 495 × 330 px on a 1366 px desktop, with the constructor 1190 px wide like the mockup, and the full column width on mobile. Design thumbnails sit five to a row for Budsies and four for Petsies, as in the mockup; the selected design’s name shows under them.</li>
+      <li>A sticky bar at the bottom carries the value and the step’s main action on desktop too. On desktop it replaces the button at the end of the form and in the panel; mobile keeps its fixed bar and in-form buttons.</li>
+      <li>“Choose a design” and the Petsies memorial checkbox move into the Personalize form.</li>
       <li>The delivery choice becomes two option cards instead of the “Email it to me instead” checkbox, in the existing option-card style.</li>
     </ul>
     <h3>Decisions</h3>
     <ul>
-      <li>The Petsies memorial question keeps <b>Yes</b> and <b>No</b> under “Choose a design”. A single checkbox would lose the explicit No.</li>
-      <li>The card prints the names as it does today, “Jamie,” and “— Aunt Liz”, so the preview matches the card that is emailed. Figma’s “From Aunt Liz” is not used.</li>
-      <li>No printing guide or print-file promise until the delivery email carries the files (#37512).</li>
-      <li>Excluding shipping and tax adds the card as an amount only: the cart, the order and the email record no product or upgrades. Delivery still shows how the amount was estimated and says only the amount is added. The cart line has no “Covers” row.</li>
+      <li>Petsies asks the memorial question with the ticket mockup’s checkbox, “Show memorial-friendly designs first”. Checking it shows memorial designs first and adds memorial upgrades; unchecking removes them.</li>
+      <li>Both stores show shipping and estimated taxes as separate rows.</li>
+      <li>The card prints the names as it does today, “Jamie,” and “— Aunt Liz”, so the preview matches the card that is emailed.</li>
+      <li>Printing is part of this ticket: a note under the card on Personalize, a note on “Email it to me” at Delivery, the “How to print your card” guide, and download links in the delivery email to the buyer (open it from the simulated cart line).</li>
+      <li>Excluding shipping and tax adds the card as an amount only. Delivery shows what the amount was estimated from and says only the amount is added; the cart line has no “Covers” row.</li>
     </ul>
   </div>
 </dialog>
@@ -477,13 +539,13 @@ const STORES = [{
   key: 'budsies', name: 'Budsies', site: 'budsies.com', max: 2100, primary: 2, plush: 'plushie',
   hero: 'Budsies gift card hero — unchanged',
   otherTitle: 'Looking for something more detailed?',
-  productsHelp: 'Use our calculator to find out. Your gift card can be used toward anything at budsies.com.',
+  productsHelp: 'Pick a product to estimate the total. Your gift card can be used for anything at budsies.com.',
   quantityTitle: 'How many plushies?',
   quantityHelp: 'All plushies go on one gift card. Gifting kids separately? Add a new gift card for each.',
   sumTitle: 'What your gift covers',
   generic: 'Good for anything they dream up at budsies.com: Budsies, Selfies, puppets, pillows and more.',
   placeholder: 'Merry Christmas, sweetie! Can’t wait to see what you create. Love you!',
-  combined: true, group: true,
+  combined: false, group: true,
   products: [
     { id: 'budsie', name: 'Budsie', caption: 'A custom plushie from a drawing', price: 139, photo: 0, one: 'Budsie', many: 'Budsies',
       ups: [['Faux Fur Fabrics', 15, 'Specialty faux fur, matched as closely as possible to the drawing.', 0], ['Sneak Peek + Design Guarantee', 69, 'A preview photo before it’s finished, plus a few rounds of changes.', 1]] },
@@ -495,7 +557,7 @@ const STORES = [{
   key: 'petsies', name: 'Petsies', site: 'mypetsies.com', max: 1000, primary: 4, plush: 'plush',
   hero: 'Petsies gift card hero — unchanged',
   otherTitle: 'Looking for something different?',
-  productsHelp: 'Use our calculator to find out. Your friend can still choose anything they love at mypetsies.com.',
+  productsHelp: 'Pick a product to estimate the total. Your gift card can be used for anything at mypetsies.com.',
   quantityTitle: 'How many?',
   quantityHelp: 'All items go on one gift card. Sending gifts to a few people? Add a card for each person.',
   sumTitle: 'How we calculated your gift card',
@@ -632,7 +694,7 @@ function render () {
   const page = $('#page');
   page.className = 'page ' + c.key;
   page.dataset.step = S.step;
-  $$('dialog').forEach(d => { d.style.fontFamily = store ? "'Avenir',sans-serif" : "'Gotham Rounded',Helvetica,sans-serif"; });
+  $$('dialog').forEach(d => { d.style.fontFamily = store ? "'Avenir',sans-serif" : "'Gotham Rounded',Helvetica,sans-serif"; d.style.setProperty('--accent', store ? '#003e6b' : '#10743c'); d.style.setProperty('--selected', store ? '#e3f9ff' : '#f3f6eb'); });
   $('#hero').innerHTML = `${c.hero}<span>· above the constructor</span>`;
 
   const names = ['Personalize', 'Amount', 'Delivery'];
@@ -662,6 +724,12 @@ function render () {
   const bar = $('#barAction');
   bar.textContent = S.step === 3 ? 'Add to Cart' : 'Next';
   bar.disabled = S.step === 2 && amt == null;
+  $('#deskValue').textContent = S.step === 1 ? 'Chosen in the next step' : amt == null ? '—' : usd(amt);
+  $('#deskValue').classList.toggle('none', S.step === 1 || amt == null);
+  $('#deskNote').textContent = S.step === 2 && amt == null ? 'Choose an amount to continue.' : '';
+  $('#deskAction').textContent = S.step === 1 ? (S.editReturn ? 'Save and return to delivery' : 'Next: Choose an amount') : S.step === 2 ? 'Next: Delivery' : 'Add to cart';
+  $('#deskAction').disabled = S.step === 2 && amt == null;
+  $('#printNote').hidden = S.step !== 1;
 
   const el = active && document.getElementById(active);
   if (el && document.activeElement !== el) el.focus({ preventScroll: true });
@@ -669,11 +737,12 @@ function render () {
 
 function renderStep1 () {
   $('#memorial').hidden = store !== 1;
-  $$('[data-mem]').forEach(b => { const on = S.memorial === b.dataset.mem; b.setAttribute('aria-pressed', on); b.setAttribute('aria-checked', on); });
+  $('#memCheck').checked = S.memorial === 'yes';
   $('#designs').innerHTML = designOrder().map(i => {
     const d = DESIGNS[store][i];
-    return `<button type="button" class="design" role="radio" id="design-${i}" aria-checked="${i === S.design}" tabindex="${i === S.design ? 0 : -1}" data-design="${i}"><img alt="" src="${d.src}"><span>${esc(d.title)}</span></button>`;
+    return `<button type="button" class="design" role="radio" id="design-${i}" aria-checked="${i === S.design}" tabindex="${i === S.design ? 0 : -1}" data-design="${i}" title="${esc(d.title)}"><img alt="${esc(d.title)}" src="${d.src}"></button>`;
   }).join('');
+  $('#designName').textContent = DESIGNS[store][S.design].title;
   syncInput('#to', S.to); syncInput('#from', S.from); syncInput('#msg', S.msg);
   $('#msg').placeholder = cfg().placeholder;
   $('#counter').textContent = `${S.msg.length} / 240`;
@@ -711,19 +780,20 @@ function renderStep2 () {
     ? `<div class="row"><span class="l">Shipping &amp; taxes to ${country[2]}</span><span class="p">${usd(q.shipping + q.tax)}</span></div>`
     : `<div class="row"><span class="l">Shipping to ${country[2]}</span><span class="p">${usd(q.shipping)}</span></div><div class="row"><span class="l">Estimated taxes to ${country[2]}</span><span class="p">${usd(q.tax)}</span></div>`;
   const ups = upgradesFor(p);
+  const who = recipient[0].toUpperCase() + recipient.slice(1);
+  const upsHelp = `<p class="help">We’ll add the cost to the card. ${esc(who)} can choose the upgrades when ordering.</p>`;
   let upsHtml = '';
   if (ups.length && c.group) {
     const per = ups.reduce((a, u) => a + u[1] * 100, 0);
-    upsHtml = `<section class="block"><h2 class="q">Make it extra special (optional)</h2><div class="box"><label class="switch-row"><span class="t"><b>Include the most popular upgrades</b></span><span class="price">+${usd(per)}<small>per plushie</small></span><input class="sw" type="checkbox" role="switch" id="groupSwitch" ${S.groupOn ? 'checked' : ''}><span class="track" aria-hidden="true"></span></label><p class="includes">Includes:</p>${ups.map(u => `<div class="static"><img alt="" src="${UPS[u[3]]}"><span><b>${esc(u[0])}</b><span>${esc(u[2])}</span></span></div>`).join('')}</div></section>`;
+    upsHtml = `<section class="block"><h2 class="q">Make it extra special (optional)</h2>${upsHelp}<div class="box"><label class="switch-row"><span class="t"><b>Include the most popular upgrades</b></span><span class="price">+${usd(per)}<small>per plushie</small></span><input class="sw" type="checkbox" role="switch" id="groupSwitch" ${S.groupOn ? 'checked' : ''}><span class="track" aria-hidden="true"></span></label><p class="includes">Includes:</p>${ups.map(u => `<div class="static"><img alt="" src="${UPS[u[3]]}"><span><b>${esc(u[0])}</b><span>${esc(u[2])}</span></span></div>`).join('')}</div></section>`;
   } else if (ups.length) {
     const picked = S.picked[p.id] || [];
     const full = ups.reduce((a, u) => a + u[1] * 100, 0);
     const count = ups.filter(u => picked.includes(u[0])).length;
-    upsHtml = `<section class="block"><h2 class="q">Make it extra special (optional)</h2><p class="help">We’ll add the cost to your gift card. Your friend gets to choose the upgrades when they order.</p><div class="box">` +
+    upsHtml = `<section class="block"><h2 class="q">Make it extra special (optional)</h2>${upsHelp}<div class="box">` +
       (ups.length > 1 ? `<label class="switch-row set"><span class="t"><b>Add our most popular upgrades</b><small>${count} of ${ups.length} selected</small></span><span class="price">Full set: ${usd(full)} per plush</span><input class="sw" type="checkbox" role="switch" id="allSwitch" ${count === ups.length ? 'checked' : ''}><span class="track" aria-hidden="true"></span></label>` : '') +
       ups.map((u, i) => `<label class="switch-row up"><img alt="" src="${UPS[u[3]]}"><span class="t"><b>${esc(u[0])}</b><small>${esc(u[2])}</small></span><span class="price">${usd(u[1] * 100)}${S.qty > 1 ? '<small>per plush</small>' : ''}</span><input class="sw" type="checkbox" role="switch" id="up-${i}" data-up="${esc(u[0])}" ${picked.includes(u[0]) ? 'checked' : ''}><span class="track" aria-hidden="true"></span></label>`).join('') + '</div></section>';
   }
-  const who = recipient[0].toUpperCase() + recipient.slice(1);
   $('#options').innerHTML = `
     <section class="block"><div class="qty"><div><h2 class="q" id="qtyLabel">${esc(c.quantityTitle)}</h2><p class="help">${esc(c.quantityHelp)}</p></div>
       <span class="stepperq" role="group" aria-labelledby="qtyLabel"><button type="button" id="qMinus" aria-label="Decrease quantity" ${S.qty <= 1 ? 'disabled' : ''}>−</button><output aria-live="polite">${S.qty}</output><button type="button" id="qPlus" aria-label="Increase quantity" ${S.qty >= 5 ? 'disabled' : ''}>+</button></span></div></section>
@@ -766,7 +836,7 @@ function renderAmountSummary () {
   const amt = amount();
   el.innerHTML = `${q ? `<h3>${esc(cfg().sumTitle)}</h3>${rowsHtml(q)}` : ''}
     <div class="value ${q ? 'ruled' : ''}"><span>Gift card value</span><strong class="${amt == null ? 'none' : ''}">${amt == null ? '—' : usd(amt)}</strong></div>
-    <p class="expl">${esc(amt == null ? 'Choose an amount or a product to see the gift card value.' : explanation(q))}</p>
+    ${q ? '' : `<p class="expl">${esc(amt == null ? 'Choose an amount or a product to see the gift card value.' : explanation(q))}</p>`}
     <div class="foot"><button type="button" class="action" id="next2" ${amt == null ? 'disabled' : ''}>Next: Delivery</button>${amt == null ? '<p class="action-note">Choose an amount to continue.</p>' : ''}</div>
     <p class="reassure">Arrives by email in minutes — or on the date you choose.</p>`;
 }
@@ -783,8 +853,7 @@ function renderRecap () {
     const upNames = q.ups.map(u => u[0]);
     const upsText = upNames.length ? (c.group ? 'Popular upgrades: ' : '') + upNames.join(' · ') : 'No upgrades';
     what = `<div class="recap-head"><strong>${!S.include ? 'Estimated from:' : store ? 'Calculated for:' : 'Your gift:'}</strong><button type="button" class="link" id="editAmount" data-act="amount">Edit amount</button></div>
-      <div class="recap-item"><img alt="" src="${PHOTOS[q.p.photo]}"><div><b>${esc(quantityLabel(q.p, S.qty))}</b><span>${esc(upsText)}<br>${S.include ? `Includes estimated shipping &amp; tax to ${q.country[2]}` : 'Shipping &amp; tax not included'}</span></div></div>${S.include ? '' : '<p class="only">Only the amount is added to the cart. The product and upgrades are just how you estimated it.</p>'}
-      <details ${isMobile() ? '' : 'open'}><summary>Show calculation</summary><div class="rows">${rowsHtml(q)}</div></details>`;
+      <div class="recap-item"><img alt="" src="${PHOTOS[q.p.photo]}"><div><b>${esc(quantityLabel(q.p, S.qty))}</b><span>${esc(upsText)}<br>${S.include ? `Includes estimated shipping &amp; tax to ${q.country[2]}` : 'Shipping &amp; tax not included'}</span></div></div>${S.include ? '' : '<p class="only">Only the amount is added to the cart. The product and upgrades are just how you estimated it.</p>'}`;
   } else {
     what = `<div class="recap-head"><span><strong>Your gift:</strong> ${amt == null ? '' : `$${amt / 100} gift card`}</span><button type="button" class="link" id="editAmount" data-act="amount">Edit amount</button></div>`;
   }
@@ -799,6 +868,7 @@ function renderStep3 () {
   $('#emailLabel').textContent = self ? 'Your email *' : `${name ? name + '’s' : 'Recipient'} email *`;
   syncInput('#email', self ? S.buyerEmail : S.recipientEmail);
   $('#timing').hidden = self;
+  $('#selfNote').hidden = !self;
   $('#whenLabel').textContent = name ? `When should ${name} get it?` : 'When should they get it?';
   $('#zoneLabel').textContent = name ? `${name}’s time zone` : 'Their time zone';
   $$('input[name=when]').forEach(r => { r.checked = r.value === S.when; });
@@ -856,9 +926,21 @@ function showCart () {
   const covers = q && S.include ? `<dt>Covers</dt><dd>${esc(quantityLabel(q.p, S.qty))} · shipping &amp; tax to ${q.country[2]}${q.ups.length ? `<ul>${q.ups.map(u => `<li>${esc(u[0])}</li>`).join('')}</ul>` : ''}</dd>` : '';
   $('#cartBody').innerHTML = `<div class="cartline"><div class="gc" id="cartThumb"></div><div><div class="cart-title"><span>${c.name} Gift Card</span><span>${usd(amount())}</span></div>
     <dl class="details"><dt>For</dt><dd>${esc(S.to.trim())}</dd><dt>Email to</dt><dd>${esc(self ? S.buyerEmail : S.recipientEmail)}</dd><dt>From</dt><dd>${esc(S.from.trim())}</dd><dt>Delivery</dt><dd>${esc(when)}</dd>${covers}${S.msg.trim() ? `<dt>Message</dt><dd>${esc(S.msg.trim())}</dd>` : ''}</dl></div></div>
-    <p class="note">${q && !S.include ? 'Shipping &amp; tax were excluded, so the card is an amount only: the cart, the order and the email record no product or upgrades, and the line has no “Covers” row. ' : ''}“For” and “Email to” read correctly for either delivery choice. The cart does not keep which choice was made; that is #37512.</p>`;
+    <p class="note">${q && !S.include ? 'Shipping &amp; tax were excluded, so the card is an amount only: the cart, the order and the email record no product or upgrades, and the line has no “Covers” row. ' : ''}“For” and “Email to” read correctly for either delivery choice. The cart does not keep which choice was made; that is #37512.</p>${self ? '<p style="margin:1rem 0 0;text-align:center"><button type="button" class="dlink" data-act="mail">Preview the delivery email you’ll get</button></p>' : ''}`;
   $('#cart').showModal();
   renderCard($('#cartThumb'), S.design);
+}
+
+// Delivery email to the buyer, with the print files
+function showMail () {
+  $('#mailBody').innerHTML = `<h3>Your gift for ${esc(S.to.trim())} is ready!</h3><p>Here’s your personalized ${cfg().name} card to give in person.</p><div class="sample"><div class="gc" id="mailCard"></div></div>
+    <div class="coupon">${usd(amount())} · DEMO-1234-5678</div>
+    <div class="dl"><button type="button" class="dlink">Download PDF to print at home</button><p>Includes the gift code.</p><button type="button" class="dlink">Download 4 × 6 JPG for a photo shop</button><p>Write the gift code on the blank line after pickup.</p></div>
+    <button type="button" class="dlink" data-act="guide">How to print your card</button>
+    <p class="note">Preview only. The links stand for the PDF and JPG Magento already generates; the delivery email has to carry them.</p>`;
+  $('#mail').showModal();
+  renderCard($('#mailCard'), S.design);
+  $('#mailClose').focus();
 }
 
 // Enlarged card
@@ -888,27 +970,25 @@ $('#zoom').addEventListener('close', () => { $('#canvas').replaceChildren(); if 
 $('#cartClose').onclick = () => $('#cart').close();
 $('#notesClose').onclick = () => $('#notes').close();
 $('#notesBtn').onclick = () => $('#notes').showModal();
-for (const d of ['#zoom', '#cart', '#notes']) $(d).addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$('#guideClose').onclick = () => $('#guide').close();
+$('#mailClose').onclick = () => $('#mail').close();
+for (const d of ['#zoom', '#cart', '#notes', '#guide', '#mail']) $(d).addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 
 document.addEventListener('click', e => {
   const t = e.target.closest('button');
   if (!t || t.closest('.review')) return;
   if (t.dataset.go) return go(Number(t.dataset.go));
   if (t.dataset.design) { S.design = Number(t.dataset.design); S.manual = true; return render(); }
-  if (t.dataset.mem) {
-    S.memorial = t.dataset.mem;
-    if (S.memorial === 'no') Object.keys(S.picked).forEach(k => { S.picked[k] = S.picked[k].filter(n => n !== 'Memory Pocket' && n !== 'Heartbeat Sound Insert'); });
-    if (!S.manual) S.design = designOrder()[0];
-    return render();
-  }
   if (t.dataset.choice) { S.choice = t.dataset.choice; render(); if (S.choice === 'other') $('#customInput').focus(); return; }
   if (t.dataset.product) { S.choice = null; S.product = t.dataset.product; return render(); }
   if (t.dataset.act === 'zoom') return openZoom();
   if (t.dataset.act === 'edit') return go(1);
   if (t.dataset.act === 'amount') return go(2);
+  if (t.dataset.act === 'guide') { $('#guide').showModal(); $('#guideClose').focus(); return; }
+  if (t.dataset.act === 'mail') return showMail();
   switch (t.id) {
     case 'back': return go(S.step - 1);
-    case 'next1': case 'next2': case 'barAction': return next();
+    case 'next1': case 'next2': case 'barAction': case 'deskAction': return next();
     case 'add': return addToCart();
     case 'viewLarger': return openZoom();
     case 'editCard': return go(1);
@@ -936,7 +1016,12 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'includeSwitch') S.include = t.checked;
+  if (t.id === 'memCheck') {
+    S.memorial = t.checked ? 'yes' : 'unanswered';
+    if (!t.checked) Object.keys(S.picked).forEach(k => { S.picked[k] = S.picked[k].filter(n => n !== 'Memory Pocket' && n !== 'Heartbeat Sound Insert'); });
+    if (!S.manual) S.design = designOrder()[0];
+  }
+  else if (t.id === 'includeSwitch') S.include = t.checked;
   else if (t.id === 'groupSwitch') S.groupOn = t.checked;
   else if (t.id === 'allSwitch') { const p = product(); S.picked[p.id] = t.checked ? upgradesFor(p).map(u => u[0]) : []; }
   else if (t.dataset.up) { const p = product(); const set = new Set(S.picked[p.id] || []); if (t.checked) set.add(t.dataset.up); else set.delete(t.dataset.up); S.picked[p.id] = [...set]; }
