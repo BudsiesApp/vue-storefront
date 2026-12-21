@@ -300,7 +300,8 @@ button,input,select,textarea{font:inherit;color:inherit}
   .page[data-step="2"] .card-info strong{color:var(--accent);font-size:1.125rem}
   .page[data-step="2"] .card-info .none{color:var(--muted);font-weight:300}
   .page[data-step="2"] .card-links{display:none}
-  .page[data-step="2"] .card-info .links{display:flex;gap:1rem;margin-top:.25rem}
+  .page[data-step="2"] .card-info .links{display:flex;flex-wrap:wrap;gap:.25rem 1rem;margin-top:.25rem}
+  .page[data-step="2"] .card-info .link{white-space:nowrap}
   .kit{flex-direction:column;align-items:flex-start;gap:.75rem;padding:1rem}
   .kit svg{width:4.5rem;height:4.5rem}
   .mobile-bar{position:sticky;bottom:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:.75rem;height:4.5rem;padding:0 1rem;border-top:1px solid var(--border);background:#fff;box-shadow:0 -2px 8px #00000014}
@@ -336,15 +337,24 @@ dialog::backdrop{background:#10233499}
 .notes p,.notes li{font-size:.9375rem;line-height:1.5}
 .mock-setting{display:flex;gap:.5rem;align-items:flex-start;margin:.625rem 0 .25rem;padding:.625rem .75rem;border-radius:8px;background:#f4f6f7;font-weight:600;cursor:pointer}
 .notes ul{padding-left:1.2rem;margin:.25rem 0}
-.guide p,.guide li{font-size:.9375rem;line-height:1.5}
-.guide>p:first-child{margin-top:0}
-.guide article{padding:1rem 0 .25rem;border-top:1px solid #e3e5ea}
-.guide h3{margin:0 0 .5rem;font-size:1.125rem;color:var(--accent)}
-.guide ol{margin:0;padding-left:1.25rem;display:flex;flex-direction:column;gap:.5rem}
-.guide .shops{display:flex;flex-wrap:wrap;gap:1rem;margin:.25rem 0}
-#guide{max-width:min(40rem,94vw)}
-.guide .tip{margin:.875rem 0 0;padding:.75rem 1rem;border-radius:8px;background:var(--selected)}
-.guide a,.dlink{color:var(--accent);font-weight:700}
+/* "How to print your card": sizes, spacing and layout of the guide in the ticket mockup (attachment 8135); colors and fonts from the store theme */
+body:has(dialog[open]){overflow:hidden}
+#guide{width:min(590px,94vw);max-width:96vw;padding:0 22px 22px;border-radius:18px;color:#242735;font-size:14px;line-height:1.55;overflow-wrap:anywhere;overscroll-behavior:contain}
+#guide .g-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:15px 0;background:#fff}
+#guide .g-head h2{margin:0;font-size:18px;line-height:1.55}
+#guide .g-close{flex:none;margin:5px 0 0;padding:0;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#guide .g-muted{margin:5px 0 14px;color:#59616b}
+#guide article{padding:15px 0;border-top:1px solid #dfe5e7}
+#guide article:last-child{padding-bottom:0}
+#guide h3{margin:0 0 5px;color:var(--accent);font-size:17px;line-height:1.55}
+#guide ol{margin:7px 0;padding-left:22px}
+#guide li{padding:0 0 6px 3px}
+#guide .tip{margin:5px 0 12px;padding:12px 14px;border-radius:10px;background:var(--selected);color:#293747}
+#guide .shops{display:flex;flex-wrap:wrap;gap:8px 18px}
+#guide a{color:var(--accent);font-weight:600;text-underline-offset:3px}
+#guide.compact{padding:0 14px 18px;font-size:13px}
+#guide.compact .g-head h2,#guide.compact h3{font-size:16px}
+.dlink{color:var(--accent);font-weight:700}
 .dlink{border:0;background:none;padding:0;text-decoration:underline;cursor:pointer;font-size:.9375rem}
 @media (max-width:560px){#zoom .dlg-body{padding:.875rem}}
 @media (max-width:560px){.cartline{grid-template-columns:5.5rem minmax(0,1fr)}.details{grid-template-columns:minmax(0,1fr)}.details dt{margin-top:.25rem}}
@@ -381,7 +391,7 @@ dialog::backdrop{background:#10233499}
         <div class="card-block">
           <div class="gc zoomable" id="card" role="button" tabindex="0" aria-label="View larger card"></div>
           <div class="card-info" id="cardInfo"></div>
-          <div class="card-links"><button type="button" class="link" id="viewLarger">View larger</button><button type="button" class="link" id="editCard">Edit card</button></div>
+          <div class="card-links"><button type="button" class="link" id="viewLarger">View larger</button><button type="button" class="link" id="editCard">Edit card</button><button type="button" class="link" id="cardGuide" data-act="guide">How to print your card</button></div>
         </div>
         <div class="print-note" id="printNote"><b>Send it by email or print it to give in person.</b><button type="button" class="link" data-act="guide">How to print your card</button></div>
       </aside>
@@ -435,7 +445,7 @@ dialog::backdrop{background:#10233499}
             <label class="route"><input class="radio" type="radio" name="route" value="direct"><span><b id="directTitle">Email it to the recipient</b><small>Send it now or schedule a surprise.</small></span></label>
           </div>
           <div class="field email" id="fEmail"><label class="label" for="email" id="emailLabel">Your email *</label><input id="email" type="email" autocomplete="email"><span class="err" id="emailErr"></span></div>
-          <div class="self-note" id="selfNote"><p class="help">We’ll email you the card right after checkout to print or forward.</p><button type="button" class="link" data-act="guide">How to print your card</button></div>
+          <div class="self-note" id="selfNote"><p class="help" id="selfText"></p><button type="button" class="link" data-act="guide">How to print your card</button></div>
           <div class="timing" id="timing" hidden>
             <h3 class="q" id="whenLabel">When should they get it?</h3>
             <div class="opts" role="radiogroup" aria-labelledby="whenLabel">
@@ -484,21 +494,16 @@ dialog::backdrop{background:#10233499}
 </dialog>
 
 <dialog id="guide" aria-labelledby="guideTitle">
-  <div class="dlg-head"><h2 id="guideTitle">How to print your card</h2><button type="button" class="x" id="guideClose" aria-label="Close">✕</button></div>
-  <div class="dlg-body guide">
-    <p>Choose <b>“Email it to me”</b> at Delivery. We’ll email you the card right after checkout.</p>
-    <article><h3>Print at home</h3>
-      <ol><li>Open the gift card email and print the card. In the print settings, choose <b>Actual size (100%)</b>.</li><li>Trim around the card.</li></ol>
-      <p class="tip">The gift code is printed on the card, so keep it private until you give it.</p></article>
-    <article id="gPhoto" hidden><h3>Order a 4 × 6 photo print</h3>
-      <ol><li>Download the 4 × 6 file from your email. It leaves the gift code blank, so send only this file to the shop.</li><li>Upload it to a photo shop’s website. Choose a <b>4 × 6 print</b> and check that the preview shows the whole card.</li><li>Choose a pickup location. Confirm the price and pickup time before you pay the shop. Printing costs extra.</li><li>After pickup, <b>write the code from your email</b> on the blank line before you give the card.</li></ol>
-      <p class="tip">A single 4 × 6 print typically costs less than $1 in the US. Some shops offer same-day pickup. Prices, timing and artwork policies vary by location.</p>
-      <p><b>Find a photo shop near you on Google Maps</b></p>
-      <div class="shops"><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=CVS+Photo+near+me">CVS Photo near me ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=Walgreens+Photo+near+me">Walgreens Photo near me ↗</a></div>
-      <p>Check with the store to confirm it offers photo printing and pickup.</p>
-      <p><b>Order a 4 × 6 photo print online</b></p>
-      <div class="shops"><a target="_blank" rel="noopener noreferrer" href="https://www.cvs.com/photo/photo-prints-prodid-7201007?skuId=455392">CVS Photo ↗</a><a target="_blank" rel="noopener noreferrer" href="https://photo.walgreens.com/store/prints-and-enlargements-details">Walgreens Photo ↗</a></div></article>
-  </div>
+  <div class="g-head"><h2 id="guideTitle">How to print your card</h2><button type="button" class="g-close" id="guideClose">Close ✕</button></div>
+  <p class="g-muted" id="gIntro"></p>
+  <article><h3>Print at home</h3>Open the card from your email. Print it at <b>Actual size (100%)</b>, then trim around the card. The gift code is already on the card.</article>
+  <article id="gPhoto"><h3>Order a 4 × 6 photo print</h3><ol><li>Download the high-resolution 4 × 6 image from your email. The code is left blank so the shop won’t see it.</li><li>Upload it to a photo shop’s website. Choose a <b>4 × 6 print</b> and check that the preview shows the whole card.</li><li>Choose a pickup location. Confirm the price and pickup time before you pay the shop. Printing costs extra.</li><li>After pickup, <b>write the code from your email</b> on the blank line before you give the card.</li></ol>
+    <p class="tip">A single 4 × 6 print typically costs less than $1 in the US. Some shops offer same-day pickup. Prices, timing and artwork policies vary by location.</p>
+    <b>Find a photo shop near you on Google Maps</b>
+    <div class="shops"><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=CVS+Photo+near+me">CVS Photo near me ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=Walgreens+Photo+near+me">Walgreens Photo near me ↗</a></div>
+    <p class="g-muted">Check with the store to confirm it offers photo printing and pickup.</p>
+    <b>Order a 4 × 6 photo print online</b>
+    <div class="shops"><a target="_blank" rel="noopener noreferrer" href="https://www.cvs.com/photo/photo-prints-prodid-7201007?skuId=455392">CVS Photo ↗</a><a target="_blank" rel="noopener noreferrer" href="https://photo.walgreens.com/store/prints-and-enlargements-details">Walgreens Photo ↗</a></div></article>
 </dialog>
 
 <dialog id="notes" aria-labelledby="notesTitle">
@@ -534,8 +539,9 @@ dialog::backdrop{background:#10233499}
       <li>Petsies asks the memorial question with the ticket mockup’s checkbox, “Show memorial-friendly designs first”. Checking it shows memorial designs first and adds memorial upgrades; unchecking removes them.</li>
       <li>Both stores show shipping and estimated taxes as separate rows.</li>
       <li>The card prints the names as it does today, “Jamie,” and “— Aunt Liz”, so the preview matches the card that is emailed.</li>
-      <li>Printing guidance is part of this ticket: a note under the card on Personalize, a link under “Your email” when the card is emailed to the buyer, and one “How to print your card” guide. The guide always has “Print at home”, which names no file type. Its “Order a 4 × 6 photo print” section is built in this ticket too, but a store setting keeps it hidden until the delivery email links a 4 × 6 file without the gift code (#37512); turning the setting on needs no storefront work. While it is off, nothing in the page or the guide mentions it.
-        <label class="mock-setting"><input type="checkbox" id="photoShop"> Mockup setting: the email links the 4 × 6 file, so the guide shows the photo-shop section</label></li>
+      <li>Printing guidance is part of this ticket. One “How to print your card” guide opens from every step: the note under the card on Personalize, the card’s links on Amount and Delivery, and under “Your email” when the card is emailed to the buyer. The guide is the one from the ticket mockup, with its size, layout and content, in the store’s fonts and colors. Its home-printing text names no file type, because the email may link the card image or attach a file.
+        <br>The photo-shop section and the 4 × 6 mentions depend on a store setting that is on once the delivery email links the 4 × 6 image without the gift code (#37512). The mockup shows them by default; clear the setting to see the guide without them.
+        <label class="mock-setting"><input type="checkbox" id="photoShop" checked> Mockup setting: the email links the 4 × 6 image, so the guide shows the photo-shop section</label></li>
       <li>Rounding up to the nearest $5 is a note under the breakdown, not a line of it.</li>
       <li>Excluding shipping and tax adds the card as an amount only. Delivery shows what the amount was estimated from and says only the amount is added; the cart line has no “Covers” row.</li>
     </ul>
@@ -611,7 +617,7 @@ const fresh = () => ({ step: 1, editReturn: false, to: '', from: '', msg: '', de
 const saved = [fresh(), fresh()];
 let store = 0, S = saved[0];
 const cfg = () => STORES[store];
-let photoShop = false; // store setting, on once the email links the 4 × 6 file
+let photoShop = true; // store setting: the delivery email links the 4 × 6 image (#37512)
 
 function designOrder () {
   const list = DESIGNS[store].map((d, i) => i);
@@ -746,7 +752,7 @@ function render () {
   renderCard($('#card'), S.design);
   const amt = amount();
   $('#editCard').hidden = S.step === 1;
-  $('#cardInfo').innerHTML = `<b>For ${esc(S.to.trim() || 'your recipient')}</b><span class="links"><button type="button" class="link" data-act="zoom">View card</button><button type="button" class="link" data-act="edit">Edit card</button></span>`;
+  $('#cardInfo').innerHTML = `<b>For ${esc(S.to.trim() || 'your recipient')}</b><span class="links"><button type="button" class="link" data-act="zoom">View card</button><button type="button" class="link" data-act="edit">Edit card</button><button type="button" class="link" data-act="guide">How to print your card</button></span>`;
 
   renderStep1();
   renderStep2();
@@ -764,6 +770,9 @@ function render () {
   $('#deskAction').disabled = amt == null;
   $('#printNote').hidden = S.step !== 1;
   $('#gPhoto').hidden = !photoShop;
+  $('#gIntro').innerHTML = `Choose <b>“Email it to me”</b> at delivery. After checkout, we’ll email you ${photoShop ? 'your personalized card and a high-resolution 4 × 6 image' : 'your personalized card'}. You arrange the printing.`;
+  $('#selfText').textContent = photoShop ? 'We’ll email you right after checkout. You’ll get your card to print at home and a high-resolution 4 × 6 image for a photo shop.' : 'We’ll email you the card right after checkout to print or forward.';
+  $('#cardGuide').hidden = S.step === 1;
 
   const el = active && document.getElementById(active);
   if (el && document.activeElement !== el) el.focus({ preventScroll: true });
@@ -999,7 +1008,7 @@ document.addEventListener('click', e => {
   if (t.dataset.act === 'zoom') return openZoom();
   if (t.dataset.act === 'edit') return go(1);
   if (t.dataset.act === 'amount') return go(2);
-  if (t.dataset.act === 'guide') { $('#guide').showModal(); $('#guideClose').focus(); return; }
+  if (t.dataset.act === 'guide') { const g = $('#guide'); g.classList.toggle('compact', $('#page').getBoundingClientRect().width <= 780); g.showModal(); g.scrollTop = 0; $('#guideClose').focus({ preventScroll: true }); return; }
   switch (t.id) {
     case 'back': return go(S.step - 1);
     case 'next1': case 'next2': case 'barAction': case 'deskAction': return next();
