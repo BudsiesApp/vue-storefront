@@ -10,6 +10,7 @@ import { budsiesConstructorConfig } from '../../../helpers/budsies-constructor-c
 export const mockPush = jest.fn().mockResolvedValue(undefined);
 export const mockRoute: { hash: string } = { hash: '' };
 export const mockDispatch = jest.fn().mockResolvedValue({});
+export const mockCommit = jest.fn();
 export const mockEvents: Record<string, Function> = {};
 export const mockProduct = (id: number, sku: string, regular: number, special: number | null = null) => ({
   id,
@@ -109,7 +110,7 @@ export const mockSettings = {
     { value: 'America/New_York', label: 'Eastern time' }
   ]
 };
-export const mockStore = { getters: mockGetters, dispatch: mockDispatch };
+export const mockStore = { getters: mockGetters, dispatch: mockDispatch, commit: mockCommit };
 let translator = (key: string, vars: Record<string, string | number> = {}) =>
   key.replace(/\{(\w+)\}/g, (match, name) => String(vars[name] ?? match));
 /** Translates with the key itself, so shared tests need no theme translation file. */
@@ -285,6 +286,8 @@ jest.mock('src/modules/currency', () => ({
   GET_CURRENCY_EXCHANGE_RATE: 'currency/getCurrencyExchangeRate'
 }));
 jest.mock('src/modules/persisted-customer-data', () => ({
+  PERSISTED_CUSTOMER_EMAIL: 'persistedCustomerData/email',
+  SET_PERSISTED_CUSTOMER_EMAIL: 'persistedCustomerData/setEmail',
   PERSISTED_CUSTOMER_FIRST_NAME: 'persistedCustomerData/firstName',
   PERSISTED_CUSTOMER_LAST_NAME: 'persistedCustomerData/lastName'
 }));
@@ -508,6 +511,7 @@ export function resetPageState () {
   mockGetters['backend-settings/getSettingByCompositeKey'] = (key: string) =>
     key === 'giftCard' ? mockSettings : undefined;
   mockDispatch.mockReset().mockResolvedValue({});
+  mockCommit.mockReset();
   mockPush.mockClear();
   mockRoute.hash = '';
   mockGetters['currency/getCurrencyExchangeRate'] = 1;
@@ -515,6 +519,7 @@ export function resetPageState () {
   mockGetters['user/isLoggedIn'] = false;
   mockGetters['persistedCustomerData/firstName'] = '';
   mockGetters['persistedCustomerData/lastName'] = '';
+  mockGetters['persistedCustomerData/email'] = '';
   mockGetters['product/getProductBySkuDictionary'] = mockProducts;
 }
 

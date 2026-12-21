@@ -6,7 +6,12 @@ import { ProductPrice } from '@vue-storefront/core/helpers/price';
 import { getThumbnailPath } from '@vue-storefront/core/helpers';
 import Product from '@vue-storefront/core/modules/catalog/types/Product';
 import { GET_ACTIVE_CURRENCY, GET_CURRENCY_EXCHANGE_RATE } from 'src/modules/currency';
-import { PERSISTED_CUSTOMER_FIRST_NAME, PERSISTED_CUSTOMER_LAST_NAME } from 'src/modules/persisted-customer-data';
+import {
+  PERSISTED_CUSTOMER_EMAIL,
+  PERSISTED_CUSTOMER_FIRST_NAME,
+  PERSISTED_CUSTOMER_LAST_NAME,
+  SET_PERSISTED_CUSTOMER_EMAIL
+} from 'src/modules/persisted-customer-data';
 import ServerError from 'src/modules/shared/types/server-error';
 import {
   adaptConstructorProductDefinition,
@@ -250,6 +255,27 @@ export function useConstructor (config: ConstructorConfig) {
       : '';
     prefilledSender = sender.value;
   };
+  // Signing in replaces the address with the account's; signing out clears it only while it is still the prefill.
+  let prefilledBuyerEmail = '';
+  const updateBuyerEmail = () => {
+    if (store.getters['user/isLoggedIn']) {
+      buyerEmail.value = store.getters[PERSISTED_CUSTOMER_EMAIL] || buyerEmail.value;
+      prefilledBuyerEmail = buyerEmail.value;
+    } else if (buyerEmail.value === prefilledBuyerEmail) {
+      buyerEmail.value = '';
+      prefilledBuyerEmail = '';
+    }
+  };
+  watch(step, (current) => {
+    if (current === 3 && !buyerEmail.value) {
+      buyerEmail.value = store.getters[PERSISTED_CUSTOMER_EMAIL] || '';
+      prefilledBuyerEmail = buyerEmail.value;
+    }
+  });
+  const updateSession = () => {
+    updateSender();
+    updateBuyerEmail();
+  };
   const events = ['session-after-started', 'user-after-loggedin', 'user-after-logout'];
   onMounted(() => {
     const shippingSkus = config.products.map(definition => definition.shippingSku);
@@ -266,7 +292,7 @@ export function useConstructor (config: ConstructorConfig) {
       }
     }, { immediate: true });
     updateSender();
-    events.forEach(event => EventBus.$on(event, updateSender));
+    events.forEach(event => EventBus.$on(event, updateSession));
     if (giftCardSettings.value?.deliveryTime && constructorTimezoneOptions.value.length) {
       const now = new Date();
       seasonYear.value = constructorSeasonYear(constructorTimezoneOptions.value, giftCardSettings.value.deliveryTime, now) || 0;
@@ -277,7 +303,7 @@ export function useConstructor (config: ConstructorConfig) {
       Intl.DateTimeFormat().resolvedOptions().timeZone
     );
   });
-  onBeforeUnmount(() => events.forEach(event => EventBus.$off(event, updateSender)));
+  onBeforeUnmount(() => events.forEach(event => EventBus.$off(event, updateSession)));
 
   async function submit () {
     if (
@@ -337,6 +363,10 @@ export function useConstructor (config: ConstructorConfig) {
       if (rejections.length) {
         await Promise.all(rejections.map((notification: { type: string }) => store.dispatch('notification/spawnNotification', notification)));
         return;
+      }
+
+      if (emailToMe.value) {
+        store.commit(SET_PERSISTED_CUSTOMER_EMAIL, buyerEmail.value);
       }
 
       await router.push(localizedRoute({ name: 'detailed-cart' }));
