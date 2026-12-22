@@ -41,7 +41,7 @@ import { useConstructorSummary } from './use-constructor-summary';
 const countries: { code: string; name: string }[] = require('@vue-storefront/i18n/resource/countries.json');
 const usStates: { id: number; name: string; code: string }[] = require('@vue-storefront/i18n/resource/states.json').US;
 const unknownUsState = 'unknown';
-const amountPresets = [50, 100, 150];
+const amountPresets = [50, 100, 150, 200];
 
 function displayTimezone ({ value, label }: ConstructorTimezoneOption): ConstructorTimezoneOption {
   const suffix = ` (${value})`;

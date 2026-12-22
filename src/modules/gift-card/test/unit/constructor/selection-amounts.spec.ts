@@ -96,8 +96,8 @@ describe.each(profileCases)('Gift card constructor page: selection and amounts: 
     expect(wrapper.find('.constructor-summary').exists()).toBe(true);
     expect(wrapper.find('.constructor-preview').exists()).toBe(true);
     const buttons = wrapper.findAll('.constructor-selection ._amounts button');
-    expect(buttons.wrappers.map(button => button.text())).toEqual(['$50', '$100', '$150', 'Other amount']);
-    await buttons.at(3).trigger('click');
+    expect(buttons.wrappers.map(button => button.text())).toEqual(['$50', '$100', '$150', '$200', 'Other amount']);
+    await buttons.at(4).trigger('click');
     await wrapper.find('#constructor-custom-amount').setValue('117');
     expect(wrapper.find('.constructor-preview').exists()).toBe(true);
     expect(wrapper.find('.constructor-summary ._value-amount').text()).toBe('$117.00');
@@ -120,7 +120,7 @@ describe.each(profileCases)('Gift card constructor page: selection and amounts: 
       am_gift_card: { ...mockProducts.am_gift_card, am_open_amount_min: 5, am_open_amount_max: 2100 }
     };
     const wrapper = await renderPage(profile);
-    await wrapper.findAll('.constructor-selection ._amounts button').at(3).trigger('click');
+    await wrapper.find('.constructor-selection ._amounts button:last-of-type').trigger('click');
     const amount = wrapper.find('#constructor-custom-amount');
     for (const value of ['', '4', '5.5', '2101']) {
       await amount.setValue(value);
@@ -147,7 +147,7 @@ describe.each(profileCases)('Gift card constructor page: selection and amounts: 
     };
     const wrapper = await renderPage(profile);
     expect(wrapper.findAll('.constructor-selection ._amounts button').wrappers.map(button => button.text()))
-      .toEqual(['$50', '$100', '$150', 'Other amount']);
+      .toEqual(['$50', '$100', '$150', '$200', 'Other amount']);
     wrapper.destroy();
   });
 
@@ -249,7 +249,7 @@ describe.each(profileCases)('Gift card constructor page: selection and amounts: 
     const wrapper = await renderPage(profile);
     const scroll = jest.spyOn(HTMLElement.prototype, 'scrollIntoView');
     const alert = () => wrapper.find('.constructor-selection .sf-input__error-message div').exists();
-    const openOther = () => wrapper.findAll('.constructor-selection ._amounts button').at(3).trigger('click');
+    const openOther = () => wrapper.find('.constructor-selection ._amounts button:last-of-type').trigger('click');
     await openOther();
     expect(alert()).toBe(false);
     expect(wrapper.find('#constructor-custom-amount').attributes('aria-invalid')).toBeUndefined();
@@ -274,7 +274,7 @@ describe.each(profileCases)('Gift card constructor page: selection and amounts: 
       ...mockProducts, am_gift_card: { ...mockProducts.am_gift_card, am_open_amount_min: 5, am_open_amount_max: 2100 }
     };
     const wrapper = await renderPage(profile);
-    await wrapper.findAll('.constructor-selection ._amounts button').at(3).trigger('click');
+    await wrapper.find('.constructor-selection ._amounts button:last-of-type').trigger('click');
     const input = wrapper.find('#constructor-custom-amount');
     expect(input.attributes('inputmode')).toBe('numeric');
     wrapper.findComponent({ name: 'SfInput' }).vm.$emit('input', '50.00');
@@ -388,7 +388,7 @@ describe.each(profileCases)('Gift card constructor page: selection and amounts: 
       ...mockProducts, am_gift_card: { ...mockProducts.am_gift_card, am_open_amount_min: 5, am_open_amount_max: 2100 }
     };
     const wrapper = await renderPage(profile);
-    await wrapper.findAll('.constructor-selection ._amounts button').at(3).trigger('click');
+    await wrapper.find('.constructor-selection ._amounts button:last-of-type').trigger('click');
     await wrapper.find('#constructor-custom-amount').setValue('50');
     expect((wrapper.vm as any).amountError).toBe('');
     // Safari's text-typed number input reports pasted text such as "$50" without a value.
