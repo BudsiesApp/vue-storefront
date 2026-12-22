@@ -6,7 +6,8 @@ import {
   renderPage,
   renderProductPage,
   resetPageState,
-  profiles
+  profiles,
+  openDelivery
 } from './constructor-fixtures';
 import Vue from 'vue';
 
@@ -65,9 +66,9 @@ describe('Petsies Gift card constructor page: valuation and currency', () => {
     expect(balance()).toBe('$155.00');
     await weighted().setChecked();
     expect(balance()).toBe('—');
-    expect(wrapper.find('[data-next]').attributes('aria-disabled')).toBeUndefined();
-    await wrapper.find('[data-next]').trigger('click');
-    expect(wrapper.find('._step[aria-current=step]').text()).toContain('Build your gift card');
+    expect(wrapper.find('[data-bar-action]').attributes('disabled')).toBe('disabled');
+    await wrapper.find('[data-bar-action]').trigger('click');
+    expect((wrapper.vm as any).step).toBe(2);
     await weighted().setChecked(false);
     Vue.set(entries, 'simpleForeversDog_small:US:weighted_plushies', { status: 'failed' });
     await Vue.nextTick();

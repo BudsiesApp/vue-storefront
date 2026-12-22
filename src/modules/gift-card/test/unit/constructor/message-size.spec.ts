@@ -38,13 +38,12 @@ describe.each(profileCases)('Gift card constructor page: message field size: %s'
     };
   });
 
-  it('keeps its three-row height while hidden and grows and shrinks with the message once shown', async () => {
+  it('keeps its three-row height until it has a width and grows and shrinks with the message once shown', async () => {
     const wrapper = await renderPage(profile);
     const message = wrapper.find('#constructor-message');
     const height = () => (message.element as HTMLTextAreaElement).style.height;
     expect(height()).toBe('auto');
 
-    await wrapper.find('[data-next]').trigger('click');
     await resize(200);
     await message.setValue('Merry Christmas, sweetie! Can\'t wait to see what you draw. Love you!');
     expect(height()).toBe('130px');
@@ -57,7 +56,6 @@ describe.each(profileCases)('Gift card constructor page: message field size: %s'
     const wrapper = await renderPage(profile);
     const message = wrapper.find('#constructor-message');
     const height = () => (message.element as HTMLTextAreaElement).style.height;
-    await wrapper.find('[data-next]').trigger('click');
     await resize(400);
     await message.setValue('Merry Christmas, sweetie! Can\'t wait to see what you draw. Love you!');
     expect(height()).toBe('90px');

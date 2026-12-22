@@ -1,6 +1,6 @@
 import { AmGiftCardOptions } from '../types/AmGiftCardOptions';
 import { AmGiftCardType } from '../types/AmGiftCard.type';
-import { GiftCardBuilderChoices } from '../types/GiftCardBuilderChoices';
+import { GiftCardBuilderChoices, GiftCardProductChoices } from '../types/GiftCardBuilderChoices';
 import { GiftCardImage } from '../types/GiftCardImage';
 import { GiftCardMemorialAnswer } from '../types/GiftCardMemorialAnswer';
 
@@ -41,7 +41,7 @@ export function adaptGiftCardImage (image: GiftCardImage) {
   };
 }
 
-export function makeBuilderChoices (productSku: string, quantity: number, upgradeCodes: string[], country: string): GiftCardBuilderChoices {
+export function makeBuilderChoices (productSku: string, quantity: number, upgradeCodes: string[], country: string): GiftCardProductChoices {
   return { product_sku: productSku, quantity, upgrade_codes: upgradeCodes, shipping_country: country };
 }
 
@@ -99,12 +99,22 @@ export function giftCardBuilderChoicesIdentity (choices?: GiftCardBuilderChoices
   if (!choices) {
     return {};
   }
-  return {
-    choices: JSON.stringify([
+  const identity: (string | string[] | null)[] = [];
+  if (choices.product_sku !== undefined) {
+    identity.push(
       String(choices.product_sku),
       String(choices.quantity),
-      (choices.upgrade_codes || []).map(String),
+      // An omitted list and an empty list are different saved values, so they stay different lines.
+      choices.upgrade_codes === undefined ? null : choices.upgrade_codes.map(String),
       String(choices.shipping_country)
-    ])
-  };
+    );
+  }
+  // Members added later are appended only when supplied, so a card without them keeps its earlier identity.
+  if (choices.email_to !== undefined) {
+    identity.push(`email_to:${choices.email_to}`);
+  }
+  if (choices.include_shipping_and_tax !== undefined) {
+    identity.push(`include_shipping_and_tax:${choices.include_shipping_and_tax}`);
+  }
+  return { choices: JSON.stringify(identity) };
 }

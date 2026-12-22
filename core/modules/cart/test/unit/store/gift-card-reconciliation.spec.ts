@@ -26,7 +26,9 @@ const options = (overrides = {}) => ({
 });
 const budsies = { product_sku: 'CustomBudsie1_bundle', quantity: 2, upgrade_codes: ['faux_furs'], shipping_country: 'US' };
 const selfie = { product_sku: 'CustomSelfie_bundle', quantity: 1, upgrade_codes: [], shipping_country: 'US' };
-const card = (extra = {}, choices: typeof budsies | null = budsies, answer?: string) => ({
+const deliveryOnly = { email_to: 'buyer' };
+const excluded = { ...budsies, upgrade_codes: [], email_to: 'recipient', include_shipping_and_tax: false };
+const card = (extra = {}, choices: Record<string, unknown> | null = budsies, answer?: string) => ({
   sku: 'am_gift_card',
   qty: 1,
   product_option: { extension_attributes: {
@@ -70,7 +72,7 @@ describe('gift card first sync', () => {
     expect(productsEquals(state.cartItems[1], returned as any)).toBe(false);
   });
 
-  it.each([['amount-only', null], ['calculated', budsies]] as const)('matches each %s memorial answer to its own returned line without a duplicate add', async (_, builder) => {
+  it.each([['amount-only', null], ['calculated', budsies], ['delivery-only', deliveryOnly], ['excluded', excluded]] as const)('matches each %s memorial answer to its own returned line without a duplicate add', async (_, builder) => {
     const answers = ['yes', 'no', 'unanswered'];
     const sent = answers.map(answer => card({}, builder, answer));
     const state: any = { cartItems: sent.map(item => ({ ...item, checksum: productChecksum(item as any) })) };

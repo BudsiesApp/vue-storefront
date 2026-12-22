@@ -155,6 +155,17 @@ describe('gift card details', () => {
       expect(getGiftCardDetails(baseOptions)?.coverage).toBeUndefined();
     });
 
+    it('restores a card whose saved choices omit the upgrade list, quantity or country', () => {
+      const sku = constructorBundleSkus.budsie;
+      expect(getGiftCardDetails(baseOptions, { product_sku: sku, quantity: 1, shipping_country: 'US' })?.coverage).toEqual({
+        product: 'budsie', quantity: 1, upgrades: [], countryCode: 'US'
+      });
+      expect(getGiftCardDetails(baseOptions, { product_sku: sku, shipping_country: 'US' })?.coverage).toBeUndefined();
+      expect(getGiftCardDetails(baseOptions, { product_sku: sku, quantity: 1 })?.coverage).toBeUndefined();
+      expect(getGiftCardDetails(baseOptions, { product_sku: sku, quantity: 1, include_shipping_and_tax: false })?.coverage)
+        .toMatchObject({ product: 'budsie', quantity: 1, upgrades: [], includeShippingAndTax: false });
+    });
+
     it('reads options and choices from a cart item', () => {
       const details = getCartItemGiftCardDetails({
         product_option: {

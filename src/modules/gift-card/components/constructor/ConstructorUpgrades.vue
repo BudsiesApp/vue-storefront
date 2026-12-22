@@ -7,7 +7,7 @@
     />
 
     <p class="_help">
-      {{ $t('We’ll add the cost to your gift card. Your friend gets to choose the upgrades when they order.') }}
+      {{ help }}
     </p>
 
     <div class="_box _widget">
@@ -91,6 +91,10 @@ export default defineComponent({
     amount: {
       type: String,
       required: true
+    },
+    help: {
+      type: String,
+      required: true
     }
   },
   setup (props, { emit }) {
@@ -115,20 +119,15 @@ export default defineComponent({
 
 $upgrade-thumbnail-size: 4rem;
 $upgrade-thumbnail-mobile-size: 3rem;
-$switch-width: 3.25rem;
-$switch-height: 1.75rem;
-$switch-mobile-width: 2.75rem;
-$switch-mobile-height: 1.5rem;
-$switch-off: $constructor-border;
 
 .constructor-upgrades {
   @include constructor-form;
 
   ._box {
-    @include constructor-card;
-
-    overflow: hidden;
+    @include constructor-switch-box;
   }
+
+  @include constructor-switch;
 
   ._switch-row {
     position: relative;
@@ -136,8 +135,8 @@ $switch-off: $constructor-border;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     grid-template-areas: 'image copy price switch';
     align-items: center;
-    gap: 0.75rem;
-    padding: 1rem;
+    gap: var(--spacer-sm);
+    padding: var(--spacer-sm);
     color: $constructor-text;
     font-size: 0.9375rem;
     line-height: 1.35;
@@ -173,7 +172,7 @@ $switch-off: $constructor-border;
   ._count,
   ._upgrade-description {
     display: block;
-    margin-top: 0.25rem;
+    margin-top: var(--spacer-2xs);
     color: $constructor-muted;
     font-size: 0.875rem;
     font-weight: var(--font-light);
@@ -191,56 +190,17 @@ $switch-off: $constructor-border;
     white-space: nowrap;
   }
 
-  ._switch-input {
-    grid-area: switch;
-    position: absolute;
-    opacity: 0;
-    width: 1px;
-    height: 1px;
-  }
-
+  ._switch-input,
   ._switch {
     grid-area: switch;
-    position: relative;
-    width: $switch-width;
-    height: $switch-height;
-    border-radius: $switch-height;
-    background: $switch-off;
-    transition: background-color 0.2s;
-
-    &::after {
-      position: absolute;
-      top: 0.1875rem;
-      left: 0.1875rem;
-      width: calc(#{$switch-height} - 0.375rem);
-      height: calc(#{$switch-height} - 0.375rem);
-      border-radius: 50%;
-      background: var(--c-white);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-      content: '';
-      transition: transform 0.2s;
-    }
-  }
-
-  ._switch-input:checked + ._switch {
-    background: var(--gift-card-accent);
-
-    &::after {
-      transform: translateX(calc(#{$switch-width} - #{$switch-height}));
-    }
-  }
-
-  ._switch-input:focus-visible + ._switch {
-    outline: 2px solid var(--gift-card-accent);
-    outline-offset: 2px;
   }
 
   @include for-mobile {
     ._switch-row {
       grid-template-columns: auto minmax(0, 1fr) auto;
       grid-template-areas: 'image copy switch' 'image price switch';
-      gap: 0.25rem 0.625rem;
-      padding: 0.875rem;
+      gap: var(--spacer-2xs) var(--spacer-sm);
+      padding: var(--spacer-sm);
     }
 
     ._popular {
@@ -250,20 +210,6 @@ $switch-off: $constructor-border;
 
     ._upgrade-image {
       width: $upgrade-thumbnail-mobile-size;
-    }
-
-    ._switch {
-      width: $switch-mobile-width;
-      height: $switch-mobile-height;
-
-      &::after {
-        width: calc(#{$switch-mobile-height} - 0.375rem);
-        height: calc(#{$switch-mobile-height} - 0.375rem);
-      }
-    }
-
-    ._switch-input:checked + ._switch::after {
-      transform: translateX(calc(#{$switch-mobile-width} - #{$switch-mobile-height}));
     }
   }
 }
