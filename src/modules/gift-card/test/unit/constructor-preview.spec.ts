@@ -1,7 +1,8 @@
-import Vue from 'vue';
+import Vue, { ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import ConstructorPreview from '../../components/constructor/ConstructorPreview.vue';
 import { adaptGiftCardImage } from '../../helpers/amasty-contract';
+import { EMOJI_SHEET_KEY } from '../../composables/use-emoji-sheet';
 
 jest.mock('@vue-storefront/core/helpers', () => ({
   getThumbnailPath: (path: string, width: number) => (width === 580 ? path : `${path}@${width}`)
@@ -216,18 +217,106 @@ describe('indexed gift card preview', () => {
     wrapper.destroy();
   });
 
-  it('draws characters the faces lack as Dompdf does, keeping the message', async () => {
-    const message = 'Merry 🎄 Christmas ❤️ ✨ 你好';
+  it('draws characters the faces lack as Dompdf does, emoji as glyphs and unsupported emoji as outlines', async () => {
+    const message = 'Merry 🎄 Christmas ❤️ ✨ 你好 🫪';
     const wrapper = mount(ConstructorPreview, { propsData: { template: christmasTemplate(), message } });
     mockFontsLoaded();
     await flush();
     const field = wrapper.findAll('._field').at(1);
     expect(field.classes()).toContain('-italic');
-    expect(field.findAll('._line > span').wrappers.map(part => [part.element.textContent, part.findAll('._box').length]))
-      .toEqual([['Merry ', 0], ['', 2], [' Christmas ', 0], ['', 2], [' ', 0], ['', 1], [' ', 0], ['', 2]]);
+    const kinds = field.findAll('._line > span').wrappers.map(part =>
+      part.classes().includes('_missing') ? `missing:${part.findAll('._box').length}`
+        : part.classes().includes('_glyph') ? (part.find('._outline').exists() ? 'outline' : 'emoji') : part.element.textContent);
+    expect(kinds).toEqual(['Merry ', 'emoji', ' Christmas ', 'emoji', ' ', 'emoji', ' ', 'missing:2', ' ', 'outline']);
     expect(wrapper.findAll('._field').at(0).classes()).not.toContain('-italic');
     expect(wrapper.props('message')).toBe(message);
     wrapper.destroy();
+  });
+
+  describe('emoji', () => {
+    const SHEET = '/assets/fonts/gift-card/emoji-16.0.0-1.avif';
+    const petsiesTemplate = () => adaptGiftCardImage({
+      id: 62,
+      title: 'Petsies',
+      image_path: '/petsies.png',
+      width: 580,
+      height: 387,
+      card_format: 'petsies-3x2-v1',
+      elements: [
+        { name: 'to', pos_x: 321, pos_y: 94, width: 228, height: 29, ...style('PlayfairDisplaySemiBold', 50, 60, '#003E6B') },
+        { name: 'message', pos_x: 321, pos_y: 132, width: 228, height: 50, ...style('MontserratRegular', 23, 34, '#535353') },
+        { name: 'from', pos_x: 321, pos_y: 190, width: 228, height: 22, ...style('LaBelleAuroreRegular', 30, 44, '#003E6B') }
+      ]
+    } as any);
+    const mountEmoji = async (template: any, props: Record<string, unknown>, sheet = ref<string | undefined>(undefined)) => {
+      const wrapper = mount(ConstructorPreview, { propsData: { template, ...props }, provide: { [EMOJI_SHEET_KEY]: sheet } });
+      mockFontsLoaded();
+      await flush();
+      return { wrapper, sheet };
+    };
+    const glyphs = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('._glyph').wrappers;
+
+    it.each([['budsies', christmasTemplate], ['petsies', petsiesTemplate]])('draws the %s card\'s emoji in all three fields from the sheet once it is ready', async (_name, template) => {
+      const { wrapper, sheet } = await mountEmoji(template(), { recipient: '🎄', message: '😊 👍🏽', sender: '🇺🇸' });
+      expect(glyphs(wrapper)).toHaveLength(4);
+      expect(wrapper.findAll('._art')).toHaveLength(0);
+      expect(glyphs(wrapper).map(glyph => glyph.find('._device').text())).toEqual(['🎄', '😊', '👍🏽', '🇺🇸']);
+      sheet.value = SHEET;
+      await wrapper.vm.$nextTick();
+      const art = wrapper.findAll('._art').wrappers;
+      expect(art).toHaveLength(4);
+      expect(art.every(image => (image.element as HTMLElement).style.backgroundImage === `url(${SHEET})`)).toBe(true);
+      const [sheetWidth, sheetHeight] = (art[0].element as HTMLElement).style.backgroundSize.split(' ').map(parseFloat);
+      expect(sheetWidth).toBeCloseTo(726 * 1.1 / 64, 6);
+      expect(sheetHeight).toBeCloseTo(4092 * 1.1 / 64, 6);
+      expect(wrapper.findAll('._device')).toHaveLength(0);
+      wrapper.destroy();
+    });
+
+    it('keeps the lines when only the artwork switches, and draws an emoji without a cell on the device', async () => {
+      const { wrapper, sheet } = await mountEmoji(christmasTemplate(), { message: '🎄👨‍👩‍👧🇨🇦 Merry' });
+      expect(glyphs(wrapper).map(glyph => glyph.find('._device').text())).toEqual(['🎄', '👨‍👩‍👧', '🇨🇦']);
+      const lines = () => wrapper.findAll('._field').at(1).findAll('._line').wrappers.map(line => [line.findAll('._glyph').length, line.element.lastChild?.textContent]);
+      const before = lines();
+      sheet.value = SHEET;
+      await wrapper.vm.$nextTick();
+      expect(lines()).toEqual(before);
+      expect(wrapper.findAll('._art').length).toBeGreaterThan(0);
+      expect(wrapper.findAll('._device').length + wrapper.findAll('._art').length).toBe(3);
+      wrapper.destroy();
+    });
+
+    it('draws every equivalent spelling as the same fully qualified device emoji', async () => {
+      const { wrapper } = await mountEmoji(christmasTemplate(), { message: '🏳️‍🌈 🏳‍🌈 1️⃣ 1⃣ ❤ ❤️' });
+      expect(glyphs(wrapper).map(glyph => glyph.find('._device').text()))
+        .toEqual(['🏳️‍🌈', '🏳️‍🌈', '1️⃣', '1️⃣', '❤️', '❤️']);
+      wrapper.destroy();
+    });
+
+    it('draws one outline per unsupported character and shows the buyer\'s text literally', async () => {
+      const { wrapper } = await mountEmoji(christmasTemplate(), { message: '🫪🫪🫪🎁<img>&amp;\uE000' });
+      expect(wrapper.findAll('._outline')).toHaveLength(4);
+      expect(wrapper.text()).toContain('<img>&amp;');
+      expect(wrapper.findAll('img')).toHaveLength(2);
+      wrapper.destroy();
+    });
+
+    it('draws bare symbols as text or emoji by the field\'s face', async () => {
+      const { wrapper } = await mountEmoji(petsiesTemplate(), { recipient: '▶ ↔', message: '↔ © ▶', sender: '↔ ▶' }, ref(SHEET));
+      const fields = wrapper.findAll('._field').wrappers;
+      // Playfair Display has ↔ but not ▶; Montserrat has both; La Belle Aurore has neither.
+      expect(fields.map(field => field.findAll('._glyph').length)).toEqual([1, 0, 2]);
+      expect(fields[0].findAll('._art')).toHaveLength(1);
+      expect(fields[2].findAll('._art')).toHaveLength(1);
+      expect(fields[2].findAll('._device')).toHaveLength(1);
+      wrapper.destroy();
+    });
+
+    it('does not trim a name again after substitution', async () => {
+      const { wrapper } = await mountEmoji(christmasTemplate(), { recipient: 'Abcdefghijkl \uFE0F' });
+      expect(wrapper.findAll('._field').at(0).text()).toBe('Abcdefghijkl ,');
+      wrapper.destroy();
+    });
   });
 
   it('draws a character as missing only in a field whose face lacks it, and sets each field in its own face', async () => {

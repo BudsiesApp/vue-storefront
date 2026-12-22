@@ -163,6 +163,7 @@ import { emitPageRenderedEvent, ProductEvent } from 'src/modules/shared';
 import { usesCardFormat } from '../../helpers/card-text-fit';
 import { ConstructorConfig } from '../../helpers/constructor-config';
 import { useDesignImagePreload } from '../../composables/use-design-image-preload';
+import { useEmojiSheet } from '../../composables/use-emoji-sheet';
 import { useConstructorCopy } from '../../composables/use-constructor-copy';
 import { useConstructor } from '../../composables/use-constructor';
 import ConstructorPreviewPanel from './ConstructorPreviewPanel.vue';
@@ -193,6 +194,7 @@ export default defineComponent({
   setup (props) {
     const state = useConstructor(props.config);
     useDesignImagePreload(state.designs, { memorialFirst: props.config.memorialEnabled });
+    useEmojiSheet(state.designs);
     const previewAnchor = ref<HTMLElement | null>(null);
     const catalogAlert = ref<HTMLElement | null>(null);
     const selectionControl = ref<{ scrollToAmount: () => void } | null>(null);

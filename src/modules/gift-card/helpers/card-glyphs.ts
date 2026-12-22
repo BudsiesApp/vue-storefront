@@ -1,5 +1,6 @@
 import { cardFamilies, GlyphAdvance } from './card-text-fit';
 import { hasCardGlyph } from './card-charset';
+import { FALLBACK, isEmojiImage, prepareCardValue } from './card-emoji';
 
 let fontsLoading: Promise<void> | undefined;
 let context: CanvasRenderingContext2D | null = null;
@@ -38,22 +39,33 @@ export const measureCardGlyph: GlyphAdvance = (family, char) => {
 
 export interface CardTextPart {
   text: string,
-  /** Characters the face lacks: Dompdf prints such a run on its own, a .notdef glyph per UTF-16 unit. */
-  missing: boolean
+  /**
+   * `missing`: characters the face lacks, which Dompdf prints on its own, a .notdef glyph per UTF-16 unit;
+   * `image`: one substituted emoji; `fallback`: one generated box.
+   */
+  kind: 'text' | 'missing' | 'image' | 'fallback'
 }
 
-/** Splits a fitted line into runs the face prints and runs of characters it lacks; no family means a Montserrat face. */
+/** Splits a fitted line into runs the face prints, runs of characters it lacks, emoji and generated boxes. */
 export function cardTextParts (line: string, family?: string): CardTextPart[] {
   const parts: CardTextPart[] = [];
   for (const char of Array.from(line)) {
     // eslint-disable-next-line no-control-regex
-    const missing = !/[\x00-\x1F\x7F]/.test(char) && !hasCardGlyph(char, family);
+    const control = /[\x00-\x1F\x7F]/.test(char);
+    const kind = isEmojiImage(char) ? 'image'
+      : char === FALLBACK ? 'fallback'
+        : !control && !hasCardGlyph(char, family) ? 'missing' : 'text';
     const last = parts[parts.length - 1];
-    if (last && last.missing === missing) {
+    if (last && last.kind === kind && (kind === 'text' || kind === 'missing')) {
       last.text += char;
     } else {
-      parts.push({ text: char, missing });
+      parts.push({ text: char, kind });
     }
   }
   return parts;
+}
+
+/** Whether a field's text prints a box: a generated box or a character its face lacks, after substitution. */
+export function hasUnprintableCardText (name: string, value: string, family?: string): boolean {
+  return cardTextParts(prepareCardValue(name, value, family), family).some(part => part.kind === 'missing' || part.kind === 'fallback');
 }

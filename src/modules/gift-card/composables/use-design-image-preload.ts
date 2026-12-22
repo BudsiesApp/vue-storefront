@@ -1,6 +1,6 @@
-import { isServer } from '@vue-storefront/core/helpers';
-import { onBeforeUnmount, onMounted, Ref, watch } from 'vue';
+import { Ref } from 'vue';
 import { adaptGiftCardImage } from '../helpers/amasty-contract';
+import { useAfterPageLoad } from './use-after-page-load';
 import { designBackground, designBackgroundSources, designThumbnail } from '../helpers/design-images';
 
 type Design = ReturnType<typeof adaptGiftCardImage>;
@@ -35,38 +35,13 @@ function preloadAll (designs: Design[], options: DesignPreloadOptions) {
 
 // Fetches every design's images in one low-priority batch once the page has loaded, so Step 2 and design changes show them at once.
 export function useDesignImagePreload (designs: Ref<Design[]>, options: DesignPreloadOptions = {}) {
-  let cancel = () => {};
-  const schedule = (list: Design[]) => {
+  useAfterPageLoad(designs, list => list.length > 0, list => {
     const run = () => preloadAll(list, options);
-    const startIdle = () => {
-      if (typeof window.requestIdleCallback === 'function') {
-        const handle = window.requestIdleCallback(run);
-        cancel = () => window.cancelIdleCallback(handle);
-        return;
-      }
-      const timer = setTimeout(run, 0);
-      cancel = () => clearTimeout(timer);
-    };
-    if (document.readyState === 'complete') {
-      startIdle();
-      return;
+    if (typeof window.requestIdleCallback === 'function') {
+      const handle = window.requestIdleCallback(run);
+      return () => window.cancelIdleCallback(handle);
     }
-    window.addEventListener('load', startIdle, { once: true });
-    cancel = () => window.removeEventListener('load', startIdle);
-  };
-
-  onMounted(() => {
-    if (isServer) return;
-    if (designs.value.length) {
-      schedule(designs.value);
-      return;
-    }
-    const stop = watch(designs, list => {
-      if (!list.length) return;
-      stop();
-      schedule(list);
-    });
-    cancel = stop;
+    const timer = setTimeout(run, 0);
+    return () => clearTimeout(timer);
   });
-  onBeforeUnmount(() => cancel());
 }

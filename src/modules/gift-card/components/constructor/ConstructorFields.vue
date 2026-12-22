@@ -31,7 +31,7 @@
           id="constructor-recipient-unprintable"
           class="_unprintable"
         >
-          {{ $t("Emoji and some special characters can't be printed on the card and will show as boxes.") }}
+          {{ $t("Some characters can't be printed on the card and will show as boxes.") }}
         </p>
       </div>
     </validation-provider>
@@ -129,7 +129,7 @@
           id="constructor-sender-unprintable"
           class="_unprintable"
         >
-          {{ $t("Emoji and some special characters can't be printed on the card and will show as boxes.") }}
+          {{ $t("Some characters can't be printed on the card and will show as boxes.") }}
         </p>
       </div>
     </validation-provider>
@@ -155,7 +155,7 @@
         id="constructor-message-unprintable"
         class="_unprintable"
       >
-        {{ $t("Emoji and some special characters can't be printed on the card and will show as boxes.") }}
+        {{ $t("Some characters can't be printed on the card and will show as boxes.") }}
       </p>
 
       <span class="_counter">
@@ -207,7 +207,7 @@ import { useI18n } from '@vue-storefront/core/application-services';
 import { ConstructorTimezoneOption, validConstructorDate } from '../../helpers/constructor-timezones';
 import { getFieldAnchorName, useFormValidation } from 'theme/helpers/use-form-validation';
 import ConstructorDelivery from './ConstructorDelivery.vue';
-import { cardTextParts } from '../../helpers/card-glyphs';
+import { hasUnprintableCardText } from '../../helpers/card-glyphs';
 
 export interface CardPersonalization {
   recipient: string;
@@ -331,7 +331,7 @@ export default defineComponent({
 
     // Advisory only: it neither validates nor changes the text.
     const unprintable = computed(() => {
-      const lacks = (field: string, text: string) => !!props.cardFonts && cardTextParts(text, props.cardFonts[field]).some(part => part.missing);
+      const lacks = (field: string, text: string) => !!props.cardFonts && hasUnprintableCardText(field, text, props.cardFonts[field]);
       return { recipient: lacks('to', props.value.recipient), sender: lacks('from', props.value.sender), message: lacks('message', props.value.message) };
     });
 
