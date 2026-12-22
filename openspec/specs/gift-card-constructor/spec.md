@@ -85,11 +85,11 @@ Product gift quantity SHALL remain 1–5. Incrementing at 5 SHALL leave it at 5 
 
 ### Requirement: Fixed storefront presets and custom amounts
 
-The buyer SHALL be able to select fixed storefront $50/$100/$150 amounts or Other amount, deselecting products. Magento's presets SHALL NOT be consumed or changed. On Petsies and Budsies, Other amount SHALL request a numeric keypad on mobile and accept any nonblank entry that evaluates to whole USD within product 740's inclusive open minimum/maximum. Blank, nonnumeric, fractional or out-of-range values SHALL show a field error and block Next and submission.
+The buyer SHALL be able to select fixed storefront $50/$100/$150/$200 amounts or Other amount, deselecting products. Magento's presets SHALL NOT be consumed or changed. On Petsies and Budsies, Other amount SHALL request a numeric keypad on mobile and accept any nonblank entry that evaluates to whole USD within product 740's inclusive open minimum/maximum. Blank, nonnumeric, fractional or out-of-range values SHALL show a field error and block Next and submission.
 
 #### Scenario: Presets do not depend on Magento data
 - **WHEN** the buyer opens the amount choices with no preset field in the catalog index, or with different presets configured in Magento
-- **THEN** the storefront offers exactly $50, $100, $150 and Other amount, without exporting or changing Magento presets
+- **THEN** the storefront offers exactly $50, $100, $150, $200 and Other amount, without exporting or changing Magento presets
 
 #### Scenario: Mobile amount entry on either storefront
 - **WHEN** a buyer focuses Other amount on Petsies or Budsies in a mobile browser that honors numeric keypad requests
@@ -555,7 +555,7 @@ The coordinated #37352 release SHALL raise product 740's open maximum to $2,100,
 
 #### Scenario: Release catalog data
 - **WHEN** release settings are applied and product 740 reindexed
-- **THEN** the storefront reads maximum 2100 and minimum 5; fixed $50/$100/$150 choices require no Magento data change or preset export
+- **THEN** the storefront reads maximum 2100 and minimum 5; fixed $50/$100/$150/$200 choices require no Magento data change or preset export
 - **AND** the largest current regular-price five-commission configuration (about $2,020 with GB rates/shipping) fits the configured maximum without clamping
 
 ### Requirement: Gift card constructor identity
@@ -733,7 +733,7 @@ Petsies SHALL value 1–5 units of one variant at its price plus selected eligib
 - **AND** while shipping and tax are included, missing, pending, failed or unshippable rates never yield a stale value or allow a product purchase; the preview keeps its value placeholder and the summary shows loading or applicable feedback
 
 #### Scenario: Amount instead of product
-- **WHEN** the buyer selects $50, $100, $150 or Other amount
+- **WHEN** the buyer selects $50, $100, $150, $200 or Other amount
 - **THEN** the product is deselected and quantity, destination, shipping, taxes, upgrades and rounding disappear, even if rates failed
 - **AND** Other requires whole USD within the Petsies gift card's inclusive open limits; empty, fractional or out-of-range input shows field feedback and blocks advancement and submission
 - **AND** a valid amount is submitted exactly as a custom amount with only `email_to` in builder choices, even after configuring a product

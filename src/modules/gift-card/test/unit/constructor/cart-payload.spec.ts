@@ -69,14 +69,14 @@ describe.each(profileCases)('Gift card constructor page: cart payload: %s', (_na
   it('submits a quick pick as a custom amount without remembered product choices', async () => {
     const wrapper = await renderProductPage(profile);
     await wrapper.find(profile.quickPickUpgradeInput).setChecked();
-    await wrapper.findAll('.constructor-selection ._amounts button').at(2).trigger('click');
+    await wrapper.findAll('.constructor-selection ._amounts button').at(3).trigger('click');
     await openDelivery(wrapper);
     await wrapper.find('#constructor-email').setValue('alex@example.com');
     await wrapper.find('[data-submit]').trigger('click');
     await new Promise(resolve => setTimeout(resolve, 0));
     const add = mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem');
     const attributes = add[1].productToAdd.product_option.extension_attributes;
-    expect(attributes.am_giftcard_options).toMatchObject({ am_giftcard_amount: 0, am_giftcard_amount_custom: 150 });
+    expect(attributes.am_giftcard_options).toMatchObject({ am_giftcard_amount: 0, am_giftcard_amount_custom: 200 });
     expect(attributes.budsies_gift_card_builder_choices).toEqual({ email_to: 'recipient' });
     wrapper.destroy();
   });
