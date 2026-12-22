@@ -61,6 +61,7 @@ Vue.use(Vuex);
 
 interface BannerTestOptions {
   description: string,
+  countdown?: Partial<CountdownBanner>,
   activeCurrency?: Currency,
   exchangeRate?: number,
   productBySkuDictionary?: Record<string, any>,
@@ -96,7 +97,7 @@ function createBanner (options: BannerTestOptions) {
   const productFindProducts = jest.fn(() => Promise.resolve());
   const fetchStatisticValuesByMetric = jest.fn(() => Promise.resolve());
   const campaignContent = {
-    countdown: createCountdownBanner(options.description)
+    countdown: { ...createCountdownBanner(options.description), ...options.countdown }
   };
 
   const store = new Store({
@@ -134,6 +135,11 @@ function createBanner (options: BannerTestOptions) {
         getters: {
           campaignContent: (state: PromotionPlatformState) => state.campaignContent,
           lastClosedBannerVersionByUser: () => undefined
+        },
+        mutations: {
+          setCampaignContent (state: PromotionPlatformState, campaignContent: CampaignContent) {
+            state.campaignContent = campaignContent;
+          }
         }
       },
       budsies: {
@@ -274,5 +280,57 @@ describe('promotion-platform Banner', () => {
     );
     expect(banner.productFindProducts).not.toHaveBeenCalled();
     expect(banner.fetchStatisticValuesByMetric).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { isTimerEnabled: true, titleUrl: '/christmas-sale/' },
+    { isTimerEnabled: false, titleUrl: 'https://example.org/offers?ref=winter#sale' }
+  ])('links only the title to $titleUrl in the same tab', async ({ isTimerEnabled, titleUrl }) => {
+    wrapper = createBanner({
+      description: 'Description',
+      countdown: {
+        is_timer_enabled: isTimerEnabled,
+        title: 'Gifts < $50 & More',
+        title_url: titleUrl
+      }
+    }).wrapper;
+
+    await waitForBannerUpdate();
+
+    const links = wrapper.findAll('a');
+    expect(links.length).toBe(1);
+
+    const link = links.at(0);
+    expect(link.attributes('href')).toBe(titleUrl);
+    expect(link.attributes('target')).toBeUndefined();
+    expect(link.text()).toBe('Gifts < $50 & More');
+    expect(link.element.children.length).toBe(0);
+    expect(wrapper.find('._title').text()).toBe('Gifts < $50 & More');
+    expect(wrapper.find('._timer-container').exists()).toBe(isTimerEnabled);
+  });
+
+  it('shows a plain title without a URL, also after a linked campaign', async () => {
+    const banner = createBanner({ description: 'Description' });
+    wrapper = banner.wrapper;
+
+    await waitForBannerUpdate();
+
+    expect(wrapper.find('._title').text()).toBe('Promotion');
+    expect(wrapper.find('a').exists()).toBe(false);
+
+    banner.store.commit('promotionPlatform/setCampaignContent', {
+      countdown: { ...createCountdownBanner('Description'), title_url: '/christmas-sale/' }
+    });
+    await waitForBannerUpdate();
+
+    expect(wrapper.find('._title a').attributes('href')).toBe('/christmas-sale/');
+
+    banner.store.commit('promotionPlatform/setCampaignContent', {
+      countdown: { ...createCountdownBanner('Description'), title: 'Next promotion' }
+    });
+    await waitForBannerUpdate();
+
+    expect(wrapper.find('._title').text()).toBe('Next promotion');
+    expect(wrapper.find('a').exists()).toBe(false);
   });
 });
