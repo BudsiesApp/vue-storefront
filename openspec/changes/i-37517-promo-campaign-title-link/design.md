@@ -12,7 +12,7 @@ Use the selected banner as the only source of the destination. Leave campaign se
 
 **Extend the existing type.** Add `title_url?: string` to `CountdownBanner` alongside `title: string`. Magento validates the destination on save and omits the field when cleared. Read it reactively from `bannerContent` so a campaign switch also replaces or removes the link. Copying it into separate state would require synchronizing two values.
 
-**Use a native link for both destination forms.** Keep the existing title position and `._title` styling. When the title and URL have non-whitespace text, bind the trimmed URL to an anchor's `href` and interpolate the original title as text. Otherwise retain the plain title rendering. A native anchor supports keyboard activation, current-site paths and absolute addresses in the same tab, without router-specific handling or a click listener. Never send the title through the description's `v-html` or coupon processing.
+**Use a native link for both destination forms.** Keep the existing `v-if="title"` condition, title position and `._title` styling. Inside that condition, bind `title_url` directly to an anchor's `href` when present. Otherwise render the plain title. Interpolate the original title as text in both cases. A native anchor supports keyboard activation, current-site paths and absolute addresses in the same tab, without router-specific handling or a click listener. Never send the title through the description's `v-html` or coupon processing.
 
 **Scope the styling to the title.** Underline the anchor and use the same configured text color as the plain title. Keep the timer and controls outside the anchor. Description link styles are scoped to `._content` and do not reach the title.
 
