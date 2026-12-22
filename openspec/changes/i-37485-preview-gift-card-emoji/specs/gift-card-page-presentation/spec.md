@@ -23,7 +23,7 @@ For `budsies-3x2-v1` and `petsies-3x2-v1` on Budsies and Petsies the page SHALL 
 
 #### Scenario: Advisory does not prevent purchase
 - **WHEN** the constructor is otherwise valid and a personal field has the note
-- **THEN** regular and fixed mobile Next and Add to Cart actions retain their existing behavior
+- **THEN** the buyer can still advance, save an edit and add the card to the cart using the single primary action for each step
 - **AND** the note introduces no rejection, character stripping or replacement in the saved message or names
 
 #### Scenario: Switch to a legacy design

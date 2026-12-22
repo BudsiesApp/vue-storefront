@@ -4,10 +4,10 @@
 
 ### Requirement: Preview follows the exported card format
 
-On Budsies and Petsies, both constructor previews SHALL reproduce the email image's geometry, text fonts, sizes, colors, tilt, fitted text and line breaks for the same recipient, message, sender and USD value. Cards exported with `card_format` `budsies-3x2-v1` or `petsies-3x2-v1` SHALL follow that format's Magento rendering contract and take each drawn element's font, starting size, line height and colour from the export, not from a storefront table. Other designs SHALL retain their existing rendering semantics.
+For each offered design, full, compact and enlarged previews SHALL reproduce the email image's geometry, text fonts, sizes, colors, tilt, fitted text and line breaks for the same recipient, message, sender and USD value. Cards exported with `card_format` `budsies-3x2-v1` or `petsies-3x2-v1` SHALL follow that format's Magento rendering contract and take each drawn element's font, starting size, line height and colour from the export, not from a storefront table. Other designs SHALL retain their existing rendering semantics.
 
 #### Scenario: All assigned designs
-- **WHEN** a buyer selects any assigned Magento design and views either step
+- **WHEN** a buyer selects any assigned Magento design and views any step or enlarges the card
 - **THEN** the selected background and field treatment match that design's email image, using its exported dimensions, field boxes and styles rather than screenshot text or design-name guesses
 - **AND** the [original Budsies contract](https://github.com/GorbunovStudio/budsies-store-m2/blob/102565dd050cdbc9203e766d972c3b3a5f9e0fff/openspec/changes/i-37352-christmas-gift-card-templates/storefront-contract.md) applies with the emoji rules below; Petsies keeps straight text, visible overflow and its exported starting sizes
 - **AND** legacy/unmarked designs do not acquire card-format punctuation, fonts, fitting or emoji substitution
@@ -38,7 +38,7 @@ Each substituted emoji and each generated fallback box SHALL count as one indivi
 
 #### Scenario: Unprintable characters in names
 - **WHEN** the recipient or sender name contains characters still missing after substitution
-- **THEN** both previews show a box for each such character, the same boxes as Magento's image except for a face whose missing glyph is empty (La Belle Aurore), where Magento's image leaves blank space of the same width
+- **THEN** all previews show a box for each such character, the same boxes as Magento's image except for a face whose missing glyph is empty (La Belle Aurore), where Magento's image leaves blank space of the same width
 - **AND** the original names remain unchanged in the form and cart payload; rendering boxes does not strip, replace or reject the input
 
 #### Scenario: Count before punctuation
@@ -107,7 +107,7 @@ One em SHALL equal the final fitted field size. Each available popular-sheet ima
 
 #### Scenario: Popular emoji on both cards
 - **WHEN** the buyer enters `🎄 😊 👍🏽 🇺🇸` in all three personal fields on a Budsies Christmas design or a Petsies 3:2 design
-- **THEN** both steps show the four corresponding Noto cells once decoded, matching that format's printed positions, sizes and line breaks
+- **THEN** every preview shows the four corresponding Noto cells once decoded, matching that format's printed positions, sizes and line breaks
 - **AND** a middle line containing only `🎄` in `First⏎🎄⏎Last` leaves the first and last baselines where `First⏎Text⏎Last` puts them at the same fit
 
 #### Scenario: Pending, absent or failed artwork

@@ -6,7 +6,7 @@ Magento #37484 will print emoji on 3:2 gift cards, but `/giftcards/` still shows
 
 ## What Changes
 
-- Match and fit emoji locally in the recipient name, message and sender name in both steps on Budsies and Petsies, using the exported `budsies-3x2-v1` or `petsies-3x2-v1` format.
+- Match and fit emoji locally in the recipient name, message and sender name in every card preview on Budsies and Petsies, using the exported `budsies-3x2-v1` or `petsies-3x2-v1` format.
 - Draw popular emoji from the shared Noto sheet. Use device emoji in the same space while the sheet is unavailable and for indexed emoji without a cell.
 - Show one box per unsupported character and warn only under affected fields. Preserve the buyer's text, message counter, purchase flow and legacy previews.
 - Bundle the #37483 index with the constructor and load one matching, cacheable sheet after page load. Check the theme's sheet versions against the app's index in CI.

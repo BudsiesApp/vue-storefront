@@ -13,9 +13,9 @@
 
 ## 3. Draw both previews and update the advisory
 
-- [x] 3.1 Share the post-load scheduler with `useDesignImagePreload`, add the sheet composable to `ConstructorPage.vue` and share the ready image across both steps. Run the existing design preload tests and cover late designs, legacy-only offers, one low-priority AVIF or WebP request after load without typing, readiness after decode and failure leaving device rendering active.
+- [x] 3.1 Share the post-load scheduler with `useDesignImagePreload`, add the sheet composable to `ConstructorPage.vue` and share the ready image with every preview. Run the existing design preload tests and cover late designs, legacy-only offers, one low-priority AVIF or WebP request after load without typing, readiness after decode and failure leaving device rendering active.
 - [x] 3.2 Extend `card-glyphs.ts` and `ConstructorPreview.vue` to render fitted runs, baseline-aligned cells, fully qualified device spellings from the reverse map with normal ligatures and kerning, and generated outlines. Update `constructor-preview.spec.ts` to check both formats, equivalent device spellings, literal buyer text, one box per missing code point, and switching only eligible images on decode without changing lines.
-- [x] 3.3 Use the shared per-face result in `ConstructorFields.vue` and update the English translation via `yarn update-i18n-files`. Extend `unprintable-note.spec.ts` for both storefronts: exact copy and association only for remaining boxes, independent correction, printable emoji and bare symbols, legacy designs, non-blocking purchase and original cart text.
+- [x] 3.3 Use the shared per-face result in `ConstructorPersonal.vue` and update the English translation via `yarn update-i18n-files`. Extend `unprintable-note.spec.ts` for both storefronts: exact copy and association only for remaining boxes, independent correction, printable emoji and bare symbols, legacy designs, non-blocking purchase and original cart text.
 
 ## 4. Check the integrated constructor
 

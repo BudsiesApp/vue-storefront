@@ -2,7 +2,7 @@
 
 ## Context
 
-`ConstructorPage.vue` owns the offered designs and mounts separate previews for the two steps. The app already fits lines by code point in `card-text-fit.ts`, measures the exported faces in `card-glyphs.ts` and gives `ConstructorFields.vue` the selected card's fonts. Today a missing glyph advances by a space, the preview counts its boxes in UTF-16 units and the note checks the raw input.
+`ConstructorPage.vue` owns the offered designs; its card panel, shown on all three steps, and the enlarged card dialog each mount a preview. The app already fits lines by code point in `card-text-fit.ts`, measures the exported faces in `card-glyphs.ts` and gives `ConstructorPersonal.vue` the selected card's fonts. Today a missing glyph advances by a space, the preview counts its boxes in UTF-16 units and the note checks the raw input.
 
 The print reference is Magento #37484 at `c643244` (`Budsies/GiftCard/Service/{CardEmoji,CardTextFitter,CardFormat}.php`). That revision predates the Petsies format integration. Apply its substitution, advances and baseline-relative geometry to both formats, preserving the existing #37481 format differences. The face-dependent bare-symbol rule below is an explicit addition to that revision, whose `substitute` has no font argument.
 
@@ -27,7 +27,7 @@ Pass the once-trimmed, substituted name to both `cardFieldStyle` and `cardFieldT
 
 ### Draw fitted lines and judge printability from the same characters
 
-Extend `cardTextParts` to distinguish ordinary text, ordinary missing runs, images and generated boxes. `ConstructorFields.vue` uses the same substitution and classification with `cardFonts` before checking for either kind of missing output. No sheet or loaded font is needed for that decision. Keep the existing field associations and translated note in `resource/i18n/en-US.csv`. Neither substitution nor generated punctuation leaves the preview and note path.
+Extend `cardTextParts` to distinguish ordinary text, ordinary missing runs, images and generated boxes. `ConstructorPersonal.vue` uses the same substitution and classification with `cardFonts` before checking for either kind of missing output. No sheet or loaded font is needed for that decision. Keep the existing field associations and translated note in `resource/i18n/en-US.csv`. Neither substitution nor generated punctuation leaves the preview and note path.
 
 In `ConstructorPreview.vue` keep the existing line spans, field transform and font readiness gate. Group ordinary runs as today, counting missing boxes by code point. Give each image or generated outline a zero-height, baseline-aligned inline block of its measured width with absolutely positioned contents. The browser supplies the face's baseline, including on an emoji-only line. Avoid markup whitespace between runs. Use Vue text interpolation for buyer content; URLs and cell coordinates come only from the shipped set.
 
@@ -41,7 +41,7 @@ Copy the unchanged AVIF and lossless WebP outputs from Magento `dev/tools/gift-c
 
 Extract the client-only, once-after-load scheduling from `useDesignImagePreload` for both preload composables. On mount, wait for the document to load (or `readyState === 'complete'`) and for the offered designs to satisfy the caller's predicate, in either order. Clean up pending listeners and watchers on unmount. Keep the existing design batch's non-empty-list predicate, idle scheduling, cancellation and memorial priority. The sheet starts immediately once any offered design satisfies `usesCardFormat` and the page has loaded, independently of the idle batch.
 
-Call the sheet composable once from `ConstructorPage.vue` with `state.designs` and share its reactive decoded image with both previews so step changes never restart loading.
+Call the sheet composable once from `ConstructorPage.vue` with `state.designs` and share its reactive decoded image with every preview so step changes and enlarging never restart loading.
 
 Decode a one-pixel AVIF data URI to choose AVIF or WebP. Set `Image.fetchPriority = 'low'` before assigning the selected URL, call `decode()` immediately and retain the decoded image for the page lifetime. Publish its URL only on success. A sheet load/decode failure leaves device rendering active; no second sheet request, blocking UI or retry loop is needed.
 
