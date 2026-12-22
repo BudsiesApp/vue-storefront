@@ -230,6 +230,7 @@ import { emitPageRenderedEvent, ProductEvent } from 'src/modules/shared';
 import { usesCardFormat } from '../../helpers/card-text-fit';
 import { ConstructorConfig } from '../../helpers/constructor-config';
 import { useDesignImagePreload } from '../../composables/use-design-image-preload';
+import { useEmojiSheet } from '../../composables/use-emoji-sheet';
 import { useConstructorCopy } from '../../composables/use-constructor-copy';
 import { useConstructor } from '../../composables/use-constructor';
 import ConstructorPreviewPanel from './ConstructorPreviewPanel.vue';
@@ -269,6 +270,7 @@ export default defineComponent({
     const state = useConstructor(props.config);
     const copy = useConstructorCopy(props.config, state);
     useDesignImagePreload(state.designs, { memorialFirst: props.config.memorialEnabled });
+    useEmojiSheet(state.designs);
     const root = ref<HTMLElement | null>(null);
     const personal = ref<{ validate: () => Promise<boolean> } | null>(null);
     const deliveryFields = ref<{ onSubmit: () => Promise<void> } | null>(null);

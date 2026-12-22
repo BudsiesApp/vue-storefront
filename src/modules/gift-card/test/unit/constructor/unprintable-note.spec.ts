@@ -19,7 +19,7 @@ jest.mock('../../../helpers/card-glyphs', () => ({
   measureCardGlyph: () => 500
 }));
 
-const note = "Emoji and some special characters can't be printed on the card and will show as boxes.";
+const note = "Some characters can't be printed on the card and will show as boxes.";
 const fields = ['recipient', 'message', 'sender'];
 
 const petsiesElements = [
@@ -52,15 +52,17 @@ describe.each(profileCases)('Gift card constructor page: unprintable-character n
     useCard(CARD_FORMAT);
   });
 
-  it('shows the note beneath each field with emoji or Chinese text, and removes only the corrected one', async () => {
+  it('shows the note beneath each field with characters that print as boxes, and removes only the corrected one', async () => {
     const wrapper = await openFields(profile);
     expect(notes(wrapper)).toEqual([]);
-    await wrapper.find('#constructor-recipient').setValue('Alex 🎅');
+    // 🫪 is newer than the emoji set; 🎅 is in it.
+    await wrapper.find('#constructor-recipient').setValue('Alex 🫪');
     await wrapper.find('#constructor-message').setValue('Merry Christmas 你好');
+    await wrapper.find('#constructor-sender').setValue('Sam 🎅');
     expect(notes(wrapper)).toEqual(['recipient', 'message']);
     expect(wrapper.find('#constructor-recipient-unprintable').text()).toBe(note);
     expect(wrapper.find('#constructor-message').attributes('aria-describedby')).toBe('constructor-message-unprintable');
-    await wrapper.find('#constructor-sender').setValue('Sam ❤️');
+    await wrapper.find('#constructor-sender').setValue('Sam \uE000');
     expect(notes(wrapper)).toEqual(fields);
     expect(wrapper.find('[data-next]').attributes('disabled')).toBeUndefined();
     await wrapper.find('#constructor-recipient').setValue('Alex');
@@ -83,6 +85,15 @@ describe.each(profileCases)('Gift card constructor page: unprintable-character n
     wrapper.destroy();
   });
 
+  it('shows no note for emoji, bare symbols and ignored joiners, however the device draws them', async () => {
+    const wrapper = await openFields(profile);
+    await wrapper.find('#constructor-recipient').setValue('Alex 🎅 © ™');
+    await wrapper.find('#constructor-message').setValue('🎄 😊 👍🏽 🇺🇸 ❤ ❤️ ↔ ▶ 🏳‍🌈 1⃣ A\uFE0F\u200D');
+    await wrapper.find('#constructor-sender').setValue('Sam 👨‍👩‍👧 ©️ ↔️');
+    expect(notes(wrapper)).toEqual([]);
+    wrapper.destroy();
+  });
+
   it('judges each field by the font its design uses', async () => {
     useCard(CARD_FORMAT, petsiesElements);
     const wrapper = await openFields(profile);
@@ -96,13 +107,18 @@ describe.each(profileCases)('Gift card constructor page: unprintable-character n
     await wrapper.find('#constructor-sender').setValue('Sam');
     await wrapper.find('#constructor-message').setValue('ǽ');
     expect(notes(wrapper)).toEqual(['recipient']);
+    // ↔ and ▶ become emoji where the face lacks them; none of them is a box.
+    await wrapper.find('#constructor-recipient').setValue('↔ ▶ 🎄');
+    await wrapper.find('#constructor-message').setValue('↔ ▶ 🎄');
+    await wrapper.find('#constructor-sender').setValue('↔ ▶ 🎄');
+    expect(notes(wrapper)).toEqual([]);
     wrapper.destroy();
   });
 
   it('shows no note for a card without the card format', async () => {
     useCard(undefined);
     const wrapper = await openFields(profile);
-    await wrapper.find('#constructor-recipient').setValue('Alex 🎅');
+    await wrapper.find('#constructor-recipient').setValue('Alex 🫪');
     await wrapper.find('#constructor-message').setValue('你好');
     expect(notes(wrapper)).toEqual([]);
     wrapper.destroy();
@@ -110,8 +126,8 @@ describe.each(profileCases)('Gift card constructor page: unprintable-character n
 
   it.each(['[data-submit]', '[data-bar-action]'])('adds the card from %s with the text exactly as typed', async action => {
     const wrapper = await openFields(profile);
-    const recipient = 'Alex 🎅';
-    const sender = 'Sam ❤️';
+    const recipient = 'Alex 🫪';
+    const sender = 'Sam 🫪 ❤️';
     const message = 'Merry Christmas! 🎄 你好\nLove';
     await wrapper.find('#constructor-recipient').setValue(recipient);
     await wrapper.find('#constructor-sender').setValue(sender);

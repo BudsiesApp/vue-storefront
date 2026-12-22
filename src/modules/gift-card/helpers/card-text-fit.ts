@@ -1,4 +1,5 @@
 import { PreviewField } from './amasty-contract';
+import { FALLBACK, FALLBACK_ADVANCE, IMAGE_ADVANCE, isEmojiImage } from './card-emoji';
 
 /** Mirrors Magento's CardTextFitter and CardFormat handler (#37352 storefront contract). */
 export const CARD_FORMAT = 'budsies-3x2-v1';
@@ -44,10 +45,10 @@ export const cardFamilies = [
   'LaBelleAuroreRegular'
 ];
 
-/** Text printed for a field; recipient and sender use their trimmed value, as stored in the order. */
+/** Text printed for a field; the value of a recipient or sender is already trimmed and substituted. */
 export function cardFieldText (name: string, value: string): string {
-  if (name === 'to') return `${value.trim()},`;
-  if (name === 'from') return `— ${value.trim()}`;
+  if (name === 'to') return `${value},`;
+  if (name === 'from') return `— ${value}`;
   return value;
 }
 
@@ -62,7 +63,7 @@ export function cardFieldStyle (field: PreviewField, value: string, balance?: nu
   const reduce = !isPetsiesCardFormat(format);
   switch (field.name) {
     case 'to':
-      return { family, start: reduce && Array.from(value.trim()).length > 12 ? Math.max(1, Math.round(size * 40 / 52)) : size, size, lineHeight, maxLines: 1 };
+      return { family, start: reduce && Array.from(value).length > 12 ? Math.max(1, Math.round(size * 40 / 52)) : size, size, lineHeight, maxLines: 1 };
     case 'message':
       return { family, start: size, size, lineHeight, maxLines: Infinity };
     case 'from':
@@ -87,8 +88,11 @@ function wrap (text: string, width: number, fontSize: number, family: string, ad
       let end = 0;
       let space: number | null = null;
       for (let i = 0; i < chars.length; i++) {
-        // The same float operations as Dompdf's point-based width, converted back to px.
-        total += advance(family, chars[i]) * (fontSize * 0.75) / 1000 / 0.75;
+        // Images and generated boxes have a fixed advance; other glyphs the same float operations as Dompdf's
+        // point-based width, converted back to px.
+        if (isEmojiImage(chars[i])) total += IMAGE_ADVANCE * fontSize;
+        else if (chars[i] === FALLBACK) total += FALLBACK_ADVANCE * fontSize;
+        else total += advance(family, chars[i]) * (fontSize * 0.75) / 1000 / 0.75;
         if (Math.ceil(total * 1000) / 1000 > width) break;
         end = i + 1;
         if (/^\s$/u.test(chars[i])) space = end;

@@ -42,7 +42,7 @@
             id="constructor-recipient-unprintable"
             class="_unprintable"
           >
-            {{ $t("Emoji and some special characters can't be printed on the card and will show as boxes.") }}
+            {{ $t("Some characters can't be printed on the card and will show as boxes.") }}
           </p>
         </div>
       </validation-provider>
@@ -75,7 +75,7 @@
             id="constructor-sender-unprintable"
             class="_unprintable"
           >
-            {{ $t("Emoji and some special characters can't be printed on the card and will show as boxes.") }}
+            {{ $t("Some characters can't be printed on the card and will show as boxes.") }}
           </p>
         </div>
       </validation-provider>
@@ -101,7 +101,7 @@
           id="constructor-message-unprintable"
           class="_unprintable"
         >
-          {{ $t("Emoji and some special characters can't be printed on the card and will show as boxes.") }}
+          {{ $t("Some characters can't be printed on the card and will show as boxes.") }}
         </p>
 
         <span class="_counter">
@@ -120,7 +120,7 @@ import { ValidationObserver, ValidationProvider } from 'vee-validate';
 import { SfInput } from '@storefront-ui/vue';
 import { useI18n } from '@vue-storefront/core/application-services';
 import { getFieldAnchorName, useFormValidation } from 'theme/helpers/use-form-validation';
-import { cardTextParts } from '../../helpers/card-glyphs';
+import { hasUnprintableCardText } from '../../helpers/card-glyphs';
 import { adaptGiftCardImage } from '../../helpers/amasty-contract';
 import ConstructorDesigns from './ConstructorDesigns.vue';
 
@@ -193,7 +193,7 @@ export default defineComponent({
 
     // Advisory only: it neither validates nor changes the text.
     const unprintable = computed(() => {
-      const lacks = (name: string, text: string) => !!props.cardFonts && cardTextParts(text, props.cardFonts[name]).some(part => part.missing);
+      const lacks = (name: string, text: string) => !!props.cardFonts && hasUnprintableCardText(name, text, props.cardFonts[name]);
       return { recipient: lacks('to', props.recipient), sender: lacks('from', props.sender), message: lacks('message', props.message) };
     });
 

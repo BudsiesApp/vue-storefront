@@ -41,7 +41,7 @@
             >
               <template v-for="(part, partIndex) in line">
                 <span
-                  v-if="part.boxes"
+                  v-if="part.kind === 'missing'"
                   :key="partIndex"
                   class="_missing"
                   :style="part.style"
@@ -52,6 +52,44 @@
                     class="_box"
                     :style="{ left: `${(box - 1) * 0.5}em` }"
                   />
+                </span>
+                <span
+                  v-else-if="part.kind === 'fallback'"
+                  :key="partIndex"
+                  class="_glyph"
+                  style="width:0.5em"
+                >
+                  <svg
+                    class="_outline"
+                    viewBox="0 0 40 70"
+                  >
+                    <rect
+                      x="2.5"
+                      y="2.5"
+                      width="35"
+                      height="65"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="5"
+                    />
+                  </svg>
+                </span>
+                <span
+                  v-else-if="part.kind === 'image'"
+                  :key="partIndex"
+                  class="_glyph"
+                  :class="{ '-device': !cellStyle(part.text) }"
+                  style="width:1.2em"
+                >
+                  <i
+                    v-if="cellStyle(part.text)"
+                    class="_art"
+                    :style="cellStyle(part.text)"
+                  />
+                  <span
+                    v-else
+                    class="_device"
+                  >{{ deviceEmoji(part.text) }}</span>
                 </span>
                 <span
                   v-else
@@ -91,6 +129,8 @@ import {
   usesCardFormat
 } from '../../helpers/card-text-fit';
 import { designBackground, designBackgroundSources } from '../../helpers/design-images';
+import { EMOJI_SET, emojiSpelling, prepareCardValue } from '../../helpers/card-emoji';
+import { useProvidedEmojiSheet } from '../../composables/use-emoji-sheet';
 import { cardTextParts, loadCardFonts, measureCardGlyph } from '../../helpers/card-glyphs';
 
 type PreviewTemplate = ReturnType<typeof adaptGiftCardImage>;
@@ -125,6 +165,7 @@ export default defineComponent({
   },
   setup (props) {
     const i18n = useI18n();
+    const emojiSheet = useProvidedEmojiSheet();
     const viewport = ref<HTMLElement | null>(null);
     const availableWidth = ref(0);
     let observer: ResizeObserver | undefined;
@@ -185,17 +226,20 @@ export default defineComponent({
       code: 'XXXX-XXXX-XXXX'
     }));
     const fieldText = (name: string) => fieldValues.value[name] || '';
-    const cardContent = (name: string): { text: string, placeholder: boolean } | undefined => {
+    const cardContent = (field: PreviewField): { text: string, placeholder: boolean, value: string } | undefined => {
+      const name = field.name;
       const personal: Record<string, [string, string]> = {
         to: [props.recipient, 'Their name,'],
         message: [props.message, 'Your message will appear here.'],
         from: [props.sender, '— Your name']
       };
       if (personal[name]) {
-        const [value, placeholder] = personal[name];
-        return value.trim() ? { text: cardFieldText(name, value), placeholder: false } : { text: placeholder, placeholder: true };
+        const [entered, placeholder] = personal[name];
+        if (!entered.trim()) return { text: placeholder, placeholder: true, value: '' };
+        const value = prepareCardValue(name, entered, field.fontFamily);
+        return { text: cardFieldText(name, value), placeholder: false, value };
       }
-      if (name === 'balance' || name === 'code') return { text: fieldValues.value[name], placeholder: false };
+      if (name === 'balance' || name === 'code') return { text: fieldValues.value[name], placeholder: false, value: '' };
       return undefined;
     };
     // Text appears only once the shipped faces measure it, so it never shows a fallback-font fit.
@@ -203,17 +247,18 @@ export default defineComponent({
       if (!fontsReady.value) return [];
       const petsies = isPetsiesCardFormat(props.template.cardFormat);
       return props.template.fields.flatMap(field => {
-        const content = cardContent(field.name);
-        const style = cardFieldStyle(field, field.name === 'to' ? props.recipient : '', props.balance, props.template.cardFormat);
+        const content = cardContent(field);
+        const style = cardFieldStyle(field, field.name === 'to' ? content?.value || '' : '', props.balance, props.template.cardFormat);
         const fit = content && style && fitCardText(content.text, style, field, measureCardGlyph);
         if (!fit) return [];
         return [{
           placeholder: content.placeholder,
           lines: fit.lines.map(line => cardTextParts(line || '\u00a0', fit.family).map(part => ({
             text: part.text,
+            kind: part.kind,
             // Dompdf advances such a run by a space per character but spaces its boxes by its default 500 units.
-            boxes: part.missing ? part.text.length : 0,
-            style: part.missing ? `width:${Array.from(part.text).length * measureCardGlyph(fit.family, ' ') / 1000}em` : ''
+            boxes: part.kind === 'missing' ? Array.from(part.text).length : 0,
+            style: part.kind === 'missing' ? `width:${Array.from(part.text).length * measureCardGlyph(fit.family, ' ') / 1000}em` : ''
           }))),
           italic: fit.family === 'MontserratMediumItalic',
           // The format fixes padding and rotation; the saved CSS is not a style source for it.
@@ -225,7 +270,17 @@ export default defineComponent({
         }];
       });
     });
-    return { viewport, width, height, canvasStyle, background, backgroundSources, fieldStyle, fieldText, profiled, fittedFields };
+    // A sheet cell crops 64 px of the sheet into a 1.1 em square; an emoji without a cell or sheet is drawn by the device.
+    const cellStyle = (marker: string) => {
+      const cell = EMOJI_SET.cells[marker];
+      if (!emojiSheet.value || !cell) return undefined;
+      const { size, padding, columns, rows } = EMOJI_SET;
+      const stride = size + 2 * padding;
+      const unit = 1.1 / size;
+      return `background-image:url(${emojiSheet.value});background-size:${columns * stride * unit}em ${rows * stride * unit}em;` +
+        `background-position:${-(cell[0] * stride + padding) * unit}em ${-(cell[1] * stride + padding) * unit}em;`;
+    };
+    return { viewport, cellStyle, deviceEmoji: emojiSpelling, width, height, canvasStyle, background, backgroundSources, fieldStyle, fieldText, profiled, fittedFields };
   }
 });
 </script>
@@ -299,6 +354,46 @@ export default defineComponent({
       border: solid currentColor;
       border-width: 0.07em 0.08em;
     }
+  }
+
+  // An image or generated box is a zero-height inline block on the baseline, so the line keeps its height.
+  ._glyph {
+    position: relative;
+    display: inline-block;
+    height: 0;
+    white-space: nowrap;
+
+    &.-device {
+      line-height: 0;
+      text-align: center;
+    }
+  }
+
+  ._art {
+    position: absolute;
+    bottom: -0.13em;
+    left: 0.05em;
+    width: 1.1em;
+    height: 1.1em;
+    background-repeat: no-repeat;
+  }
+
+  ._device {
+    font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+    font-size: 1.1em;
+    font-style: normal;
+    font-kerning: normal;
+    font-variant-ligatures: normal;
+  }
+
+  // The stroke is drawn inside the 0.4 × 0.7 em view box, so it keeps its fractional width at small sizes.
+  ._outline {
+    position: absolute;
+    bottom: 0;
+    left: 0.05em;
+    width: 0.4em;
+    height: 0.7em;
+    overflow: visible;
   }
 
   ._field.-italic ._box::before {
