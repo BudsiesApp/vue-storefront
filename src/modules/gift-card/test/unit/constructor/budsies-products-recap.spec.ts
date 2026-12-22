@@ -75,7 +75,7 @@ describe('Budsies gift card constructor: products, grouped upgrades, recap and d
       const wrapper = await renderProductPage(profile);
       if (path === 'preset') await wrapper.findAll('.constructor-selection ._amounts button').at(1).trigger('click');
       if (path === 'other') {
-        await wrapper.findAll('.constructor-selection ._amounts button').at(3).trigger('click');
+        await wrapper.find('.constructor-selection ._amounts button:last-of-type').trigger('click');
         await wrapper.find('#constructor-custom-amount').setValue('117');
       }
       await openDelivery(wrapper);

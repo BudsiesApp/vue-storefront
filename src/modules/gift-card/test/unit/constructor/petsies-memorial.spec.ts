@@ -266,7 +266,7 @@ describe('Petsies Gift card constructor page: memorial answer', () => {
         if (amount === 'preset') {
           await wrapper.findAll('.constructor-selection ._amounts button').at(1).trigger('click');
         } else {
-          await wrapper.findAll('.constructor-selection ._amounts button').at(3).trigger('click');
+          await wrapper.find('.constructor-selection ._amounts button:last-of-type').trigger('click');
           await wrapper.find('#constructor-custom-amount').setValue('85');
         }
         const attributes = await submit(wrapper);
