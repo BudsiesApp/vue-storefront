@@ -1,4 +1,3 @@
-import { isServer } from '@vue-storefront/core/helpers';
 import { onBeforeUnmount, onMounted, Ref, watch } from 'vue';
 
 /**
@@ -22,7 +21,6 @@ export function useAfterPageLoad<T> (source: Ref<T>, ready: (value: T) => boolea
   };
 
   onMounted(() => {
-    if (isServer) return;
     stopWatching = watch(source, tryStart);
     if (document.readyState === 'complete') {
       onLoad();
