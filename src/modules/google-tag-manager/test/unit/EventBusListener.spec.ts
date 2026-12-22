@@ -339,4 +339,21 @@ describe('GA4 ecommerce listener', () => {
       customerEmailHashedSha3: 'd4b9c0cb38c01dfbde5eedb8053b34ca3e180b4a0646a168b39e899474c00887'
     });
   });
+
+  it('maps builder events to data layer events with literal dotted keys and no ecommerce clearing', () => {
+    const { pushes, emit } = setup();
+
+    emit('gift-card-builder-start');
+    emit('gift-card-builder-choice', { field: 'upgrades', value: false });
+    emit('gift-card-builder-personalize', { type: 'budsie', upgrades: false });
+    emit('gift-card-builder-personalize', { type: 'amount_preset', upgrades: undefined });
+
+    expect(pushes).toEqual([
+      { event: 'gift_card_builder_start', eventId: expect.any(String) },
+      { event: 'gift_card_builder_choice', 'gift_card_builder_choice.field': 'upgrades', 'gift_card_builder_choice.value': false, eventId: expect.any(String) },
+      { event: 'gift_card_builder_personalize', 'gift_card_builder_personalize.type': 'budsie', 'gift_card_builder_personalize.upgrades': false, eventId: expect.any(String) },
+      { event: 'gift_card_builder_personalize', 'gift_card_builder_personalize.type': 'amount_preset', 'gift_card_builder_personalize.upgrades': undefined, eventId: expect.any(String) }
+    ]);
+    expect(Object.keys(pushes[3])).toContain('gift_card_builder_personalize.upgrades');
+  });
 });

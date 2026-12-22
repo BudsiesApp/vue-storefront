@@ -13,6 +13,8 @@ import { Logger } from '@vue-storefront/core/lib/logger';
 import getCookieByName from 'src/modules/shared/helpers/get-cookie-by-name.function';
 import CartEvents from 'src/modules/shared/types/cart-events';
 import { PlushieWizardEvents } from 'src/modules/budsies';
+import { GiftCardBuilderEvents } from 'src/modules/gift-card/types/GiftCardBuilderEvents';
+import type { GiftCardBuilderChoicePayload, GiftCardBuilderPersonalizePayload } from 'src/modules/gift-card/types/GiftCardBuilderEvents';
 import { PriceHelper, ProductEvent, UserEvents, PersistedCustomerData, CustomerDataChangedEventPayload, DEFAULT_CURRENCY_CODE } from 'src/modules/shared';
 
 import CartItem from 'core/modules/cart/types/CartItem';
@@ -24,6 +26,7 @@ import { ORDER_ERROR_EVENT } from '@vue-storefront/core/modules/checkout';
 
 import { prepareCartItemData } from './prepare-cart-item-data.function';
 import { isAddToCartRejected } from './is-add-to-cart-rejected.function';
+import { prepareGiftCardCustomFields } from './prepare-gift-card-custom-fields.function';
 import { prepareAddedCartItemData } from './prepare-added-cart-item-data.function';
 import { prepareProductItemData } from './prepare-product-item-data.function';
 import GoogleTagManagerEvents from '../types/GoogleTagManagerEvents';
@@ -81,6 +84,27 @@ export default class EventBusListener {
     EventBus.$on('user-after-register', () => {
       this.trackEvent({
         event: GoogleTagManagerEvents.SIGN_UP
+      });
+    });
+    EventBus.$on(GiftCardBuilderEvents.START, () => {
+      this.trackEvent({ event: GoogleTagManagerEvents.GIFT_CARD_BUILDER_START });
+    });
+    EventBus.$on(GiftCardBuilderEvents.CHOICE, ({ field, value }: GiftCardBuilderChoicePayload) => {
+      const event = GoogleTagManagerEvents.GIFT_CARD_BUILDER_CHOICE;
+
+      this.trackEvent({
+        event,
+        [`${event}.field`]: field,
+        [`${event}.value`]: value
+      });
+    });
+    EventBus.$on(GiftCardBuilderEvents.PERSONALIZE, ({ type, upgrades }: GiftCardBuilderPersonalizePayload) => {
+      const event = GoogleTagManagerEvents.GIFT_CARD_BUILDER_PERSONALIZE;
+
+      this.trackEvent({
+        event,
+        [`${event}.type`]: type,
+        [`${event}.upgrades`]: upgrades
       });
     });
     EventBus.$on(CartEvents.MAKE_ANOTHER_FROM_CART, this.onMakeAnotherFromCartEventHandler.bind(this))
@@ -246,13 +270,15 @@ export default class EventBusListener {
     }
 
     const price: PriceHelper.ProductPrice = this.store.getters[GET_CART_ITEM_PRICE](cartItem);
+    const giftCardCustomFields = prepareGiftCardCustomFields(cartItem);
 
     this.trackEcommerceEvent({
       event: GoogleTagManagerEvents.ADD_TO_CART,
       ecommerce: {
         currency: this.store.state.cart.platformTotals?.quote_currency_code || DEFAULT_CURRENCY_CODE,
         value: PriceHelper.getFinalPrice(price),
-        items: [prepareAddedCartItemData(cartItem, diffLog, this.store)]
+        items: [prepareAddedCartItemData(cartItem, diffLog, this.store)],
+        ...(giftCardCustomFields ? { custom_fields: giftCardCustomFields } : {})
       }
     });
   }
