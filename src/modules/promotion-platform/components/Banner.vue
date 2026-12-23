@@ -12,7 +12,12 @@
         <div class="_container">
           <div class="_left-column">
             <label v-if="title" class="_title">
-              <a v-if="titleUrl" class="_title-link" :href="titleUrl">{{ title }}</a>
+              <router-link
+                v-if="titleUrl && titleUrl.startsWith('/')"
+                class="_title-link"
+                :to="titleUrl"
+              >{{ title }}</router-link>
+              <a v-else-if="titleUrl" class="_title-link" :href="titleUrl">{{ title }}</a>
               <template v-else>{{ title }}</template>
             </label>
 

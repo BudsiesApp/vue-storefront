@@ -1,5 +1,5 @@
 import Vue from 'vue';
-import { createLocalVue, shallowMount, Wrapper } from '@vue/test-utils';
+import { createLocalVue, RouterLinkStub, shallowMount, Wrapper } from '@vue/test-utils';
 import Vuex, { Store } from 'vuex';
 
 import { i18nInjectionKey, storeInjectionKey } from '@vue-storefront/core/application-services';
@@ -170,7 +170,8 @@ function createBanner (options: BannerTestOptions) {
       $t: (value: string) => value
     },
     stubs: {
-      'countdown-timer': true
+      'countdown-timer': true,
+      'router-link': RouterLinkStub
     }
   });
 
@@ -301,7 +302,16 @@ describe('promotion-platform Banner', () => {
     expect(links.length).toBe(1);
 
     const link = links.at(0);
-    expect(link.attributes('href')).toBe(titleUrl);
+    const routerLinks = wrapper.findAllComponents(RouterLinkStub);
+
+    if (titleUrl.startsWith('/')) {
+      expect(routerLinks.length).toBe(1);
+      expect(routerLinks.at(0).props('to')).toBe(titleUrl);
+    } else {
+      expect(routerLinks.length).toBe(0);
+      expect(link.attributes('href')).toBe(titleUrl);
+    }
+
     expect(link.attributes('target')).toBeUndefined();
     expect(link.text()).toBe('Gifts < $50 & More');
     expect(link.element.children.length).toBe(0);
@@ -323,7 +333,7 @@ describe('promotion-platform Banner', () => {
     });
     await waitForBannerUpdate();
 
-    expect(wrapper.find('._title a').attributes('href')).toBe('/christmas-sale/');
+    expect(wrapper.findComponent(RouterLinkStub).props('to')).toBe('/christmas-sale/');
 
     banner.store.commit('promotionPlatform/setCampaignContent', {
       countdown: { ...createCountdownBanner('Description'), title: 'Next promotion' }
