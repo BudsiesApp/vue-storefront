@@ -154,7 +154,7 @@ describe('Cart mergeActions', () => {
 
     await (cartActions as any).updateServerItem(contextMock, { clientItem, serverItem });
     expect(contextMock.commit).not.toBeCalledWith(types.CART_DEL_ITEM, { product: clientItem, removeByParentSku: false })
-    expect(contextMock.dispatch).toBeCalledWith('restoreQuantity', { product: clientItem })
+    expect(contextMock.dispatch).toBeCalledWith('restoreQuantity', { product: clientItem, serverQty: 2 })
   })
 
   it('updates server item - deletes non confirmed item', async () => {
@@ -218,7 +218,7 @@ describe('Cart mergeActions', () => {
   })
 
   it('synchronizes item with server when there is no given server item', async () => {
-    const clientItem = { sku: '1', name: 'product1', qty: 2, server_item_id: 1 };
+    const clientItem = { sku: '1', name: 'product1', qty: 2, server_item_id: 1, isModified: true };
     const serverItem = {
       sku: '1',
       name: 'product1',
@@ -241,7 +241,7 @@ describe('Cart mergeActions', () => {
   })
 
   it('synchronizes item with server when there quantities are different', async () => {
-    const clientItem = { sku: '1', name: 'product1', qty: 2, server_item_id: 1 };
+    const clientItem = { sku: '1', name: 'product1', qty: 2, server_item_id: 1, isModified: true };
     const serverItem = {
       sku: '1',
       name: 'product1',

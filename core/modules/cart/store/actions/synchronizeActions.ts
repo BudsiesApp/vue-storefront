@@ -16,7 +16,6 @@ interface CartSyncOptions {
   dryRun?: boolean,
   mergeQty?: boolean,
   forceSync?: boolean,
-  forceUpdateServerItem?: boolean,
   waitForTotalsUpdate?: boolean,
   skipTotalsUpdate?: boolean
 }
@@ -160,7 +159,6 @@ const synchronizeActions = {
       dryRun = false,
       mergeQty = false,
       forceSync = false,
-      forceUpdateServerItem = false,
       waitForTotalsUpdate = true,
       skipTotalsUpdate = false
     }: CartSyncOptions = {}
@@ -190,7 +188,6 @@ const synchronizeActions = {
         clientItems,
         forceClientState,
         mergeQty,
-        forceUpdateServerItem,
         waitForTotalsUpdate,
         skipTotalsUpdate
       })

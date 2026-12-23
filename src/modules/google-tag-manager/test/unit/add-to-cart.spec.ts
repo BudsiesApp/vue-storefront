@@ -157,12 +157,14 @@ describe('add_to_cart through the cart addItem action', () => {
 
       if (line) {
         line.qty += addedProduct.qty;
+        line.isModified = payload.source !== 'server-import';
         return;
       }
 
       store.state.cart.cartItems.push({
         ...addedProduct,
         server_item_id: addedProduct.server_item_id ?? 7,
+        isModified: payload.source !== 'server-import',
         extension_attributes: itemTotals ? { budsies_quote_item_totals: itemTotals } : {}
       });
     };

@@ -4,15 +4,17 @@ import { Logger } from '@vue-storefront/core/lib/logger'
 import { createDiffLog } from '@vue-storefront/core/modules/cart/helpers'
 
 const quantityActions = {
-  async restoreQuantity ({ dispatch }, { product }) {
+  async restoreQuantity ({ dispatch }, { product, serverQty }) {
     const currentCartItem = await dispatch('getItem', { product })
     if (currentCartItem) {
-      Logger.log('Restoring qty after error' + product.sku + currentCartItem.prev_qty, 'cart')()
-      if (currentCartItem.prev_qty > 0) {
+      // Items loaded from the server have no previous quantity until their first write
+      const previousQty = currentCartItem.prev_qty || serverQty
+      Logger.log('Restoring qty after error' + product.sku + previousQty, 'cart')()
+      if (previousQty > 0) {
         await dispatch('updateItem', {
           product: {
             ...product,
-            qty: currentCartItem.prev_qty
+            qty: previousQty
           }
         })
         EventBus.$emit('cart-after-itemchanged', { item: currentCartItem })
