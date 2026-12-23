@@ -36,9 +36,9 @@ For matched items, neither `forceClientState` nor a quantity mismatch authorizes
 
 Clear `isModified` on a retained item through a cached Vuex mutation when its write attempt finishes, including a rejected response or a thrown request. Leave the existing response processing intact. A failed pull never reaches the write, so it leaves the mark in place. Do not clear marks for the cart as a whole.
 
-Within one `merge`, the server records matched by marked items are outdated: the client pass sends those items. Find them before the client pass and leave them out of the server pass, so neither a just-sent nor a still-marked item receives pulled fields, including through the fallback for incomplete fields. Keep normal reconciliation for other records.
+Before the client pass, `merge` finds the server copies of marked items. If `productsEquals` throws during this search, treat that pair as a non-match and continue searching. Skip the matched copies in the server pass because they predate the writes. This prevents stale fields from reaching just-sent or still-marked items, even through the fallback for incomplete fields. Keep normal reconciliation for other records.
 
-When a rejected item has no `prev_qty`, as items loaded from the server before their first write, restore the matched server quantity. Otherwise the restore removes the item through another synchronization that waits for the running one, which would also block the changes to other items.
+When the server rejects an update, `restoreQuantity` restores the quantity read for the matched item in the current pull. It uses `prev_qty` only when the server quantity is unavailable. An unmarked item can take the server quantity without updating `prev_qty`, so restoring `prev_qty` first could undo that earlier reconciliation.
 
 ## Risks / Trade-offs
 
