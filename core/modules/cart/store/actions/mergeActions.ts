@@ -53,6 +53,16 @@ async function loadClientItemsProducts (clientItems: CartItem[], dispatch) {
   )
 }
 
+// An item that cannot be compared is reported by the merge of that item and must not stop the others
+function isSameProduct (serverItem, clientItem: CartItem): boolean {
+  try {
+    return productsEquals(serverItem, clientItem)
+  } catch (e) {
+    Logger.debug('Problem matching item', 'cart', clientItem)()
+    return false
+  }
+}
+
 const mergeActions = {
   async updateClientItem ({ dispatch }, { clientItem, serverItem }) {
     const cartItem = clientItem === null ? await dispatch('getItem', serverItem) : clientItem
@@ -354,7 +364,7 @@ const mergeActions = {
     // The server cart was read before the changes are sent, so its copies of the modified items are outdated.
     const outdatedServerItems = new Set(mergeParameters.clientItems
       .filter(clientItem => clientItem.isModified)
-      .map(clientItem => mergeParameters.serverItems.find(serverItem => productsEquals(serverItem, clientItem))))
+      .map(clientItem => mergeParameters.serverItems.find(serverItem => isSameProduct(serverItem, clientItem))))
     const mergeClientItemsDiffLog = await dispatch('mergeClientItems', mergeParameters)
 
     if (mergeClientItemsDiffLog.hasNotFoundServerResponse()) {

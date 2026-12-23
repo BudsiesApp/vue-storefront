@@ -14,7 +14,8 @@ jest.mock('src/modules/shared', () => ({
   getProductOptions: jest.requireActual('src/modules/shared/helpers/get-product-options.function').getProductOptions
 }));
 jest.mock('src/modules/customization-system', () => ({
-  getCartItemExtensionAttributes: (item) => item.extension_attributes
+  getCartItemExtensionAttributes: (item) => item.extension_attributes,
+  isFileUploadValue: () => false
 }));
 jest.mock('storefront-query-builder', () => ({}));
 jest.mock('@vue-storefront/core/lib/storage-manager', () => ({ StorageManager: { get: jest.fn() } }));
@@ -191,4 +192,35 @@ describe('synchronization of modified cart items', () => {
     expect(sentItems().map(({ sku }) => sku)).toEqual(['A', 'B']);
   });
 
+
+  it('restores the server quantity when a change is rejected after it was taken from the server', async () => {
+    // With all server fields present, the server pass does not refresh the item
+    const confirmed = { prev_qty: 1, server_cart_id: 'quote', type_id: 'simple' };
+    const store = createStore([item('A', 1, confirmed), item('B', 2, confirmed)]);
+    pull(serverItem('A', 1, 3), serverItem('B', 2));
+    await store.dispatch('cart/updateQuantity', { product: store.state.cart.cartItems[1], qty: 2 });
+
+    pull(serverItem('A', 1, 3), serverItem('B', 2, 2));
+    (CartService.updateItem as jest.Mock).mockResolvedValueOnce({ resultCode: 500, result: 'Rejected' });
+    await store.dispatch('cart/updateQuantity', { product: store.state.cart.cartItems[0], qty: 4 });
+
+    expect(store.state.cart.cartItems[0].qty).toBe(3);
+  });
+
+  it('sends the other changes when matching an item fails', async () => {
+    const store = createStore([
+      item('A', 1, { isModified: true }),
+      item('B', 2, { isModified: true, product_option: option('B', 'new') })
+    ]);
+    // A numeric customization value cannot be hashed, so comparing B with the server copy of A throws
+    pull(
+      { ...serverItem('A', 1), extension_attributes: { customization_state: [{ customization_id: 'c', value: 5 }] } },
+      serverItem('B', 2)
+    );
+
+    await store.dispatch('cart/sync');
+
+    expect(sentItems().map(({ sku }) => sku)).toEqual(['A']);
+    expect(store.state.cart.cartItems[1]).toEqual(expect.objectContaining({ isModified: true, product_option: option('B', 'new') }));
+  });
 });

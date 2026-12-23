@@ -7,8 +7,8 @@ const quantityActions = {
   async restoreQuantity ({ dispatch }, { product, serverQty }) {
     const currentCartItem = await dispatch('getItem', { product })
     if (currentCartItem) {
-      // Items loaded from the server have no previous quantity until their first write
-      const previousQty = currentCartItem.prev_qty || serverQty
+      // The quantity just read from the server wins: the previous one can be outdated or missing
+      const previousQty = serverQty || currentCartItem.prev_qty
       Logger.log('Restoring qty after error' + product.sku + previousQty, 'cart')()
       if (previousQty > 0) {
         await dispatch('updateItem', {
