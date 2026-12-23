@@ -8,4 +8,4 @@
 ## 2. Checks
 
 - [x] 2.1 Run the TypeScript check, lint for the changed files and the maintained unit tests. Verify that they pass.
-- [ ] 2.2 In a local browser, click a title linked to `/giftcards/` and one linked to `https://www.budsies.com/giftcards/`, each from the homepage and from a nested page. The campaign used to check the image banner links can supply both titles. Verify that the path opens without a page reload, that the full address opens exactly, that both use the same tab, and that the title looks the same at desktop and mobile widths.
+- [x] 2.2 In a local browser, click a title linked to `/giftcards/` and one linked to `https://www.budsies.com/giftcards/`, each from the homepage and from a nested page. The campaign used to check the image banner links can supply both titles. Verify that the path opens without a page reload, that the full address opens exactly, that both use the same tab, and that the title looks the same at desktop and mobile widths.
