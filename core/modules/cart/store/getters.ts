@@ -28,7 +28,21 @@ const getters: GetterTree<CartState, RootState> = {
 
     return !appliedItem || appliedItem.qty !== item.qty
   }),
-  canStartExpressCheckout: (state, getters) => !!getters.getPaymentTotals && !getters.isCartBusy && !getters.hasTotalsRefreshFailed && !getters.hasPendingQuantityChange,
+  // The import can leave a server line without its own cart line: it merges lines of the same plushie and skips
+  // products it cannot load. It then acknowledges the cart hash, so only an unacknowledged cart has a pending removal.
+  hasPendingItemRemoval: (state, getters) => {
+    const cartItemIds = new Set(state.cartItems.map((item) => String(item.server_item_id)))
+    const hasAppliedItemOutsideCart = Object.keys(state.itemsAfterPlatformTotals || {}).some((id) => !cartItemIds.has(id))
+
+    return hasAppliedItemOutsideCart && getters.isCartHashChanged
+  },
+  hasActiveConnection: state => state.connectionPromises.length > 0,
+  canStartExpressCheckout: (state, getters) => !!getters.getPaymentTotals &&
+    !getters.isCartBusy &&
+    !getters.hasActiveConnection &&
+    !getters.hasTotalsRefreshFailed &&
+    !getters.hasPendingQuantityChange &&
+    !getters.hasPendingItemRemoval,
   getPendingCouponCode: state => state.pendingCouponCode,
   getShippingMethod: state => state.shipping,
   getPaymentMethod: state => state.payment,
