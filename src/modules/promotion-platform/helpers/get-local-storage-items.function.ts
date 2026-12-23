@@ -4,6 +4,7 @@ import { parseLocalStorageValue } from 'src/modules/shared';
 import { checkMultiStoreLocalStorageKey } from 'src/modules/shared/helpers/check-multi-store-local-storage-key.function';
 
 import { CAMPAIGN_CONTENT, CAMPAIGN_TOKEN, LAST_BANNER_VERSION, PRODUCTION_SPOT_COUNTDOWN_EXPIRATION_DATE } from '../types/local-storage-key';
+import { applyAfterAppMount } from './wait-for-app-mount';
 import { SET_CAMPAIGN_CONTENT, SET_CAMPAIGN_TOKEN, SET_LAST_BANNER_VERSION_CLOSED_BY_USER, SET_PRODUCTION_SPOT_COUNTDOWN_EXPIRATION_DATE, SN_PROMOTION_PLATFORM } from '../types/StoreMutations';
 
 const clearItem = (mutationName: string) => {
@@ -18,10 +19,24 @@ const campaignContentMutationName = `${SN_PROMOTION_PLATFORM}/${SET_CAMPAIGN_CON
 const campaignTokenMutationName = `${SN_PROMOTION_PLATFORM}/${SET_CAMPAIGN_TOKEN}`;
 const lastBannerVersionMutationName = `${SN_PROMOTION_PLATFORM}/${SET_LAST_BANNER_VERSION_CLOSED_BY_USER}`;
 
+function commitStoredValue (mutationName: string, key: string) {
+  const value = parseLocalStorageValue(localStorage[key]);
+
+  if (!value) {
+    clearItem(mutationName);
+    return;
+  }
+
+  rootStore.commit(
+    mutationName,
+    value
+  );
+}
+
 export function getItemsFromStorage ({ key }: StorageEvent) {
   if (!key) {
     clearItem(expirationDateMutationName);
-    clearItem(campaignContentMutationName);
+    applyAfterAppMount(() => clearItem(campaignContentMutationName));
     clearItem(campaignTokenMutationName);
     clearItem(lastBannerVersionMutationName);
     return;
@@ -66,15 +81,10 @@ export function getItemsFromStorage ({ key }: StorageEvent) {
     return;
   }
 
-  let value = parseLocalStorageValue(localStorage[key]);
-
-  if (!value) {
-    clearItem(mutationName);
+  if (mutationName === campaignContentMutationName) {
+    applyAfterAppMount(() => commitStoredValue(campaignContentMutationName, key));
     return;
   }
 
-  rootStore.commit(
-    mutationName,
-    value
-  );
+  commitStoredValue(mutationName, key);
 }
