@@ -4,7 +4,7 @@
 
 ### Requirement: Optional link on the selected campaign title
 
-Every storefront showing the top Promotion Platform banner SHALL render the entire title as one underlined link in the configured banner text color when `campaignContent.countdown.title_url` is present. Activating the link SHALL open the supplied site path or full web address in the same tab, from any storefront page. A site path SHALL open on the current storefront without a page reload. A full web address SHALL open exactly as supplied. The title SHALL remain plain text and the link SHALL exclude the timer, description and controls.
+Every storefront showing the top Promotion Platform banner SHALL render the entire title as one underlined link in the configured banner text color when `campaignContent.countdown.title_url` is present. Activating the link SHALL open the supplied site path or full web address in the same tab, from any storefront page. A site path that matches the address of a storefront page, including its letter case, SHALL open that page on the current storefront without a page reload. A full web address SHALL open exactly as supplied. The title SHALL remain plain text and the link SHALL exclude the timer, description and controls.
 
 #### Scenario: Default campaign links to a site path
 - **WHEN** a shopper activates the title of a timer-enabled default banner with `title_url` set to `/christmas-sale/`, on the homepage or on a nested page such as `/selfies-services/`

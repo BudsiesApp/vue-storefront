@@ -20,7 +20,10 @@
 
 ## Risks / Trade-offs
 
-- [A path that the storefront router cannot resolve now shows the storefront's 404 page instead of being requested from the server] → Accepted. The image banner already handles paths this way, and a full address still makes a normal request.
+- [A path typed with capital letters, such as `/Pet-gifts/` for the page `/pet-gifts/`, now shows the storefront's 404 page. The redirect to lowercase works only when the page is requested from the server] → Accepted. Marketing types the path in lowercase.
+- [A path to a page outside the storefront, such as `/blog/`, now shows the storefront's 404 page instead of being requested from the server] → Accepted. Marketing uses the full address for such pages.
+
+The image banner already handles both kinds of paths this way.
 
 ## Migration Plan
 
