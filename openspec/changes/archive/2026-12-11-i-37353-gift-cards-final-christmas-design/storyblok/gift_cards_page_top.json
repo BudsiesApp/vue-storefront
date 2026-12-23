@@ -1,0 +1,297 @@
+{
+ "name": "Gift Cards Page - Top",
+ "slug": "gift_cards_page_top",
+ "full_slug": "blocks/gift_cards_page_top",
+ "content": {
+  "_uid": "e7eb5b07-8e49-42c1-8e16-5a3e0f159b08",
+  "body": [
+   {
+    "_uid": "7071c041-a517-4c96-978c-f2755116b855",
+    "items": [
+     {
+      "_uid": "8474b3a5-d101-4b47-845c-3ea646a7a902",
+      "image": {
+       "alt": "Christmas lights, a gift and a Christmas tree",
+       "title": "",
+       "filename": "https://a.storyblok.com/f/240095/2880x573/6033a8e1f6/gift-cards-christmas-2026-hero-deco-desktop.png",
+       "fieldtype": "asset"
+      },
+      "width": "",
+      "alt_tag": "Christmas lights, a gift and a Christmas tree",
+      "display": "",
+      "alignment": "",
+      "component": "image",
+      "title_tag": "",
+      "css_classes": "_art",
+      "has_lightbox": false,
+      "mobile_image": {
+       "alt": "Christmas lights, a gift and a Christmas tree",
+       "title": "",
+       "filename": "https://a.storyblok.com/f/240095/750x98/422193f418/gift-cards-christmas-2026-hero-deco-mobile.png",
+       "fieldtype": "asset"
+      },
+      "delay_image_load": false,
+      "spacing_settings": []
+     },
+     {
+      "_uid": "2ca6f2d6-5e4a-4bd9-9d58-1246ce89fd01",
+      "items": [
+       {
+        "_uid": "43fd109d-7761-4430-a74e-4f273a8e32cd",
+        "span": {
+         "medium": 8,
+         "plugin": "grid-columns-count-plugin",
+         "xsmall": "7"
+        },
+        "items": [
+         {
+          "_uid": "a0de6e5b-90ac-46c5-acec-a5da1e305e54",
+          "title": "Give the gift of imagination!",
+          "display": "",
+          "link_url": {
+           "id": "",
+           "url": "",
+           "linktype": "url",
+           "fieldtype": "multilink",
+           "cached_url": ""
+          },
+          "alignment": "left",
+          "component": "heading",
+          "intro_text": "",
+          "css_classes": "_title",
+          "heading_type": "1",
+          "is_custom_styled": false,
+          "spacing_settings": []
+         },
+         {
+          "_uid": "8e6bd99b-ad8f-4c76-9c80-d1e5370bfd99",
+          "content": {
+           "type": "doc",
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "text": "Turn any drawing or photo into a one-of-a-kind, huggable plushie.",
+               "type": "text"
+              }
+             ]
+            }
+           ]
+          },
+          "display": "mobile-hidden",
+          "alignment": "",
+          "component": "textarea",
+          "css_classes": "_sub",
+          "spacing_settings": []
+         },
+         {
+          "_uid": "40a05783-43fd-4828-9f02-e3b734553b3c",
+          "content": {
+           "type": "doc",
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "text": "Turn your little artist's drawing into a huggable plushie.",
+               "type": "text"
+              }
+             ]
+            }
+           ]
+          },
+          "display": "mobile-only",
+          "alignment": "",
+          "component": "textarea",
+          "css_classes": "_sub",
+          "spacing_settings": []
+         },
+         {
+          "_uid": "db911425-9064-4b0b-9632-26b665199973",
+          "content": {
+           "type": "doc",
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "text": "Last-minute gift? It arrives by email in minutes, or right on Christmas morning. Your little artist creates whenever inspiration strikes, and every plushie is made by hand after that.",
+               "type": "text"
+              }
+             ]
+            }
+           ]
+          },
+          "display": "mobile-hidden",
+          "alignment": "",
+          "component": "textarea",
+          "css_classes": "_note",
+          "spacing_settings": []
+         },
+         {
+          "_uid": "f148af9c-ff80-401c-9537-c5e919695056",
+          "content": {
+           "type": "doc",
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "text": "★★★★★",
+               "type": "text",
+               "marks": [
+                {
+                 "type": "textStyle",
+                 "attrs": {
+                  "color": "#FAEB63"
+                 }
+                }
+               ]
+              },
+              {
+               "text": " 4.7 average rating · 200,000+ one-of-a-kind plushies made",
+               "type": "text",
+               "marks": [
+                {
+                 "type": "bold"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          "display": "mobile-hidden",
+          "alignment": "",
+          "component": "textarea",
+          "css_classes": "_rating",
+          "spacing_settings": []
+         },
+         {
+          "_uid": "6894c054-b3fb-48d0-a98b-3c3bc02ca955",
+          "content": {
+           "type": "doc",
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "text": "★★★★★ 4.7 · 200,000+ plushies",
+               "type": "text",
+               "marks": [
+                {
+                 "type": "bold"
+                },
+                {
+                 "type": "textStyle",
+                 "attrs": {
+                  "color": "#FAEB63"
+                 }
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          "display": "mobile-only",
+          "alignment": "",
+          "component": "textarea",
+          "css_classes": "_rating",
+          "spacing_settings": []
+         }
+        ],
+        "comment": "",
+        "display": "",
+        "alignment": "",
+        "component": "column",
+        "background": {
+         "plugin": "native-color-picker"
+        },
+        "css_classes": "_copy",
+        "spacing_settings": []
+       },
+       {
+        "_uid": "09937f10-c85f-4d69-bfad-ba33ab1e3e31",
+        "span": {
+         "medium": 4,
+         "plugin": "grid-columns-count-plugin",
+         "xsmall": "5"
+        },
+        "items": [
+         {
+          "_uid": "82e5820a-3fff-4668-ba26-959674e8cdd3",
+          "image": {
+           "alt": "A girl hugging the Budsie plushie made from her drawing",
+           "title": "",
+           "filename": "https://a.storyblok.com/f/240095/500x500/af4f70749f/gift-cards-christmas-2026-hero-photo.png",
+           "fieldtype": "asset"
+          },
+          "width": "",
+          "alt_tag": "A girl hugging the Budsie plushie made from her drawing",
+          "display": "",
+          "alignment": "",
+          "component": "image",
+          "title_tag": "",
+          "css_classes": "_photo",
+          "has_lightbox": false,
+          "mobile_image": {
+           "alt": "A girl hugging the Budsie plushie made from her drawing",
+           "title": "",
+           "filename": "",
+           "fieldtype": "asset"
+          },
+          "delay_image_load": false,
+          "spacing_settings": []
+         }
+        ],
+        "comment": "",
+        "display": "",
+        "alignment": "",
+        "component": "column",
+        "background": {
+         "plugin": "native-color-picker"
+        },
+        "css_classes": "_photo-column",
+        "spacing_settings": []
+       }
+      ],
+      "comment": "",
+      "display": "",
+      "alignment": "",
+      "component": "grid",
+      "background": {
+       "plugin": "native-color-picker"
+      },
+      "css_classes": "_layout",
+      "is_collapsed": false,
+      "columns_count": {
+       "medium": 12,
+       "plugin": "grid-columns-count-plugin",
+       "xsmall": 12
+      },
+      "is_cards_mode": false,
+      "card_background": {
+       "plugin": "native-color-picker"
+      },
+      "spacing_settings": [],
+      "vertical_alignment": "center"
+     }
+    ],
+    "width": "full",
+    "comment": "",
+    "display": "",
+    "alignment": "",
+    "component": "page_section",
+    "background": {
+     "color": "#10743C",
+     "plugin": "native-color-picker"
+    },
+    "css_classes": "gift-cards-hero",
+    "spacing_settings": []
+   }
+  ],
+  "component": "block"
+ }
+}

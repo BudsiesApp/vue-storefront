@@ -7,7 +7,8 @@ export default class RushAddon {
     public readonly isNew = true,
     public readonly slotsLeft?: number,
     public readonly isDomestic?: boolean,
-    public readonly isInTimeForChristmas = false
+    public readonly isInTimeForChristmas = false,
+    public readonly isHolidayOffer?: boolean
   ) {
     [id, text, price, isNew].forEach((arg, index) => {
       if (arg === undefined) {

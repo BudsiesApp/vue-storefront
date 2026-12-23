@@ -44,7 +44,7 @@ function updateProductionTimeCustomization (
   let eligibleAddons = availableAddons;
 
   if (isHolidayPeriod) {
-    eligibleAddons = availableAddons.filter((addon) => addon.slotsLeft === undefined || addon.slotsLeft > 0);
+    eligibleAddons = availableAddons.filter((addon) => addon.isHolidayOffer === false || addon.slotsLeft === undefined || addon.slotsLeft > 0);
   }
   const eligibleAddonSkus = new Set<string>();
   const addonBySku: Record<string, RushAddon> = {};
@@ -60,7 +60,9 @@ function updateProductionTimeCustomization (
       continue;
     }
 
-    addonBySku[addon.id] = addon;
+    if (addon.isHolidayOffer === false || addonBySku[addon.id]?.isHolidayOffer !== false) {
+      addonBySku[addon.id] = addon;
+    }
   }
 
   const values: OptionValue[] = [];

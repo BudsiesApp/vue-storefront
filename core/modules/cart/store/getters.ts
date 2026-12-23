@@ -48,7 +48,7 @@ const getters: GetterTree<CartState, RootState> = {
     (platformTotalSegments && onlineHelper.isOnline) ? platformTotalSegments : calculateTotals(getters.getFirstShippingMethod, getters.getFirstPaymentMethod, cartItems),
   getItemsTotalQuantity: ({ cartItems }) => config.cart.minicartCountType === 'items' ? cartItems.length : sumBy(cartItems, p => p.qty),
   getCoupon: ({ platformTotals }): AppliedCoupon | false =>
-    !(platformTotals && platformTotals.hasOwnProperty('coupon_code')) ? false : { code: platformTotals.coupon_code, discount: platformTotals.discount_amount },
+    !platformTotals?.coupon_code ? false : { code: platformTotals.coupon_code, discount: platformTotals.discount_amount },
   isVirtualCart: ({ cartItems }) => cartItems.length ? cartItems.every((item) => item.extension_attributes?.is_virtual_item) : false,
   canUpdateMethods: (state, getters) => getters.isCartSyncEnabled && getters.isCartConnected,
   canSyncTotals: (state, getters) => getters.isTotalsSyncEnabled && getters.isCartConnected,
