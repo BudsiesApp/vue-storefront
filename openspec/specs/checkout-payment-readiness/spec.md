@@ -12,7 +12,7 @@ Standard and express checkout SHALL require valid, successfully applied totals f
 
 On the cart pages of Petsies, Budsies, Waggables and Stuffed Animal Pros, PayPal, Pay Later, Apple Pay and Google Pay SHALL additionally reject payment initiation while Add, cart synchronization, coupon processing or a cart totals refresh is active, or the current cart quantities are not represented by the last applied item totals. For a quantity change, the block SHALL start immediately when the shopper changes the quantity, including the input's unsent delay, and continue through its write and totals settlement. Other cart edits SHALL remain blocked from sending the change through methods preparation and application of the totals response. The available buttons SHALL remain visible in their normal positions and sizes, look disabled, and reject pointer and keyboard activation without opening a wallet or starting a payment request. The wait SHALL add no message or spinner and SHALL NOT delay Add to cart, cart edits or navigation to the cart. A blocked activation SHALL NOT be replayed after settlement. A configured Amazon Pay button in the same group SHALL share the inactive presentation and interaction block.
 
-Express payment SHALL also remain unavailable while the applied totals contain an item that is not in the cart and the cart has changes that no synchronization has acknowledged, such as a removal that did not reach the server. A totals item without its own cart line SHALL NOT block a cart whose items were acknowledged, because the import can merge server lines of the same plushie into one cart line or skip a product it cannot load. Express payment SHALL also remain unavailable while a tracked cart connection is active, including a guest and customer cart merge, and the block SHALL end when the connection settles, whether it succeeded or failed.
+Express payment SHALL also remain unavailable while the applied totals contain an item that has no line in the cart, in every tab that shows the cart. Express payment SHALL also remain unavailable while a tracked cart connection is active, including a guest and customer cart merge, and the block SHALL end when the connection settles, whether it succeeded or failed.
 
 After a successful refresh applies valid totals representing the current quote's quantities and active Add, cart, coupon and totals work settles, the buttons SHALL become usable without a reload or another enabling action. A new activation SHALL use the updated grand total in the first wallet request. With current totals representing the displayed quantities, no active cart work and no failed refresh, the buttons SHALL retain their existing appearance and behavior. The existing quantity-input delay of up to one second before sending a change SHALL remain unchanged; only express payment SHALL become inactive earlier.
 
@@ -108,9 +108,13 @@ The quantity comparison SHALL NOT introduce a new block on "Refresh totals". Tha
 - **THEN** express payment stays unavailable although the remaining quantities match and no totals refresh has failed
 - **AND** it becomes available after a later synchronization removes the item and applies totals without it
 
-#### Scenario: The import leaves a server line without its own cart line
-- **WHEN** a synchronization merges two server lines of the same plushie into one cart line, or skips a product it cannot load, and applies totals that contain both server lines
-- **THEN** the additional totals item does not block express payment
+#### Scenario: The server keeps a removed item
+- **WHEN** the server does not delete a removed item, or a coupon changes after a removal that was not synchronized, and the refreshed totals still contain the item
+- **THEN** express payment stays unavailable until applied totals no longer contain it
+
+#### Scenario: A second tab receives the removal before the new totals
+- **WHEN** another tab receives the changed cart while its applied totals still contain the removed item
+- **THEN** express payment is unavailable in that tab until it receives totals without the item
 
 #### Scenario: Guest and customer carts are merging
 - **WHEN** a guest and customer cart merge is active while the guest quote and its totals are still in place
