@@ -48,7 +48,7 @@ describe.each(profileCases)('Gift card constructor page: excluded shipping and t
     calculated.destroy();
 
     const other = await renderAmountPage(profile);
-    await other.findAll('.constructor-selection ._amounts button').at(3).trigger('click');
+    await other.find('.constructor-selection ._amounts button:last-of-type').trigger('click');
     await other.find('#constructor-custom-amount').setValue(String(dollars));
     const equivalent = await addToCart(other);
     other.destroy();
@@ -140,7 +140,7 @@ describe.each(profileCases)('Gift card constructor page: excluded shipping and t
     await wrapper.findAll('.constructor-selection ._amounts button').at(1).trigger('click');
     expect(wrapper.find('.constructor-summary').text()).not.toContain('Rounded');
     await chooseRadio(wrapper, 'product', profile.productId);
-    await wrapper.findAll('.constructor-selection ._amounts button').at(3).trigger('click');
+    await wrapper.find('.constructor-selection ._amounts button:last-of-type').trigger('click');
     await wrapper.find('#constructor-custom-amount').setValue('117');
     expect(wrapper.find('.constructor-summary').text()).not.toContain('Rounded');
     wrapper.destroy();
