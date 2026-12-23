@@ -8,7 +8,7 @@ Customers can answer address questions after express payment succeeds and finish
 
 ### Requirement: Address validation starts at express payment success
 
-For PayPal, Apple Pay, Google Pay and Amazon Pay express checkout, the storefront SHALL start address validation and any resulting prompt only in the payment-success step. Payment authorization SHALL NOT wait for validation or the customer's answer. The payment window or sheet SHALL close automatically, leaving the prompt usable. The existing “Processing order…” overlay SHALL keep covering the page until the order is confirmed or an error is shown.
+For PayPal, Apple Pay, Google Pay and Amazon Pay express checkout, the storefront SHALL start address validation and any resulting prompt only in the payment-success step. Payment authorization SHALL NOT wait for validation or the customer's answer. The payment window or sheet SHALL close automatically, leaving the prompt usable. The existing “Processing order…” overlay SHALL keep covering the page until the order is confirmed, an error is shown or the customer leaves the cart before the order is submitted.
 
 #### Scenario: An approved address needs a customer decision
 - **WHEN** the wallet reports payment success with an address that needs a unit number or a choice between entered and suggested addresses
@@ -19,6 +19,11 @@ For PayPal, Apple Pay, Google Pay and Amazon Pay express checkout, the storefron
 #### Scenario: Waiting for validation or a customer response
 - **WHEN** the check is pending or a displayed prompt awaits a response
 - **THEN** checkout neither submits the order nor starts another payment while waiting
+
+#### Scenario: Express payment buttons during an order in progress
+- **WHEN** address validation or order placement is in progress after payment success
+- **THEN** all express payment buttons are inactive
+- **AND** they become available again when the attempt ends, if express checkout can otherwise start
 
 #### Scenario: Payment does not succeed
 - **WHEN** the customer cancels payment or authorization fails before payment success
@@ -44,6 +49,27 @@ Express checkout SHALL use the outcome of the existing address choices before su
 #### Scenario: Customer closes the prompt without answering
 - **WHEN** the customer closes the address prompt without choosing an answer
 - **THEN** checkout continues with the address approved in the payment window
+
+### Requirement: Leaving the cart before submission cancels express checkout
+
+If the customer leaves the cart after payment authorization but before the order is submitted, the storefront SHALL cancel that checkout attempt: it SHALL submit no order, close any address prompt the attempt opened and remove “Processing order…”. Leaving after submission has started SHALL NOT cancel the order or change its confirmation.
+
+#### Scenario: Customer leaves while the prompt is open
+- **WHEN** the customer leaves the cart while the address prompt awaits an answer
+- **THEN** the prompt and the overlay close and no order is submitted
+- **AND** an answer to a later address prompt does not affect the cancelled attempt
+
+#### Scenario: Customer leaves while the address check is pending
+- **WHEN** the customer leaves the cart before the check or recheck of an address returns
+- **THEN** the overlay closes and the late result opens no prompt, starts no further check and submits no order
+
+#### Scenario: Customer leaves between authorization and payment success
+- **WHEN** the customer leaves the cart after payment authorization starts processing but before the wallet reports success
+- **THEN** the overlay closes and no order is submitted
+
+#### Scenario: Customer leaves after submission has started
+- **WHEN** the order is already being submitted or the storefront redirects to the success page
+- **THEN** order processing and its overlay continue unchanged
 
 ### Requirement: Validation errors allow express checkout to continue
 

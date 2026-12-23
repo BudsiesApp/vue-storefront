@@ -157,9 +157,17 @@ export function useAddressValidation (
 
   let currentAddressRef: Ref<BaseAddressDetails> | null = null;
   let responseId: string | undefined;
+  let isCancelled = false;
+  let cancelPendingPrompt: (() => void) | undefined;
 
   function completeValidation (): void {
     responseId = undefined;
+  }
+
+  // Cancellation is final: this instance starts no further checks or prompts.
+  function cancelValidation (): void {
+    isCancelled = true;
+    cancelPendingPrompt?.();
   }
 
   function setupModalEventListeners (
@@ -167,6 +175,7 @@ export function useAddressValidation (
     result: ValidationResult
   ): void {
     function cleanup () {
+      cancelPendingPrompt = undefined;
       EventBus.$off(ADDRESS_VALIDATION_EVENTS.ADDRESS_SELECTED, addressSelectedHandler);
       EventBus.$off(ADDRESS_VALIDATION_EVENTS.CHANGE_ADDRESS, changeAddressHandler);
       EventBus.$off(ADDRESS_VALIDATION_EVENTS.MODAL_HIDE, modalClosedHandler);
@@ -238,6 +247,13 @@ export function useAddressValidation (
         resolveValidation(false);
       }
     }
+
+    cancelPendingPrompt = () => {
+      cleanup();
+      applicationStore.dispatch('ui/closeModal', { name: ADDRESS_VALIDATION_MODAL_NAME });
+
+      resolveValidation(false);
+    };
 
     EventBus.$on(ADDRESS_VALIDATION_EVENTS.ADDRESS_SELECTED, addressSelectedHandler);
     EventBus.$on(ADDRESS_VALIDATION_EVENTS.CHANGE_ADDRESS, changeAddressHandler);
@@ -333,6 +349,10 @@ export function useAddressValidation (
   }
 
   async function validateAddress (addressRef: Ref<BaseAddressDetails>): Promise<boolean> {
+    if (isCancelled) {
+      return false;
+    }
+
     currentAddressRef = addressRef;
 
     if (!checkCountrySupported(currentAddressRef.value.country)) {
@@ -363,12 +383,20 @@ export function useAddressValidation (
         responseId
       );
 
+      if (isCancelled) {
+        return false;
+      }
+
       if (result.responseId && !responseId) {
         responseId = result.responseId;
       }
 
       return await handleValidationResult(result, addressRef);
     } catch (error) {
+      if (isCancelled) {
+        return false;
+      }
+
       const hash = await getAddressHash(currentAddressRef.value);
 
       currentAddressRef.value = {
@@ -391,6 +419,7 @@ export function useAddressValidation (
     handleValidationResult,
     validateAddress,
     isValidating,
-    completeValidation
+    completeValidation,
+    cancelValidation
   };
 }
