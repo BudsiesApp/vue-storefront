@@ -1,11 +1,11 @@
-import Vue from 'vue';
+import { addCacheTag } from '@vue-storefront/core/cache-tags';
 import { currentStoreView } from '@vue-storefront/core/lib/multistore';
 import { Dictionary } from 'src/modules/budsies';
 import { ActionTree } from 'vuex';
 import config from 'config';
 import { processURLAddress } from '@vue-storefront/core/helpers';
 import { TaskQueue } from '@vue-storefront/core/lib/sync';
-import { adaptShippingAndTaxRates } from '../helpers/constructor-shipping-and-tax-rates';
+import { adaptShippingAndTaxRates, shippingRatesKey } from '../helpers/constructor-shipping-and-tax-rates';
 
 import { GiftCardService } from '../gift-card.service';
 import GiftCard from '../types/GiftCard';
@@ -14,12 +14,13 @@ import GiftCardTemplate from '../types/GiftCardTemplate.interface';
 import { REMOVE_APPLIED_GIFT_CARD, SET_APPLIED_GIFT_CARD, SET_APPLIED_GIFT_CARDS, SET_IS_GIFT_CARD_PROCESSING, UPDATE_GIFT_CARD_TEMPLATE, UPDATE_GIFT_CARD_TEMPLATE_IDS_BY_STORE_ID } from '../types/StoreMutations';
 
 export const actions: ActionTree<GiftCardState, any> = {
-  async loadShippingAndTaxRates ({ state, commit }, { sku, countryId }: { sku: string; countryId: string }): Promise<void> {
-    const key = `${sku}:${countryId}`;
+  async loadShippingAndTaxRates ({ state, commit }, { sku, countryId, upgradeSku }: { sku: string; countryId: string; upgradeSku?: string }): Promise<void> {
+    const key = shippingRatesKey(sku, countryId, upgradeSku);
     if (state.shippingAndTaxRates[key]?.status === 'loading' || state.shippingAndTaxRates[key]?.status === 'loaded') return;
     commit('setShippingAndTaxRates', { key, entry: { status: 'loading' } });
     try {
       const params = new URLSearchParams({ sku, countryId, minQty: '1', maxQty: '5' });
+      if (upgradeSku) params.append('upgradeSku', upgradeSku);
       const url = processURLAddress(`${config.budsies.endpoint}/shipping-and-tax-rates?${params.toString()}`);
       const { result, resultCode } = await TaskQueue.execute({
         url,
@@ -76,9 +77,7 @@ export const actions: ActionTree<GiftCardState, any> = {
     }
   },
   async loadGiftCardsTemplates ({ commit, rootGetters }): Promise<Dictionary<GiftCardTemplate>> {
-    if (Vue.prototype.$cacheTags) {
-      Vue.prototype.$cacheTags.add(`gift_card_templates`);
-    }
+    addCacheTag(`gift_card_templates`);
 
     const { storeId } = currentStoreView();
     const token = rootGetters['user/getToken'];

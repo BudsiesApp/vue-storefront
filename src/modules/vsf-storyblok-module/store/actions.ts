@@ -1,4 +1,4 @@
-import Vue from 'vue';
+import { addCacheTag } from '@vue-storefront/core/cache-tags';
 import StoryblokClient from 'storyblok-js-client'
 
 import { StoryblokState } from '../types/State'
@@ -57,9 +57,7 @@ export const actions: ActionTree<StoryblokState, RootState> = {
       return state.stories[id].loadingPromise;
     }
 
-    if (Vue.prototype.$cacheTags) {
-      Vue.prototype.$cacheTags.add(`no-cache`);
-    }
+    addCacheTag(`no-cache`);
 
     const loadingPromise = (this['$storyblokClient'] as StoryblokClient).get(`cdn/stories/${id}`, {
       token: previewToken,
@@ -102,10 +100,8 @@ export const actions: ActionTree<StoryblokState, RootState> = {
       return state.stories[key].loadingPromise;
     }
 
-    if (Vue.prototype.$cacheTags) {
-      Vue.prototype.$cacheTags.add(`storyblok`);
-      Vue.prototype.$cacheTags.add(`storyblok_${key}`);
-    }
+    addCacheTag(`storyblok`);
+    addCacheTag(`storyblok_${key}`);
 
     const cachedStory = state.stories[key]?.story
     if (cachedStory) {

@@ -26,10 +26,16 @@ const options = (overrides = {}) => ({
 });
 const budsies = { product_sku: 'CustomBudsie1_bundle', quantity: 2, upgrade_codes: ['faux_furs'], shipping_country: 'US' };
 const selfie = { product_sku: 'CustomSelfie_bundle', quantity: 1, upgrade_codes: [], shipping_country: 'US' };
-const card = (extra = {}, choices: any = budsies) => ({
+const deliveryOnly = { email_to: 'buyer' };
+const excluded = { ...budsies, upgrade_codes: [], email_to: 'recipient', include_shipping_and_tax: false };
+const card = (extra = {}, choices: Record<string, unknown> | null = budsies, answer?: string) => ({
   sku: 'am_gift_card',
   qty: 1,
-  product_option: { extension_attributes: { am_giftcard_options: options(extra), budsies_gift_card_builder_choices: choices } }
+  product_option: { extension_attributes: {
+    am_giftcard_options: options(extra),
+    ...(choices && { budsies_gift_card_builder_choices: choices }),
+    budsies_gift_card_memorial_answer: answer
+  } }
 });
 
 describe('gift card first sync', () => {
@@ -64,5 +70,33 @@ describe('gift card first sync', () => {
     expect(state.cartItems[1].server_item_id).toBeUndefined();
     expect(productsEquals(state.cartItems[0], returned as any)).toBe(true);
     expect(productsEquals(state.cartItems[1], returned as any)).toBe(false);
+  });
+
+  it.each([['amount-only', null], ['calculated', budsies], ['delivery-only', deliveryOnly], ['excluded', excluded]] as const)('matches each %s memorial answer to its own returned line without a duplicate add', async (_, builder) => {
+    const answers = ['yes', 'no', 'unanswered'];
+    const sent = answers.map(answer => card({}, builder, answer));
+    const state: any = { cartItems: sent.map(item => ({ ...item, checksum: productChecksum(item as any) })) };
+    const returned = (answer: string, id: number) => ({
+      ...card({ is_date_delivery: undefined, am_giftcard_amount_custom: '468.9000', am_giftcard_date_delivery: '2026-12-25 05:00:00' }, builder, answer),
+      item_id: id, quote_id: 20, product_type: 'amgiftcard'
+    });
+    const serverItems = answers.map((answer, index) => returned(answer, 50 + index));
+    if (!builder) {
+      for (const item of [...sent, ...serverItems]) {
+        expect(item.product_option.extension_attributes).not.toHaveProperty('budsies_gift_card_builder_choices');
+      }
+    }
+    const dispatch = jest.fn(async (name: string, payload: any) => {
+      if (name === 'synchronizeServerItem') return { isEmpty: () => true };
+      if (name === 'updateItem') return (mutations as any)[types.CART_UPD_ITEM_PROPS](state, payload);
+    });
+
+    for (const clientItem of [...state.cartItems]) {
+      await (mergeActions as any).mergeClientItem({ dispatch }, { clientItem, serverItems, forceClientState: false, dryRun: false });
+    }
+
+    expect(state.cartItems.map((item: any) => item.server_item_id)).toEqual([50, 51, 52]);
+    expect(dispatch.mock.calls.filter(([name]) => name === 'addItem' || name === 'sync')).toHaveLength(0);
+    serverItems.forEach((item, index) => expect(productsEquals(state.cartItems[index], item as any)).toBe(true));
   });
 });

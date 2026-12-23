@@ -1,5 +1,6 @@
 import { processURLAddress } from '@vue-storefront/core/helpers';
 import { TaskQueue } from '@vue-storefront/core/lib/sync';
+import { currentStoreView } from '@vue-storefront/core/lib/multistore';
 import TaskResponseError from '@vue-storefront/core/lib/sync/types/TaskResponseError';
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import { reportAddressApiFailure } from 'src/modules/shared';
@@ -30,6 +31,10 @@ jest.mock('@vue-storefront/core/lib/sync', () => ({
   TaskQueue: {
     execute: jest.fn()
   }
+}));
+
+jest.mock('@vue-storefront/core/lib/multistore', () => ({
+  currentStoreView: jest.fn()
 }));
 
 jest.mock('@vue-storefront/core/compatibility/plugins/event-bus', () => ({
@@ -114,6 +119,50 @@ describe('customer address failures', () => {
 
     await expect((actions as any).updateAddress(context, { address: { id: 9 } })).rejects.toThrow(new Error('Unable to update address'));
     expect(reportAddressApiFailure).toHaveBeenCalledWith(expect.objectContaining({ status: 403 }));
+  });
+});
+
+describe('createPlushieReminder', () => {
+  const payload = { customerEmail: 'guest@example.com', remindDate: '2031-06-15' };
+
+  beforeEach(() => {
+    (TaskQueue.execute as jest.Mock).mockReset();
+    (currentStoreView as jest.Mock).mockReturnValue({ storeId: 1 });
+  });
+
+  it('sends the selected date and resolves when scheduling is confirmed', async () => {
+    (TaskQueue.execute as jest.Mock).mockResolvedValue({ resultCode: 200, result: true });
+
+    await expect((actions as any).createPlushieReminder({}, payload)).resolves.toBeUndefined();
+    expect(TaskQueue.execute).toHaveBeenCalledWith(expect.objectContaining({
+      url: 'https://api.example.com/api/ext/budsies/plushie-reminders',
+      payload: expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify(payload)
+      })
+    }));
+  });
+
+  it.each([false, 'true'])('rejects an unconfirmed Budsies result: %s', async (result) => {
+    (TaskQueue.execute as jest.Mock).mockResolvedValue({ resultCode: 200, result });
+    await expect((actions as any).createPlushieReminder({}, payload)).rejects.toThrow();
+  });
+
+  it('rejects an error code', async () => {
+    (TaskQueue.execute as jest.Mock).mockResolvedValue({ resultCode: 500, result: true });
+    await expect((actions as any).createPlushieReminder({}, payload)).rejects.toThrow();
+  });
+
+  it('propagates a request failure', async () => {
+    const error = new Error('network failure');
+    (TaskQueue.execute as jest.Mock).mockRejectedValue(error);
+    await expect((actions as any).createPlushieReminder({}, payload)).rejects.toBe(error);
+  });
+
+  it('preserves code-only confirmation for another store', async () => {
+    (currentStoreView as jest.Mock).mockReturnValue({ storeId: 2 });
+    (TaskQueue.execute as jest.Mock).mockResolvedValue({ resultCode: 200, result: false });
+    await expect((actions as any).createPlushieReminder({}, payload)).resolves.toBeUndefined();
   });
 });
 
