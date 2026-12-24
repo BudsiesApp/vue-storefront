@@ -1,0 +1,454 @@
+# Spec Delta
+
+## Purpose
+
+Let Budsies buyers give a plush, Specialty Commission or chosen amount in one personalized gift card, with product coverage valued from catalog prices, shipping and country maximum tax and delivery directed to the recipient or buyer.
+
+## ADDED Requirements
+
+### Requirement: Dedicated responsive constructor page
+
+The Budsies storefront SHALL serve a responsive two-step constructor at `/giftcards/` with existing product metadata and Storyblok top/bottom content. Unchanged behavior SHALL remain as built. This change SHALL NOT redesign copy/visual styling or change Petsies `/giftcards/`.
+
+#### Scenario: Open the constructor
+- **WHEN** a buyer opens Budsies `/giftcards/`
+- **THEN** gift selection precedes personalization between the page's Storyblok blocks at the existing route
+- **AND** title uses product 740's meta title or name and description uses its meta description
+- **AND** both steps fit desktop/mobile without horizontal page scrolling
+
+### Requirement: Gift card constructor identity and content blocks
+
+The page SHALL identify as the gift card constructor, distinct from the reserved separate product. Its route SHALL remain `/giftcards/`, named `gift-cards`, with unchanged product metadata and purchase behavior. It SHALL load published Storyblok blocks `gift_cards_page_top` and `gift_cards_page_bottom`.
+
+#### Scenario: Renamed page retains its public route
+- **WHEN** a buyer opens the `gift-cards` route at `/giftcards/`
+- **THEN** it shows the gift card constructor without changing the route, product metadata or purchase behavior
+
+#### Scenario: Page content and readiness use new CMS keys
+- **WHEN** the constructor loads its published top and bottom page content
+- **THEN** it loads `blocks/gift_cards_page_top` and `blocks/gift_cards_page_bottom`, completing content readiness for both
+- **AND** both blocks are available before the renamed storefront is released, with no legacy-slug fallback
+
+### Requirement: Catalog-backed product gifts
+
+The constructor SHALL offer Budsie, Selfie and Specialty Commission at catalog special prices when set, otherwise regular prices, including zero specials and excluding campaigns. Plush upgrades SHALL remain one switch for both configured upgrades, with catalog content and SKU-backed product prices.
+
+#### Scenario: Initial selection and upgrades
+- **WHEN** a new constructor opens
+- **THEN** Budsie, quantity 1, United States, upgrades off and the first assigned design are selected
+- **AND** Budsie uses `CustomBudsie1_bundle` and upgrades `faux_furs`/`sneak_peek`; Selfie uses `CustomSelfie_bundle` and `sneak_peek`/`recordable_voice`
+- **AND** both plushes show catalog prices and struck regular prices when a special applies
+
+#### Scenario: Switch plush
+- **WHEN** the buyer selects Selfie and enables upgrades, then selects Budsie
+- **THEN** the selected plush's two upgrades both contribute per unit; no individual-upgrade selector exists
+- **AND** quantity, country, switch state and personal/design/delivery fields remain in the page
+
+#### Scenario: Missing selected product or upgrade price
+- **WHEN** a selected plush's required catalog or configured upgrade product/price entry is unavailable after loading
+- **THEN** that product gift cannot be valued/submitted and shows catalog failure feedback, not a substitute price
+- **AND** an independently valid amount gift is not blocked by that missing product
+
+### Requirement: Specialty Commission selection
+
+Cover a Specialty Commission SHALL select `specialtyCommission_bundle`, use its catalog price and normal quantity/country/shipping/tax calculation, and hide upgrades with no upgrade cost. The summary SHALL name the commission with its price and one short description line, not a long HTML description. Selecting Budsie or Selfie SHALL switch back.
+
+#### Scenario: Commission after upgraded plush
+- **WHEN** the buyer selects commission after enabling plush upgrades
+- **THEN** commission uses its catalog price (illustratively $299.00 special/$315.00 regular), the current quantity/country and commission shipping SKU `specialtyCommission`
+- **AND** upgrades are hidden, add zero and are not required to purchase; the summary has one brief description line
+- **AND** returning to a plush restores its previous upgrades preference
+
+### Requirement: Silent quantity boundary
+
+Product gift quantity SHALL remain 1–5. Incrementing at 5 SHALL leave it at 5 without a message. The indexed gift-card open maximum SHALL NOT disable product choices or clamp the calculated product value.
+
+#### Scenario: Upper bound
+- **WHEN** quantity is 5 and the buyer presses +
+- **THEN** quantity stays 5 with no limit message
+- **AND** decreasing quantity remains possible down to 1
+
+### Requirement: Fixed storefront presets and custom amounts
+
+The buyer SHALL be able to select fixed storefront $50/$100/$150 amounts or Other amount, deselecting products. Magento's presets SHALL NOT be consumed or changed. Other amount SHALL accept whole USD within product 740's inclusive open minimum/maximum. Empty, fractional or out-of-range input SHALL show a field error and block Next and submission.
+
+#### Scenario: Presets do not depend on Magento data
+- **WHEN** the buyer opens the amount choices with no preset field in the catalog index, or with different presets configured in Magento
+- **THEN** the storefront offers exactly $50, $100, $150 and Other amount, without exporting or changing Magento presets
+
+#### Scenario: Custom boundaries
+- **WHEN** the open bounds are $5 and $2,100
+- **THEN** Other amount accepts 5 and 2100, but rejects empty, 4, 2101 and 5.5 with field feedback and no advance/add
+- **AND** a valid value is not rounded to a multiple of $5
+
+#### Scenario: Amount selection and return
+- **WHEN** the buyer selects an amount after configuring multiple upgraded plushies for a country, then chooses a plush again
+- **THEN** amount selection deselects products, and product selection deselects the amount and restores quantity, country and upgrade preference
+- **AND** the design and both steps' personal/delivery fields remain intact
+
+### Requirement: Amount gifts hide product configuration
+
+While an amount is active, quantity, shipping country and upgrades controls SHALL be hidden. All product/shipping/tax/upgrades/rounding rows, notes and wording SHALL be absent from step 1, its country hint, step 2 recap and mobile bar. Only the chosen amount SHALL determine the gift value, independently of rates.
+
+#### Scenario: Amount with failed or pending rates
+- **WHEN** an amount is selected while product shipping rates are pending, failed or unavailable
+- **THEN** its value is shown and valid Next/Add to Cart do not wait for those rates
+- **AND** no shipping/tax/upgrades/rounding labels, hints, notes or stale product summary appear in either step or the mobile bar
+
+### Requirement: Cent-based product valuation rounded to five dollars
+
+Product value SHALL be quantity × (catalog product price + enabled upgrade prices) + shipping + tax, calculated in USD cents. Tax SHALL be goods × maximum goods rate + shipping × maximum shipping rate, summed then rounded up to one cent. The result SHALL be rounded up to the next $5; exact multiples SHALL stay unchanged.
+
+#### Scenario: V5 Budsie example
+- **WHEN** one Budsie is $139.00, upgrades are off, shipping is $15.95, goods tax is 10% and shipping tax is 0%
+- **THEN** tax is $13.90, Shipping & taxes is $29.85, subtotal is $168.85, rounding difference is $1.15 and value is $170.00
+
+#### Scenario: Fractional catalog price is retained
+- **WHEN** one Selfie costs $129.95 with no upgrades, shipping $15.95 and zero tax
+- **THEN** subtotal is $145.90 and value is $150.00, not a sum of whole-dollar-rounded components
+
+#### Scenario: Quantity and aggregate upgrades
+- **WHEN** two Budsies cost $139.00 each with $15.00 and $69.00 upgrades, shipping $22.90 and zero tax
+- **THEN** goods are $446.00, aggregate upgrades are $168.00, subtotal is $468.90, rounding is $1.10 and value is $470.00
+
+#### Scenario: Exact cent tax boundary
+- **WHEN** goods are $993.00, shipping is $7.00 and both tax rates are 1.1%
+- **THEN** tax is exactly $11.00, subtotal $1,011.00 and value $1,015.00, without floating-point overcharge
+
+#### Scenario: Fractional cent and four-decimal rate
+- **WHEN** goods are $1.00, shipping is zero and goods tax is 1.2345%
+- **THEN** tax rounds up once to $0.02 and the $1.02 subtotal rounds to $5.00
+
+#### Scenario: Exact multiple
+- **WHEN** goods, shipping and cent-rounded tax sum to $170.00
+- **THEN** value stays $170.00 and rounding difference is zero
+
+### Requirement: Product summary combines shipping and taxes
+
+Step 1 SHALL list product, aggregate Popular upgrades for all plush units when enabled, one Shipping & taxes row, a positive-only Rounded up to the nearest $5 difference and Gift Card Value. No separate Tax row SHALL exist. The country hint SHALL show combined shipping/tax for the selected quantity.
+
+#### Scenario: Upgrades and rounding visible
+- **WHEN** a ready two-Budsie gift has both upgrades and a positive rounding difference
+- **THEN** one Popular upgrades row covers both units and both upgrades, before Shipping & taxes
+- **AND** the rounding row shows only the difference and the value includes it
+
+#### Scenario: Zero tax and zero rounding
+- **WHEN** tax and rounding are zero
+- **THEN** the combined Shipping & taxes row still shows shipping, no Tax row exists and the rounding row is hidden
+
+### Requirement: Constructor currency display retains cents
+
+Constructor prices SHALL display two decimal places. Non-USD units/rows SHALL use normal storefront conversion without upward rounding; the final value SHALL convert the USD value directly. Minor-unit gaps in converted row/per-unit sums SHALL remain accepted. Preview and cart input SHALL keep USD; global cart/checkout formatting SHALL remain unchanged.
+
+#### Scenario: Currency conversion
+- **WHEN** the $170.00 V5 example is displayed at EUR rate 0.86
+- **THEN** the product is €119.54, Shipping & taxes €25.67, rounding €0.99 and value €146.20
+- **AND** preview and cart input remain USD 170.00
+
+#### Scenario: Accepted converted rounding gap
+- **WHEN** the same gift is displayed at EUR rate 0.8502
+- **THEN** rows show €118.18, €25.38 and €0.98 (sum €144.54), but directly converted value is €144.53
+- **AND** the one-cent difference from the row sum is accepted without changing the value or rows
+
+### Requirement: Standard shipping to supported countries
+
+Products SHALL use the existing 149-country Table Rates list and cheapest returned shipping method for their SKU/quantity/country, without a generic Other country or static rate fallback. Upgrades SHALL NOT change shipping. Goods and shipping taxability/maxima SHALL come independently from Magento.
+
+#### Scenario: Quantity and country changes
+- **WHEN** the buyer chooses Canada and changes quantity
+- **THEN** shipping uses Canada's returned cheapest method at that quantity
+- **AND** enabling upgrades does not send a rate request or change shipping
+
+### Requirement: Browser-loaded shipping and country tax rates
+
+The storefront SHALL request browser-only GET `/api/ext/budsies/shipping-and-tax-rates` for product SKU, country and quantities 1–5. The pass-through SHALL preserve Magento's `goods_tax_rate`, `shipping_tax_rate`, `shipping_rates` and errors without added validation/cache. Product changes SHALL reuse already requested rates.
+
+#### Scenario: Mount and country change
+- **WHEN** the page mounts or country changes
+- **THEN** Budsie, Selfie and commission rates use `simpleBudsie`, `simpleSelfie`, `specialtyCommission`, with `minQty=1` and `maxQty=5`
+- **AND** pending/loaded results for that SKU and country are reused; quantity, product, upgrades and currency changes send no additional requests
+
+#### Scenario: Invalid response
+- **WHEN** tax rates are missing, negative or nonnumeric, any quantity 1–5 is missing, or a method price is nonnumeric
+- **THEN** that request fails rather than becoming free shipping or zero tax
+- **AND** a valid empty methods list means unshippable at that quantity, not a malformed request
+
+### Requirement: Product rates availability is distinct from catalog readiness
+
+Product gifts SHALL retain product/aggregate upgrade rows during rates loading/failure. Loading SHALL show combined-rate/value placeholders. Failed or unavailable rates SHALL show current localized feedback and block product advancement/addition. Catalog failure feedback SHALL NOT flash on country changes. There SHALL be no new retry control or automatic retry.
+
+#### Scenario: Unshippable quantity
+- **WHEN** a valid rate response has no method for the selected product/quantity
+- **THEN** the summary shows “Sorry, we currently don't ship to {country}.”, hides the rounding difference and blocks the product action
+- **AND** selecting another available product/quantity or a valid amount can proceed
+
+#### Scenario: Failure and country revisit
+- **WHEN** a rate request fails
+- **THEN** the summary shows “Shipping rates couldn't be loaded. Please try again.” without fallback rates
+- **AND** revisiting that country retries failed entries, while late responses for other keys never replace the selected country's value
+
+### Requirement: SSR and hydration remain isolated
+
+Server rendering/first hydration SHALL show default choices and rate placeholders without rates requests, browser-zone detection or customer-prefilled fields. Page readiness SHALL account for page data and both Storyblok blocks.
+
+#### Scenario: Initial render
+- **WHEN** the page renders on the server and first hydrates
+- **THEN** cached HTML contains no rates/customer data, and hydration causes no browser-global error or mismatch
+- **AND** the selected design already has a correctly proportioned preview; browser-dependent defaults and requests start only after hydration
+
+### Requirement: Assigned designs and two-step live preview
+
+The constructor SHALL offer all designs assigned to product 740, first selected by default and retained across gift kinds. Both steps' previews SHALL show the selected template, its field positions/styles and current USD value, with personal-field placeholders until filled. Selected-product catalog failure MAY hide the step 1 summary/preview.
+
+#### Scenario: Placeholder becomes personal text
+- **WHEN** either step's preview is rendered before personalization
+- **THEN** its preview shows placeholders for empty recipient, message and sender fields
+- **AND** editing/clearing a field in step 2 immediately replaces/restores only its placeholder in either step
+- **AND** returning to step 1 retains the text; placeholders are never submitted as personal text
+
+#### Scenario: New design IDs and safe text
+- **WHEN** product 740 lists unfamiliar design IDs and the buyer edits a name/message or changes design/value
+- **THEN** exactly those designs are offered without an ID allowlist and preview updates at the indexed positions/styles
+- **AND** buyer markup-like input remains inert text
+
+### Requirement: Step-one preview does not require a known value
+
+When a selected design is available, the step 1 preview SHALL render even during SSR/first hydration, rates loading/failure, an unshippable selection or empty/invalid Other amount. An unknown value SHALL show a placeholder in the card's value field, not zero or a stale amount. Only selected-product catalog failure MAY hide the preview with the summary. Missing/invalid value SHALL still block advancement and submission.
+
+#### Scenario: Rates do not hide the card
+- **WHEN** the selected design is available and product rates are loading, have failed or have no method for the selected country/quantity
+- **THEN** the step 1 summary retains its card preview with a value placeholder and the appropriate loading/error feedback
+- **AND** no prior configuration's value is printed and the product action remains blocked until valid
+
+#### Scenario: Empty or invalid Other amount
+- **WHEN** the buyer selects Other amount and leaves it empty or enters a fractional/out-of-range value
+- **THEN** the selected card design stays visible with a value placeholder, without product configuration wording
+- **AND** existing amount validation blocks Next/add; entering a valid amount updates the same preview's value
+
+### Requirement: First-render preview reserves its responsive size
+
+The step 1 preview SHALL occupy its final responsive width-to-height proportions from the first render, including SSR/hydration. Before measurement it MAY show only the selected background, without a cropped or oversized card. Revealing the full preview SHALL NOT change its height or move following summary content.
+
+#### Scenario: Server and first browser render before measurement
+- **WHEN** a selected 580 × 387 template is rendered into a 320 px preview width before browser measurement
+- **THEN** the preview occupies about 213.52 px of height, not 387 px, and the selected background fills it without cropping
+
+#### Scenario: Measurement reveals the full card without resizing
+- **WHEN** the preview first measures its container width
+- **THEN** the full card appears without changing the reserved space or moving anything below it
+- **AND** unknown balance still uses its placeholder, independently of rates readiness
+
+### Requirement: Step-one preview follows the gift summary heading
+
+When rendered for any gift kind, the step 1 summary SHALL be one block ordered Your gift heading, card preview in place of its product photo, then breakdown, value and Next. It SHALL show no product photo or preview captions (“Card Preview”, “What they'll see in their email”, “Updates as you choose.”). The block SHALL occupy the desktop right panel or follow the options on mobile. Card content, step 2 preview/recap and the rest of the page SHALL remain unchanged.
+
+#### Scenario: Desktop summary placement
+- **WHEN** the buyer views a rendered step 1 summary on desktop with a plush, commission or amount selected
+- **THEN** one right-hand summary box contains Your gift heading, the card preview replacing the product photo, then the existing breakdown, value and Next in that order
+- **AND** the preview is neither above the heading nor beneath the left-hand options form
+
+#### Scenario: Mobile summary placement
+- **WHEN** the buyer views a rendered step 1 summary on mobile
+- **THEN** the options are followed by one summary box ordered Your gift heading, card preview replacing the product photo, applicable breakdown, value and Next
+- **AND** there is no separate preview block between the options and summary
+
+#### Scenario: No step-one product photo or preview captions
+- **WHEN** a plush, commission or amount summary is rendered on step 1
+- **THEN** it shows the selected gift card design, no summary product photo, no separate product-image block, and no “Card Preview”, email-preview/delivery caption or “Updates as you choose.” line
+- **AND** changing the product does not introduce a sidebar product photo; the card preview continues using the selected design, live value and personal-field placeholders/text
+- **AND** step 2 keeps its existing preview captions, design controls, recap and scroll behavior
+
+#### Scenario: Amount gift retains its name and value
+- **WHEN** a fixed or Other amount is selected on step 1 after the summary photo is replaced
+- **THEN** the summary still names the gift card and shows the chosen value once below the preview and outside the card artwork, before Next
+- **AND** the preview's printed balance is not the only representation of the amount; no product photo or product-configuration rows are introduced
+
+#### Scenario: Selected product catalog failure
+- **WHEN** the selected product's catalog data has failed to load
+- **THEN** the step 1 summary and its preview may be hidden while existing catalog failure feedback remains visible and the product cannot be bought
+- **AND** choosing an amount or available product restores both; no separate preview is required in the failed state
+
+### Requirement: No generated coverage sentence
+
+The constructor SHALL NOT show generated coverage text under the preview, inside the template or elsewhere, nor send `am_giftcard_covers`. Product builder choices SHALL still be sent as structured data.
+
+#### Scenario: Old template coverage element
+- **WHEN** the selected template has a `covers` element or lacks one
+- **THEN** no generated sentence or outside-template fallback appears
+- **AND** product submission still carries builder choices
+
+### Requirement: Step-one Creativity Kit link
+
+Step 1 SHALL be followed by a Creativity Kit block linking to `/gift-box/`. Step 2 SHALL NOT show it.
+
+#### Scenario: Change steps
+- **WHEN** the buyer advances from step 1 to step 2 and returns
+- **THEN** the kit block is hidden in step 2 and shown again after step 1 with the same destination
+
+### Requirement: Conditional card email destination
+
+Email it to me instead SHALL hide/unrequire recipient email and show/require valid Your email. Otherwise Your email SHALL be hidden and valid recipient email required. Only the active address SHALL receive the card. Names, message, design and delivery SHALL stay as entered; order confirmation SHALL keep today's order-email behavior.
+
+#### Scenario: Email to buyer
+- **WHEN** the buyer checks Email it to me, enters a valid Your email and submits
+- **THEN** the card's Amasty recipient email is the buyer-entered address, without requiring the hidden recipient email
+- **AND** recipient name/message/design/schedule are unchanged
+
+#### Scenario: Toggle back and invalid active address
+- **WHEN** the buyer unchecks Email it to me
+- **THEN** the remembered recipient email returns and Your email is hidden, unrequired and unused
+- **AND** missing/invalid active email shows field feedback and blocks addition, while a hidden invalid email does not
+
+### Requirement: Personal fields preserve existing limits and prefill
+
+Recipient/sender names SHALL remain required and editable. The optional message SHALL retain its 240-character limit and counter. Sender prefill SHALL appear only in the browser and follow the current customer session. Buyer-email prefill and mobile detected-zone annotation MAY be added.
+
+#### Scenario: Names and message
+- **WHEN** a required name is empty or a message is typed/pasted beyond the limit
+- **THEN** blank names block addition at their fields and the message retains at most 240 characters with the existing counter
+
+#### Scenario: Session changes
+- **WHEN** client session initializes, logs in or logs out
+- **THEN** sender name updates to the current customer's full name, empty after logout
+- **AND** if optional Your email prefill exists, it remains editable/client-only and is cleared on logout
+
+### Requirement: Immediate or scheduled delivery selection
+
+Delivery SHALL default to Right after checkout. Valid delivery settings SHALL additionally offer Pick a date and Christmas morning when its cutoff permits. Time zone SHALL appear and be required only for scheduled choices, defaulting after mount to an offered browser zone/equivalent alias or remaining empty. Missing settings/valid time/zones SHALL mean immediate delivery only.
+
+#### Scenario: Default and zone visibility
+- **WHEN** the page opens with configured delivery time and zones
+- **THEN** Right after checkout is selected with no time-zone field
+- **AND** choosing Christmas or Pick a date shows zones in Magento order/labels and uses the detected matching browser zone, or an empty required selection if unmatched
+- **AND** country and email destination changes do not alter the selected zone or delivery
+
+#### Scenario: No scheduling settings
+- **WHEN** settings are absent, delivery time missing/invalid or allowed zones empty
+- **THEN** immediate delivery is the only choice and no scheduled date/zone is submitted
+
+### Requirement: Pick a date validates the chosen calendar day
+
+Pick a date SHALL require a real date from today onward in the selected time zone and use Magento's configured delivery time. Missing/invalid/past date or missing zone SHALL show field errors and block Add to Cart. Magento SHALL own the actual send instant.
+
+#### Scenario: Chosen date and timezone today
+- **WHEN** the buyer chooses a valid future day, or today as observed in the selected zone
+- **THEN** submission sends that `YYYY-MM-DD`, `is_date_delivery: 1` and the accepted zone, not a UTC conversion
+
+#### Scenario: Invalid scheduling input
+- **WHEN** date mode has no date, an impossible/past date or no selected zone
+- **THEN** submission shows the corresponding field error, scrolls to the first error and adds nothing
+- **AND** a page kept open across midnight revalidates the date on submission
+
+### Requirement: Christmas morning is limited to the two-month local window
+
+On load, Christmas morning SHALL be offered only while at least one offered zone is in its local [October 25 00:00, December 25 delivery time) window of the same year. Label/payload SHALL use the December 25 ending that window, never a passed one. Outside the window, valid scheduling settings SHALL offer immediate delivery (default) and Pick a date only. No fixed season year, live timer or automatic mode change SHALL be required.
+
+#### Scenario: Before the earliest October 25 start
+- **WHEN** the offered zones are America/Los_Angeles and America/New_York and the page loads at `2026-10-25T03:59:00Z`, before October 25 midnight in either
+- **THEN** Christmas morning is hidden, immediate delivery is selected and Pick a date remains available
+
+#### Scenario: October 25 begins in the earliest offered zone
+- **WHEN** the same page loads at `2026-10-25T04:00:00Z`, October 25 midnight in New York while Los Angeles is still October 24
+- **THEN** Christmas morning is offered regardless of browser zone or option order
+- **AND** choosing it uses December 25, 2026 consistently in the label and payload, the end of the open window
+
+#### Scenario: Latest zone rather than browser zone
+- **WHEN** the page mounts after December 25 at the delivery time in one offered zone but before it in another
+- **THEN** Christmas remains offered regardless of the browser zone or option order
+- **AND** a page mounted at or after the final offered zone's cutoff does not offer Christmas
+
+#### Scenario: December 25 final cutoff is exclusive
+- **WHEN** the offered zones are America/Los_Angeles and America/New_York with delivery time 07:00
+- **THEN** a page loaded at `2026-12-25T14:59:00Z` still offers Christmas because Los Angeles is at 06:59
+- **AND** at `2026-12-25T15:00:00Z` it no longer offers Christmas; immediate delivery and Pick a date remain
+
+#### Scenario: December 31 with mixed offered years
+- **WHEN** the offered zones include America/Los_Angeles and America/New_York and the page loads at `2027-01-01T05:00:00Z` (December 31, 2026 in Los Angeles; January 1, 2027 in New York)
+- **THEN** Christmas remains hidden and no `2026-12-25` Christmas request can be sent
+- **AND** a browser's own year cannot change that result or make label and payload disagree
+
+#### Scenario: January 1 in every offered zone
+- **WHEN** the same offered zones are both in 2027 on a fresh page load, for example `2027-01-01T08:01:00Z`
+- **THEN** Christmas morning remains hidden; immediate delivery is selected and Pick a date remains available
+- **AND** the buyer may explicitly choose the valid date `2027-12-25` in date mode, but no Christmas-morning request is submitted
+
+#### Scenario: Previously selected Christmas has passed
+- **WHEN** a buyer submits a Christmas choice from a tab opened before that season's latest-zone cutoff, but submits after it
+- **THEN** delivery validation feedback blocks the add without sending a past Christmas date or silently changing it to next Christmas
+- **AND** a tab kept until New Year or a later year's window cannot send or relabel its old Christmas choice
+
+#### Scenario: Clean immediate payload
+- **WHEN** the buyer switches from either scheduled choice to immediate delivery
+- **THEN** the payload contains no stale delivery date, time zone or enabled scheduling flag
+- **AND** switching back can restore the in-page date/zone choices
+
+### Requirement: Editable recap and retained in-page choices
+
+Step 2 SHALL recap a plush with quantity/upgrades, commission with quantity, or amount, together with the value. The recap and a top back link SHALL both return to step 1 without losing either step's inputs. No cross-reload persistence SHALL be required.
+
+#### Scenario: Edit any gift kind
+- **WHEN** the buyer uses either back path after filling personal fields
+- **THEN** product/amount selection, quantity/country/upgrades, personal fields, design, email destination and delivery state remain available
+- **AND** the recap/value update to the current kind without stale product configuration on amount cards
+
+### Requirement: Mobile fixed bar shares regular actions
+
+Mobile SHALL show a fixed bottom bar with the current value and Next in step 1 or Add to Cart in step 2. Regular buttons SHALL remain at the end of summary/form. Both action paths SHALL share eligibility, validation and in-flight locking; blocked actions SHALL take the buyer to the first error.
+
+#### Scenario: Same action from either location
+- **WHEN** the buyer invokes Next or Add to Cart from the bar or regular button
+- **THEN** identical validation and behavior occur, with no duplicate add while pending
+- **AND** invalid amount/email/date/zone/name scrolls to its first visible field error, or a rates failure to the visible summary error
+- **AND** the bar does not cover the page's final controls
+
+### Requirement: Mobile preview link
+
+Mobile step 2 SHALL provide See your card preview, scrolling to the existing card preview without resetting inputs or changing steps.
+
+#### Scenario: Jump to preview
+- **WHEN** the mobile buyer activates See your card preview
+- **THEN** the current preview scrolls into view and form data remains unchanged
+
+### Requirement: One gift card through existing cart flow
+
+Valid submission SHALL add one virtual product 740 gift card regardless of covered product quantity. Product gifts SHALL send the calculated USD custom value and sibling builder choices. Presets and Other SHALL both send their selected value as an open custom amount and omit builder choices. Successful add SHALL navigate to cart; failures SHALL remain visible with inputs retained.
+
+#### Scenario: Product builder choices
+- **WHEN** two upgraded Budsies in the zero-tax $470.00 example are submitted
+- **THEN** cart quantity is 1, custom amount 470 and choices are `CustomBudsie1_bundle`, quantity 2, `["faux_furs","sneak_peek"]`, `US`
+- **AND** commission instead sends `specialtyCommission_bundle`, its quantity/country and `upgrade_codes: []`
+
+#### Scenario: Amount without remembered choices
+- **WHEN** a preset or Other amount is submitted after a product was configured
+- **THEN** that amount is the card value, no builder-choices attribute is sent and rates are not awaited
+- **AND** both use `am_giftcard_amount: 0` and `am_giftcard_amount_custom` equal to the selected USD amount, regardless of Magento's preset list
+- **AND** selected design, names, active email, message and delivery use the existing Amasty fields
+
+#### Scenario: Cart rejection
+- **WHEN** the add is rejected by the backend or local cart
+- **THEN** the failure is shown, inputs remain and no cart navigation occurs
+
+### Requirement: Stable cart identity and quantity-only updates
+
+Cards with different amounts, personalization, designs, delivery modes or builder choices SHALL remain distinct as before. Otherwise-identical scheduled cards MAY merge despite different dates/zones. Cart quantity changes SHALL preserve stored choices, value and schedule.
+
+#### Scenario: Round-trip and distinct choices
+- **WHEN** Magento returns equivalent amount and builder choices with a nonempty date in any format and no scheduling flag
+- **THEN** the card remains one scheduled line; different choices or immediate/scheduled mode remain distinct, and cards without choices remain supported
+
+#### Scenario: Accepted scheduled-date merging
+- **WHEN** otherwise-identical scheduled cards differ only by chosen date or zone
+- **THEN** they may merge into one line with one stored date/zone; no new identity discriminator is required
+
+#### Scenario: Existing line quantity update
+- **WHEN** an otherwise identical gift card is added again or its cart quantity changes
+- **THEN** only cart quantity is sent, preserving the stored amount, schedule and builder quantity per card
+
+### Requirement: Release product settings support all gift kinds
+
+The coordinated #37352 release SHALL raise product 740's open maximum to $2,100, retain its $5 minimum, then reindex. This SHALL be the only release data change for this round; Magento presets SHALL remain unused and unchanged. Open limits SHALL remain Admin-managed. This change SHALL NOT modify the shipping/tax endpoint, design names/count or backend source.
+
+#### Scenario: Release catalog data
+- **WHEN** release settings are applied and product 740 reindexed
+- **THEN** the storefront reads maximum 2100 and minimum 5; fixed $50/$100/$150 choices require no Magento data change or preset export
+- **AND** the largest current regular-price five-commission configuration (about $2,020 with GB rates/shipping) fits the configured maximum without clamping

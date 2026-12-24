@@ -5,5 +5,6 @@ export default interface RushAddonApiResponse {
   turnaround_time: number,
   is_domestic?: number | boolean,
   is_in_time_for_christmas?: boolean,
-  slots_left?: number
+  slots_left?: number | null,
+  is_holiday_offer?: boolean | null
 }

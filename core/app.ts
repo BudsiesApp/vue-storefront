@@ -1,6 +1,7 @@
 import { Store } from 'vuex'
 import RootState from '@vue-storefront/core/types/RootState'
 import Vue from 'vue'
+import { bindCacheTags } from './cache-tags'
 import { isServer, once } from '@vue-storefront/core/helpers'
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus'
 import i18n from '@vue-storefront/i18n'
@@ -55,6 +56,7 @@ const createApp = async (ssrContext, config, storeCode = null): Promise<{
   initialState: RootState,
   head: HeadManager
 }> => {
+  if (ssrContext) bindCacheTags(ssrContext.output.cacheTags)
   router = createRouter()
   routerProxy = createRouterProxy(router)
   // sync router with vuex 'router' store
@@ -63,9 +65,6 @@ const createApp = async (ssrContext, config, storeCode = null): Promise<{
   store.state.version = process.env.__APPVERSION__
   store.state.config = config // @deprecated
   store.state.__DEMO_MODE__ = (config.demomode === true)
-  if (ssrContext) {
-    Vue.prototype.$cacheTags = ssrContext.output.cacheTags
-  }
   if (!store.state.config) store.state.config = globalConfig //  @deprecated - we should avoid the `config`
   const storeView = await prepareStoreView(storeCode) // prepare the default storeView
   store.state.storeView = storeView
