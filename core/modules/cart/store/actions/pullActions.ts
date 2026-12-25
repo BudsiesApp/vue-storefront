@@ -67,6 +67,9 @@ const pullActions = {
     let refresh: Promise<unknown> | undefined
 
     await holdCartUpdate(context, async () => {
+      // The quote can have changed, so express payment waits for new totals also when the pull fails
+      commit(types.SET_TOTALS_SYNC_REQUIRED)
+
       const task = await requestCurrentCart(context, async () => {
         const response = await CartService.getItems()
 
@@ -91,8 +94,8 @@ const pullActions = {
 
     await refresh
   },
-  /** The server does not return product data. A product that is not in the catalog is left out. */
-  async loadCartLines ({ dispatch, rootGetters }, serverItems: any[]): Promise<CartItem[]> {
+  /** The server does not return product data. Without it and without a stored line, an item is left out. */
+  async loadCartLines ({ dispatch, getters, rootGetters }, serverItems: any[]): Promise<CartItem[]> {
     // Magento returns a joined SKU for a bundle
     const items = serverItems.map((item) => ({
       ...item,
@@ -113,9 +116,11 @@ const pullActions = {
       const product = item.product_type === 'configurable'
         ? await dispatch('getProductVariant', { serverItem: item })
         : rootGetters['product/getProductBySkuDictionary'][item.sku]
+      // A failed catalog request must not take a line out of the cart
+      const data = product || getters.getCartItems.find((line) => line.server_item_id === item.item_id)
 
-      if (product) {
-        lines.push(toCartLine(prepareProductsToAdd(product)[0], item))
+      if (data) {
+        lines.push(toCartLine(prepareProductsToAdd(data)[0], item))
       }
     }
 

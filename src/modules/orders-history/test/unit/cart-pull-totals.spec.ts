@@ -46,8 +46,8 @@ it.each(['guest merge', 'empty-cache login', 'reorder'])('applies one methods/to
     orders: { namespaced: true, state: { isReorderingItem: false }, actions: ordersHistoryActions, mutations: ordersHistoryMutations },
     product: {
       namespaced: true,
-      getters: { getProductBySkuDictionary: () => ({}) },
-      actions: { findProducts: () => ({ items: [{ sku: 'old' }] }) }
+      getters: { getProductBySkuDictionary: () => ({ restored: { sku: 'restored' } }) },
+      actions: { findProducts: () => ({ items: [] }) }
     },
     cart: {
       namespaced: true,
@@ -60,7 +60,6 @@ it.each(['guest merge', 'empty-cache login', 'reorder'])('applies one methods/to
       getters: cartStore.getters, mutations: cartMutations,
       actions: {
         ...(cartStore.actions as any),
-        getProductVariant: (_, { serverItem }) => ({ sku: serverItem.sku }),
         pullMethods
       }
     }

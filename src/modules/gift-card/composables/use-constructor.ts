@@ -381,7 +381,6 @@ export function useConstructor (config: ConstructorConfig) {
 
       await router.push(localizedRoute({ name: 'detailed-cart' }));
     } catch (error) {
-      // A server rejection is already reported by the cart request with the same text, so it shows once.
       await store.dispatch('notification/spawnNotification', {
         type: 'danger',
         message: error instanceof ServerError ? error.message : translate('Unable to add the gift card. Please try again.'),

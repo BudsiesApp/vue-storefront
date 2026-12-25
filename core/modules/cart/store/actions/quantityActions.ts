@@ -27,28 +27,23 @@ const quantityActions = {
 
     if (!waiting.length) return
 
-    try {
-      await holdCartUpdate(context, async () => {
-        for (const [itemId, qty] of waiting) {
-          const line = getters.getCartItems.find((item) => String(item.server_item_id) === itemId)
+    for (const [itemId, qty] of waiting) {
+      const line = getters.getCartItems.find((item) => String(item.server_item_id) === itemId)
 
-          if (line) {
-            await dispatch('saveItem', { product: line, itemId: line.server_item_id, qty })
-          }
-
-          commit(types.REMOVE_PENDING_QUANTITY, itemId)
+      try {
+        if (line) {
+          await holdCartUpdate(context, () => dispatch('saveItem', { product: line, itemId: line.server_item_id, qty }))
         }
-      })
-    } catch (error) {
-      waiting.forEach(([itemId]) => commit(types.REMOVE_PENDING_QUANTITY, itemId))
-      // The row that changed the quantity can be gone, so the store reports the error
-      dispatch('notification/spawnNotification', {
-        type: 'danger',
-        message: (error as Error).message,
-        action1: { label: i18n.t('OK') }
-      }, { root: true })
+      } catch (error) {
+        // The row that changed the quantity can be gone, so the store reports the error
+        dispatch('notification/spawnNotification', {
+          type: 'danger',
+          message: (error as Error).message,
+          action1: { label: i18n.t('OK') }
+        }, { root: true })
+      }
 
-      return
+      commit(types.REMOVE_PENDING_QUANTITY, itemId)
     }
 
     dispatch('refreshAfterChange')

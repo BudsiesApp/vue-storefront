@@ -61,7 +61,7 @@ function serverItem (sku: string, id: number, qty = 1, extra: Record<string, unk
   return { sku, item_id: id, quote_id: 'quote', qty, ...extra };
 }
 
-function createCartStore ({ items = [] as any[], getProductVariant = undefined as any } = {}) {
+function createCartStore ({ items = [] as any[], getProductVariant = undefined as any, isCatalogDown = false } = {}) {
   const notify = jest.fn();
   const findProducts = jest.fn();
   const syncTotals = jest.fn();
@@ -81,6 +81,7 @@ function createCartStore ({ items = [] as any[], getProductVariant = undefined a
           findProducts: (_, { query }) => {
             const skus = query.getAppliedFilters()[0].value.in;
             findProducts(skus);
+            if (isCatalogDown) return;
             skus.forEach((sku) => Vue.set(catalog.products, sku, { sku, name: `catalog ${sku}` }));
           }
         }
@@ -237,6 +238,20 @@ describe('quantity changes', () => {
     expect(store.getters['cart/getIsAdding']).toBe(false);
   });
 
+  it('sends the other quantities when one is rejected, and refreshes the totals once', async () => {
+    api.updateItem.mockResolvedValueOnce({ resultCode: 500, result: 'Too many' });
+    const items = [line('mug', 7), line('cup', 9)];
+    const { store, state, syncTotals } = createCartStore({ items });
+
+    store.dispatch('cart/updateQuantity', { product: items[0], qty: 2 });
+    store.dispatch('cart/updateQuantity', { product: items[1], qty: 4 });
+    await store.dispatch('cart/flushPendingQuantities');
+
+    expect(state.cartItems.map(({ qty }) => qty)).toEqual([1, 4]);
+    expect(state.pendingQuantities).toEqual({});
+    expect(syncTotals).toHaveBeenCalledTimes(1);
+  });
+
   it('shows the error and the confirmed quantity when the server rejects', async () => {
     api.updateItem.mockResolvedValue({ resultCode: 500, result: 'Too many' });
     const items = [line('mug', 7)];
@@ -282,14 +297,34 @@ describe('pull', () => {
     expect(state.cartItems).toMatchObject([{ ...variant, server_item_id: 1 }]);
   });
 
+  it('keeps the stored data of the lines when the catalog returns nothing', async () => {
+    api.getItems.mockResolvedValue(ok([
+      serverItem('mug', 7, 2),
+      serverItem('box_dog', 8, 1, { product_type: 'configurable' }),
+      serverItem('cup', 9)
+    ]));
+    const items = [line('mug', 7), line('box_dog', 8, { parentSku: 'box' })];
+    const { store, state } = createCartStore({ items, isCatalogDown: true, getProductVariant: () => null });
+
+    await store.dispatch('cart/pullServerCart');
+
+    expect(state.cartItems).toMatchObject([
+      { sku: 'mug', server_item_id: 7, qty: 2 },
+      { sku: 'box_dog', parentSku: 'box', server_item_id: 8 }
+    ]);
+  });
+
   it('keeps the stored cart when it fails', async () => {
     api.getItems.mockRejectedValue(new Error('offline'));
     const { store, state, ids } = createCartStore({ items: [line('mug', 7)] });
+    state.cartServerLastTotalsSyncDate = 1;
 
     await store.dispatch('cart/pullServerCart');
 
     expect(ids()).toEqual([7]);
     expect(state.isCartUpdating).toBe(false);
+    // Express payment must not start with the earlier amount
+    expect(store.getters['cart/isTotalsSyncRequired']).toBe(true);
   });
 
   it('tells the checkout when the cart became empty', async () => {
