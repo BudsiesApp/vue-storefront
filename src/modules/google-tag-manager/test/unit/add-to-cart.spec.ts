@@ -116,7 +116,7 @@ describe('add_to_cart through the cart addItem action', () => {
           ...actions,
           pullMethods: () => scenario.pullMethods?.(),
           getProductVariant: (_, { serverItem }) => ({ sku: serverItem.sku, name: serverItem.sku, qty: serverItem.qty }),
-          create: (context, payload) => {
+          create: async (context, payload) => {
             if (scenario.rejectAt === 'create') throw new Error('Rejected create');
             return actions.create(context, payload);
           }
@@ -216,7 +216,7 @@ describe('add_to_cart through the cart addItem action', () => {
       addError = error;
     }
 
-    expect(store.state.cart.isAddingToCart).toBe(false);
+    expect(store.state.cart.isCartUpdating).toBe(false);
 
     return addEvent();
   }
@@ -337,25 +337,6 @@ describe('add_to_cart through the cart addItem action', () => {
     expect(await addToCart(createProduct(1), { failure })).toBeUndefined();
     expect(addError).toMatchObject({ message });
     expect(afterAddToCart).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ['the line amounts of the read', { regular_price: 100, savings_amount: 0, discount_amount: -25, final_price: 75 }, 75],
-    ['product prices when the read line has no amounts', undefined, 80]
-  ])('reports the added units once when the cart read confirms a lost add, with %s', async (_, itemTotals, price) => {
-    store.state.cart.cartItems = [cartLine({ qty: 2 })];
-    setupCartActions(createProduct(1), { failure: null });
-    scenario.serverItems = [{
-      item_id: 7, sku: 'PLUSH-1', qty: 3, quote_id: 'quote',
-      ...(itemTotals ? { extension_attributes: { budsies_quote_item_totals: itemTotals } } : {})
-    }, serverCartWithTwoLines()[1]];
-
-    await store.dispatch('cart/addItem', { productToAdd: createProduct(1) });
-    await store.dispatch('cart/waitForIdle');
-
-    expect(pushes.filter(({ event }) => event === 'add_to_cart'))
-      .toMatchObject([{ ecommerce: { items: [{ item_id: 'PLUSH-1', price, quantity: 1 }] } }]);
-    expect(afterAddToCart).toHaveBeenCalledTimes(1);
   });
 
   it('reports a missing cart, and adds once when the shopper retries', async () => {

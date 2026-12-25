@@ -6,8 +6,7 @@ const couponActions = {
   async applyPendingCouponInCartTransaction ({ getters, commit, dispatch }, { skipTotalsUpdate = false } = {}) {
     const couponCode = getters.getPendingCouponCode
 
-    // Without a successful refresh it is not known if the cart already has a coupon
-    if (!couponCode || !getters.getLastTotalsSyncDate || getters.getCoupon || getters[IS_COUPON_PROCESSING]) {
+    if (!couponCode || getters.getCoupon || getters[IS_COUPON_PROCESSING]) {
       return false
     }
 
@@ -19,7 +18,6 @@ const couponActions = {
       }
 
       commit(types.CART_SET_PENDING_COUPON, null)
-
       return true
     } catch (error) {
       return false
@@ -32,7 +30,7 @@ const couponActions = {
     // A refresh that runs meanwhile can save the cart over the coupon
     await dispatch('waitForIdle')
 
-    return dispatch('runInQueue', () => dispatch('applyPendingCouponInCartTransaction', { skipTotalsUpdate: true }))
+    return dispatch('applyPendingCouponInCartTransaction', { skipTotalsUpdate: true })
   },
   async removeCoupon ({ commit, getters, dispatch }, { sync = true } = {}) {
     if (getters.canSyncTotals) {
@@ -42,7 +40,6 @@ const couponActions = {
 
         if (result && sync) {
           await dispatch('syncTotals', { forceServerSync: true })
-
           return result
         }
       } finally {

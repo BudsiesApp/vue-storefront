@@ -6,55 +6,31 @@ import { ProductDiscountedPrice } from '@vue-storefront/core/modules/catalog'
 
 import productsEquals from './../helpers/productsEquals'
 import CartItem from '../types/CartItem'
-import { findCartLineById, getPendingQuantityKey } from '../helpers/cart-line.function'
 import { updateCartItemEstimatedShipment } from '../helpers/update-cart-item-estimated-shipment.function'
 import * as types from './mutation-types'
 import CartState from '../types/CartState'
 
-function prunePendingQuantities (state: CartState): void {
-  const keys = new Set(state.cartItems.map(getPendingQuantityKey))
-
-  Object.keys(state.pendingQuantities)
-    .filter((key) => !keys.has(key))
-    .forEach((key) => Vue.delete(state.pendingQuantities, key))
-}
-
-// Replaces the line that was sent. Another tab can already have replaced it with the returned one.
-function replaceCartLine (state: CartState, product: CartItem, sentItemId?: number | string): boolean {
-  const record = findCartLineById(state.cartItems, sentItemId) || findCartLineById(state.cartItems, product.server_item_id)
-
-  if (!record) {
-    return false
-  }
-
-  EventBus.$emit('cart-before-update', { product: record })
-  Vue.set(state.cartItems, state.cartItems.indexOf(record), product)
-
-  return true
-}
-
 const mutations: MutationTree<CartState> = {
   /**
-   * Add a line that the server saved
+   * Put a line that the server saved in place of the sent one, or add it
    * @param {Object} product data format for products is described in /doc/ElasticSearch data formats.md
    */
-  [types.CART_ADD_ITEM] (state, { product, sentItemId }) {
-    if (!replaceCartLine(state, product, sentItemId)) {
+  [types.CART_SAVE_ITEM] (state, { product, sentItemId }) {
+    const record = state.cartItems.find(
+      ({ server_item_id: id }) => id === sentItemId || id === product.server_item_id
+    )
+
+    if (record) {
+      EventBus.$emit('cart-before-update', { product: record })
+      Vue.set(state.cartItems, state.cartItems.indexOf(record), product)
+      EventBus.$emit('cart-after-update', { product })
+    } else {
       EventBus.$emit('cart-before-add', { product })
       state.cartItems.push(product)
     }
   },
-  [types.CART_UPD_ITEM] (state, { product, sentItemId }) {
-    if (replaceCartLine(state, product, sentItemId)) {
-      EventBus.$emit('cart-after-update', { product })
-    } else {
-      // Another tab replaced the line meanwhile, so the cart is read after the change
-      state.isCartReadDue = true
-    }
-  },
   [types.CART_SET_ITEMS] (state, { items }) {
-    state.cartItems = items || []
-    prunePendingQuantities(state)
+    state.cartItems = items
   },
   [types.CART_SET_TOTALS_SYNC] (state) {
     state.cartServerLastTotalsSyncDate = new Date().getTime()
@@ -71,9 +47,7 @@ const mutations: MutationTree<CartState> = {
   },
   [types.CART_DEL_ITEM] (state, { product }) {
     EventBus.$emit('cart-before-delete', { items: state.cartItems })
-    const record = findCartLineById(state.cartItems, product.server_item_id) || product
-    state.cartItems = state.cartItems.filter(item => item !== record)
-    prunePendingQuantities(state)
+    state.cartItems = state.cartItems.filter((item) => item.server_item_id !== product.server_item_id)
     EventBus.$emit('cart-after-delete', { items: state.cartItems })
   },
   [types.SET_TOTALS_SYNC_REQUIRED] (state) {
@@ -82,17 +56,11 @@ const mutations: MutationTree<CartState> = {
   [types.SET_DISPLAY_TOTALS] (state, totals) {
     state.displayTotals = totals
   },
-  [types.SET_PENDING_QUANTITY] (state, { key, qty }) {
-    Vue.set(state.pendingQuantities, key, { qty })
+  [types.SET_PENDING_QUANTITY] (state, { itemId, qty }) {
+    Vue.set(state.pendingQuantities, itemId, qty)
   },
-  [types.REMOVE_PENDING_QUANTITY] (state, key: string) {
-    Vue.delete(state.pendingQuantities, key)
-  },
-  [types.SET_CART_READ_DUE] (state, isDue: boolean) {
-    state.isCartReadDue = isDue
-  },
-  [types.SET_TOTALS_ITEMS_CORRECTED] (state, isCorrected: boolean) {
-    state.isTotalsItemsCorrected = isCorrected
+  [types.REMOVE_PENDING_QUANTITY] (state, itemId: string) {
+    Vue.delete(state.pendingQuantities, itemId)
   },
   [types.CART_UPD_ITEM_PROPS] (state, { product }) {
     let record = state.cartItems.find(p => (productsEquals(p, product) || (p.server_item_id && p.server_item_id === product.server_item_id)))
@@ -114,25 +82,10 @@ const mutations: MutationTree<CartState> = {
     EventBus.$emit('application-after-loaded')
     EventBus.$emit('cart-after-loaded')
   },
-  // Requests that are still running belong to the ended connection, also when it had no cart ID yet
-  [types.BUMP_CART_GENERATION] (state) {
-    state.cartGeneration++
-  },
   [types.CART_LOAD_CART_SERVER_TOKEN] (state, token) {
-    if (state.cartServerToken === token) {
-      return
+    if (state.cartServerToken !== token) {
+      mutations[types.CART_RESET_TOTALS_SYNC](state)
     }
-
-    // Everything that belongs to the previous cart goes away with it. The first ID of a cart replaces nothing.
-    if (state.cartServerToken) {
-      state.cartGeneration++
-      state.cartItems = []
-      state.pendingQuantities = {}
-      state.isCartReadDue = false
-      state.isTotalsItemsCorrected = false
-    }
-
-    mutations[types.CART_RESET_TOTALS_SYNC](state)
     state.cartServerToken = token
   },
   [types.CART_SET_PENDING_COUPON] (state, couponCode: string | null) {
@@ -152,9 +105,6 @@ const mutations: MutationTree<CartState> = {
   },
   [types.CART_UPDATE_BYPASS_COUNTER] (state, { counter }) {
     state.connectBypassCount = state.connectBypassCount + counter
-  },
-  [types.CART_ADDING_ITEM] (state, { isAdding }) {
-    state.isAddingToCart = isAdding
   },
   [types.CART_SET_LOCAL_DATA_LOADED] (state, isLoaded: boolean) {
     state.isLocalDataLoaded = isLoaded;
@@ -186,11 +136,8 @@ const mutations: MutationTree<CartState> = {
   [types.START_SHIPPING_METHODS_LOOKUP] (state) {
     state.shippingMethodsLookupId++;
   },
-  [types.SET_IS_CART_SYNCING] (state, isSyncing: boolean) {
-    state.isCartSyncing = isSyncing;
-  },
-  [types.SET_SYNC_PROMISE] (state, syncPromise: Promise<unknown> | null) {
-    state.syncPromise = syncPromise;
+  [types.SET_IS_CART_UPDATING] (state, isUpdating: boolean) {
+    state.isCartUpdating = isUpdating;
   },
   [types.SET_STARTUP_PROMISE] (state, promise: Promise<unknown>) {
     state.startupPromise = promise;

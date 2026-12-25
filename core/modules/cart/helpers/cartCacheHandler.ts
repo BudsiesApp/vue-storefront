@@ -14,9 +14,8 @@ export const cartCacheHandlerPlugin = (mutation, state) => {
 
   if (
     type.endsWith(types.CART_LOAD_CART) ||
-    type.endsWith(types.CART_ADD_ITEM) ||
+    type.endsWith(types.CART_SAVE_ITEM) ||
     type.endsWith(types.CART_DEL_ITEM) ||
-    type.endsWith(types.CART_UPD_ITEM) ||
     type.endsWith(types.CART_SET_ITEMS) ||
     type.endsWith(types.CART_UPD_ITEM_PROPS)
   ) {
@@ -24,10 +23,7 @@ export const cartCacheHandlerPlugin = (mutation, state) => {
   } else if (
     type.endsWith(types.CART_LOAD_CART_SERVER_TOKEN)
   ) {
-    // The ID goes first, so that other tabs apply the items to the right cart
-    const token = store('current-cart-token', state.cart.cartServerToken)
-
-    return Promise.all([token, store('current-cart', state.cart.cartItems)])
+    return store('current-cart-token', state.cart.cartServerToken)
   } else if (
     type.endsWith(types.CART_SET_PENDING_COUPON)
   ) {
@@ -41,9 +37,5 @@ export const cartCacheHandlerPlugin = (mutation, state) => {
       platformTotals: state.cart.platformTotals,
       itemsAfterPlatformTotals: state.cart.itemsAfterPlatformTotals
     })
-  } else if (
-    type.endsWith(types.CART_RESET_TOTALS_SYNC)
-  ) {
-    return store('current-totals', null)
   }
 }

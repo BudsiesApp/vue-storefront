@@ -5,14 +5,19 @@ import { StorageManager } from '@vue-storefront/core/lib/storage-manager'
 import { CartService } from '@vue-storefront/core/data-resolver'
 import i18n from '@vue-storefront/i18n'
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus'
+import { SearchQuery } from 'storefront-query-builder'
 import { watch } from 'vue'
 import { cartHooksExecutors } from '../../hooks'
 import { LOCAL_CART_DATA_LOADED_EVENT } from '../../types/local-cart-data-loaded.event'
+import CartItem from '../../types/CartItem'
+import prepareProductsToAdd from '../../helpers/prepareProductsToAdd'
+import { holdCartUpdate, requestCurrentCart } from '../../helpers/cart-request.function'
+import { isCartNotFoundError } from '../../helpers/is-cart-not-found-error'
+import { toCartLine } from '../../helpers/to-cart-line.function'
 
 const synchronizeActions = {
-  async load ({ commit, dispatch, state }) {
-    // The stored copy can be older than the store, which other tabs keep up to date
-    if (isServer || state.isLocalDataLoaded) return
+  async load ({ commit, dispatch }) {
+    if (isServer) return
 
     dispatch('setDefaultCheckoutMethods')
     const storedItems = await StorageManager.get('cart').getItem('current-cart')
@@ -45,41 +50,81 @@ const synchronizeActions = {
     commit(types.CART_SET_LOCAL_DATA_LOADED, true);
     EventBus.$emit(LOCAL_CART_DATA_LOADED_EVENT);
   },
-  async synchronizeCart ({ commit, dispatch, getters, rootGetters }) {
+  async synchronizeCart ({ dispatch, rootGetters }) {
     if (rootGetters['user/getUserToken']) {
       return dispatch('connect');
     }
 
-    if (getters.getCartToken) {
-      await dispatch('pullServerCart');
-    } else if (getters.getCartItems.length) {
-      // Without a cart on the server there is nothing that these items could belong to
-      commit(types.CART_SET_ITEMS, { items: [] })
-    }
+    await dispatch('pullServerCart');
 
     return dispatch('create');
   },
-  // Cart changes and cart reads run one at a time, in the order in which they were requested
-  runInQueue ({ commit, state }, operation: () => Promise<unknown>): Promise<any> {
-    const outcome = (state.syncPromise || Promise.resolve()).then(operation)
-    const release = () => {
-      if (state.syncPromise === tail) {
-        commit(types.SET_SYNC_PROMISE, null)
-        commit(types.SET_IS_CART_SYNCING, false)
+  async pullServerCart (context): Promise<void> {
+    const { commit, dispatch, getters } = context
+
+    if (!getters.canUpdateMethods) return
+
+    let refresh: Promise<unknown> | undefined
+
+    await holdCartUpdate(context, async () => {
+      const task = await requestCurrentCart(context, async () => {
+        const response = await CartService.getItems()
+
+        return response.resultCode === 200
+          ? { ...response, result: await dispatch('loadCartLines', response.result) }
+          : response
+      })
+
+      if (task && isCartNotFoundError(task)) return dispatch('clear')
+      if (task?.resultCode !== 200) return
+
+      const items = task.result as CartItem[]
+      const isEmptied = !items.length && getters.getCartItems.length
+      commit(types.CART_SET_ITEMS, { items })
+
+      if (isEmptied) {
+        EventBus.$emit('cart-after-delete', { items })
+      }
+
+      refresh = dispatch('refreshAfterChange', { isPull: true })
+    })
+
+    await refresh
+  },
+  /** The server does not return product data. A product that is not in the catalog is left out. */
+  async loadCartLines ({ dispatch, rootGetters }, serverItems: any[]): Promise<CartItem[]> {
+    // Magento returns a joined SKU for a bundle
+    const items = serverItems.map((item) => ({
+      ...item,
+      sku: item.product_type === 'bundle' ? item.sku.split('-')[0] : item.sku
+    }))
+    const getProducts = () => rootGetters['product/getProductBySkuDictionary']
+    const missingSkus = Array.from(new Set(items.map(({ sku }) => sku))).filter((sku) => !getProducts()[sku])
+
+    if (missingSkus.length) {
+      const query = new SearchQuery().applyFilter({ key: 'sku', value: { 'in': missingSkus } })
+      await dispatch('product/findProducts', { query, size: missingSkus.length }, { root: true })
+    }
+
+    const lines: CartItem[] = []
+
+    for (const item of items) {
+      // The lookup by SKU does not return the variant of a configurable product
+      const product = getProducts()[item.sku] || await dispatch('getProductVariant', { serverItem: item })
+
+      if (product) {
+        lines.push(toCartLine(prepareProductsToAdd(product)[0], item))
       }
     }
-    // The queue continues after a failed operation
-    const tail: Promise<unknown> = outcome.then(release, release)
 
-    commit(types.SET_IS_CART_SYNCING, true)
-    commit(types.SET_SYNC_PROMISE, tail)
-
-    return outcome
+    return lines
   },
-  async waitForCartSync ({ state }) {
-    while (state.syncPromise) {
-      await state.syncPromise
-    }
+  waitForCartUpdate ({ state }): Promise<void> {
+    return new Promise((resolve) => {
+      if (!state.isCartUpdating) return resolve()
+
+      const stop = watch(() => state.isCartUpdating, () => { stop(); resolve() })
+    })
   },
   async waitForStartup ({ state }) {
     try {
@@ -97,7 +142,7 @@ const synchronizeActions = {
     const isBusy = () => getters.isCartBusy
     do {
       await dispatch('waitForConnections')
-      await dispatch('waitForCartSync')
+      await dispatch('waitForCartUpdate')
       if (isBusy()) {
         await new Promise<void>(resolve => {
           const stop = watch(isBusy, busy => { if (!busy) { stop(); resolve() } })
@@ -136,16 +181,11 @@ const synchronizeActions = {
     })
     EventBus.$emit('cart-after-itemchanged', { item: cartItem })
   },
-  async pullEstimatedShipments ({ dispatch, commit, state }): Promise<any> {
-    const generation = state.cartGeneration
+  async pullEstimatedShipments ({ dispatch, commit }): Promise<any> {
     const { result, resultCode } = await CartService.getItems();
 
-    if (generation !== state.cartGeneration) {
-      return;
-    }
-
     if (resultCode === 404) {
-      return dispatch('clear', { disconnect: true });
+      return dispatch('clear');
     }
 
     if (resultCode !== 200) {

@@ -5,12 +5,6 @@ jest.mock('@vue-storefront/core/helpers', () => ({
   once: (str) => jest.fn()
 }))
 
-jest.mock('config', () => ({}))
-jest.mock('@vue-storefront/i18n', () => ({ __esModule: true, default: { t: (text) => text } }))
-jest.mock('@vue-storefront/core/app', () => ({ router: {} }))
-jest.mock('src/modules/shared', () => ({}))
-jest.mock('src/modules/customization-system', () => ({}))
-
 EventBus.$emit = jest.fn()
 
 jest.mock('@vue-storefront/core/store', () => ({
@@ -24,61 +18,36 @@ describe('Cart mutations', () => {
     jest.clearAllMocks()
   })
 
-  describe('CART_ADD_ITEM', () => {
-    it('adds a saved line', () => {
-      const stateMock = { cartItems: [] }
-      const product = { qty: 1, sku: 'foo', server_item_id: 1 }
+  describe('CART_SAVE_ITEM', () => {
+    const save = (cartItems: any[], product: any, sentItemId?: number) => {
+      const stateMock = { cartItems }
+      ;(cartMutations as any)[types.CART_SAVE_ITEM](stateMock, { product, sentItemId })
 
-      ;(cartMutations as any)[types.CART_ADD_ITEM](stateMock, { product })
+      return stateMock.cartItems
+    }
 
-      expect(EventBus.$emit).toBeCalledWith('cart-before-add', { product })
-      expect(stateMock.cartItems).toEqual([product])
+    it('appends a new line', () => {
+      expect(save([{ server_item_id: 1 }], { server_item_id: 2 })).toEqual([{ server_item_id: 1 }, { server_item_id: 2 }])
     })
 
-    it.each([
-      ['the sent ID', 1],
-      ['the returned ID, which another tab already stored', 2]
-    ])('replaces the line found by %s', (_, storedId) => {
-      const stateMock = { cartItems: [{ qty: 1, sku: 'foo', server_item_id: storedId }] }
-      const product = { qty: 3, sku: 'foo', server_item_id: 2 }
+    it('replaces the sent line, also when the item got a new ID', () => {
+      expect(save([{ server_item_id: 1 }, { server_item_id: 2 }], { server_item_id: 3 }, 1))
+        .toEqual([{ server_item_id: 3 }, { server_item_id: 2 }])
+    })
 
-      ;(cartMutations as any)[types.CART_ADD_ITEM](stateMock, { product, sentItemId: 1 })
-
-      expect(stateMock.cartItems).toEqual([product])
+    it('replaces the line with the returned ID when the server joined the items', () => {
+      expect(save([{ server_item_id: 1, qty: 1 }], { server_item_id: 1, qty: 2 }))
+        .toEqual([{ server_item_id: 1, qty: 2 }])
     })
   })
 
   describe('CART_DEL_ITEM', () => {
-    it('removes the line with the deleted ID only', () => {
-      const kept = { sku: 'foo', qty: 1, server_item_id: 2 }
-      const removed = { sku: 'foo', qty: 1, server_item_id: 1 }
-      const stateMock = { pendingQuantities: {}, cartItems: [removed, kept] }
+    it('removes only the line with the item ID', () => {
+      const stateMock = { cartItems: [{ sku: 'foo', server_item_id: 1 }, { sku: 'foo', server_item_id: 2 }] }
 
-      ;(cartMutations as any)[types.CART_DEL_ITEM](stateMock, { product: { server_item_id: 1 } })
+      ;(cartMutations as any)[types.CART_DEL_ITEM](stateMock, { product: { sku: 'foo', server_item_id: 1 } })
 
-      expect(EventBus.$emit).toBeCalledWith('cart-before-delete', { items: [removed, kept] })
-      expect(EventBus.$emit).toBeCalledWith('cart-after-delete', { items: [kept] })
-      expect(stateMock.cartItems).toEqual([kept])
-    })
-  })
-
-  describe('CART_UPD_ITEM', () => {
-    it('replaces the sent line with the saved one', () => {
-      const stateMock = { cartItems: [{ sku: 'foo', qty: 10, server_item_id: 1 }] }
-      const product = { sku: 'foo', qty: 20, server_item_id: 2 }
-
-      ;(cartMutations as any)[types.CART_UPD_ITEM](stateMock, { product, sentItemId: 1 })
-
-      expect(EventBus.$emit).toBeCalledWith('cart-after-update', { product })
-      expect(stateMock.cartItems).toEqual([product])
-    })
-
-    it('does not add a line that is not in the cart', () => {
-      const stateMock = { cartItems: [{ sku: 'foo', qty: 10, server_item_id: 1 }] }
-
-      ;(cartMutations as any)[types.CART_UPD_ITEM](stateMock, { product: { sku: 'qux', server_item_id: 2 }, sentItemId: 3 })
-
-      expect(stateMock.cartItems).toEqual([{ sku: 'foo', qty: 10, server_item_id: 1 }])
+      expect(stateMock.cartItems).toEqual([{ sku: 'foo', server_item_id: 2 }])
     })
   })
 
@@ -256,7 +225,7 @@ describe('Cart mutations', () => {
 
     wrapper(cartMutations)
 
-    expect(stateMock).toMatchObject(expectedState)
+    expect(stateMock).toEqual(expectedState)
   })
 
   it('CART_UPD_TOTALS updates totals related data', () => {
@@ -274,8 +243,8 @@ describe('Cart mutations', () => {
     const wrapper = (mutations: any) => mutations[types.CART_UPD_TOTALS](
       stateMock,
       {
-        itemsAfterPlatformTotals: expectedState.itemsAfterPlatformTotals,
-        platformTotals: expectedState.platformTotals,
+        itemsAfterTotals: expectedState.itemsAfterPlatformTotals,
+        totals: expectedState.platformTotals,
         platformTotalSegments: expectedState.platformTotalSegments
       }
     )

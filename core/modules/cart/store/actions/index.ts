@@ -8,11 +8,8 @@ import itemActions from './itemActions'
 import methodsActions from './methodsActions'
 import productActions from './productActions'
 import quantityActions from './quantityActions'
-import readActions from './readActions'
-import sharedCartActions from './sharedCartActions'
 import synchronizeActions from './synchronizeActions'
 import totalsActions from './totalsActions'
-import writeActions from './writeActions'
 
 const actions: ActionTree<CartState, RootState> = {
   ...connectActions,
@@ -21,11 +18,8 @@ const actions: ActionTree<CartState, RootState> = {
   ...methodsActions,
   ...productActions,
   ...quantityActions,
-  ...readActions,
-  ...sharedCartActions,
   ...synchronizeActions,
-  ...totalsActions,
-  ...writeActions
+  ...totalsActions
 }
 
 export default actions

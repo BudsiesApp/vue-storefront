@@ -41,9 +41,8 @@ describe('Cart afterRegistration', () => {
 
   it.each([
     types.CART_LOAD_CART,
-    types.CART_ADD_ITEM,
+    types.CART_SAVE_ITEM,
     types.CART_DEL_ITEM,
-    types.CART_UPD_ITEM,
     types.CART_SET_ITEMS,
     types.CART_UPD_ITEM_PROPS
   ])('handler populates cart cache on mutation %s that modifies cart items', async (mutationType) => {
@@ -84,37 +83,12 @@ describe('Cart afterRegistration', () => {
       }
     };
 
-    StorageManager.get('cart').setItem.mockImplementation(() => Promise.resolve('foo'));
+    StorageManager.get('cart').setItem.mockImplementationOnce(() => Promise.resolve('foo'));
 
     await cartCacheHandlerPlugin({ type: types.CART_LOAD_CART_SERVER_TOKEN }, stateMock);
 
     expect(StorageManager.get('cart').setItem)
       .toBeCalledWith('current-cart-token', stateMock.cart.cartServerToken);
-    expect(StorageManager.get('cart').setItem)
-      .toBeCalledWith('current-cart', undefined);
-  });
-
-  it('stores totals with their cart ID and removes them on reset', async () => {
-    const cart = {
-      cartServerToken: 'token',
-      platformTotalSegments: [],
-      platformTotals: { base_grand_total: 1 },
-      itemsAfterPlatformTotals: {}
-    };
-    StorageManager.get('cart').setItem.mockImplementation(() => Promise.resolve());
-
-    await cartCacheHandlerPlugin({ type: types.CART_UPD_TOTALS }, { cart });
-    await cartCacheHandlerPlugin({ type: types.CART_RESET_TOTALS_SYNC }, { cart });
-
-    expect(StorageManager.get('cart').setItem.mock.calls).toEqual([
-      ['current-totals', {
-        cartId: 'token',
-        platformTotalSegments: [],
-        platformTotals: { base_grand_total: 1 },
-        itemsAfterPlatformTotals: {}
-      }],
-      ['current-totals', null]
-    ]);
   });
 
   it('handler logs error when changing cached token fails', async () => {
@@ -126,7 +100,7 @@ describe('Cart afterRegistration', () => {
 
     const consoleErrorSpy = jest.spyOn(Logger, 'error');
 
-    StorageManager.get('cart').setItem.mockImplementation(() => Promise.reject('foo'));
+    StorageManager.get('cart').setItem.mockImplementationOnce(() => Promise.reject('foo'));
 
     await cartCacheHandlerPlugin({ type: types.CART_LOAD_CART_SERVER_TOKEN }, stateMock);
 

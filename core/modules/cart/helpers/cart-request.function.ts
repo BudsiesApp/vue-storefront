@@ -1,0 +1,69 @@
+import type { ActionContext } from 'vuex'
+import i18n from '@vue-storefront/i18n'
+import RootState from '@vue-storefront/core/types/RootState'
+import { Logger } from '@vue-storefront/core/lib/logger'
+import Task from '@vue-storefront/core/lib/sync/types/Task'
+import ServerError from 'src/modules/shared/types/server-error'
+
+import CartState from '../types/CartState'
+import * as types from '../store/mutation-types'
+import { isCartNotFoundError } from './is-cart-not-found-error'
+
+/** The cart is busy while the operation runs */
+export async function holdCartUpdate<T> (
+  { commit }: Pick<ActionContext<CartState, RootState>, 'commit'>,
+  operation: () => Promise<T>
+): Promise<T> {
+  commit(types.SET_IS_CART_UPDATING, true)
+
+  try {
+    return await operation()
+  } finally {
+    commit(types.SET_IS_CART_UPDATING, false)
+  }
+}
+
+/**
+ * Resolves to nothing without a response, and to `null` when the cart was replaced while the request ran,
+ * for example by a logout. Such a response must not enter the new cart.
+ */
+export async function requestCurrentCart (
+  { getters }: Pick<ActionContext<CartState, RootState>, 'getters'>,
+  request: () => Promise<Task>
+): Promise<Task | null | undefined> {
+  const cartId = getters.getCartToken
+  let task: Task | undefined
+
+  try {
+    task = await request()
+  } catch (error) {
+    Logger.error(error, 'cart')()
+  }
+
+  return getters.getCartToken === cartId ? task : null
+}
+
+/** Sends one cart change. Returns the result, or throws the error that the shopper sees. */
+export async function sendCartChange (
+  context: Pick<ActionContext<CartState, RootState>, 'dispatch' | 'getters'>,
+  request: () => Promise<Task>
+): Promise<any> {
+  const task = await requestCurrentCart(context, request)
+
+  if (task?.resultCode === 200) return task.result
+
+  if (task === null || (task && isCartNotFoundError(task))) {
+    if (task) await context.dispatch('clear')
+
+    throw new ServerError(i18n.t('Your cart is no longer available. Please add your items again.').toString())
+  }
+
+  if (typeof task?.result === 'string' && task.result.trim()) {
+    throw new ServerError(task.result)
+  }
+
+  // The response was lost, so the server can have saved the change
+  await context.dispatch('pullServerCart')
+
+  throw new ServerError(i18n.t('Something went wrong. Please try again.').toString())
+}

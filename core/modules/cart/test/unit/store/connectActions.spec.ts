@@ -47,14 +47,8 @@ jest.mock('@vue-storefront/core/helpers', () => ({
 }));
 
 describe('Cart connectActions', () => {
-  const clearContext = () => ({
-    commit: jest.fn(),
-    dispatch: jest.fn(),
-    state: { syncPromise: null }
-  });
-
-  it('clear deletes all cart products and token', async () => {
-    const contextMock = clearContext();
+  it('clear empties the cart, drops its token and reconnects', async () => {
+    const contextMock = { commit: jest.fn(), dispatch: jest.fn() };
 
     await (cartActions as any).clear(contextMock);
 
@@ -64,12 +58,11 @@ describe('Cart connectActions', () => {
     expect(contextMock.dispatch.mock.calls).toEqual([['disconnect'], ['synchronizeCart']]);
   });
 
-  it('clear deletes all cart products but keep token', async () => {
-    const contextMock = clearContext();
+  it('clear keeps the token when asked to', async () => {
+    const contextMock = { commit: jest.fn(), dispatch: jest.fn() };
 
     await (cartActions as any).clear(contextMock, { disconnect: false });
 
-    expect(contextMock.commit).toHaveBeenNthCalledWith(2, types.CART_LOAD_CART, []);
     expect(contextMock.dispatch).not.toHaveBeenCalled();
   });
 
@@ -79,19 +72,78 @@ describe('Cart connectActions', () => {
     expect(contextMock.commit).toBeCalledWith(types.CART_LOAD_CART_SERVER_TOKEN, null);
   })
 
-  it('attempts bypassing guest cart', async () => {
-    (CartService.getCartToken as jest.Mock).mockResolvedValue({ resultCode: 401, result: null });
-    const contextMock = createContextMock({
-      state: { cartGeneration: 0 },
-      getters: { bypassCounter: 0 },
-      rootGetters: { 'user/getToken': null }
-    })
-    contextMock.dispatch.mockImplementationOnce((_, operation) => operation())
-    config.queues = { maxCartBypassAttempts: 4 }
+  it('creates cart token without reading the cart', async () => {
+    (CartService.getCartToken as jest.Mock).mockImplementation(async () =>
+      ({ resultCode: 200, result: 'server-cart-token' })
+    );
+
+    const contextMock = createContextMock({ rootGetters: { 'user/getToken': null } })
 
     await (cartActions as any).createCartToken(contextMock)
 
+    expect(contextMock.commit).toBeCalledWith(types.CART_LOAD_CART_SERVER_TOKEN, 'server-cart-token')
+    expect(contextMock.dispatch).not.toHaveBeenCalled()
+  })
+
+  it('attempts bypassing guest cart', async () => {
+    (CartService.getCartToken as jest.Mock).mockImplementation(async () =>
+      ({ resultCode: 401, result: null })
+    );
+
+    const contextMock = createContextMock({
+      getters: {
+        bypassCounter: 0
+      },
+      rootGetters: {
+        'user/getToken': null
+      }
+    })
+
+    config.queues = {
+      maxCartBypassAttempts: 4
+    }
+
+    await (cartActions as any).createCartToken(contextMock)
     expect(contextMock.commit).toBeCalledWith(types.CART_UPDATE_BYPASS_COUNTER, { counter: 1 })
     expect(contextMock.dispatch).toBeCalledWith('createCartToken', { guestCart: true })
+  })
+  it('Create cart token when there are products in cart and we don\'t have token already', async () => {
+    const contextMock = {
+      commit: jest.fn(),
+      dispatch: jest.fn(),
+      getters: { getCartItems: [{ id: 1 }], getCartToken: '' }
+    };
+
+    const wrapper = (actions: any) => actions.create(contextMock);
+
+    await wrapper(cartActions);
+
+    expect(contextMock.dispatch).toBeCalledWith('createCartToken', { guestCart: false });
+  })
+  it('doesn\'t create cart token when there are NO products in cart', async () => {
+    const contextMock = {
+      commit: jest.fn(),
+      dispatch: jest.fn(),
+      getters: { getCartItems: [], getCartToken: '' }
+    };
+
+    const wrapper = (actions: any) => actions.create(contextMock);
+
+    await wrapper(cartActions);
+
+    expect(contextMock.dispatch).toHaveBeenCalledTimes(0);
+  })
+  it('doesn\'t create cart token when there are products in cart but we have token already', async () => {
+    const contextMock = {
+      commit: jest.fn(),
+      dispatch: jest.fn(),
+      getters: { getCartItems: [{ id: 1 }], getCartToken: 'xyz' }
+    };
+
+    const wrapper = (actions: any) => actions.create(contextMock);
+
+    await wrapper(cartActions);
+
+    expect(contextMock.dispatch).toHaveBeenCalledTimes(0);
   })
 })

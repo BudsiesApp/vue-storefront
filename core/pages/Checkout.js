@@ -161,9 +161,6 @@ export default {
       })
     },
     onCartAfterUpdate (payload) {
-      // Placing an order empties the cart, and its confirmation stays open
-      if (this.successOrderData) return
-
       if (this.$store.state.cart.cartItems.length === 0) {
         this.notifyEmptyCart()
         this.$router.push(this.localizedRoute('/'))

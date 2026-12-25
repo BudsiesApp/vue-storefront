@@ -70,9 +70,6 @@ const totalsActions = {
       }
       const { resultCode, result } = task;
 
-      // A cart read that started this refresh applies the totals to the lines that it loads
-      if (refresh.beforeApply && !(await refresh.beforeApply)) return
-
       if (isCartNotFoundError(task)) {
         if (isCartReplaced()) {
           Logger.info('Ignoring the cart-not-found response of a replaced cart.', 'cart')()
@@ -80,7 +77,7 @@ const totalsActions = {
           return
         }
 
-        return dispatch('clear', { disconnect: true });
+        return dispatch('clear');
       }
 
       if (isOutdated()) {
@@ -119,9 +116,6 @@ const totalsActions = {
           EventBus.$emit('set-unique-payment-methods', uniqueBackendMethods)
         }
 
-        // Not awaited: it waits for the queue, which can be waiting for this refresh
-        dispatch('checkTotalsItems')
-
         return
       }
 
@@ -157,20 +151,11 @@ const totalsActions = {
       await dispatch('overrideServerTotals', { hasShippingInformation, addressInformation });
     }
   },
-  async syncTotals ({ commit, dispatch, getters, rootGetters, state }, payload: {
-    forceServerSync?: boolean,
-    methodsData?: any,
-    // Set by a cart read, which starts the refresh before the lines are in the store
-    hasServerItems?: boolean,
-    beforeApply?: Promise<boolean>
-  } = {}) {
-    // The server rejects the requests for an empty cart
-    if (!payload.hasServerItems && !getters.getCartItems.length) return
-
-    const methodsData = payload.methodsData
+  async syncTotals ({ commit, dispatch, getters, rootGetters, state }, payload: { forceServerSync: boolean, methodsData?: any } = { forceServerSync: false, methodsData: null }) {
+    const methodsData = payload ? payload.methodsData : null
     const isTotalsSyncNeeded = () => getters.canSyncTotals && (getters.isTotalsSyncRequired || payload.forceServerSync)
 
-    let refresh: { id: number, cartToken: string, beforeApply?: Promise<boolean> } | undefined
+    let refresh: { id: number, cartToken: string } | undefined
     const pullMethodsAndSyncTotals = async () => {
       await dispatch('pullMethods', { forceServerSync: payload.forceServerSync })
 
@@ -209,7 +194,7 @@ const totalsActions = {
     // Include the methods pull in the busy span, even before the totals request starts.
     if (isTotalsSyncNeeded()) {
       commit(types.START_TOTALS_REFRESH)
-      refresh = { id: state.totalsRefreshId, cartToken: getters.getCartToken, beforeApply: payload.beforeApply }
+      refresh = { id: state.totalsRefreshId, cartToken: getters.getCartToken }
       return holdTotalsSyncing(commit, async () => {
         try {
           return await pullMethodsAndSyncTotals()
@@ -223,6 +208,34 @@ const totalsActions = {
     }
 
     return pullMethodsAndSyncTotals()
+  },
+  /** An empty cart has no totals, and a running refresh must not restore them */
+  clearTotals ({ commit }) {
+    commit(types.START_TOTALS_REFRESH)
+    commit(types.CART_RESET_TOTALS_SYNC)
+  },
+  /** The follow-up of a confirmed change or of a pull */
+  async refreshAfterChange ({ commit, dispatch, getters }, { isPull = false } = {}) {
+    commit(types.SET_TOTALS_SYNC_REQUIRED)
+
+    // The server rejects the totals requests for an empty cart
+    if (!getters.getCartItems.length) return dispatch('clearTotals')
+
+    try {
+      await dispatch('syncTotals', { forceServerSync: true })
+    } catch (error) {
+      Logger.error(error, 'cart')()
+    }
+
+    // Only a successful refresh tells if the cart already has a coupon
+    if (!getters.isTotalsSyncRequired) {
+      await dispatch('applyPendingCouponInCartTransaction')
+    }
+
+    // The totals can have an item that was added on another device
+    if (!isPull && getters.hasPendingItemRemoval && !getters.isCartBusy) {
+      await dispatch('pullServerCart')
+    }
   },
   async refreshTotals ({ dispatch }, payload) {
     Logger.warn('The "cart/refreshTotals" action is deprecated and will not be supported with the Vue Storefront 1.11', 'cart')()

@@ -32,8 +32,6 @@ export const CartModule: StorefrontModule = function ({ store, router }) {
     store.subscribe(localStorageSynchronization.setItems);
     store.subscribe(cartClearHandlerFactory(router));
 
-    document.addEventListener('visibilitychange', () => store.dispatch('cart/checkSharedCart'));
-
     const onCartNotFoundErrorHandler = () => {
       store.dispatch(
         'cart/clear',
@@ -60,7 +58,7 @@ const CART_SET_PRODUCT_DISCOUNTED_PRICE_MUTATION = `${SN_CART}/${CART_SET_PRODUC
 const CART_SET_EXCHANGE_RATE_MUTATION = `${SN_CART}/${SET_EXCHANGE_RATE}`;
 const IS_SHIPPING_METHODS_SYNCING = `${SN_CART}/${getterTypes.IS_SHIPPING_METHODS_SYNCING}`
 const IS_SHIPPING_METHODS_SYNCING_ERROR = `${SN_CART}/${getterTypes.IS_SHIPPING_METHODS_SYNCING_ERROR}`
-const IS_CART_SYNCING = `${SN_CART}/${getterTypes.IS_CART_SYNCING}`
+const IS_CART_UPDATING = `${SN_CART}/${getterTypes.IS_CART_UPDATING}`
 const IS_TOTALS_SYNCING = `${SN_CART}/${getterTypes.IS_TOTALS_SYNCING}`
 const IS_PAYMENT_METHODS_SYNCING = `${SN_CART}/${getterTypes.IS_PAYMENT_METHODS_SYNCING}`
 const IS_COUPON_PROCESSING = `${SN_CART}/${getterTypes.IS_COUPON_PROCESSING}`
@@ -76,7 +74,7 @@ export {
   CART_SET_PRODUCT_DISCOUNTED_PRICE_MUTATION,
   IS_SHIPPING_METHODS_SYNCING,
   IS_SHIPPING_METHODS_SYNCING_ERROR,
-  IS_CART_SYNCING,
+  IS_CART_UPDATING,
   IS_TOTALS_SYNCING,
   IS_PAYMENT_METHODS_SYNCING,
   IS_COUPON_PROCESSING,

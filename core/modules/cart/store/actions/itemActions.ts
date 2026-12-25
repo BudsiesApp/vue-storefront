@@ -1,8 +1,9 @@
 import * as types from '@vue-storefront/core/modules/cart/store/mutation-types'
 import { CartService } from '@vue-storefront/core/data-resolver'
 import { Logger } from '@vue-storefront/core/lib/logger'
+import i18n from '@vue-storefront/i18n'
+import ServerError from 'src/modules/shared/types/server-error'
 import config from 'config'
-import Task from '@vue-storefront/core/lib/sync/types/Task'
 
 import { cartHooksExecutors } from './../../hooks'
 import type CartItem from '../../types/CartItem'
@@ -11,11 +12,8 @@ import productsEquals from '../../helpers/productsEquals'
 import validateProduct from '../../helpers/validateProduct'
 import createCartItemForUpdate from '../../helpers/createCartItemForUpdate'
 import * as notifications from '../../helpers/notifications'
-import { findCartLine } from '../../helpers/cart-line.function'
-import { createCartError, createMissingCartError, UnansweredWriteError } from '../../helpers/create-cart-error.function'
-import { isStandardProduct } from '../../helpers/is-standard-product.function'
-import type { CartChangeFollowUp } from './writeActions'
-import type { CartRead } from './readActions'
+import { holdCartUpdate, sendCartChange } from '../../helpers/cart-request.function'
+import { toCartLine } from '../../helpers/to-cart-line.function'
 
 export interface CartAddResult {
   clientNotifications: any[],
@@ -30,15 +28,10 @@ const itemActions = {
   getItem ({ getters }, { product }) {
     return getters.getCartItems.find(p => productsEquals(p, product))
   },
-  async addItem ({ dispatch, commit }, { productToAdd }: { productToAdd: CartItem }): Promise<CartAddResult> {
-    commit(types.CART_ADDING_ITEM, { isAdding: true })
-    try {
-      const { cartItem } = cartHooksExecutors.beforeAddToCart({ cartItem: productToAdd })
+  async addItem ({ dispatch }, { productToAdd }: { productToAdd: CartItem }): Promise<CartAddResult> {
+    const { cartItem } = cartHooksExecutors.beforeAddToCart({ cartItem: productToAdd })
 
-      return await dispatch('addItems', { productsToAdd: prepareProductsToAdd(cartItem), originalItem: cartItem })
-    } finally {
-      commit(types.CART_ADDING_ITEM, { isAdding: false })
-    }
+    return dispatch('addItems', { productsToAdd: prepareProductsToAdd(cartItem), originalItem: cartItem })
   },
   async checkProductStatus ({ dispatch, getters }, { product }) {
     const record = getters.getCartItems.find(p => productsEquals(p, product))
@@ -46,170 +39,103 @@ const itemActions = {
 
     return dispatch('stock/queueCheck', { product, qty }, { root: true })
   },
-  /** Sends one `update` for each product, one after another, and stops at the first failure */
-  async addItems ({ dispatch }, { productsToAdd, originalItem }: {
+  async addItems (context, { productsToAdd, originalItem }: {
     productsToAdd: CartItem[], originalItem?: CartItem
   }): Promise<CartAddResult> {
+    const { dispatch, getters } = context
     const result: CartAddResult = { clientNotifications: [] }
 
-    for (const product of productsToAdd) {
-      const added: CartAddResult = await dispatch('addProduct', {
-        product,
-        originalItem: productsToAdd.length === 1 && originalItem ? originalItem : product
-      })
+    await holdCartUpdate(context, async () => {
+      for (const product of productsToAdd) {
+        const errors = validateProduct(product)
 
-      result.clientNotifications.push(...added.clientNotifications)
-      result.savedItem = added.savedItem
+        if (errors.length) {
+          result.clientNotifications.push(...notifications.createNotifications({ type: 'error', messages: errors }))
+          continue
+        }
+
+        const { status, onlineCheckTaskId } = await dispatch('checkProductStatus', { product })
+
+        if (status === 'volatile' && !config.stock.allowOutOfStockInCart) {
+          result.clientNotifications.push(notifications.unsafeQuantity())
+        }
+
+        if (status === 'out_of_stock') {
+          result.clientNotifications.push(notifications.outOfStock())
+        }
+
+        if (status !== 'ok' && status !== 'volatile') continue
+
+        const createTask = await dispatch('create', { ignoreClientItemsCount: true })
+          .catch((error) => Logger.error(error, 'cart')())
+
+        if (!getters.getCartToken) {
+          throw new ServerError(createTask?.result || i18n.t('Something went wrong. Please try again.').toString())
+        }
+
+        const line: CartItem | undefined = getters.getCartItems.find((item) => productsEquals(item, product))
+
+        result.savedItem = await dispatch('saveItem', {
+          product: { ...(line || product), onlineStockCheckid: onlineCheckTaskId },
+          itemId: line?.server_item_id,
+          qty: (line?.qty || 0) + parseInt(String(product.qty || 1), 10)
+        })
+
+        cartHooksExecutors.afterAddToCart({
+          cartItem: productsToAdd.length === 1 && originalItem ? originalItem : product,
+          savedItem: result.savedItem
+        })
+        result.clientNotifications.push(notifications.productAddedToCart())
+      }
+    })
+
+    if (result.savedItem) {
+      const refresh = dispatch('refreshAfterChange')
+
+      // The caller reports the add after the pending coupon is applied
+      if (getters.getPendingCouponCode) await refresh
     }
 
     return result
   },
-  async addProduct ({ commit, dispatch, getters, state }, { product, originalItem }: {
-    product: CartItem, originalItem: CartItem
-  }): Promise<CartAddResult> {
-    const generation = state.cartGeneration
-    const quantity = parseInt(String(product.qty || 1), 10)
+  /** Adds, edits or changes the quantity of one line. The caller holds the busy state. */
+  async saveItem (context, { product, itemId, qty }: { product: CartItem, itemId?: number | string, qty: number }) {
+    const { commit, getters } = context
+    const savedItem = await sendCartChange(context, () => CartService.updateItem(
+      getters.getCartToken,
+      createCartItemForUpdate(product, { itemId, qty })
+    ))
 
-    return dispatch('runInQueue', async () => {
-      const result: CartAddResult = { clientNotifications: [] }
-      const errors = validateProduct(product)
+    commit(types.CART_SAVE_ITEM, { product: toCartLine(product, savedItem), sentItemId: itemId })
 
-      if (errors.length) {
-        result.clientNotifications.push(...notifications.createNotifications({ type: 'error', messages: errors }))
-
-        return result
-      }
-
-      const { status, onlineCheckTaskId } = await dispatch('checkProductStatus', { product })
-
-      if (status === 'volatile' && !config.stock.allowOutOfStockInCart) {
-        result.clientNotifications.push(notifications.unsafeQuantity())
-      }
-
-      if (status === 'out_of_stock') {
-        result.clientNotifications.push(notifications.outOfStock())
-      }
-
-      if (status !== 'ok' && status !== 'volatile') return result
-
-      let createTask: Task | undefined
-
-      try {
-        createTask = await dispatch('create', { ignoreClientItemsCount: true })
-      } catch (error) {
-        // A failed request for the cart fails the add like a lost connection
-        Logger.error(error, 'cart')()
-        throw createCartError().error
-      }
-
-      if (!getters.getCartToken) throw createCartError(createTask).error
-
-      const existingLine: CartItem | undefined = getters.getCartItems.find((item) => productsEquals(item, product))
-      const expectedQty = (existingLine?.qty || 0) + quantity
-      const line = isStandardProduct(product) ? undefined : existingLine
-      const sent: any = { ...(line || product), onlineStockCheckid: onlineCheckTaskId }
-      let savedItem: any
-      let refresh: Promise<unknown> | undefined
-
-      try {
-        savedItem = await dispatch('sendItemUpdate', {
-          cartItem: createCartItemForUpdate(sent, { itemId: line?.server_item_id, qty: line ? expectedQty : quantity }),
-          generation,
-          isAdd: true
-        })
-
-        const savedLine = await dispatch('createSavedLine', { sent, savedItem })
-        commit(types.CART_ADD_ITEM, { product: savedLine, sentItemId: line?.server_item_id })
-      } catch (error) {
-        if (!(error instanceof UnansweredWriteError)) throw error
-
-        // The server can have saved the add. The cart that it returns now tells.
-        await dispatch('assertCartIsCurrent', generation)
-        const read: CartRead = await dispatch('readCart')
-
-        if (read.status === 'missing') throw createMissingCartError().error
-
-        const confirmedLine: CartItem | undefined = read.status === 'ok'
-          ? getters.getCartItems.find((item) => productsEquals(item, product) && item.qty >= expectedQty)
-          : undefined
-
-        if (!confirmedLine) throw error
-
-        savedItem = { ...confirmedLine, item_id: confirmedLine.server_item_id }
-        refresh = read.refresh
-      }
-
-      cartHooksExecutors.afterAddToCart({ cartItem: originalItem, savedItem })
-      result.savedItem = savedItem
-      result.clientNotifications.push(notifications.productAddedToCart())
-
-      // The read that confirmed the add has already started the refresh
-      if (!refresh) {
-        ({ refresh } = await dispatch('startCartChangeFollowUp') as CartChangeFollowUp)
-      }
-
-      await dispatch('applyPendingCouponAfterRefresh', refresh)
-
-      return result
-    })
+    return savedItem
   },
-  async removeItem ({ commit, dispatch, getters, state }, payload): Promise<void> {
-    const product = payload.product || payload
-    const { cartItem } = cartHooksExecutors.beforeRemoveFromCart({ cartItem: product })
-    const generation = state.cartGeneration
+  async removeItem (context, payload): Promise<void> {
+    const { commit, dispatch, getters } = context
+    const { cartItem } = cartHooksExecutors.beforeRemoveFromCart({ cartItem: payload.product || payload })
 
-    return dispatch('runInQueue', async () => {
-      await dispatch('assertCartIsCurrent', generation)
+    await holdCartUpdate(context, async () => {
+      const deletedItem: any = { sku: cartItem.sku, item_id: cartItem.server_item_id }
+      await sendCartChange(context, () => CartService.deleteItem(getters.getCartToken, deletedItem))
 
-      const line = findCartLine(getters.getCartItems, cartItem) || cartItem
-      let task: Task | undefined
-
-      try {
-        const deletedItem: any = { sku: line.sku, item_id: line.server_item_id }
-        task = await CartService.deleteItem(getters.getCartToken, deletedItem)
-      } catch (error) {
-        Logger.error(error, 'cart')()
-      }
-
-      if (task?.resultCode !== 200) {
-        await dispatch('handleWriteFailure', { failure: createCartError(task), generation })
-      }
-
-      await dispatch('assertCartIsCurrent', generation)
-
-      commit(types.CART_DEL_ITEM, { product: line })
-      cartHooksExecutors.afterRemoveFromCart({ cartItem: line })
-
-      await dispatch('startCartChangeFollowUp')
+      commit(types.CART_DEL_ITEM, { product: cartItem })
+      cartHooksExecutors.afterRemoveFromCart({ cartItem })
     })
+
+    dispatch('refreshAfterChange')
   },
-  /** Saves new options or a new quantity of one line */
-  async editItem ({ commit, dispatch, getters, state }, { product, waitForTotalsUpdate = false }): Promise<void> {
-    const generation = state.cartGeneration
-    const { refresh }: CartChangeFollowUp = await dispatch('runInQueue', async () => {
-      const line = findCartLine(getters.getCartItems, product)
-      const itemId = line?.server_item_id || product.server_item_id
-      const sent: CartItem = {
-        ...(line || product),
-        qty: product.qty,
-        product_option: product.product_option,
-        extension_attributes: product.extension_attributes,
-        ...(product.giftcard_options ? { giftcard_options: product.giftcard_options } : {})
-      }
-      const savedItem = await dispatch('sendItemUpdate', {
-        cartItem: createCartItemForUpdate(sent, { itemId, qty: sent.qty }),
-        generation
-      })
+  async editItem (context, { product, waitForTotalsUpdate = false }): Promise<void> {
+    const { dispatch } = context
 
-      const savedLine = await dispatch('createSavedLine', { sent, savedItem })
-      commit(types.CART_UPD_ITEM, { product: savedLine, sentItemId: itemId })
+    await holdCartUpdate(context, () => dispatch('saveItem', {
+      product,
+      itemId: product.server_item_id,
+      qty: product.qty
+    }))
 
-      return dispatch('startCartChangeFollowUp')
-    })
+    const refresh = dispatch('refreshAfterChange')
 
-    if (waitForTotalsUpdate) {
-      await refresh
-    }
+    if (waitForTotalsUpdate) await refresh
   }
 }
 

@@ -234,24 +234,13 @@ describe('Cart getters', () => {
     expect(wrapper(cartGetters)).toBe(false);
   });
 
-  it('coupon interactions are blocked when add-to-cart, cart sync, coupon processing, or a totals refresh is active', () => {
-    const wrapper = (stateMock: any) => cartGetters[IS_COUPON_INTERACTION_BLOCKED](stateMock);
+  it('coupon interactions are blocked while the cart is busy or a coupon is processed', () => {
+    const wrapper = (stateMock: any, getIsAdding: boolean) =>
+      (cartGetters[IS_COUPON_INTERACTION_BLOCKED] as any)(stateMock, { getIsAdding });
 
-    expect(wrapper({ isAddingToCart: true })).toBe(true);
-    expect(wrapper({ isCartSyncing: true })).toBe(true);
-    expect(wrapper({ isCouponProcessing: true })).toBe(true);
-    expect(wrapper({ totalsSyncDepth: 1 })).toBe(true);
-  });
-
-  it('coupon interactions are not blocked when no relevant cart operation is active', () => {
-    const wrapper = (stateMock: any) => cartGetters[IS_COUPON_INTERACTION_BLOCKED](stateMock);
-
-    expect(wrapper({
-      isAddingToCart: false,
-      isCartSyncing: false,
-      isCouponProcessing: false,
-      totalsSyncDepth: 0
-    })).toBe(false);
+    expect(wrapper({ totalsSyncDepth: 0 }, true)).toBe(true);
+    expect(wrapper({ isCouponProcessing: true, totalsSyncDepth: 0 }, false)).toBe(true);
+    expect(wrapper({ isCouponProcessing: false, totalsSyncDepth: 0 }, false)).toBe(false);
   });
 
   it('isVirtualCart returns true given only virtual items in cart', () => {

@@ -7,7 +7,7 @@ jest.mock('@vue-storefront/core/compatibility/plugins/event-bus', () => ({
 }));
 jest.mock('@vue-storefront/core/modules/cart', () => ({ CART_SET_PRODUCT_DISCOUNTED_PRICE_MUTATION: 'cart-price' }));
 jest.mock('@vue-storefront/core/modules/catalog', () => ({ SET_PRODUCT_DISCOUNTED_PRICE_MUTATION: 'catalog-price' }));
-jest.mock('@vue-storefront/core/modules/cart/store/mutation-types', () => ({ CART_ADD_ITEM: 'add', CART_SET_ITEMS: 'set' }));
+jest.mock('@vue-storefront/core/modules/cart/store/mutation-types', () => ({ CART_SAVE_ITEM: 'save', CART_SET_ITEMS: 'set' }));
 jest.mock('../../helpers/cacheHandler.factory', () => ({ cacheHandlerFactory: jest.fn() }));
 jest.mock('../../helpers/initEventBusListeners', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('../../helpers/is-campaign-empty.function', () => ({ isCampaignEmpty: jest.fn() }));
@@ -37,8 +37,8 @@ const custom = { is_custom_product: true };
 
 describe('production spot countdown', () => {
   it.each([
-    ['a custom product is added', 'cart/add', { product: custom }],
-    ['a cart read brings a custom product', 'cart/set', { items: [custom], addedItems: [custom] }]
+    ['a custom product is saved', 'cart/save', { product: custom }],
+    ['a pull brings a custom product', 'cart/set', { items: [{}, custom] }]
   ])('ends when %s', (_, type, payload) => {
     const { store, notify } = setup();
 
@@ -48,8 +48,8 @@ describe('production spot countdown', () => {
   });
 
   it.each([
-    ['a standard product is added', 'cart/add', { product: {} }],
-    ['a cart read brings no new lines', 'cart/set', { items: [custom], addedItems: [] }]
+    ['a standard product is saved', 'cart/save', { product: {} }],
+    ['a pull brings no custom product', 'cart/set', { items: [{}] }]
   ])('continues when %s', (_, type, payload) => {
     const { store, notify } = setup();
 

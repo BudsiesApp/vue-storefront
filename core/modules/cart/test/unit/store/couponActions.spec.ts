@@ -49,7 +49,6 @@ jest.mock('@vue-storefront/core/helpers', () => ({
 describe('Cart couponActions', () => {
   it('applies coupon', async () => {
     const contextMock = createContextMock({
-      state: { cartGeneration: 0 },
       getters: {
         canSyncTotals: true
       }
@@ -61,7 +60,6 @@ describe('Cart couponActions', () => {
 
   it('removes coupon', async () => {
     const contextMock = createContextMock({
-      state: { cartGeneration: 0 },
       getters: {
         canSyncTotals: true
       }
@@ -71,30 +69,11 @@ describe('Cart couponActions', () => {
     expect(contextMock.dispatch).toBeCalledWith('syncTotals', { forceServerSync: true })
   })
 
-  it('does not apply a pending coupon before a successful refresh of the cart', async () => {
+  it('applies a pending coupon', async () => {
     const contextMock = createContextMock({
-      state: { cartGeneration: 0 },
       getters: {
         getPendingCouponCode: 'coupon-code',
         getCoupon: false,
-        getLastTotalsSyncDate: 0,
-        [IS_COUPON_PROCESSING]: false
-      }
-    })
-
-    const result = await (cartActions as any).applyPendingCouponInCartTransaction(contextMock)
-
-    expect(result).toBe(false)
-    expect(contextMock.dispatch).not.toBeCalled()
-  })
-
-  it('applies a pending coupon owned by the cart transaction', async () => {
-    const contextMock = createContextMock({
-      state: { cartGeneration: 0 },
-      getters: {
-        getPendingCouponCode: 'coupon-code',
-        getCoupon: false,
-        getLastTotalsSyncDate: 1,
         [IS_COUPON_PROCESSING]: false
       }
     })

@@ -49,7 +49,7 @@ function deferred () {
 function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, success, hasOrder, prepare }: {
   quantity?: number, pendingCoupon?: boolean, hasTotals?: boolean, failRefresh?: boolean, success?: string, hasOrder?: boolean,
   // Runs before the checkout page is mounted
-  prepare?: (store: Store<any>) => void
+  prepare?: (store: Store<any>, order: string[]) => void
 } = {}) {
   const payment = deferred();
   const startup = deferred();
@@ -90,7 +90,7 @@ function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, succe
       }
     },
     notification: { namespaced: true, actions: { spawnNotification: () => {} } },
-    product: { namespaced: true, getters: { getProductBySkuDictionary: () => ({}) }, actions: { findProducts: () => ({ items: [{ sku: 'one' }] }) } },
+    product: { namespaced: true, getters: { getProductBySkuDictionary: () => ({ one: { sku: 'one' } }) }, actions: { findProducts: () => ({ items: [{ sku: 'one' }] }) } },
     cart: {
       namespaced: true,
       state: {
@@ -109,7 +109,7 @@ function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, succe
     }
   } });
   if (quantity && quantity > 1) store.dispatch('cart/updateQuantity', { product: item, qty: quantity });
-  prepare?.(store);
+  prepare?.(store, order);
   const notifyEmptyCart = jest.fn();
   const page = new Vue({
     extends: Checkout,
@@ -128,7 +128,7 @@ function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, succe
 it.each([false, true])('starts payment without startup or idle waits when unchanged, flushes edits when pending (%s)', async pending => {
   const { page, store, payment, startup, order, cleanup } = mountCheckout({ quantity: pending ? 2 : 1, hasTotals: true, pendingCoupon: pending });
   // A sent quantity starts its own refresh, which entry does not wait for
-  const preparation = pending ? ['write quantity', 'methods', 'totals', 'apply coupon', 'payment details'] : ['payment details'];
+  const preparation = pending ? ['write quantity', 'methods', 'totals', 'apply coupon', 'methods', 'totals', 'payment details'] : ['payment details'];
   expect(page.checkoutEntry).toBeInstanceOf(Promise);
   await flush();
   expect(order).toEqual(preparation);
@@ -144,7 +144,7 @@ it('waits for a quantity that is already being sent, without another write', asy
   const write = deferred();
   const { page, payment, order, cleanup } = mountCheckout({
     hasTotals: true,
-    prepare: (store) => {
+    prepare: (store, order) => {
       jest.mocked(CartService.updateItem).mockImplementationOnce(async () => {
         order.push('write quantity');
         await write.promise;
@@ -164,14 +164,14 @@ it('waits for a quantity that is already being sent, without another write', asy
   cleanup();
 });
 
-it.each([200, 500])('reads the cart back after a rejected quantity before the coupon and the only refresh (read %s)', async readCode => {
+it.each([200, 500])('reads the cart back after a lost quantity response before the coupon and the only refresh (read %s)', async readCode => {
   const read = deferred();
   const { page, payment, order, cleanup } = mountCheckout({
     quantity: 2, hasTotals: true, pendingCoupon: true,
-    prepare: () => {
+    prepare: (_, order) => {
       jest.mocked(CartService.updateItem).mockImplementationOnce(async () => {
         order.push('write quantity');
-        return { resultCode: 500, result: 'Rejected' } as any;
+        throw new Error('lost');
       });
       jest.mocked(CartService.getItems).mockImplementationOnce(async () => {
         order.push('read cart');
@@ -196,7 +196,7 @@ it('refreshes once when checkout is left while the quantity is being sent', asyn
   const write = deferred();
   const { page, store, order, cleanup } = mountCheckout({
     quantity: 2, hasTotals: true,
-    prepare: () => {
+    prepare: (_, order) => {
       jest.mocked(CartService.updateItem).mockImplementationOnce(async () => {
         order.push('write quantity');
         await write.promise;
@@ -217,7 +217,7 @@ it('applies a pending coupon only after the refresh of a sent quantity has finis
   const refresh = deferred();
   const { page, payment, order, cleanup } = mountCheckout({
     quantity: 2, hasTotals: true, pendingCoupon: true,
-    prepare: () => {
+    prepare: (_, order) => {
       jest.mocked(CartService.getTotals).mockImplementationOnce(async () => {
         order.push('totals');
         await refresh.promise;
@@ -232,27 +232,6 @@ it('applies a pending coupon only after the refresh of a sent quantity has finis
   payment.resolve();
   await page.checkoutEntry;
   expect(order).toEqual(['write quantity', 'methods', 'totals', 'apply coupon', 'payment details', 'methods', 'totals']);
-  cleanup();
-});
-
-it('keeps the success page when the order of a logged-in customer clears the cart', async () => {
-  const { page, store, payment, push, notifyEmptyCart, cleanup } = mountCheckout({ hasTotals: true });
-  await flush();
-  payment.resolve();
-  await page.checkoutEntry;
-
-  // The order is known before the cart is cleared and before the success route is shown
-  store.hotUpdate({ modules: { checkout: {
-    namespaced: true, getters: { getSuccessOrderData: () => ({ order: {} }) }
-  } } });
-  jest.mocked(CartService.getItems).mockResolvedValue({ resultCode: 200, result: [] } as any);
-  await store.dispatch('cart/clear', { disconnect: false });
-  await store.dispatch('cart/pullServerCart');
-  EventBus.$emit('cart-after-delete', { items: [] });
-  await flush();
-
-  expect(push).not.toHaveBeenCalled();
-  expect(notifyEmptyCart).not.toHaveBeenCalled();
   cleanup();
 });
 

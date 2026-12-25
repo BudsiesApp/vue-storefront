@@ -109,7 +109,7 @@ describe('EventBus domain flows', () => {
     const state = { cartItems: [], pendingQuantities: {} } as any
     const product = { sku: 'test', qty: 2 }
 
-    cartMutations[cartMutationTypes.CART_ADD_ITEM](state, { product })
+    cartMutations[cartMutationTypes.CART_SAVE_ITEM](state, { product })
     cartMutations[cartMutationTypes.CART_DEL_ITEM](state, { product })
 
     expect(calls).toEqual([

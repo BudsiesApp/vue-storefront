@@ -9,10 +9,9 @@ import config from 'config'
 
 import CartItem from '../types/CartItem'
 import getCartItemKey from '../helpers/get-cart-item-key.function'
-import { getPendingQuantityKey } from '../helpers/cart-line.function'
 import { doTotalsMatchCart } from '../helpers/do-totals-match-cart.function'
 import { hasUsablePaymentTotals } from '../helpers/has-usable-payment-totals'
-import { IS_SHIPPING_METHODS_SYNCING, IS_SHIPPING_METHODS_SYNCING_ERROR, IS_CART_SYNCING, IS_TOTALS_SYNCING, IS_PAYMENT_METHODS_SYNCING, IS_COUPON_PROCESSING, IS_COUPON_INTERACTION_BLOCKED } from './getter-types'
+import { IS_SHIPPING_METHODS_SYNCING, IS_SHIPPING_METHODS_SYNCING_ERROR, IS_CART_UPDATING, IS_TOTALS_SYNCING, IS_PAYMENT_METHODS_SYNCING, IS_COUPON_PROCESSING, IS_COUPON_INTERACTION_BLOCKED } from './getter-types'
 
 const getters: GetterTree<CartState, RootState> = {
   getCartToken: state => state.cartServerToken,
@@ -22,7 +21,7 @@ const getters: GetterTree<CartState, RootState> = {
 
     return hasUsablePaymentTotals(platformTotals) ? platformTotals : null
   },
-  isCartBusy: (state, getters) => getters.getIsAdding || getters.IS_CART_SYNCING || getters.isTotalsSettling || getters.IS_COUPON_PROCESSING,
+  isCartBusy: (state, getters) => getters.getIsAdding || getters.isTotalsSettling || getters.IS_COUPON_PROCESSING,
   hasTotalsRefreshFailed: state => state.hasTotalsRefreshFailed,
   hasPendingQuantityChange: (state) => Object.keys(state.pendingQuantities || {}).length > 0 || state.cartItems.some((item) => {
     const appliedItem = state.itemsAfterPlatformTotals?.[item.server_item_id]
@@ -30,7 +29,7 @@ const getters: GetterTree<CartState, RootState> = {
     return !appliedItem || appliedItem.qty !== item.qty
   }),
   getDisplayQuantity: (state) => (product: CartItem): number =>
-    state.pendingQuantities[getPendingQuantityKey(product)]?.qty ?? product.qty,
+    state.pendingQuantities[product.server_item_id] ?? product.qty,
   hasPendingItemRemoval: (state) => {
     const cartItemIds = new Set(state.cartItems.map((item) => String(item.server_item_id)))
 
@@ -41,7 +40,6 @@ const getters: GetterTree<CartState, RootState> = {
     !getters.isCartBusy &&
     !getters.hasActiveConnection &&
     !getters.hasTotalsRefreshFailed &&
-    !state.isCartReadDue &&
     !getters.isTotalsSyncRequired &&
     !getters.hasPendingQuantityChange &&
     !getters.hasPendingItemRemoval,
@@ -73,11 +71,12 @@ const getters: GetterTree<CartState, RootState> = {
   bypassCounter: state => state.connectBypassCount,
   getShippingMethodCode: state => state.shipping && state.shipping.method_code,
   getPaymentMethodCode: state => state.payment && state.payment.code,
-  getIsAdding: state => state.isAddingToCart,
+  // No cart change can start while one runs or a new quantity waits to be sent
+  getIsAdding: state => state.isCartUpdating || Object.keys(state.pendingQuantities).length > 0,
   getIsMicroCartOpen: state => state.isMicrocartOpen,
   isLocalDataLoaded: state => state.isLocalDataLoaded,
-  [IS_COUPON_INTERACTION_BLOCKED]: (state) => Boolean(
-    state.isAddingToCart || state.isCartSyncing || state.isCouponProcessing || state.totalsSyncDepth > 0
+  [IS_COUPON_INTERACTION_BLOCKED]: (state, getters) => Boolean(
+    getters.getIsAdding || state.isCouponProcessing || state.totalsSyncDepth > 0
   ),
   localizedCartItemPriceDictionary: (state, getters) => {
     const _cartItemPriceDictionary = getters.cartItemPriceDictionary;
@@ -135,7 +134,7 @@ const getters: GetterTree<CartState, RootState> = {
   },
   [IS_SHIPPING_METHODS_SYNCING]: (state) => state.isShippingMethodsSyncing,
   [IS_SHIPPING_METHODS_SYNCING_ERROR]: (state) => state.isShippingMethodsSyncingError,
-  [IS_CART_SYNCING]: (state) => state.isCartSyncing,
+  [IS_CART_UPDATING]: (state) => state.isCartUpdating,
   [IS_TOTALS_SYNCING]: (state) => state.isTotalsSyncing,
   isTotalsSettling: (state) => state.totalsSyncDepth > 0,
   [IS_PAYMENT_METHODS_SYNCING]: (state) => state.isPaymentMethodsSyncing,

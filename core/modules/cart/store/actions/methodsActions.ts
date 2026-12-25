@@ -27,11 +27,8 @@ const methodsActions = {
       commit(types.CART_UPD_PAYMENT, rootGetters['checkout/getDefaultPaymentMethod'])
     }
   },
-  async syncPaymentMethods ({ commit, getters, rootGetters, dispatch, state }, { forceServerSync = false }) {
+  async syncPaymentMethods ({ commit, getters, rootGetters, dispatch }, { forceServerSync = false }) {
     if (getters.canUpdateMethods && (getters.isTotalsSyncRequired || forceServerSync)) {
-      const generation = state.cartGeneration
-      const isDiscarded = () => state.cartGeneration !== generation
-
       commit(types.SET_IS_PAYMENT_METHODS_SYNCING, true);
 
       try {
@@ -68,10 +65,8 @@ const methodsActions = {
             if (hasShippingInformation) {
               const task = await dispatch('getTotals', { addressInformation, hasShippingInformation });
 
-              if (isDiscarded()) return;
-
               if (isCartNotFoundError(task)) {
-                return dispatch('clear', { disconnect: true });
+                return dispatch('clear');
               }
               backendPaymentMethods = task.result.payment_methods || []
             }
@@ -81,10 +76,8 @@ const methodsActions = {
         if (!backendPaymentMethods || backendPaymentMethods.length === 0) {
           const task = await CartService.getPaymentMethods();
 
-          if (isDiscarded()) return;
-
           if (isCartNotFoundError(task)) {
-            return dispatch('clear', { disconnect: true });
+            return dispatch('clear');
           }
 
           backendPaymentMethods = task.resultCode === 200 ? task.result : [];
@@ -114,8 +107,6 @@ const methodsActions = {
       commit(types.START_SHIPPING_METHODS_LOOKUP);
       const lookupId = state.shippingMethodsLookupId;
       const isLatestLookup = () => lookupId === state.shippingMethodsLookupId;
-      const generation = state.cartGeneration;
-      const isDiscarded = () => !isLatestLookup() || state.cartGeneration !== generation;
 
       commit(types.SET_IS_SHIPPING_METHODS_SYNCING, true);
       commit(types.SET_IS_SHIPPING_METHODS_SYNCING_ERROR, false);
@@ -132,7 +123,7 @@ const methodsActions = {
         }
         const task = await CartService.getShippingMethods(address);
 
-        if (isDiscarded()) {
+        if (!isLatestLookup()) {
           return;
         }
 
@@ -146,7 +137,7 @@ const methodsActions = {
 
         await dispatch('updateShippingMethods', { shippingMethods: result })
 
-        if (isDiscarded()) {
+        if (!isLatestLookup()) {
           return;
         }
 
@@ -166,14 +157,14 @@ const methodsActions = {
         }
 
         if (isCartNotFoundError(task)) {
-          return dispatch('clear', { disconnect: true });
+          return dispatch('clear');
         }
 
         if (isSuccessful) {
           commit(types.SET_IS_SHIPPING_METHODS_SYNCING_ERROR, false);
         }
       } catch (error) {
-        if (isDiscarded()) {
+        if (!isLatestLookup()) {
           return;
         }
 

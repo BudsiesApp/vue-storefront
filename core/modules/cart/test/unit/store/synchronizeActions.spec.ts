@@ -1,6 +1,7 @@
 import * as types from '@vue-storefront/core/modules/cart/store/mutation-types';
 import config from 'config';
 import { StorageManager } from '@vue-storefront/core/lib/storage-manager';
+import { CartService } from '@vue-storefront/core/data-resolver';
 import cartActions from '@vue-storefront/core/modules/cart/store/actions/synchronizeActions';
 import { createContextMock } from '@vue-storefront/unit-tests/utils';
 
@@ -9,7 +10,6 @@ jest.mock('@vue-storefront/core/store', () => ({
   state: {}
 }));
 jest.mock('js-sha3', () => ({ sha3_224: jest.fn() }));
-jest.mock('src/modules/shared', () => ({}));
 jest.mock('@vue-storefront/i18n', () => ({ t: jest.fn(str => str) }));
 jest.mock('config', () => ({}));
 jest.mock('@vue-storefront/core/lib/multistore', () => ({
@@ -27,6 +27,11 @@ jest.mock('@vue-storefront/core/lib/logger', () => ({
 }));
 jest.mock('@vue-storefront/core/data-resolver', () => ({
   CartService: {
+    applyCoupon: async () => ({ result: true }),
+    removeCoupon: async () => ({ result: true }),
+    getPaymentMethods: jest.fn(),
+    updateItem: jest.fn(),
+    getShippingMethods: jest.fn(),
     getItems: jest.fn()
   }
 }));
@@ -36,6 +41,11 @@ jest.mock('@vue-storefront/core/lib/storage-manager', () => ({
   }
 }));
 jest.mock('@vue-storefront/core/app', () => ({ router: jest.fn() }));
+jest.mock('@vue-storefront/core/modules/catalog/helpers', () => ({
+  configureProductAsync: jest.fn()
+}));
+jest.mock('src/modules/customization-system', () => ({}));
+jest.mock('src/modules/shared', () => ({}));
 jest.mock('@vue-storefront/core/helpers', () => ({
   get isServer () {
     return false;
@@ -52,25 +62,40 @@ jest.mock('@vue-storefront/core/helpers', () => ({
 describe('Cart synchronizeActions', () => {
   it('loads current cart', async () => {
     const contextMock = createContextMock();
-    contextMock.state = { isLocalDataLoaded: false };
 
     (StorageManager.get as jest.Mock).mockImplementation(() => ({
       getItem: async () => ({})
     }))
-    await (cartActions as any).load(contextMock);
+    await (cartActions as any).load(contextMock, {});
     expect(contextMock.dispatch).toHaveBeenNthCalledWith(1, 'setDefaultCheckoutMethods')
     expect(contextMock.commit).toBeCalledWith(types.CART_LOAD_CART, {})
     expect(contextMock.dispatch).toHaveBeenNthCalledWith(2, 'loadCartDataFromLocalStorage')
   });
 
-  it('keeps the loaded cart over the stored copy', async () => {
-    const contextMock = createContextMock();
-    contextMock.state = { isLocalDataLoaded: true };
+  it('connects the customer cart for an authorized user', async () => {
+    const contextMock = createContextMock({
+      rootGetters: {
+        'user/getUserToken': 'user-token'
+      }
+    });
 
-    await (cartActions as any).load(contextMock);
+    await (cartActions as any).synchronizeCart(contextMock);
 
-    expect(contextMock.commit).not.toBeCalled()
-  });
+    expect(contextMock.dispatch).toBeCalledWith('connect')
+  })
+
+  it('pulls and creates a guest cart when needed', async () => {
+    const contextMock = createContextMock({
+      rootGetters: {
+        'user/getUserToken': null
+      }
+    });
+
+    await (cartActions as any).synchronizeCart(contextMock);
+
+    expect(contextMock.dispatch).toHaveBeenNthCalledWith(1, 'pullServerCart')
+    expect(contextMock.dispatch).toBeCalledWith('create')
+  })
 
   it('triggers an error when there is out of stock', async () => {
     const product = { sku: 1, name: 'product1' }
