@@ -115,7 +115,6 @@ describe('add_to_cart through the cart addItem action', () => {
         actions: {
           ...actions,
           pullMethods: () => scenario.pullMethods?.(),
-          getProductVariant: (_, { serverItem }) => ({ sku: serverItem.sku, name: serverItem.sku, qty: serverItem.qty }),
           create: async (context, payload) => {
             if (scenario.rejectAt === 'create') throw new Error('Rejected create');
             return actions.create(context, payload);
@@ -141,7 +140,11 @@ describe('add_to_cart through the cart addItem action', () => {
         namespaced: true,
         state: () => ({ productDiscountedPrice: {}, productBySku: {}, ...catalog }),
         getters: { getProductBySkuDictionary: state => state.productBySku },
-        actions: { findProducts: () => ({ items: [] }) }
+        actions: {
+          findProducts: ({ state }) => scenario.serverItems.forEach(({ sku }) => {
+            if (!state.productBySku[sku]) Vue.set(state.productBySku, sku, { sku, name: sku });
+          })
+        }
       }
     }
   });

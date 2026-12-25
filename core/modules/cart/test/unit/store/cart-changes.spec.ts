@@ -61,7 +61,7 @@ function serverItem (sku: string, id: number, qty = 1, extra: Record<string, unk
   return { sku, item_id: id, quote_id: 'quote', qty, ...extra };
 }
 
-function createCartStore ({ items = [] as any[] } = {}) {
+function createCartStore ({ items = [] as any[], getProductVariant = undefined as any } = {}) {
   const notify = jest.fn();
   const findProducts = jest.fn();
   const syncTotals = jest.fn();
@@ -70,7 +70,7 @@ function createCartStore ({ items = [] as any[] } = {}) {
   const state = { ...(cartStore.state as () => any)(), cartItems: items, cartServerToken: 'quote' };
   const store: Store<any> = new Store<any>({
     modules: {
-      cart: { ...cartStore, state, actions: { ...(cartStore.actions as any), syncTotals } },
+      cart: { ...cartStore, state, actions: { ...(cartStore.actions as any), syncTotals, ...(getProductVariant && { getProductVariant }) } },
       user: { namespaced: true, getters: { getUserToken: () => undefined, getToken: () => undefined } },
       stock: { namespaced: true, actions: { queueCheck: () => ({ status: 'ok' }) } },
       notification: { namespaced: true, actions: { spawnNotification: (_, payload) => notify(payload) } },
@@ -267,6 +267,19 @@ describe('pull', () => {
       { sku: 'plushie', name: 'catalog plushie', server_item_id: 1, qty: 2 },
       { sku: 'mug', name: 'catalog mug', server_item_id: 2 }
     ]);
+  });
+
+  it('builds a configurable line from the variant, not from the simple product with its SKU', async () => {
+    api.getItems.mockResolvedValue(ok([serverItem('box_dog', 1, 1, { product_type: 'configurable' })]));
+    const variant = { sku: 'box_dog', parentSku: 'box', configurable_options: [{ label: 'Type' }] };
+    const getProductVariant = jest.fn(() => variant);
+    const { store, state, catalog, findProducts } = createCartStore({ getProductVariant });
+    Vue.set(catalog.products, 'box_dog', { sku: 'box_dog' });
+
+    await store.dispatch('cart/pullServerCart');
+
+    expect(findProducts).not.toHaveBeenCalled();
+    expect(state.cartItems).toMatchObject([{ ...variant, server_item_id: 1 }]);
   });
 
   it('keeps the stored cart when it fails', async () => {

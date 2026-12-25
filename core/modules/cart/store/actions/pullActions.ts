@@ -98,7 +98,8 @@ const pullActions = {
       ...item,
       sku: item.product_type === 'bundle' ? item.sku.split('-')[0] : item.sku
     }))
-    const skus = Array.from(new Set(items.map(({ sku }) => sku)))
+    // A variant is also a simple product of its own, which lacks the configurable options and the parent SKU
+    const skus = Array.from(new Set(items.filter((item) => item.product_type !== 'configurable').map(({ sku }) => sku)))
 
     // Also for the products in the store already, because product lists put shortened ones there
     if (skus.length) {
@@ -109,8 +110,9 @@ const pullActions = {
     const lines: CartItem[] = []
 
     for (const item of items) {
-      // The lookup by SKU does not return the variant of a configurable product
-      const product = rootGetters['product/getProductBySkuDictionary'][item.sku] || await dispatch('getProductVariant', { serverItem: item })
+      const product = item.product_type === 'configurable'
+        ? await dispatch('getProductVariant', { serverItem: item })
+        : rootGetters['product/getProductBySkuDictionary'][item.sku]
 
       if (product) {
         lines.push(toCartLine(prepareProductsToAdd(product)[0], item))
