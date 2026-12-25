@@ -15,7 +15,7 @@ import { holdCartUpdate, requestCurrentCart } from '../../helpers/cart-request.f
 import { isCartNotFoundError } from '../../helpers/is-cart-not-found-error'
 import { toCartLine } from '../../helpers/to-cart-line.function'
 
-const synchronizeActions = {
+const pullActions = {
   async load ({ commit, dispatch }) {
     if (isServer) return
 
@@ -50,7 +50,7 @@ const synchronizeActions = {
     commit(types.CART_SET_LOCAL_DATA_LOADED, true);
     EventBus.$emit(LOCAL_CART_DATA_LOADED_EVENT);
   },
-  async synchronizeCart ({ dispatch, rootGetters }) {
+  async loadServerCart ({ dispatch, rootGetters }) {
     if (rootGetters['user/getUserToken']) {
       return dispatch('connect');
     }
@@ -98,19 +98,19 @@ const synchronizeActions = {
       ...item,
       sku: item.product_type === 'bundle' ? item.sku.split('-')[0] : item.sku
     }))
-    const getProducts = () => rootGetters['product/getProductBySkuDictionary']
-    const missingSkus = Array.from(new Set(items.map(({ sku }) => sku))).filter((sku) => !getProducts()[sku])
+    const skus = Array.from(new Set(items.map(({ sku }) => sku)))
 
-    if (missingSkus.length) {
-      const query = new SearchQuery().applyFilter({ key: 'sku', value: { 'in': missingSkus } })
-      await dispatch('product/findProducts', { query, size: missingSkus.length }, { root: true })
+    // Also for the products in the store already, because product lists put shortened ones there
+    if (skus.length) {
+      const query = new SearchQuery().applyFilter({ key: 'sku', value: { 'in': skus } })
+      await dispatch('product/findProducts', { query, size: skus.length }, { root: true })
     }
 
     const lines: CartItem[] = []
 
     for (const item of items) {
       // The lookup by SKU does not return the variant of a configurable product
-      const product = getProducts()[item.sku] || await dispatch('getProductVariant', { serverItem: item })
+      const product = rootGetters['product/getProductBySkuDictionary'][item.sku] || await dispatch('getProductVariant', { serverItem: item })
 
       if (product) {
         lines.push(toCartLine(prepareProductsToAdd(product)[0], item))
@@ -204,4 +204,4 @@ const synchronizeActions = {
   }
 }
 
-export default synchronizeActions
+export default pullActions

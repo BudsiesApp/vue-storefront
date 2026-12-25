@@ -8,7 +8,7 @@ import itemActions from './itemActions'
 import methodsActions from './methodsActions'
 import productActions from './productActions'
 import quantityActions from './quantityActions'
-import synchronizeActions from './synchronizeActions'
+import pullActions from './pullActions'
 import totalsActions from './totalsActions'
 
 const actions: ActionTree<CartState, RootState> = {
@@ -18,7 +18,7 @@ const actions: ActionTree<CartState, RootState> = {
   ...methodsActions,
   ...productActions,
   ...quantityActions,
-  ...synchronizeActions,
+  ...pullActions,
   ...totalsActions
 }
 

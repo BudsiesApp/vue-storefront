@@ -33,7 +33,7 @@ it('includes the scheduled session synchronization in startup completion', async
     rootGetters: { 'cart/isLocalDataLoaded': false },
     dispatch: jest.fn((action: string) => {
       if (action === 'sessionAfterStarted') return (userActions as any).sessionAfterStarted(context);
-      if (action === 'cart/synchronizeCart') return pull;
+      if (action === 'cart/loadServerCart') return pull;
       return Promise.resolve();
     })
   };
@@ -43,7 +43,7 @@ it('includes the scheduled session synchronization in startup completion', async
   expect(settled).toBe(false);
   EventBus.$emit(LOCAL_CART_DATA_LOADED_EVENT);
   await new Promise(resolve => setTimeout(resolve, 0));
-  expect(context.dispatch).toHaveBeenCalledWith('cart/synchronizeCart', undefined, { root: true });
+  expect(context.dispatch).toHaveBeenCalledWith('cart/loadServerCart', undefined, { root: true });
   expect(settled).toBe(false);
   finishPull();
   await startup;

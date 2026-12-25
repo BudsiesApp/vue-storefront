@@ -21,7 +21,7 @@ const connectActions = {
     if (disconnect) {
       commit(types.CART_SET_PENDING_COUPON, null)
       await dispatch('disconnect')
-      await dispatch('synchronizeCart');
+      await dispatch('loadServerCart');
     }
   },
   async disconnect ({ commit }) {
@@ -36,7 +36,7 @@ const connectActions = {
     const shouldMergeCart = cartToken && !isCartEmpty;
 
     if (!shouldMergeCart) {
-      return dispatch('synchronizeCart');
+      return dispatch('loadServerCart');
     }
 
     const { result, resultCode } = await CartService.mergeGuestAndCustomer();

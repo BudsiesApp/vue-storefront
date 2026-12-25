@@ -79,7 +79,8 @@ const updateItem = async (cartServerToken: string, cartItem: CartItem): Promise<
           quoteId: cartItem.quoteId || cartServerToken
         }
       })
-    }
+    },
+    silent: true
   });
 
 const deleteItem = async (cartServerToken: string, cartItem: CartItem): Promise<Task> =>

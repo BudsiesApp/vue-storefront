@@ -89,7 +89,7 @@ function createCartStore ({ items = [] as any[] } = {}) {
   });
   const ids = () => store.state.cart.cartItems.map((item) => item.server_item_id);
 
-  return { store, state: store.state.cart, ids, notify, findProducts, syncTotals };
+  return { store, state: store.state.cart, ids, notify, catalog, findProducts, syncTotals };
 }
 
 beforeEach(() => {
@@ -251,24 +251,22 @@ describe('quantity changes', () => {
 });
 
 describe('pull', () => {
-  it('replaces the cart with the server items, loading only the missing products in one request', async () => {
+  it('replaces the cart with the server items, loading their products in one request', async () => {
     api.getItems.mockResolvedValue(ok([
       serverItem('plushie-choice-1', 1, 2, { product_type: 'bundle' }),
       serverItem('mug', 2)
     ]));
-    const { store, state, findProducts } = createCartStore({ items: [line('gone', 9)] });
+    const { store, state, catalog, findProducts } = createCartStore({ items: [line('gone', 9)] });
+    // A product list leaves a shortened product in the store
+    Vue.set(catalog.products, 'mug', { sku: 'mug' });
 
     await store.dispatch('cart/pullServerCart');
 
     expect(findProducts.mock.calls).toEqual([[['plushie', 'mug']]]);
     expect(state.cartItems).toMatchObject([
       { sku: 'plushie', name: 'catalog plushie', server_item_id: 1, qty: 2 },
-      { sku: 'mug', server_item_id: 2 }
+      { sku: 'mug', name: 'catalog mug', server_item_id: 2 }
     ]);
-
-    await store.dispatch('cart/pullServerCart');
-
-    expect(findProducts).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the stored cart when it fails', async () => {

@@ -2,7 +2,7 @@ import * as types from '@vue-storefront/core/modules/cart/store/mutation-types';
 import config from 'config';
 import { StorageManager } from '@vue-storefront/core/lib/storage-manager';
 import { CartService } from '@vue-storefront/core/data-resolver';
-import cartActions from '@vue-storefront/core/modules/cart/store/actions/synchronizeActions';
+import cartActions from '@vue-storefront/core/modules/cart/store/actions/pullActions';
 import { createContextMock } from '@vue-storefront/unit-tests/utils';
 
 jest.mock('@vue-storefront/core/store', () => ({
@@ -59,7 +59,7 @@ jest.mock('@vue-storefront/core/helpers', () => ({
   processLocalizedURLAddress: url => url
 }));
 
-describe('Cart synchronizeActions', () => {
+describe('Cart pullActions', () => {
   it('loads current cart', async () => {
     const contextMock = createContextMock();
 
@@ -79,7 +79,7 @@ describe('Cart synchronizeActions', () => {
       }
     });
 
-    await (cartActions as any).synchronizeCart(contextMock);
+    await (cartActions as any).loadServerCart(contextMock);
 
     expect(contextMock.dispatch).toBeCalledWith('connect')
   })
@@ -91,7 +91,7 @@ describe('Cart synchronizeActions', () => {
       }
     });
 
-    await (cartActions as any).synchronizeCart(contextMock);
+    await (cartActions as any).loadServerCart(contextMock);
 
     expect(contextMock.dispatch).toHaveBeenNthCalledWith(1, 'pullServerCart')
     expect(contextMock.dispatch).toBeCalledWith('create')

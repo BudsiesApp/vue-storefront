@@ -55,7 +55,7 @@ describe('Cart connectActions', () => {
     expect(contextMock.commit).toHaveBeenNthCalledWith(1, types.CART_RESET_TOTALS_SYNC);
     expect(contextMock.commit).toHaveBeenNthCalledWith(2, types.CART_LOAD_CART, []);
     expect(contextMock.commit).toHaveBeenNthCalledWith(3, types.CART_SET_PENDING_COUPON, null);
-    expect(contextMock.dispatch.mock.calls).toEqual([['disconnect'], ['synchronizeCart']]);
+    expect(contextMock.dispatch.mock.calls).toEqual([['disconnect'], ['loadServerCart']]);
   });
 
   it('clear keeps the token when asked to', async () => {
