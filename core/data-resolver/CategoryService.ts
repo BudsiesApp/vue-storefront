@@ -1,4 +1,4 @@
-import Vue from 'vue';
+import { addCacheTag } from '@vue-storefront/core/cache-tags';
 
 import { quickSearchByQuery } from '@vue-storefront/core/lib/search';
 import { SearchQuery } from 'storefront-query-builder'
@@ -47,21 +47,17 @@ const getCategories = async ({
     searchQuery = searchQuery.applyFilter({ key: 'product_count', value: { 'gt': 0 } })
   }
 
-  if (Vue.prototype.$cacheTags) {
-    Vue.prototype.$cacheTags.add('category');
-    const categoriesIds = getCategoriesIdsFromSearchQuery(searchQuery);
+  addCacheTag('category');
+  const categoriesIds = getCategoriesIdsFromSearchQuery(searchQuery);
 
-    for (const id of categoriesIds) {
-      Vue.prototype.$cacheTags.add(`category_${id}`);
-    }
+  for (const id of categoriesIds) {
+    addCacheTag(`category_${id}`);
   }
 
   const response = await quickSearchByQuery({ entityType: 'category', query: searchQuery, sort: sort, size: size, start: start, includeFields: includeFields, excludeFields: excludeFields })
 
-  if (Vue.prototype.$cacheTags) {
-    for (const category of response.items as Category[]) {
-      Vue.prototype.$cacheTags.add(`category_${category.id}`);
-    }
+  for (const category of response.items as Category[]) {
+    addCacheTag(`category_${category.id}`);
   }
   return response.items as Category[]
 }

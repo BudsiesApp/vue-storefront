@@ -8,5 +8,8 @@ export interface AmGiftCardOptions {
   am_giftcard_recipient_name?: string,
   am_giftcard_recipient_email?: string,
   am_giftcard_message?: string,
+  is_date_delivery?: boolean | number | string,
+  am_giftcard_date_delivery?: string,
+  am_giftcard_date_delivery_timezone?: string,
   am_giftcard_type: AmGiftCardType
 }
