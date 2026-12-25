@@ -1,6 +1,6 @@
 import cartActions from '@vue-storefront/core/modules/cart/store/actions/couponActions';
 import * as types from '@vue-storefront/core/modules/cart/store/mutation-types';
-import { IS_CART_SYNCING, IS_COUPON_PROCESSING } from '@vue-storefront/core/modules/cart/store/getter-types';
+import { IS_COUPON_PROCESSING } from '@vue-storefront/core/modules/cart/store/getter-types';
 import { createContextMock } from '@vue-storefront/unit-tests/utils';
 
 jest.mock('@vue-storefront/core/store', () => ({
@@ -49,6 +49,7 @@ jest.mock('@vue-storefront/core/helpers', () => ({
 describe('Cart couponActions', () => {
   it('applies coupon', async () => {
     const contextMock = createContextMock({
+      state: { cartGeneration: 0 },
       getters: {
         canSyncTotals: true
       }
@@ -60,6 +61,7 @@ describe('Cart couponActions', () => {
 
   it('removes coupon', async () => {
     const contextMock = createContextMock({
+      state: { cartGeneration: 0 },
       getters: {
         canSyncTotals: true
       }
@@ -69,14 +71,18 @@ describe('Cart couponActions', () => {
     expect(contextMock.dispatch).toBeCalledWith('syncTotals', { forceServerSync: true })
   })
 
-  it('blocks public pending coupon application during cart synchronization', async () => {
+  it('does not apply a pending coupon before a successful refresh of the cart', async () => {
     const contextMock = createContextMock({
+      state: { cartGeneration: 0 },
       getters: {
-        [IS_CART_SYNCING]: true
+        getPendingCouponCode: 'coupon-code',
+        getCoupon: false,
+        getLastTotalsSyncDate: 0,
+        [IS_COUPON_PROCESSING]: false
       }
     })
 
-    const result = await (cartActions as any).applyPendingCoupon(contextMock)
+    const result = await (cartActions as any).applyPendingCouponInCartTransaction(contextMock)
 
     expect(result).toBe(false)
     expect(contextMock.dispatch).not.toBeCalled()
@@ -84,10 +90,11 @@ describe('Cart couponActions', () => {
 
   it('applies a pending coupon owned by the cart transaction', async () => {
     const contextMock = createContextMock({
+      state: { cartGeneration: 0 },
       getters: {
         getPendingCouponCode: 'coupon-code',
         getCoupon: false,
-        [IS_CART_SYNCING]: true,
+        getLastTotalsSyncDate: 1,
         [IS_COUPON_PROCESSING]: false
       }
     })

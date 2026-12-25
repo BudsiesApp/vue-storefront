@@ -3,13 +3,8 @@ import Vuex, { Store } from 'vuex';
 import VueGtm from '@gtm-support/vue2-gtm';
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import { CartService } from '@vue-storefront/core/data-resolver';
-import { DiffLog } from '@vue-storefront/core/modules/cart/helpers/createDiffLog';
 import { cartHooks } from '@vue-storefront/core/modules/cart/hooks';
-import itemActions from '@vue-storefront/core/modules/cart/store/actions/itemActions';
-import synchronizeActions from '@vue-storefront/core/modules/cart/store/actions/synchronizeActions';
-import mergeActions from '@vue-storefront/core/modules/cart/store/actions/mergeActions';
-import productActions from '@vue-storefront/core/modules/cart/store/actions/productActions';
-import totalsActions from '@vue-storefront/core/modules/cart/store/actions/totalsActions';
+import { cartStore } from '@vue-storefront/core/modules/cart/store';
 import * as cartMutationTypes from '@vue-storefront/core/modules/cart/store/mutation-types';
 import type CartItem from '@vue-storefront/core/modules/cart/types/CartItem';
 import ServerError from 'src/modules/shared/types/server-error';
@@ -18,7 +13,8 @@ import fillProductWithAdditionalFields from 'src/modules/budsies/helpers/fill-pr
 import EventBusListener from '../../helpers/EventBusListener';
 
 jest.mock('uuid', () => ({ v4: () => 'test-uuid' }));
-jest.mock('config', () => ({ stock: { allowOutOfStockInCart: true }, cart: { serverMergeByDefault: true } }));
+jest.mock('config', () => ({ stock: { allowOutOfStockInCart: true }, cart: { synchronize_totals: true }, queues: {} }));
+jest.mock('@vue-storefront/core/store', () => ({ __esModule: true, default: {} }));
 jest.mock('@vue-storefront/core/compatibility/plugins/event-bus', () => ({
   __esModule: true,
   default: { $on: jest.fn(), $emit: jest.fn() }
@@ -31,21 +27,34 @@ jest.mock('@vue-storefront/core/lib/multistore', () => ({
   localizedRoute: jest.fn()
 }));
 jest.mock('@vue-storefront/core/app', () => ({ router: { push: jest.fn() } }));
-jest.mock('@vue-storefront/core/data-resolver', () => ({ CartService: { getItems: jest.fn(), updateItem: jest.fn(), getTotals: jest.fn() } }));
+jest.mock('@vue-storefront/core/data-resolver', () => ({
+  CartService: { getItems: jest.fn(), updateItem: jest.fn(), deleteItem: jest.fn(), getTotals: jest.fn(), getCartToken: jest.fn() }
+}));
+jest.mock('@vue-storefront/core/helpers', () => ({
+  isServer: false,
+  onlineHelper: { isOnline: true },
+  once: (_: string, callback: () => void) => callback()
+}));
 jest.mock('@vue-storefront/core/lib/storage-manager', () => ({ StorageManager: { get: jest.fn() } }));
 jest.mock('@vue-storefront/i18n', () => ({ __esModule: true, default: { t: (text: string) => text } }));
-// The diff log, notifications and validation are the real ones, so `addItems` decides what was accepted.
+// Notifications and validation are the real ones, so `addItem` decides what was accepted.
 jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({
-  prepareProductsToAdd: (product: Record<string, any>) => [{ ...product, category: undefined, category_ids: undefined }],
-  productsEquals: (left: { sku: string }, right: { sku: string }) => left.sku === right.sku,
-  validateProduct: jest.requireActual('@vue-storefront/core/modules/cart/helpers/validateProduct').default,
-  createDiffLog: () => new (jest.requireActual('@vue-storefront/core/modules/cart/helpers/createDiffLog').DiffLog)(),
-  notifications: jest.requireActual('@vue-storefront/core/modules/cart/helpers/notifications'),
   createOrderData: () => ({ country: 'US' }), createShippingInfoData: () => ({}),
   getAvailableShippingMethod: jest.fn(), prepareShippingInfoForUpdateTotals: () => ({}),
-  createCartItemForUpdate: (item: CartItem) => ({ sku: item.sku, qty: item.qty }), preparePaymentMethodsToSync: jest.fn()
+  preparePaymentMethodsToSync: jest.fn(), calculateTotals: () => []
 }));
-jest.mock('@vue-storefront/core/modules/cart/helpers/productChecksum', () => ({ __esModule: true, default: () => 'checksum' }));
+jest.mock('@vue-storefront/core/modules/cart/helpers/prepareProductsToAdd', () => ({
+  __esModule: true,
+  default: (product: Record<string, any>) => [{ ...product, category: undefined, category_ids: undefined }]
+}));
+jest.mock('@vue-storefront/core/modules/cart/helpers/productsEquals', () => ({
+  __esModule: true,
+  default: (left: { sku: string }, right: { sku: string }) => left.sku === right.sku
+}));
+jest.mock('@vue-storefront/core/modules/cart/helpers/createCartItemForUpdate', () => ({
+  __esModule: true,
+  default: (item: { sku: string }, { itemId, qty }) => ({ sku: item.sku, qty, item_id: itemId })
+}));
 // The real rule that shows an error for a failed server response, so the tests see what the shopper sees.
 jest.mock('@vue-storefront/core/i18n', () => ({ __esModule: true, default: { t: (text: string) => text } }));
 jest.mock('@vue-storefront/core/modules/cart', () => ({ GET_CART_ITEM_PRICE: 'cart/getCartItemPrice' }));
@@ -69,7 +78,7 @@ jest.mock('src/modules/a-b-testing', () => ({ A_B_TEST_GROUP_CHANGED: 'a-b-test-
 jest.mock('src/modules/orders-history', () => ({ FETCH_ORDERS_HISTORY_ACTION: 'orders-history/fetch' }));
 jest.mock('src/modules/persisted-customer-data', () => ({ PERSISTED_CUSTOMER_DATA: 'persisted-customer-data' }));
 jest.mock('src/modules/shared/helpers/get-cookie-by-name.function', () => ({ __esModule: true, default: () => null }));
-jest.mock('storefront-query-builder', () => ({ SearchQuery: class {} }));
+jest.mock('storefront-query-builder', () => ({ SearchQuery: class { public applyFilter () { return this; } } }));
 
 Vue.use(Vuex);
 
@@ -82,16 +91,58 @@ describe('add_to_cart through the cart addItem action', () => {
     dataLayer: jest.fn(() => pushes),
     trackEvent: jest.fn((payload) => pushes.push(payload))
   });
+  const catalog: Record<string, any> = { dictionary: {} };
+  const spawned = jest.fn();
+  const actions = cartStore.actions as any;
+  // Test hooks of the requests that surround the write
+  const scenario: {
+    stockStatus: string,
+    rejectAt?: 'create',
+    pullMethods?: () => Promise<void>,
+    serverItems: any[]
+  } = { stockStatus: 'ok', serverItems: [] };
   const store = new Store<any>({
-    state: {
-      cart: { cartItems: [], platformTotals: { quote_currency_code: 'USD' }, productDiscountedPrice: {} },
-      product: { productDiscountedPrice: {}, productBySku: {} },
-      user: { current: null }
-    },
-    getters: {
-      'cart/getCartItems': (state) => state.cart.cartItems,
-      'cart/getCartItemPrice': () => cartItemPriceGetter,
-      'product/getProductBySkuDictionary': state => state.product.productBySku
+    modules: {
+      cart: {
+        namespaced: true,
+        state: () => ({
+          ...(cartStore.state as () => any)(),
+          cartServerToken: 'quote',
+          platformTotals: { quote_currency_code: 'USD' }
+        }),
+        getters: { ...cartStore.getters, getCartItemPrice: () => cartItemPriceGetter },
+        mutations: cartStore.mutations,
+        actions: {
+          ...actions,
+          pullMethods: () => scenario.pullMethods?.(),
+          getProductVariant: (_, { serverItem }) => ({ sku: serverItem.sku, name: serverItem.sku, qty: serverItem.qty }),
+          create: (context, payload) => {
+            if (scenario.rejectAt === 'create') throw new Error('Rejected create');
+            return actions.create(context, payload);
+          }
+        }
+      },
+      checkout: {
+        namespaced: true,
+        getters: {
+          getShippingDetails: () => ({}), getShippingMethods: () => [],
+          getPaymentMethods: () => [], getPaymentDetails: () => ({})
+        }
+      },
+      user: { namespaced: true, state: { current: null }, getters: { getToken: () => undefined } },
+      stock: {
+        namespaced: true,
+        actions: {
+          queueCheck: () => ({ status: scenario.stockStatus, onlineCheckTaskId: 1 })
+        }
+      },
+      notification: { namespaced: true, actions: { spawnNotification: (_, payload) => spawned(payload) } },
+      product: {
+        namespaced: true,
+        state: () => ({ productDiscountedPrice: {}, productBySku: {}, ...catalog }),
+        getters: { getProductBySkuDictionary: state => state.productBySku },
+        actions: { findProducts: () => ({ items: [] }) }
+      }
     }
   });
   const category = [{ category_id: 4, name: 'Plushies', slug: 'plushies-4', path: 'plushies/plushies-4' }];
@@ -120,151 +171,65 @@ describe('add_to_cart through the cart addItem action', () => {
   }
 
   interface CartActionOptions {
-    // Responses of the server to the items of the add, as reported by the cart merge.
-    serverResponses?: Record<string, any>[],
     stockStatus?: string,
-    // Result code of the cart read at the start of the synchronization.
-    cartReadCode?: number | null
-    serverItems?: (CartItem & { item_id: number, quote_id: string })[]
-    rejectAt?: 'checkProductStatus' | 'create' | 'sync'
+    rejectAt?: 'create',
+    // The response of the write. A string is a rejection by the server, `null` a lost response.
+    failure?: string | null,
+    missingCart?: boolean,
     writeTotals?: ItemTotals
     pullMethods?: () => Promise<void>
   }
 
-  // Run the real Add and server-import actions against stubbed APIs, catalog lookup and cart mutations.
-  function setupCartActions (product: CartItem, itemTotals?: ItemTotals, options: CartActionOptions = {}) {
-    const { serverResponses = [], stockStatus = 'ok', cartReadCode = 200, serverItems = [], rejectAt, writeTotals, pullMethods } = options;
-    const getters = {
-      get isCartConnected () { return Boolean(this.getCartToken); },
-      isCartSyncEnabled: true,
-      canUpdateMethods: true,
-      isSyncRequired: true,
-      get getCartItems () { return store.state.cart.cartItems; },
-      getPendingCouponCode: null,
-      canSyncTotals: true, isTotalsSyncRequired: true, getCartToken: 'quote', getCurrentCartHash: 'hash',
-      isCartHashChanged: false
-    };
-    const syncState = { syncPromise: null, isAdding: false };
-    const commit = (type: string, payload: any = {}) => {
-      const { product: addedProduct, isAdding } = payload;
-      if (type === cartMutationTypes.CART_LOAD_CART_SERVER_TOKEN) getters.getCartToken = payload;
-      if (type === cartMutationTypes.CART_ADDING_ITEM) syncState.isAdding = Boolean(isAdding);
-      if (type !== cartMutationTypes.CART_ADD_ITEM || !addedProduct) {
-        return;
-      }
+  // Run the real Add action against stubbed APIs and a stubbed catalog lookup.
+  function setupCartActions (product: CartItem, options: CartActionOptions = {}) {
+    const { stockStatus = 'ok', rejectAt, failure, missingCart, writeTotals, pullMethods } = options;
+    Object.assign(scenario, { stockStatus, rejectAt, pullMethods });
 
-      const line = store.state.cart.cartItems.find((item: CartItem) => item.sku === addedProduct.sku);
-
-      if (line) {
-        line.qty += addedProduct.qty;
-        line.isModified = payload.source !== 'server-import';
-        return;
-      }
-
-      store.state.cart.cartItems.push({
-        ...addedProduct,
-        server_item_id: addedProduct.server_item_id ?? 7,
-        isModified: payload.source !== 'server-import',
-        extension_attributes: itemTotals ? { budsies_quote_item_totals: itemTotals } : {}
-      });
-    };
-    const context: any = {
-      getters,
-      commit,
-      state: syncState,
-      rootGetters: { 'checkout/getShippingDetails': {}, 'checkout/getShippingMethods': [],
-        'checkout/getPaymentMethods': [], 'checkout/getPaymentDetails': {} },
-      dispatch: jest.fn(async (name: string, payload: Record<string, any>) => {
-        if (name === rejectAt) throw new Error(`Rejected ${name}`);
-        switch (name) {
-          case 'addItem':
-          case 'addItems':
-            return (itemActions as any)[name](context, payload);
-          case 'checkProductStatus':
-            return { status: stockStatus, onlineCheckTaskId: 1 };
-          case 'sync':
-          case 'performSync':
-            return (synchronizeActions as any)[name](context, payload);
-          case 'clear':
-            store.state.cart.cartItems = [];
-            if (payload.disconnect) {
-              getters.getCartToken = '';
-              getters.canSyncTotals = false;
-              getters.canUpdateMethods = false;
-            }
-
-            return undefined;
-          case 'merge': {
-            if (!serverResponses.length) return (mergeActions as any).merge(context, payload);
-            const diffLog = new DiffLog();
-
-            serverResponses.forEach((response) => diffLog.pushServerResponse(response as any));
-
-            return diffLog;
-          }
-          case 'mergeClientItems':
-          case 'mergeClientItem':
-          case 'synchronizeServerItem':
-          case 'updateServerItem':
-          case 'processUpdateServerItemResponse':
-          case 'updateClientItem':
-          case 'mergeServerItems':
-          case 'mergeServerItem':
-            return (mergeActions as any)[name](context, payload);
-          case 'getProductVariant':
-          case 'findProductOption':
-            return productActions[name](context, payload);
-          case 'product/single':
-            return serverItems.find(({ sku }) => sku === payload.options.sku);
-          case 'updateItemsProductData':
-            return undefined;
-          case 'pullMethods':
-            return pullMethods?.();
-          case 'updateItem':
-            Object.assign(store.state.cart.cartItems[0], payload.product);
-            return;
-          case 'updateTotalsAfterMerge':
-            return (mergeActions as any).updateTotalsAfterMerge(context, payload);
-          case 'syncTotals':
-          case 'overrideServerTotals':
-          case 'getTotals':
-            return (totalsActions as any)[name](context, payload);
-          default:
-            return undefined;
-        }
-      })
-    };
-
-    jest.mocked(CartService.getItems).mockReset().mockResolvedValue({ resultCode: cartReadCode ?? undefined, result: serverItems } as any);
-    jest.mocked(CartService.updateItem).mockReset().mockResolvedValue({ resultCode: 200, result: {
-      item_id: 7, sku: product.sku,
+    jest.mocked(CartService.getItems).mockReset().mockImplementation(async () =>
+      ({ resultCode: 200, result: scenario.serverItems } as any));
+    jest.mocked(CartService.getCartToken).mockReset().mockResolvedValue({ resultCode: 200, result: 'next-quote' } as any);
+    const written = { resultCode: 200, result: {
+      item_id: 7, sku: product.sku, qty: product.qty, quote_id: 'quote',
       ...(writeTotals ? { extension_attributes: { budsies_quote_item_totals: writeTotals } } : {})
-    } } as any);
+    } };
+    const update = jest.mocked(CartService.updateItem).mockReset();
+
+    if (missingCart) update.mockResolvedValue({ resultCode: 404, result: 'No such entity with cartId = 1' } as any);
+    else if (failure === null) update.mockRejectedValue(new Error('Offline'));
+    else if (failure) update.mockResolvedValue({ resultCode: 500, result: failure } as any);
+    else update.mockResolvedValue(written as any);
+
     jest.mocked(CartService.getTotals).mockReset().mockResolvedValue({ resultCode: 200, result: { items: [] } } as any);
 
     pushes.length = 0;
-
-    return context;
   }
 
-  async function addToCart (product: CartItem, itemTotals?: ItemTotals, options: CartActionOptions = {}) {
-    const context = setupCartActions(product, itemTotals, options);
+  const addEvent = () => pushes.find(({ event }) => event === 'add_to_cart');
+
+  async function addToCart (product: CartItem, options: CartActionOptions = {}) {
+    setupCartActions(product, options);
     addError = undefined;
 
     try {
-      await (itemActions as any).addItem(context, { productToAdd: product });
+      await store.dispatch('cart/addItem', { productToAdd: product });
     } catch (error) {
       addError = error;
     }
 
-    expect(context.state.isAdding).toBe(false);
+    expect(store.state.cart.isAddingToCart).toBe(false);
 
-    return pushes.find(({ event }) => event === 'add_to_cart');
+    return addEvent();
   }
 
-  beforeEach(() => {
+  // The existing line of the cart
+  const cartLine = (extra: Record<string, unknown> = {}) => ({ ...createProduct(3), server_item_id: 7, ...extra } as any);
+
+  beforeEach(async () => {
+    await store.dispatch('cart/waitForIdle');
     store.state.cart.cartItems = [];
+    store.state.cart.cartServerToken = 'quote';
     store.state.product.productBySku = {};
+    scenario.serverItems = [];
     afterAddToCart.mockClear();
     cartItemPriceGetter.mockClear();
     jest.mocked(EventBus.$emit).mockImplementation((event, payload) => {
@@ -275,42 +240,25 @@ describe('add_to_cart through the cart addItem action', () => {
 
   function serverCartWithTwoLines () {
     return [
-      { ...createProduct(2), item_id: 7, quote_id: 'quote' },
-      { ...createProduct(3), sku: 'PLUSH-2', item_id: 8, quote_id: 'quote' }
+      { sku: 'PLUSH-1', qty: 2, item_id: 7, quote_id: 'quote' },
+      { sku: 'PLUSH-2', qty: 3, item_id: 8, quote_id: 'quote' }
     ];
   }
 
-  it('restores server lines during sync without reporting shopper Adds', async () => {
-    const serverItems = serverCartWithTwoLines();
-    const context = setupCartActions(serverItems[0], undefined, { serverItems });
+  it('does not report Adds or removals for a cart read, such as the Re-order pull', async () => {
+    store.state.cart.cartItems = [cartLine({ qty: 1 })];
+    setupCartActions(createProduct(1));
+    scenario.serverItems = serverCartWithTwoLines();
 
-    await synchronizeActions.sync(context, {});
+    await store.dispatch('cart/pullServerCart');
 
     expect(store.state.cart.cartItems).toMatchObject([{ sku: 'PLUSH-1', qty: 2 }, { sku: 'PLUSH-2', qty: 3 }]);
-    expect(afterAddToCart).toHaveBeenCalledTimes(2);
-    expect(cartItemPriceGetter).not.toHaveBeenCalled();
+    expect(afterAddToCart).not.toHaveBeenCalled();
     expect(pushes).toHaveLength(0);
-    expect(CartService.getItems).toHaveBeenCalledTimes(1);
     expect(CartService.updateItem).not.toHaveBeenCalled();
   });
 
-  it('does not report Adds when the Re-order pull reloads the whole cart', async () => {
-    // Order History calls pullServerCart(true) after Magento has added the reordered unit.
-    const serverItems = serverCartWithTwoLines();
-    store.state.cart.cartItems = serverItems.map(item => ({ ...item, server_item_id: item.item_id }));
-    store.state.cart.cartItems[0].qty = 1;
-    const context = setupCartActions(serverItems[0], undefined, { serverItems });
-
-    await synchronizeActions.pullServerCart(context, true);
-
-    expect(store.state.cart.cartItems).toMatchObject([{ sku: 'PLUSH-1', qty: 2 }, { sku: 'PLUSH-2', qty: 3 }]);
-    expect(afterAddToCart).toHaveBeenCalledTimes(2);
-    expect(pushes).toHaveLength(0);
-    expect(CartService.getItems).toHaveBeenCalledTimes(1);
-    expect(CartService.updateItem).not.toHaveBeenCalled();
-  });
-
-  it.each([false, true])('uses the hydrated cart name on Add without waiting for catalog hydration (cached child: %s)', async cached => {
+  it.each([false, true])('uses the catalog name of the added child without waiting for catalog hydration (cached child: %s)', async cached => {
     const variantName = 'Custom Bling Collar | Jazzy Blue';
     const variant = { sku: 'customcollar_jazzy_blue', name: variantName };
     const product = {
@@ -320,49 +268,44 @@ describe('add_to_cart through the cart addItem action', () => {
     if (cached) store.state.product.productBySku = { [variant.sku]: variant };
 
     const itemTotals = { regular_price: 100, savings_amount: 0, discount_amount: 0, final_price: 75 };
-    const event = await addToCart(product, undefined, { writeTotals: itemTotals });
-    expect(store.state.cart.cartItems[0].name).toBe('Custom Bling Collar');
-    expect(event).toMatchObject({ ecommerce: { items: [{ item_name: variantName, price: 75, quantity: 1 }] } });
 
-    // A retained item without fresh amounts still uses the same name, not the parent's name.
-    expect(await addToCart(product, undefined, { cartReadCode: 503 })).toMatchObject({
-      ecommerce: { items: [{ item_name: variantName, price: 80, quantity: 1 }] }
-    });
+    expect(await addToCart(product, { writeTotals: itemTotals }))
+      .toMatchObject({ ecommerce: { items: [{ item_name: variantName, price: 75, quantity: 1 }] } });
   });
 
-  it('reports an undiscounted product added with quantity two', async () => {
+  it('reports the requested quantity of each repeat add with the price of its write', async () => {
     const itemTotals = { regular_price: 100, savings_amount: 0, discount_amount: 0, final_price: 100 };
 
-    expect(await addToCart(createProduct(2), undefined, { writeTotals: itemTotals })).toMatchObject({
+    expect(await addToCart(createProduct(2), { writeTotals: itemTotals })).toMatchObject({
       ecommerce: { value: 999, items: [{ item_id: 'PLUSH-1', price: 100, discount: 0, quantity: 2 }] }
     });
+    expect(await addToCart(createProduct(3), { writeTotals: { ...itemTotals, discount_amount: -25, final_price: 75 } }))
+      .toMatchObject({ ecommerce: { items: [{ price: 75, discount: 25, quantity: 3 }] } });
   });
 
-  it('resolves an accepted quantity increase with the write price while the methods/totals chain is pending', async () => {
-    const previousTotals = { regular_price: 100, savings_amount: 0, discount_amount: 0, final_price: 100 };
-    const writeTotals = { ...previousTotals, discount_amount: -25, final_price: 75 };
-    await addToCart(createProduct(3), previousTotals);
+  it('reports the Add while the methods/totals chain is pending', async () => {
     let finishMethods!: () => void;
     const methods = new Promise<void>(resolve => { finishMethods = resolve; });
     const pullMethods = jest.fn(() => methods);
-    try {
-      const event = await addToCart(createProduct(2), undefined, { writeTotals, pullMethods });
-      expect(addError).toBeUndefined();
-      expect(CartService.updateItem).toHaveBeenCalledTimes(1);
-      expect(pullMethods).toHaveBeenCalledTimes(1);
-      expect(CartService.getTotals).not.toHaveBeenCalled();
-      expect(event).toMatchObject({ ecommerce: { value: 999, items: [{ quantity: 2, price: 75, discount: 25 }] } });
-      expect(store.state.cart.cartItems[0].qty).toBe(5);
-    } finally {
-      finishMethods();
-    }
-    await new Promise(resolve => setTimeout(resolve, 0));
+    setupCartActions(createProduct(2), { pullMethods });
+
+    const adding = store.dispatch('cart/addItem', { productToAdd: createProduct(2) });
+    for (let i = 0; i < 200; i++) await null;
+
+    expect(addEvent()).toMatchObject({ ecommerce: { items: [{ quantity: 2 }] } });
+    expect(CartService.getTotals).not.toHaveBeenCalled();
+
+    finishMethods();
+    await adding;
+    for (let i = 0; i < 200; i++) await null;
     expect(CartService.getTotals).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['checkProductStatus', 'create', 'sync'] as const)('releases Add when %s rejects', async rejectAt => {
-    expect(await addToCart(createProduct(1), undefined, { rejectAt })).toBeUndefined();
-    expect(addError).toMatchObject({ message: `Rejected ${rejectAt}` });
+  it('releases Add when create rejects', async () => {
+    store.state.cart.cartServerToken = '';
+
+    expect(await addToCart(createProduct(1), { rejectAt: 'create' })).toBeUndefined();
+    expect(addError).toBeInstanceOf(ServerError);
   });
 
   it('falls back to net product prices when the line has no item totals', async () => {
@@ -371,67 +314,79 @@ describe('add_to_cart through the cart addItem action', () => {
     });
   });
 
-  it.each([200, 503])('does not reuse an existing line DTO without fresh write amounts (cart read %s)', async cartReadCode => {
+  it('does not reuse an existing line DTO without fresh write amounts', async () => {
     const oldTotals = { regular_price: 100, savings_amount: 0, discount_amount: -50, final_price: 50 };
-    store.state.cart.cartItems.push({
-      ...createProduct(3), server_item_id: 7,
-      extension_attributes: { budsies_quote_item_totals: oldTotals }
-    });
-    expect(await addToCart(createProduct(2), undefined, { cartReadCode })).toMatchObject({
+    store.state.cart.cartItems = [cartLine({ extension_attributes: { budsies_quote_item_totals: oldTotals } })];
+
+    expect(await addToCart(createProduct(2))).toMatchObject({
       ecommerce: { value: 999, items: [{ price: 80, discount: 20, quantity: 2 }] }
     });
-    expect(addError).toBeUndefined();
-    expect(CartService.updateItem).toHaveBeenCalledTimes(cartReadCode === 200 ? 1 : 0);
-    expect(store.state.cart.cartItems[0].extension_attributes.budsies_quote_item_totals).toEqual(oldTotals);
-    expect(store.state.cart.cartItems[0].qty).toBe(5);
   });
 
   it('keeps the cart item price getter of the added product as the event value source', async () => {
-    const itemTotals = { regular_price: 100, savings_amount: 0, discount_amount: 0, final_price: 100 };
     const product = createProduct(2);
 
-    cartItemPriceGetter.mockClear();
-
-    expect(await addToCart(product, itemTotals)).toMatchObject({ ecommerce: { value: 999 } });
+    expect(await addToCart(product)).toMatchObject({ ecommerce: { value: 999 } });
     expect(cartItemPriceGetter).toHaveBeenCalledWith(product);
   });
 
-  it('does not report an item that the server rejected', async () => {
-    const itemTotals = { regular_price: 100, savings_amount: 0, discount_amount: 0, final_price: 100 };
-    const rejected = [{ status: 500, sku: 'PLUSH-1', result: { resultCode: 500, result: 'Provided email is not valid' } }];
+  it.each([
+    ['rejected', 'Provided email is not valid', 'Provided email is not valid'],
+    ['lost', null, 'Something went wrong. Please try again.']
+  ])('does not report an item whose write was %s', async (_, failure, message) => {
+    expect(await addToCart(createProduct(1), { failure })).toBeUndefined();
+    expect(addError).toMatchObject({ message });
+    expect(afterAddToCart).not.toHaveBeenCalled();
+  });
 
-    expect(await addToCart(createProduct(1), itemTotals, { serverResponses: rejected })).toBeUndefined();
-    expect(addError).toMatchObject({ message: 'Provided email is not valid' });
+  it.each([
+    ['the line amounts of the read', { regular_price: 100, savings_amount: 0, discount_amount: -25, final_price: 75 }, 75],
+    ['product prices when the read line has no amounts', undefined, 80]
+  ])('reports the added units once when the cart read confirms a lost add, with %s', async (_, itemTotals, price) => {
+    store.state.cart.cartItems = [cartLine({ qty: 2 })];
+    setupCartActions(createProduct(1), { failure: null });
+    scenario.serverItems = [{
+      item_id: 7, sku: 'PLUSH-1', qty: 3, quote_id: 'quote',
+      ...(itemTotals ? { extension_attributes: { budsies_quote_item_totals: itemTotals } } : {})
+    }, serverCartWithTwoLines()[1]];
+
+    await store.dispatch('cart/addItem', { productToAdd: createProduct(1) });
+    await store.dispatch('cart/waitForIdle');
+
+    expect(pushes.filter(({ event }) => event === 'add_to_cart'))
+      .toMatchObject([{ ecommerce: { items: [{ item_id: 'PLUSH-1', price, quantity: 1 }] } }]);
+    expect(afterAddToCart).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a missing cart, and adds once when the shopper retries', async () => {
+    expect(await addToCart(createProduct(1), { missingCart: true })).toBeUndefined();
+    expect(addError).toMatchObject({ message: 'Your cart is no longer available. Please add your items again.' });
+    await store.dispatch('cart/waitForIdle');
+    expect(await addToCart(createProduct(1))).toMatchObject({ ecommerce: { items: [{ quantity: 1 }] } });
+  });
+
+  it('reports the removed line only after the server confirmed the deletion', async () => {
+    store.state.cart.cartItems = [cartLine(), { ...cartLine(), sku: 'PLUSH-2', server_item_id: 8 }];
+    setupCartActions(createProduct(1));
+    const removals = () => pushes.filter(({ event }) => event === 'remove_from_cart');
+    jest.mocked(CartService.deleteItem).mockResolvedValueOnce({ resultCode: 500, result: 'No' } as any);
+    scenario.serverItems = serverCartWithTwoLines();
+
+    await expect(store.dispatch('cart/removeItem', { product: store.state.cart.cartItems[0] })).rejects.toThrow('No');
+    await store.dispatch('cart/waitForIdle');
+    expect(removals()).toHaveLength(0);
+
+    jest.mocked(CartService.deleteItem).mockResolvedValueOnce({ resultCode: 200, result: true } as any);
+    await store.dispatch('cart/removeItem', { product: store.state.cart.cartItems[0] });
+
+    expect(removals()).toMatchObject([{ ecommerce: { items: [{ item_id: 'PLUSH-1' }] } }]);
   });
 
   it.each(['stock', 'validation'])('does not report a local %s rejection', async reason => {
     const product = createProduct(1);
     if (reason === 'validation') product.price_incl_tax = 0;
-    expect(await addToCart(product, undefined, { stockStatus: reason === 'stock' ? 'out_of_stock' : 'ok' })).toBeUndefined();
+    expect(await addToCart(product, { stockStatus: reason === 'stock' ? 'out_of_stock' : 'ok' })).toBeUndefined();
     expect(store.state.cart.cartItems).toHaveLength(0);
-  });
-
-  describe('when the cart synchronization fails', () => {
-    const itemTotals = { regular_price: 100, savings_amount: 0, discount_amount: 0, final_price: 100 };
-
-    // The items are not rejected: they stay in the cart and a later synchronization sends them, so no error
-    // is shown and a retry of the shopper is not triggered.
-    it.each([500, 503, null])('keeps the item and shows no error when the cart read fails with %s', async (cartReadCode) => {
-      expect(await addToCart(createProduct(1), itemTotals, { cartReadCode })).toMatchObject({ event: 'add_to_cart' });
-      expect(addError).toBeUndefined();
-      expect(store.state.cart.cartItems).toHaveLength(1);
-      expect(store.state.cart.cartItems[0].qty).toBe(1);
-    });
-
-    it('reports the cart-read 404 clearly, and adds once when the shopper retries', async () => {
-      await addToCart(createProduct(3), itemTotals);
-      expect(await addToCart(createProduct(1), itemTotals, { cartReadCode: 404 })).toBeUndefined();
-      expect(addError).toBeInstanceOf(ServerError);
-      expect(addError).toMatchObject({ message: 'Your cart is no longer available. Please add your items again.' });
-      expect(store.state.cart.cartItems).toHaveLength(0);
-      expect(await addToCart(createProduct(1), itemTotals)).toMatchObject({ ecommerce: { items: [{ quantity: 1 }] } });
-      expect(store.state.cart.cartItems[0].qty).toBe(1);
-    });
   });
 
   describe('when the line has no item totals', () => {
@@ -476,10 +431,8 @@ describe('add_to_cart through the cart addItem action', () => {
   });
 
   it('reports the categories of the added product', async () => {
-    const itemTotals = { regular_price: 100, savings_amount: 0, discount_amount: 0, final_price: 100 };
-
     expect(store.state.cart.cartItems).toHaveLength(0);
-    expect(await addToCart(createProduct(1), itemTotals)).toMatchObject({
+    expect(await addToCart(createProduct(1))).toMatchObject({
       ecommerce: { items: [{ item_category: 'Plushies' }] }
     });
     expect(store.state.cart.cartItems[0].category).toBeUndefined();

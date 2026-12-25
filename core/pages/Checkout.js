@@ -79,10 +79,10 @@ export default {
     this.checkoutEntryActive = true
     this.checkoutEntry = Promise.resolve().then(async () => {
       if (!isEntryActive()) return
-      if (this.$store.getters['cart/canUpdateMethods'] && this.$store.getters['cart/isCartHashChanged']) {
-        // The entry refresh below covers both the sent items and any pending coupon applied by sync.
-        await this.$store.dispatch('cart/sync', { forceClientState: true, waitForTotalsUpdate: false, skipTotalsUpdate: true })
-      }
+      await this.$store.dispatch('cart/flushPendingQuantities')
+      if (!isEntryActive()) return
+      // The entry refresh below covers the coupon
+      await this.$store.dispatch('cart/applyPendingCouponAtCheckout')
 
       if (!isEntryActive()) return
       if (this.$store.state.cart.cartItems.length === 0) {
@@ -161,6 +161,9 @@ export default {
       })
     },
     onCartAfterUpdate (payload) {
+      // Placing an order empties the cart, and its confirmation stays open
+      if (this.successOrderData) return
+
       if (this.$store.state.cart.cartItems.length === 0) {
         this.notifyEmptyCart()
         this.$router.push(this.localizedRoute('/'))

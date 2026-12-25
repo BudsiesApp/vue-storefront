@@ -15,6 +15,6 @@ export function isCartNotFoundError (task: Task): boolean {
   }
 
   return ERROR_MESSAGES.some((errorMessage) => {
-    return task.result && task.result.includes(errorMessage);
+    return typeof task.result === 'string' && task.result.includes(errorMessage);
   });
 }

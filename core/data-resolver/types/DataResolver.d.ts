@@ -110,7 +110,7 @@ declare namespace DataResolver {
   interface CartService {
     setShippingInfo: (methodsData: any /*: ShippingMethodsData */) => Promise<Task>,
     getTotals: () => Promise<Task>,
-    getCartToken: (guestCart: boolean, forceClientState: boolean) => Promise<Task>,
+    getCartToken: (guestCart: boolean) => Promise<Task>,
     updateItem: (cartServerToken: string, cartItem: CartItem) => Promise<Task>,
     deleteItem: (cartServerToken: string, cartItem: CartItem) => Promise<Task>,
     getPaymentMethods: () => Promise<Task>,

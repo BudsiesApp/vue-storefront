@@ -148,7 +148,7 @@ describe.each(profileCases)('Gift card constructor page: shopper email: %s', (_n
       let accept: (value: object) => void = () => undefined;
       mockDispatch.mockImplementation((name: string) =>
         name === 'cart/addItem' ? new Promise(resolve => { accept = resolve; }) : Promise.resolve({}));
-      return () => accept({});
+      return () => accept({ savedItem: {} });
     };
     const addedEmail = () => mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem')[1].productToAdd
       .product_option.extension_attributes;

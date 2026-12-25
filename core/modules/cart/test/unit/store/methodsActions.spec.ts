@@ -51,14 +51,6 @@ jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({
     createNotifications: jest.fn()
   },
   createCartItemForUpdate: jest.fn(),
-  createDiffLog: jest.fn(() => ({
-    pushNotifications: jest.fn(),
-    pushServerResponse: jest.fn(),
-    pushServerParty: jest.fn(),
-    pushClientParty: jest.fn(),
-    merge: jest.fn(),
-    isEmpty: jest.fn()
-  })),
   preparePaymentMethodsToSync: jest.fn(),
   createOrderData: jest.fn()
 }));

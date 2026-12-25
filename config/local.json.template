@@ -603,9 +603,6 @@
       "width": 210,
       "height": 300
     },
-    "serverMergeByDefault": true,
-    "serverSyncCanRemoveLocalItems": false,
-    "synchronize": true,
     "synchronize_totals": true,
     "setCustomProductOptions": true,
     "setConfigurableProductOptions": true,

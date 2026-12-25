@@ -30,7 +30,7 @@ const getTotals = async (): Promise<Task> =>
     silent: true
   });
 
-const getCartToken = async (guestCart = false, forceClientState = false): Promise<Task> => {
+const getCartToken = async (guestCart = false): Promise<Task> => {
   let url = processLocalizedURLAddress(guestCart
     ? getApiEndpointUrl(config.cart, 'create_endpoint').replace('{{token}}', '')
     : getApiEndpointUrl(config.cart, 'create_endpoint'))
@@ -62,7 +62,6 @@ const getCartToken = async (guestCart = false, forceClientState = false): Promis
       headers: { 'Content-Type': 'application/json' },
       mode: 'cors'
     },
-    force_client_state: forceClientState,
     silent: true
   });
 }

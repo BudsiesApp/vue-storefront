@@ -65,6 +65,11 @@ function createCouponActivationAdapter (store: Store<RootState>): ApplyCoupon {
       return { status: 'saved' };
     }
 
+    // Only a successful refresh of this cart tells if it already has a coupon
+    if (!store.getters['cart/getLastTotalsSyncDate'] || store.getters['cart/isTotalsSyncRequired']) {
+      return { status: 'rejected' };
+    }
+
     const activeCoupon = store.getters['cart/getCoupon'];
 
     if (activeCoupon?.code === couponCode) {
@@ -100,7 +105,7 @@ function createCouponActivationAdapter (store: Store<RootState>): ApplyCoupon {
     }
 
     await waitForSessionStart(store);
-    await store.dispatch('cart/waitForCartSync');
+    await store.dispatch('cart/waitForIdle');
     return activateCoupon(normalizedCouponCode);
   };
 }

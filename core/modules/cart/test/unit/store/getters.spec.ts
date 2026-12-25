@@ -234,12 +234,13 @@ describe('Cart getters', () => {
     expect(wrapper(cartGetters)).toBe(false);
   });
 
-  it('coupon interactions are blocked when add-to-cart, cart sync, or coupon processing is active', () => {
+  it('coupon interactions are blocked when add-to-cart, cart sync, coupon processing, or a totals refresh is active', () => {
     const wrapper = (stateMock: any) => cartGetters[IS_COUPON_INTERACTION_BLOCKED](stateMock);
 
     expect(wrapper({ isAddingToCart: true })).toBe(true);
     expect(wrapper({ isCartSyncing: true })).toBe(true);
     expect(wrapper({ isCouponProcessing: true })).toBe(true);
+    expect(wrapper({ totalsSyncDepth: 1 })).toBe(true);
   });
 
   it('coupon interactions are not blocked when no relevant cart operation is active', () => {
@@ -248,7 +249,8 @@ describe('Cart getters', () => {
     expect(wrapper({
       isAddingToCart: false,
       isCartSyncing: false,
-      isCouponProcessing: false
+      isCouponProcessing: false,
+      totalsSyncDepth: 0
     })).toBe(false);
   });
 

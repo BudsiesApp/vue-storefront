@@ -3,18 +3,19 @@ import sumBy from 'lodash-es/sumBy'
 import CartState from '../types/CartState'
 import RootState from '@vue-storefront/core/types/RootState'
 import AppliedCoupon from '../types/AppliedCoupon'
-import { onlineHelper, isServer, calcItemsHmac, PriceHelper } from '@vue-storefront/core/helpers'
+import { onlineHelper, isServer, PriceHelper } from '@vue-storefront/core/helpers'
 import { calculateTotals } from '@vue-storefront/core/modules/cart/helpers'
 import config from 'config'
 
 import CartItem from '../types/CartItem'
 import getCartItemKey from '../helpers/get-cart-item-key.function'
+import { getPendingQuantityKey } from '../helpers/cart-line.function'
+import { doTotalsMatchCart } from '../helpers/do-totals-match-cart.function'
 import { hasUsablePaymentTotals } from '../helpers/has-usable-payment-totals'
 import { IS_SHIPPING_METHODS_SYNCING, IS_SHIPPING_METHODS_SYNCING_ERROR, IS_CART_SYNCING, IS_TOTALS_SYNCING, IS_PAYMENT_METHODS_SYNCING, IS_COUPON_PROCESSING, IS_COUPON_INTERACTION_BLOCKED } from './getter-types'
 
 const getters: GetterTree<CartState, RootState> = {
   getCartToken: state => state.cartServerToken,
-  getLastSyncDate: state => state.cartServerLastSyncDate,
   getLastTotalsSyncDate: state => state.cartServerLastTotalsSyncDate,
   getPaymentTotals: ({ cartServerToken, cartServerLastTotalsSyncDate, platformTotals }) => {
     if (!cartServerToken || !cartServerLastTotalsSyncDate || !platformTotals) return null
@@ -23,11 +24,13 @@ const getters: GetterTree<CartState, RootState> = {
   },
   isCartBusy: (state, getters) => getters.getIsAdding || getters.IS_CART_SYNCING || getters.isTotalsSettling || getters.IS_COUPON_PROCESSING,
   hasTotalsRefreshFailed: state => state.hasTotalsRefreshFailed,
-  hasPendingQuantityChange: (state) => state.cartItems.some((item) => {
+  hasPendingQuantityChange: (state) => Object.keys(state.pendingQuantities || {}).length > 0 || state.cartItems.some((item) => {
     const appliedItem = state.itemsAfterPlatformTotals?.[item.server_item_id]
 
     return !appliedItem || appliedItem.qty !== item.qty
   }),
+  getDisplayQuantity: (state) => (product: CartItem): number =>
+    state.pendingQuantities[getPendingQuantityKey(product)]?.qty ?? product.qty,
   hasPendingItemRemoval: (state) => {
     const cartItemIds = new Set(state.cartItems.map((item) => String(item.server_item_id)))
 
@@ -38,30 +41,33 @@ const getters: GetterTree<CartState, RootState> = {
     !getters.isCartBusy &&
     !getters.hasActiveConnection &&
     !getters.hasTotalsRefreshFailed &&
+    !state.isCartReadDue &&
+    !getters.isTotalsSyncRequired &&
     !getters.hasPendingQuantityChange &&
     !getters.hasPendingItemRemoval,
   getPendingCouponCode: state => state.pendingCouponCode,
   getShippingMethod: state => state.shipping,
   getPaymentMethod: state => state.payment,
-  getLastCartHash: state => state.cartItemsHash,
-  getCurrentCartHash: state => calcItemsHmac(state.cartItems, state.cartServerToken),
-  isCartHashChanged: (state, getters) => getters.getCurrentCartHash !== state.cartItemsHash,
-  isSyncRequired: (state, getters) => getters.isCartHashEmptyOrChanged || !state.cartServerLastSyncDate,
-  isTotalsSyncRequired: (state, getters) => getters.isCartHashEmptyOrChanged || !state.cartServerLastTotalsSyncDate,
-  isCartHashEmptyOrChanged: (state, getters) => !state.cartItemsHash || getters.isCartHashChanged,
+  isTotalsSyncRequired: state => state.isTotalsSyncRequired || !state.cartServerLastTotalsSyncDate,
   getCartItems: state => state.cartItems,
   isTotalsSyncEnabled: () => config.cart.synchronize_totals && onlineHelper.isOnline && !isServer,
   isCartConnected: state => !!state.cartServerToken,
-  isCartSyncEnabled: () => config.cart.synchronize && onlineHelper.isOnline && !isServer,
   getFirstShippingMethod: state => state.shipping instanceof Array ? state.shipping[0] : state.shipping,
   getFirstPaymentMethod: state => state.payment instanceof Array ? state.payment[0] : state.payment,
-  getTotals: ({ cartItems, platformTotalSegments }, getters) =>
-    (platformTotalSegments && onlineHelper.isOnline) ? platformTotalSegments : calculateTotals(getters.getFirstShippingMethod, getters.getFirstPaymentMethod, cartItems),
+  // Totals that no refresh of this tab has confirmed are only shown, while they describe the shown items.
+  getTotals: ({ cartItems, cartServerToken, platformTotalSegments, displayTotals }, getters) => {
+    if (onlineHelper.isOnline) {
+      if (platformTotalSegments) return platformTotalSegments
+      if (doTotalsMatchCart(displayTotals, cartServerToken, cartItems)) return displayTotals.platformTotalSegments
+    }
+
+    return calculateTotals(getters.getFirstShippingMethod, getters.getFirstPaymentMethod, cartItems)
+  },
   getItemsTotalQuantity: ({ cartItems }) => config.cart.minicartCountType === 'items' ? cartItems.length : sumBy(cartItems, p => p.qty),
   getCoupon: ({ platformTotals }): AppliedCoupon | false =>
     !platformTotals?.coupon_code ? false : { code: platformTotals.coupon_code, discount: platformTotals.discount_amount },
   isVirtualCart: ({ cartItems }) => cartItems.length ? cartItems.every((item) => item.extension_attributes?.is_virtual_item) : false,
-  canUpdateMethods: (state, getters) => getters.isCartSyncEnabled && getters.isCartConnected,
+  canUpdateMethods: (state, getters) => !isServer && onlineHelper.isOnline && getters.isCartConnected,
   canSyncTotals: (state, getters) => getters.isTotalsSyncEnabled && getters.isCartConnected,
   isCartEmpty: state => state.cartItems.length === 0,
   bypassCounter: state => state.connectBypassCount,
@@ -71,7 +77,7 @@ const getters: GetterTree<CartState, RootState> = {
   getIsMicroCartOpen: state => state.isMicrocartOpen,
   isLocalDataLoaded: state => state.isLocalDataLoaded,
   [IS_COUPON_INTERACTION_BLOCKED]: (state) => Boolean(
-    state.isAddingToCart || state.isCartSyncing || state.isCouponProcessing
+    state.isAddingToCart || state.isCartSyncing || state.isCouponProcessing || state.totalsSyncDepth > 0
   ),
   localizedCartItemPriceDictionary: (state, getters) => {
     const _cartItemPriceDictionary = getters.cartItemPriceDictionary;

@@ -365,9 +365,9 @@ export function useConstructor (config: ConstructorConfig) {
           }
         }
       };
-      const diffLog = await store.dispatch('cart/addItem', { productToAdd });
+      const addResult = await store.dispatch('cart/addItem', { productToAdd });
       // Local validation and the stock check reject the card with an error notification instead of throwing.
-      const rejections = (diffLog?.clientNotifications || []).filter((notification: { type: string }) => notification.type === 'error');
+      const rejections = (addResult?.clientNotifications || []).filter((notification: { type: string }) => notification.type === 'error');
 
       if (rejections.length) {
         await Promise.all(rejections.map((notification: { type: string }) => store.dispatch('notification/spawnNotification', notification)));
@@ -381,13 +381,10 @@ export function useConstructor (config: ConstructorConfig) {
 
       await router.push(localizedRoute({ name: 'detailed-cart' }));
     } catch (error) {
-      // The cart request already reported a server rejection.
-      if (error instanceof ServerError) {
-        return;
-      }
+      // A server rejection is already reported by the cart request with the same text, so it shows once.
       await store.dispatch('notification/spawnNotification', {
         type: 'danger',
-        message: translate('Unable to add the gift card. Please try again.'),
+        message: error instanceof ServerError ? error.message : translate('Unable to add the gift card. Please try again.'),
         action1: { label: translate('OK') }
       });
     } finally {

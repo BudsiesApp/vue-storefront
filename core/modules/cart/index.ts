@@ -32,12 +32,13 @@ export const CartModule: StorefrontModule = function ({ store, router }) {
     store.subscribe(localStorageSynchronization.setItems);
     store.subscribe(cartClearHandlerFactory(router));
 
+    document.addEventListener('visibilitychange', () => store.dispatch('cart/checkSharedCart'));
+
     const onCartNotFoundErrorHandler = () => {
       store.dispatch(
         'cart/clear',
         {
-          disconnect: true,
-          sync: false
+          disconnect: true
         }
       );
     };

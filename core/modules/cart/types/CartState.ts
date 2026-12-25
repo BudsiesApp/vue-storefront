@@ -10,8 +10,16 @@ export default interface CartState {
   pendingCouponCode: string | null,
   shipping: any,
   payment: any,
-  cartItemsHash: string,
-  cartServerLastSyncDate: number,
+  isTotalsSyncRequired: boolean,
+  // Totals of the current cart from storage or from another tab. They are only for display.
+  displayTotals: any,
+  // New quantities that the server has not confirmed yet, by line
+  pendingQuantities: Record<string, { qty: number }>,
+  // Counts the replacements of the cart, so late work of a previous cart can be recognized
+  cartGeneration: number,
+  // The cart must be read again, for example after a failed write. Blocks express payment.
+  isCartReadDue: boolean,
+  isTotalsItemsCorrected: boolean,
   cartServerLastTotalsSyncDate: number,
   cartItems: any[],
   connectBypassCount: number,

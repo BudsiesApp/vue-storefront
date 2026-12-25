@@ -70,6 +70,9 @@ const totalsActions = {
       }
       const { resultCode, result } = task;
 
+      // A cart read that started this refresh applies the totals to the lines that it loads
+      if (refresh.beforeApply && !(await refresh.beforeApply)) return
+
       if (isCartNotFoundError(task)) {
         if (isCartReplaced()) {
           Logger.info('Ignoring the cart-not-found response of a replaced cart.', 'cart')()
@@ -77,7 +80,7 @@ const totalsActions = {
           return
         }
 
-        return dispatch('clear', { disconnect: true, sync: false });
+        return dispatch('clear', { disconnect: true });
       }
 
       if (isOutdated()) {
@@ -116,6 +119,9 @@ const totalsActions = {
           EventBus.$emit('set-unique-payment-methods', uniqueBackendMethods)
         }
 
+        // Not awaited: it waits for the queue, which can be waiting for this refresh
+        dispatch('checkTotalsItems')
+
         return
       }
 
@@ -151,11 +157,20 @@ const totalsActions = {
       await dispatch('overrideServerTotals', { hasShippingInformation, addressInformation });
     }
   },
-  async syncTotals ({ commit, dispatch, getters, rootGetters, state }, payload: { forceServerSync: boolean, methodsData?: any } = { forceServerSync: false, methodsData: null }) {
-    const methodsData = payload ? payload.methodsData : null
+  async syncTotals ({ commit, dispatch, getters, rootGetters, state }, payload: {
+    forceServerSync?: boolean,
+    methodsData?: any,
+    // Set by a cart read, which starts the refresh before the lines are in the store
+    hasServerItems?: boolean,
+    beforeApply?: Promise<boolean>
+  } = {}) {
+    // The server rejects the requests for an empty cart
+    if (!payload.hasServerItems && !getters.getCartItems.length) return
+
+    const methodsData = payload.methodsData
     const isTotalsSyncNeeded = () => getters.canSyncTotals && (getters.isTotalsSyncRequired || payload.forceServerSync)
 
-    let refresh: { id: number, cartToken: string } | undefined
+    let refresh: { id: number, cartToken: string, beforeApply?: Promise<boolean> } | undefined
     const pullMethodsAndSyncTotals = async () => {
       await dispatch('pullMethods', { forceServerSync: payload.forceServerSync })
 
@@ -194,7 +209,7 @@ const totalsActions = {
     // Include the methods pull in the busy span, even before the totals request starts.
     if (isTotalsSyncNeeded()) {
       commit(types.START_TOTALS_REFRESH)
-      refresh = { id: state.totalsRefreshId, cartToken: getters.getCartToken }
+      refresh = { id: state.totalsRefreshId, cartToken: getters.getCartToken, beforeApply: payload.beforeApply }
       return holdTotalsSyncing(commit, async () => {
         try {
           return await pullMethodsAndSyncTotals()

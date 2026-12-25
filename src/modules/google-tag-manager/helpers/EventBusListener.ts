@@ -23,7 +23,6 @@ import ShippingDetails from 'core/modules/checkout/types/ShippingDetails';
 import { ORDER_ERROR_EVENT } from '@vue-storefront/core/modules/checkout';
 
 import { prepareCartItemData } from './prepare-cart-item-data.function';
-import { isAddToCartRejected } from './is-add-to-cart-rejected.function';
 import { prepareAddedCartItemData } from './prepare-added-cart-item-data.function';
 import { prepareProductItemData } from './prepare-product-item-data.function';
 import GoogleTagManagerEvents from '../types/GoogleTagManagerEvents';
@@ -238,13 +237,8 @@ export default class EventBusListener {
 
   private onAfterAddToCartHookHandler ({
     cartItem,
-    diffLog,
-    source
+    savedItem
   }: AfterAddToCartPayload) {
-    if (source === 'server-import' || isAddToCartRejected(diffLog)) {
-      return;
-    }
-
     const price: PriceHelper.ProductPrice = this.store.getters[GET_CART_ITEM_PRICE](cartItem);
 
     this.trackEcommerceEvent({
@@ -252,7 +246,7 @@ export default class EventBusListener {
       ecommerce: {
         currency: this.store.state.cart.platformTotals?.quote_currency_code || DEFAULT_CURRENCY_CODE,
         value: PriceHelper.getFinalPrice(price),
-        items: [prepareAddedCartItemData(cartItem, diffLog, this.store)]
+        items: [prepareAddedCartItemData(cartItem, savedItem, this.store)]
       }
     });
   }

@@ -90,7 +90,7 @@ export const actions: ActionTree<OrdersHistoryState, RootState> = {
       commit(SET_IS_REORDERING_ITEM, false);
     }
 
-    await dispatch('cart/pullServerCart', true, { root: true });
+    await dispatch('cart/pullServerCart', {}, { root: true });
   },
   async [FETCH_ORDER_DETAILS] (_, { orderId }: { orderId: string }): Promise<Order> {
     const url = processURLAddress(`${config.budsies.endpoint}/customers/me/orders/${orderId}?token={{token}}`);

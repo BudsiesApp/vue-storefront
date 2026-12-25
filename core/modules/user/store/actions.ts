@@ -328,9 +328,8 @@ const actions: ActionTree<UserState, RootState> = {
     ]);
 
     EventBus.$emit('user-after-logout')
-    // clear cart without sync, because after logout we don't want to clear cart on backend
-    // user should have items when he comes back
-    await dispatch('cart/clear', { sync: false }, { root: true })
+    // only the local cart is cleared, user should have items when he comes back
+    await dispatch('cart/clear', {}, { root: true })
 
     if (!silent) {
       await dispatch('notification/spawnNotification', {
