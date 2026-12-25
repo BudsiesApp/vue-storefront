@@ -31,7 +31,8 @@ describe('Cart mutations', () => {
         cartItems: [
           {
             qty: 123,
-            sku: 'foo'
+            sku: 'foo',
+            isModified: true
           }
         ]
       }
@@ -39,7 +40,7 @@ describe('Cart mutations', () => {
 
       wrapper(cartMutations)
 
-      expect(EventBus.$emit).toBeCalledWith('cart-before-add', { product })
+      expect(EventBus.$emit).toBeCalledWith('cart-before-add', { product: { ...product, isModified: true } })
       expect(stateMock).toEqual(expectedState)
     })
 
@@ -54,7 +55,8 @@ describe('Cart mutations', () => {
         cartItems: [
           {
             qty: 1,
-            sku: 'foo'
+            sku: 'foo',
+            isModified: true
           }
         ]
       }
@@ -62,7 +64,7 @@ describe('Cart mutations', () => {
 
       wrapper(cartMutations)
 
-      expect(EventBus.$emit).toBeCalledWith('cart-before-add', { product: { ...product, qty: 1 } })
+      expect(EventBus.$emit).toBeCalledWith('cart-before-add', { product: { ...product, qty: 1, isModified: true } })
       expect(stateMock).toEqual(expectedState)
     })
 
@@ -83,7 +85,8 @@ describe('Cart mutations', () => {
         cartItems: [
           {
             qty: 20,
-            sku: 'foo'
+            sku: 'foo',
+            isModified: true
           }
         ]
       }
@@ -110,7 +113,8 @@ describe('Cart mutations', () => {
         cartItems: [
           {
             qty: 11,
-            sku: 'foo'
+            sku: 'foo',
+            isModified: true
           }
         ]
       }
@@ -298,7 +302,8 @@ describe('Cart mutations', () => {
         cartItems: [
           {
             qty: 20,
-            sku: 'foo'
+            sku: 'foo',
+            isModified: true
           }
         ]
       }

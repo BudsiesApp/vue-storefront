@@ -46,7 +46,7 @@ const itemActions = {
     commit(types.CART_ADDING_ITEM, { isAdding: true })
     try {
       const { cartItem } = cartHooksExecutors.beforeAddToCart({ cartItem: productToAdd })
-      const result = await dispatch('addItems', { productsToAdd: prepareProductsToAdd(cartItem), forceServerSilence })
+      const result = await dispatch('addItems', { productsToAdd: prepareProductsToAdd(cartItem), forceServerSilence, source })
       cartHooksExecutors.afterAddToCart({
         diffLog: result,
         cartItem: cartItem,
@@ -66,7 +66,9 @@ const itemActions = {
 
     return dispatch('stock/queueCheck', { product, qty }, { root: true })
   },
-  async addItems ({ commit, dispatch, getters }, { productsToAdd, forceServerSilence = false }) {
+  async addItems ({ commit, dispatch, getters }, { productsToAdd, forceServerSilence = false, source }: {
+    productsToAdd: CartItem[], forceServerSilence?: boolean, source?: AfterAddToCartPayload['source']
+  }) {
     let productIndex = 0
     const wasCartConnected = getters.isCartConnected
     let hasAddedProduct = false
@@ -87,7 +89,8 @@ const itemActions = {
 
         if (status === 'ok' || status === 'volatile') {
           commit(types.CART_ADD_ITEM, {
-            product: { ...product, onlineStockCheckid: onlineCheckTaskId }
+            product: { ...product, onlineStockCheckid: onlineCheckTaskId },
+            source
           })
           hasAddedProduct = true
         }
@@ -142,10 +145,10 @@ const itemActions = {
     cartHooksExecutors.afterRemoveFromCart({ diffLog, cartItem });
     return diffLog
   },
-  async updateClientAndServerItem ({ dispatch }, { product, forceClientState = false, forceUpdateServerItem = false, waitForTotalsUpdate = false }) {
-    await dispatch('updateItem', { product });
+  async editItem ({ dispatch }, { product, forceClientState = false, waitForTotalsUpdate = false }) {
+    await dispatch('updateItem', { product: { ...product, isModified: true } });
 
-    const diffLog = await dispatch('sync', { forceClientState, forceUpdateServerItem, waitForTotalsUpdate });
+    const diffLog = await dispatch('sync', { forceClientState, waitForTotalsUpdate });
     throwServerErrorFromDiffLog(diffLog);
   }
 }

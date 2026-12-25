@@ -605,7 +605,6 @@
     },
     "serverMergeByDefault": true,
     "serverSyncCanRemoveLocalItems": false,
-    "serverSyncCanModifyLocalItems": true,
     "synchronize": true,
     "synchronize_totals": true,
     "setCustomProductOptions": true,

@@ -15,18 +15,24 @@ const mutations: MutationTree<CartState> = {
    * Add product to cart
    * @param {Object} product data format for products is described in /doc/ElasticSearch data formats.md
    */
-  [types.CART_ADD_ITEM] (state, { product }) {
+  [types.CART_ADD_ITEM] (state, { product, source }) {
     const record = state.cartItems.find(p => productsEquals(p, product))
     if (!record) {
       let item = {
         ...product,
         qty: parseInt(product.qty ? product.qty : 1)
       }
+      if (source !== 'server-import') {
+        item.isModified = true
+      }
       EventBus.$emit('cart-before-add', { product: item })
       state.cartItems.push(item)
     } else {
       EventBus.$emit('cart-before-update', { product: record })
       record.qty += parseInt((product.qty ? product.qty : 1))
+      if (source !== 'server-import') {
+        Vue.set(record, 'isModified', true)
+      }
     }
   },
   [types.CART_SET_ITEMS_HASH] (state, hash = null) {
@@ -62,6 +68,7 @@ const mutations: MutationTree<CartState> = {
     if (record) {
       EventBus.$emit('cart-before-update', { product: record })
       record.qty = parseInt(qty)
+      Vue.set(record, 'isModified', true)
       EventBus.$emit('cart-after-update', { product: record })
     }
   },

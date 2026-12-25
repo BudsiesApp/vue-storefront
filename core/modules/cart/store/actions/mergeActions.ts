@@ -53,6 +53,16 @@ async function loadClientItemsProducts (clientItems: CartItem[], dispatch) {
   )
 }
 
+// An item that cannot be compared is reported by the merge of that item and must not stop the others
+function isSameProduct (serverItem, clientItem: CartItem): boolean {
+  try {
+    return productsEquals(serverItem, clientItem)
+  } catch (e) {
+    Logger.debug('Problem matching item', 'cart', clientItem)()
+    return false
+  }
+}
+
 const mergeActions = {
   async updateClientItem ({ dispatch }, { clientItem, serverItem }) {
     const cartItem = clientItem === null ? await dispatch('getItem', serverItem) : clientItem
@@ -94,7 +104,7 @@ const mergeActions = {
       result
     }: {
       clientItem: CartItem,
-      serverItem: ServerItem | undefined,
+      serverItem: Pick<CartItem, 'qty'> | undefined,
       diffLog: DiffLog,
       resultCode: number,
       result: any
@@ -118,7 +128,7 @@ const mergeActions = {
     }
 
     if (!wasUpdatedSuccessfully && (clientItem.server_item_id || clientItem.item_id)) {
-      await dispatch('restoreQuantity', { product: clientItem })
+      await dispatch('restoreQuantity', { product: clientItem, serverQty: serverItem?.qty })
       return diffLog
     }
 
@@ -169,11 +179,13 @@ const mergeActions = {
           result: undefined
         }
       )
+    } finally {
+      await dispatch('updateItem', { product: { ...clientItem, isModified: false } })
     }
 
     return diffLog
   },
-  async synchronizeServerItem ({ commit, dispatch }, { serverItem, clientItem, forceClientState, dryRun, mergeQty, forceUpdateServerItem }) {
+  async synchronizeServerItem ({ commit, dispatch }, { serverItem, clientItem, forceClientState, dryRun, mergeQty }) {
     const diffLog = createDiffLog()
 
     if (!serverItem) {
@@ -181,7 +193,8 @@ const mergeActions = {
       diffLog.pushServerParty({ sku: clientItem.sku, status: 'no-item' })
 
       if (dryRun) return diffLog
-      if (forceClientState || !config.cart.serverSyncCanRemoveLocalItems) {
+      const isRemovedFromServer = !clientItem.isModified && Boolean(clientItem.server_item_id || clientItem.item_id)
+      if (!isRemovedFromServer && (forceClientState || !config.cart.serverSyncCanRemoveLocalItems)) {
         const updateServerItemDiffLog = await dispatch('updateServerItem', { clientItem, serverItem, updateIds: false })
         return diffLog.merge(updateServerItemDiffLog)
       }
@@ -190,30 +203,30 @@ const mergeActions = {
       return diffLog
     }
 
-    if (serverItem.qty !== clientItem.qty || mergeQty) {
+    const isWrongQty = serverItem.qty !== clientItem.qty || mergeQty
+
+    if (isWrongQty) {
       Logger.log('Wrong qty for ' + clientItem.sku, clientItem.qty, serverItem.qty)()
       diffLog.pushServerParty({ sku: clientItem.sku, status: 'wrong-qty', 'client-qty': clientItem.qty, 'server-qty': serverItem.qty })
-      if (dryRun) return diffLog
-      if (forceClientState || !config.cart.serverSyncCanModifyLocalItems) {
-        const updateServerItemDiffLog = await dispatch('updateServerItem', { clientItem, serverItem, updateIds: true, mergeQty })
-
-        return diffLog.merge(updateServerItemDiffLog)
-      }
-
-      await dispatch('updateItem', { product: serverItem })
     }
 
-    if (forceUpdateServerItem) {
+    if (dryRun) return diffLog
+
+    if (clientItem.isModified) {
       const updateServerItemDiffLog = await dispatch('updateServerItem', { clientItem, serverItem, updateIds: true, mergeQty })
 
       return diffLog.merge(updateServerItemDiffLog)
     }
 
+    if (isWrongQty) {
+      await dispatch('updateItem', { product: { ...clientItem, qty: serverItem.qty } })
+    }
+
     return diffLog
   },
-  async mergeClientItem ({ dispatch }, { clientItem, serverItems, forceClientState, dryRun, mergeQty, forceUpdateServerItem }) {
+  async mergeClientItem ({ dispatch }, { clientItem, serverItems, forceClientState, dryRun, mergeQty }) {
     const serverItem = serverItems.find(itm => productsEquals(itm, clientItem))
-    const diffLog = await dispatch('synchronizeServerItem', { serverItem, clientItem, forceClientState, dryRun, mergeQty, forceUpdateServerItem })
+    const diffLog = await dispatch('synchronizeServerItem', { serverItem, clientItem, forceClientState, dryRun, mergeQty })
 
     if (!diffLog.isEmpty()) return diffLog
 
@@ -232,12 +245,12 @@ const mergeActions = {
 
     return diffLog
   },
-  async mergeClientItems ({ dispatch }, { clientItems, serverItems, forceClientState, dryRun, mergeQty, forceUpdateServerItem }) {
+  async mergeClientItems ({ dispatch }, { clientItems, serverItems, forceClientState, dryRun, mergeQty }) {
     const diffLog = createDiffLog()
 
     for (const clientItem of clientItems) {
       try {
-        const mergeClientItemDiffLog = await dispatch('mergeClientItem', { clientItem, serverItems, forceClientState, dryRun, mergeQty, forceUpdateServerItem })
+        const mergeClientItemDiffLog = await dispatch('mergeClientItem', { clientItem, serverItems, forceClientState, dryRun, mergeQty })
         diffLog.merge(mergeClientItemDiffLog)
 
         if (diffLog.hasNotFoundServerResponse()) {
@@ -250,12 +263,12 @@ const mergeActions = {
 
     return diffLog
   },
-  async mergeServerItem ({ dispatch, getters }, { clientItems, serverItem, forceClientState, dryRun, forceUpdateServerItem }) {
+  async mergeServerItem ({ dispatch, getters }, { clientItems, serverItem, forceClientState, dryRun }) {
     const diffLog = createDiffLog()
     let clientItem: CartItem | undefined = clientItems.find(itm => productsEquals(itm, serverItem))
 
     if (clientItem) {
-      if (!forceClientState && !forceUpdateServerItem) {
+      if (!forceClientState) {
         await dispatch('updateClientItem', { clientItem, serverItem });
         return diffLog;
       }
@@ -302,13 +315,13 @@ const mergeActions = {
 
     return diffLog
   },
-  async mergeServerItems ({ dispatch }, { serverItems, clientItems, forceClientState, dryRun, forceUpdateServerItem }) {
+  async mergeServerItems ({ dispatch }, { serverItems, clientItems, forceClientState, dryRun }) {
     const diffLog = createDiffLog()
     const definedServerItems = serverItems.filter(serverItem => serverItem)
 
     for (const serverItem of definedServerItems) {
       try {
-        const mergeServerItemDiffLog = await dispatch('mergeServerItem', { clientItems, serverItem, forceClientState, dryRun, forceUpdateServerItem })
+        const mergeServerItemDiffLog = await dispatch('mergeServerItem', { clientItems, serverItem, forceClientState, dryRun })
         diffLog.merge(mergeServerItemDiffLog)
       } catch (e) {
         Logger.debug('Problem syncing serverItem', 'cart', serverItem)()
@@ -337,7 +350,7 @@ const mergeActions = {
       await dispatch('updateClientItemProductData', clientItem);
     }
   },
-  async merge ({ commit, getters, dispatch }, { serverItems, clientItems, dryRun = false, forceClientState = false, mergeQty = false, forceUpdateServerItem = false, waitForTotalsUpdate = true, skipTotalsUpdate = false }) {
+  async merge ({ commit, getters, dispatch }, { serverItems, clientItems, dryRun = false, forceClientState = false, mergeQty = false, waitForTotalsUpdate = true, skipTotalsUpdate = false }) {
     const hookResult = cartHooksExecutors.beforeSync({ clientItems, serverItems })
 
     const diffLog = createDiffLog()
@@ -346,9 +359,12 @@ const mergeActions = {
       serverItems: hookResult.serverItems,
       forceClientState,
       dryRun,
-      mergeQty,
-      forceUpdateServerItem
+      mergeQty
     }
+    // The server cart was read before the changes are sent, so its copies of the modified items are outdated.
+    const outdatedServerItems = new Set(mergeParameters.clientItems
+      .filter(clientItem => clientItem.isModified)
+      .map(clientItem => mergeParameters.serverItems.find(serverItem => isSameProduct(serverItem, clientItem))))
     const mergeClientItemsDiffLog = await dispatch('mergeClientItems', mergeParameters)
 
     if (mergeClientItemsDiffLog.hasNotFoundServerResponse()) {
@@ -363,7 +379,10 @@ const mergeActions = {
       return mergeClientItemsDiffLog;
     }
 
-    const mergeServerItemsDiffLog = await dispatch('mergeServerItems', mergeParameters)
+    const mergeServerItemsDiffLog = await dispatch('mergeServerItems', {
+      ...mergeParameters,
+      serverItems: mergeParameters.serverItems.filter(serverItem => !outdatedServerItems.has(serverItem))
+    })
 
     const updatePromises = Promise.all([
       dispatch('updateTotalsAfterMerge', { dryRun, skipTotalsUpdate }),

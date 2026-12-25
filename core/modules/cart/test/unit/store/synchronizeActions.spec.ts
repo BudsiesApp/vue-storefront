@@ -140,7 +140,6 @@ describe('Cart synchronizeActions', () => {
       forceClientState: false,
       serverItems: [],
       mergeQty: false,
-      forceUpdateServerItem: false,
       waitForTotalsUpdate: true,
       skipTotalsUpdate: false
     })
