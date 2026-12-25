@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Limit cart update requests to items the shopper added or changed while preserving the existing synchronization flow.
+Send one server-confirmed cart write for each line the shopper chose to add, change or remove, and replace the cart from the server with reads that write nothing back.
 
 ## Requirements
 
