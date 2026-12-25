@@ -1,76 +1,32 @@
 # Spec Delta
 
-## MODIFIED Requirements
+## REMOVED Requirements
 
 ### Requirement: Public browser coupon activation API
-The storefront SHALL expose `window.budsies.applyCoupon(couponCode: string)` after client initialization. The method SHALL augment the existing `window.budsies` namespace, trim leading and trailing whitespace from the supplied code, reuse the existing cart coupon mechanics, and resolve an object with exactly one of the statuses `applied`, `saved`, `already-applied`, `conflict`, or `rejected`. It SHALL NOT be exposed or invoke coupon behavior during SSR or Storyblok preview mode.
+**Reason**: The previous contract prescribed how overlapping item requests and reconnects were serialized inside coupon activation.
+**Migration**: Keep the same public method and outcomes. Evaluate the cart after active work settles.
 
-#### Scenario: External integration applies a valid coupon
-- **WHEN** an external browser integration calls `window.budsies.applyCoupon` with a valid code and a usable cart without an active coupon
-- **THEN** the system MUST use the existing Magento coupon application and cart totals synchronization flow
-- **THEN** the Promise MUST resolve with status `applied` only after that existing flow succeeds
+## ADDED Requirements
 
-#### Scenario: External integration requests a coupon before a usable cart exists
-- **WHEN** an external browser integration requests a non-empty code before the cart has a usable server cart
-- **THEN** the system MUST use the existing pending-coupon persistence behavior without sending a Magento coupon request
-- **THEN** the Promise MUST resolve with status `saved`
-- **THEN** the customer MUST receive the existing localized feedback that the coupon was saved for automatic application rather than applied
+### Requirement: Browser coupon activation waits for the current cart
+After client initialization, the storefront SHALL add `applyCoupon(couponCode: string)` to the existing `window.budsies` namespace outside Storyblok preview. It SHALL trim the code, wait for session startup and active cart work, then resolve a single `status` using the resulting cart. SSR and preview SHALL cause no coupon changes.
 
-#### Scenario: External integration requests the active coupon
-- **WHEN** an external browser integration requests the same code that is already active on the cart
-- **THEN** the system MUST NOT issue a Magento replacement request
-- **THEN** the Promise MUST resolve with status `already-applied`
+#### Scenario: Cart work is still in progress
+- **WHEN** a request arrives during connection, an item change, a pull, coupon processing or a totals refresh
+- **THEN** the API waits for that work to settle before deciding whether to save or apply the code
 
-#### Scenario: External integration requests a different active coupon
-- **WHEN** an external browser integration requests a code that differs from the active cart coupon
-- **THEN** the system MUST preserve the active coupon and MUST NOT issue a Magento replacement request
-- **THEN** the customer MUST receive the existing localized active-coupon error feedback
-- **THEN** the Promise MUST resolve with status `conflict`
+#### Scenario: The cart has no items or no server ID
+- **WHEN** a nonempty code arrives
+- **THEN** the API persists it without calling Magento, returns `saved` and tells the shopper it will apply automatically
 
-#### Scenario: External integration requests a coupon during Cart synchronization
-- **WHEN** an external browser integration requests a coupon while cart changes, reads or their refresh are pending
-- **THEN** the system MUST wait for queued operations and the relevant refresh before evaluating the current cart
-- **AND** only a successful current-cart refresh can establish whether a coupon is active; stored display totals cannot authorize a replacement
+#### Scenario: The cart has an active coupon
+- **WHEN** the requested code matches or differs from the active code
+- **THEN** the API preserves the coupon without a replacement request and returns `already-applied` for a match or `conflict` with the existing localized error for a different code
 
-#### Scenario: Cart synchronization requests overlap
-- **WHEN** a confirmed add or a page-load cart read leaves a nonempty cart with a saved coupon
-- **THEN** the system MUST wait for the first successful refresh and preserve any coupon already active on the server
-- **AND** if none is active it attempts the pending coupon once, clears it on success and refreshes again before later queued changes proceed
+#### Scenario: Magento accepts the code
+- **WHEN** a populated, connected cart has no coupon and the request succeeds
+- **THEN** the API returns `applied` after the existing coupon and totals flow
 
-#### Scenario: A cart change makes a saved coupon eligible
-- **WHEN** a shopper edits an item, removes a line or changes a quantity while a coupon is pending
-- **THEN** the storefront leaves the code pending until the next confirmed add, page-load cart read or checkout entry
-
-#### Scenario: An add with a pending coupon is confirmed by a read
-- **WHEN** a lost add response is verified by reading the current cart with a pending coupon
-- **THEN** the read's refresh supplies the coupon decision for the add, without a second initial refresh or duplicate application
-- **AND** the add waits for the usual coupon processing and any resulting refresh
-
-#### Scenario: Active synchronization reconnects the Cart
-- **WHEN** cart work waiting for totals discovers a missing cart
-- **THEN** the operation releases the queue so reconnect can finish and coupon decisions use the resulting cart
-
-#### Scenario: Coupon controls during a totals refresh
-- **WHEN** a totals refresh is running, including one that follows a quantity change or a removal
-- **THEN** the coupon apply and remove controls stay unavailable until it ends
-
-#### Scenario: Saved coupon at checkout entry
-- **WHEN** the shopper enters checkout with a saved coupon
-- **THEN** checkout awaits any outstanding quantity writes, handles the coupon using confirmed information and refreshes the nonempty cart
-- **AND** it waits for a running totals refresh to end before applying the coupon
-- **AND** it cannot replace an existing coupon on the strength of the display cache
-
-#### Scenario: External integration requests a coupon during session startup
-- **WHEN** an external browser integration requests a coupon before the user session has started
-- **THEN** the system MUST wait for user session startup before evaluating Cart state
-- **THEN** the system MUST apply, save, preserve, or reject the coupon according to the initialized Cart state
-
-#### Scenario: External integration requests an invalid or unavailable coupon
-- **WHEN** an external browser integration submits an empty or whitespace-only code, reaches the existing cart-operation guard after queued work completes, lacks confirmed coupon state for a populated cart after refresh failure, or Magento rejects the code
-- **THEN** the system MUST NOT report the coupon as applied or saved after a usable cart exists
-- **THEN** the Promise MUST resolve with status `rejected`
-
-#### Scenario: Coupon activation is requested in Storyblok preview
-- **WHEN** a browser API or URL coupon request is handled in Storyblok preview mode
-- **THEN** the system MUST NOT persist a pending coupon, call Magento, or otherwise mutate cart state
-- **THEN** a browser API request MUST resolve with status `rejected`
+#### Scenario: The code cannot be applied
+- **WHEN** the code is blank, preview is active, cart interaction is blocked at activation or Magento rejects the code
+- **THEN** the API returns `rejected` without reporting a saved or applied coupon

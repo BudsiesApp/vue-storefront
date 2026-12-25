@@ -2,34 +2,31 @@
 
 ## Why
 
-The storefront writes the differences between a tab's cart and Magento's cart. A stale tab can delete a line added elsewhere, a missing item can disconnect the whole cart, and one rejected line can make a different add look unsuccessful.
+Comparing a stale browser cart with Magento can turn one shopper action into changes to unrelated lines. Magento already returns the saved line, so the storefront can update just that line.
 
 ## What Changes
 
-- Send one write for the chosen line. For any add without a usable answer, await the single recovery pull. A matching line with at least the previous quantity plus the added units confirms success. Otherwise show the connection error. Each click is independent.
-- Report other failures immediately. A change to a replaced cart shows “Your cart is no longer available. Please add your items again.” and leaves the new cart untouched.
-- Show matching cached items and totals during startup. Load missing catalog details before publishing new lines. Preserve the guest cart when only a line is missing.
-- Keep waiting quantities separate from confirmed items. Checkout awaits outstanding quantity writes before refreshing totals. Express payment stays blocked while a cart read or totals refresh is due.
-- Share changes across tabs. Confirm changed lines when visible. Matching live totals can update payment and analytics after local refresh success. Skip redundant refreshes.
-- Apply saved coupons after an add, after a page-load cart read and at checkout entry. Keep the existing refresh endpoints, payment checks, guest-to-customer merge and promotions. Report only confirmed item actions to analytics.
-- **BREAKING** Remove the local/server merge, dirty flags, cart hash, `cart/sync` and related APIs. Replace `DiffLog` with a single write result and reject failed writes with `ServerError`, including removals.
+- **BREAKING** Replace `cart/sync`, item marks, the cart hash and `DiffLog` with direct item actions and read-only pulls.
+- Apply each confirmed change locally and refresh totals. Keep waiting quantities separate until Magento answers.
+- Restore the stored cart on startup, share changes through the existing storage listener and recover from a lost response with one pull.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `cart-browser-tabs`: Share cart data, confirm it when visible and discard stale reads.
+- `cart-browser-tabs`: Share confirmed cart data while keeping pending quantities in the originating tab.
 
 ### Modified Capabilities
 
-- `address-form-error-handling`: Use the cart connection message for unreadable option responses while preserving Tax ID handling.
-- `cart-item-synchronization`: Serialize direct requests, apply confirmed lines, flush waiting quantities and refresh totals.
-- `cart-synchronization-recovery`: Restore the local copy, replace it from Magento, verify uncertain adds and recover from failed requests.
-- `cart-item-pricing`: Keep first-load and checkout pricing current after removing client precedence.
-- `checkout-payment-readiness`: Distinguish cached display amounts, unsent quantities and current payment totals.
-- `coupon-activation`: Wait for queued cart work and use confirmed coupon state.
-- `ecommerce-data-layer`: Report each confirmed add once, including one verified by a cart read, and use only successful business refreshes for cart and checkout totals.
+- `cart-item-synchronization`: Update individual lines and send waiting quantities in sequence.
+- `cart-synchronization-recovery`: Load server lines with product data and distinguish rejection, a missing cart and a lost response.
+- `cart-item-pricing`: Refresh prices on checkout entry after quantity changes.
+- `checkout-payment-readiness`: Keep express payment blocked until current amounts are confirmed.
+- `coupon-activation`, `cart-line-coupon-offers`, `storyblok-coupon-offers`: Coordinate coupon requests with cart changes and totals.
+- `order-history-item-reorder-feedback`: Disable Re-order during cart updates and waiting quantities.
+- `address-form-error-handling`: Use the cart error message for unreadable option responses.
+- `ecommerce-data-layer`: Report confirmed actions and wait for cart and checkout work to settle.
 
 ## Impact
 
-This affects the app's cart, checkout, reconnect call, gift card constructor, coupon, promotion and GTM integrations. Ship with the matching `i-30621-get-rid-of-cart-sync` Capybara change. The shared app serves Petsies, Budsies and Waggables and also builds with Budsies Education. Stuffed Animal Pros has a separate app and theme integration. Existing Magento, VSF API, TaskQueue and Braintree interfaces suffice.
+Release the app and matching Capybara change together. Magento, the VSF API and payment integrations keep their existing interfaces.

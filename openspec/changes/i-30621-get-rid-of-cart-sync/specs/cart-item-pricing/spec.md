@@ -4,7 +4,7 @@
 
 ### Requirement: Cart item prices follow server price rule changes on the first load
 
-When a cart price rule that affects a cart item is enabled or disabled on the server, the storefront SHALL show the cart item's recalculated price once the first cart totals recalculation of the page load completes, without requiring an additional page load. This SHALL also apply on checkout entry after submitting waiting quantities. Until that recalculation completes, the storefront MAY show the previously stored item price.
+The first totals refresh on page load or checkout entry SHALL show the effect of enabling or disabling a cart price rule. Until then the storefront MAY show stored prices.
 
 #### Scenario: Rule enabled before a page load
 - **WHEN** a cart price rule that discounts a cart item by 10% is enabled and the customer opens the cart page once
@@ -16,5 +16,5 @@ When a cart price rule that affects a cart item is enabled or disabled on the se
 - **THEN** after the cart totals are recalculated, the cart item shows its price without that discount
 
 #### Scenario: Checkout entry with changed pricing
-- **WHEN** the item pricing changed on the server and the customer enters checkout
+- **WHEN** pricing has changed and the customer enters checkout with a waiting quantity
 - **THEN** after the cart totals are recalculated, the checkout shows the recalculated item prices
