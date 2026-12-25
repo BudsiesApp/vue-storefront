@@ -31,7 +31,7 @@ When a customer clears every upgrade in the shared "Upgrade Your Plush" form and
 
 ### Requirement: Submission availability distinguishes removal from an empty addition
 
-The form SHALL permit submission when either an alteration cart item already exists for the plushie or at least one upgrade is selected, subject to submission-in-progress disabling. Without an existing item or a selected upgrade, "Add to Cart" SHALL be disabled and submitting the form SHALL NOT send a cart request. Synthetic Standard SHALL NOT enable an empty addition.
+The form SHALL permit submission when either an alteration cart item already exists for the plushie or at least one upgrade is selected, subject to submission-in-progress disabling. The form SHALL NOT permit submission while any cart synchronization is in progress, including one started by another alteration form. Without an existing item or a selected upgrade, "Add to Cart" SHALL be disabled and submitting the form SHALL NOT send a cart request. Synthetic Standard SHALL NOT enable an empty addition.
 
 #### Scenario: No item and no upgrade
 - **WHEN** no alteration item exists for the plushie and no upgrade is selected, including when only synthetic Standard is selected
@@ -41,6 +41,11 @@ The form SHALL permit submission when either an alteration cart item already exi
 - **WHEN** removal completes and the form still has no selected upgrades
 - **THEN** the button reads "Add to Cart" and is disabled
 - **AND** selecting an available upgrade enables the normal add flow again
+
+#### Scenario: Another form is synchronizing the cart
+- **WHEN** a submission from one alteration form is still synchronizing the cart and the customer tries to submit the form of another plushie
+- **THEN** the other form's button is disabled and submitting it sends no cart request
+- **AND** the button becomes available again after the synchronization completes
 
 ### Requirement: Removal feedback is distinct from add or update success
 
