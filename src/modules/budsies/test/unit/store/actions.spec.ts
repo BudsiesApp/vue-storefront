@@ -6,6 +6,8 @@ import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import { reportAddressApiFailure } from 'src/modules/shared';
 
 import { actions } from '../../../store/actions';
+import getters from '../../../store/getters';
+import { mutations } from '../../../store/mutations';
 
 jest.mock('config', () => ({
   budsies: {
@@ -166,3 +168,28 @@ describe('createPlushieReminder', () => {
   });
 });
 
+describe('rush options', () => {
+  it('shares a failed request with its callers and lets a later caller load the options', async () => {
+    const state: any = { productRushAddons: {}, isRushAddonsLoaded: false, rushAddonsLoadingPromise: undefined };
+    const context = {
+      state,
+      commit: (type: string, payload: unknown) => (mutations as any)[type](state, payload),
+      getters: { get extraPhotoAddonsLoadingPromise () { return (getters as any).extraPhotoAddonsLoadingPromise(state); } }
+    };
+    const load = () => (actions as any).loadProductsRushAddons(context, { productSku: 'forevers' });
+    (TaskQueue.execute as jest.Mock).mockReset().mockRejectedValueOnce(new Error('rush failed'));
+
+    const results = await Promise.allSettled([load(), load()]);
+
+    expect(results.map(({ status }) => status)).toEqual(['rejected', 'rejected']);
+    expect(TaskQueue.execute).toHaveBeenCalledTimes(1);
+    expect(state.isRushAddonsLoaded).toBe(false);
+
+    (TaskQueue.execute as jest.Mock).mockResolvedValue({ result: {} });
+    await Promise.all([load(), load()]);
+    await load();
+
+    expect(TaskQueue.execute).toHaveBeenCalledTimes(2);
+    expect(state.isRushAddonsLoaded).toBe(true);
+  });
+});

@@ -50,6 +50,7 @@ it.each(['guest merge', 'empty-cache login', 'reorder'])('applies one methods/to
       namespaced: true,
       state: {
         cartItems: flow === 'empty-cache login' ? [] : [{ sku: 'old', qty: 1 }],
+        failedImportItemIds: [],
         cartServerToken: flow === 'empty-cache login' ? null : 'old-quote', cartItemsHash: null,
         cartServerLastTotalsSyncDate: 1, platformTotals: { base_grand_total: 20 },
         syncPromise: null, connectionPromises: [], totalsSyncDepth: 0, totalsRefreshId: 0

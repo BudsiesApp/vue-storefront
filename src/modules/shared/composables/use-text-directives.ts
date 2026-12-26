@@ -1,4 +1,6 @@
 import { useStore } from '@vue-storefront/core/application-services';
+import { isServer } from '@vue-storefront/core/helpers';
+import { Logger } from '@vue-storefront/core/lib/logger';
 import { computed, ref } from 'vue';
 import { SearchQuery } from 'storefront-query-builder'
 
@@ -67,6 +69,7 @@ export function useTextDirectives (
 ) {
   const applicationStore = useStore();
   const isDirectivesProcessing = ref<boolean>(false);
+  let lastProcessingId = 0;
 
   const productBySkuDictionary = computed<Record<string, Product>>(() => {
     return applicationStore.getters['product/getProductBySkuDictionary'];
@@ -215,13 +218,21 @@ export function useTextDirectives (
     let searchQuery = new SearchQuery();
     searchQuery = searchQuery.applyFilter({ key: 'sku', value: { 'in': productsSkus } })
 
-    await applicationStore.dispatch(
-      'product/findProducts',
-      {
-        query: searchQuery,
-        size: productsSkus.length
+    try {
+      await applicationStore.dispatch(
+        'product/findProducts',
+        {
+          query: searchQuery,
+          size: productsSkus.length
+        }
+      )
+    } catch (error) {
+      if (isServer) {
+        throw error;
       }
-    )
+
+      Logger.error(error, 'text-directives')();
+    }
   }
 
   function loadDirectivesRelatedData (directives: Directive[]): void | Promise<any[]> {
@@ -255,7 +266,14 @@ export function useTextDirectives (
     return Promise.all(promises);
   }
 
+  function isPartAvailable (part: TextPart): boolean {
+    return typeof part === 'string' ||
+      !isProductDependentDirective(part) ||
+      !!productBySkuDictionary.value[part.productSku];
+  }
+
   async function processDirectivesInText (text: string): Promise<void> {
+    const processingId = ++lastProcessingId;
     isDirectivesProcessing.value = true;
 
     try {
@@ -268,9 +286,15 @@ export function useTextDirectives (
         await promise;
       }
 
-      processTextPartsFunction(parts);
+      if (processingId !== lastProcessingId) {
+        return;
+      }
+
+      processTextPartsFunction(isServer ? parts : parts.filter(isPartAvailable));
     } finally {
-      isDirectivesProcessing.value = false;
+      if (processingId === lastProcessingId) {
+        isDirectivesProcessing.value = false;
+      }
     }
   }
 

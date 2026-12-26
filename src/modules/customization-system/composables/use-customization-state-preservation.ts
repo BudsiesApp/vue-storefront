@@ -167,7 +167,19 @@ export function useCustomizationStatePreservation (
     }
 
     if (beforeCustomizationStateMerge) {
-      const isSuccess = await beforeCustomizationStateMerge(persistedData);
+      let isSuccess: boolean;
+
+      try {
+        isSuccess = await beforeCustomizationStateMerge(persistedData);
+      } catch (error) {
+        Logger.error(error, 'customization-state-preservation')();
+
+        if (!isStaleRestoration(currentRestorationId)) {
+          canUpdateState.value = true;
+        }
+
+        return;
+      }
 
       if (isStaleRestoration(currentRestorationId)) {
         return;

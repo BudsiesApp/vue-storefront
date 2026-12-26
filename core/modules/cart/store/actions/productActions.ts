@@ -22,19 +22,25 @@ const productActions = {
     return { sku: serverItem.sku }
   },
   async getProductVariant ({ dispatch }, { serverItem }) {
-    try {
-      const options = await dispatch('findProductOption', { serverItem })
-      const singleProduct = await dispatch('product/single', { options }, { root: true })
+    const options = await dispatch('findProductOption', { serverItem })
 
-      return {
-        ...singleProduct,
-        server_item_id: serverItem.item_id,
-        qty: serverItem.qty,
-        server_cart_id: serverItem.quote_id,
-        product_option: serverItem.product_option || singleProduct.product_option
-      }
-    } catch (e) {
+    if (!options) {
       return null
+    }
+
+    const singleProduct = await dispatch('product/single', { options }, { root: true })
+
+    if (!singleProduct && !serverItem.product_option) {
+      return null
+    }
+
+    return {
+      sku: serverItem.sku,
+      ...singleProduct,
+      server_item_id: serverItem.item_id,
+      qty: serverItem.qty,
+      server_cart_id: serverItem.quote_id,
+      product_option: serverItem.product_option || singleProduct.product_option
     }
   }
 }

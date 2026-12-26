@@ -7,7 +7,6 @@ import Product from '@vue-storefront/core/modules/catalog/types/Product';
 import { Order } from '@vue-storefront/core/modules/order/types/Order';
 import { currentStoreView } from '@vue-storefront/core/lib/multistore';
 import { cartHooks, type AfterAddToCartPayload } from '@vue-storefront/core/modules/cart/hooks';
-import { SearchQuery } from 'storefront-query-builder';
 import { Logger } from '@vue-storefront/core/lib/logger';
 
 import getCookieByName from 'src/modules/shared/helpers/get-cookie-by-name.function';
@@ -274,19 +273,6 @@ export default class EventBusListener {
     })
   }
 
-  private async loadProducts (productsSkus: string[]): Promise<void> {
-    let searchQuery = new SearchQuery();
-    searchQuery = searchQuery.applyFilter({ key: 'sku', value: { 'in': productsSkus } })
-
-    await this.store.dispatch(
-      'product/findProducts',
-      {
-        query: searchQuery,
-        size: productsSkus.length
-      }
-    )
-  }
-
   private sendBeginCheckoutEvent (isExpressCheckout = false): void {
     const platformTotals = isExpressCheckout || this.store.getters['cart/getLastTotalsSyncDate']
       ? this.store.state.cart.platformTotals : null;
@@ -449,19 +435,6 @@ export default class EventBusListener {
     const isNewCustomer = ordersHistory.length <= 1 || sessionOrderHashes <= 1;
     const storeView = currentStoreView();
     const storeName = storeView.name ? storeView.name : '';
-
-    const productsToLoadSkus: string[] = [];
-    const productBySkuDictionary = this.store.getters['product/getProductBySkuDictionary'];
-
-    for (const product of order.products) {
-      if (!productBySkuDictionary[product.sku]) {
-        productsToLoadSkus.push(product.sku);
-      }
-    }
-
-    if (productsToLoadSkus.length) {
-      await this.loadProducts(productsToLoadSkus);
-    }
 
     const data = {
       affiliation: storeName,

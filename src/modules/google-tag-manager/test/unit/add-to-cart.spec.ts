@@ -144,7 +144,7 @@ describe('add_to_cart through the cart addItem action', () => {
       canSyncTotals: true, isTotalsSyncRequired: true, getCartToken: 'quote', getCurrentCartHash: 'hash',
       isCartHashChanged: false
     };
-    const syncState = { syncPromise: null, isAdding: false };
+    const syncState = { syncPromise: null, isAdding: false, failedImportItemIds: [] };
     const commit = (type: string, payload: any = {}) => {
       const { product: addedProduct, isAdding } = payload;
       if (type === cartMutationTypes.CART_LOAD_CART_SERVER_TOKEN) getters.getCartToken = payload;

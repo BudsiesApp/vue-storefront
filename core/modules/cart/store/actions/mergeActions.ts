@@ -77,6 +77,11 @@ const mergeActions = {
   },
   async updateClientItemProductData ({ dispatch, rootGetters }, clientItem) {
     const product = rootGetters['product/getProductBySkuDictionary'][clientItem.sku];
+
+    if (!product) {
+      return clientItem;
+    }
+
     const clientItemWithProductData = updateClientItemProductData(clientItem, product);
 
     await dispatch('updateItem', { product: clientItemWithProductData })
@@ -250,11 +255,16 @@ const mergeActions = {
 
     return diffLog
   },
-  async mergeServerItem ({ dispatch, getters }, { clientItems, serverItem, forceClientState, dryRun, forceUpdateServerItem }) {
+  async mergeServerItem ({ commit, dispatch, getters, state }, { clientItems, serverItem, forceClientState, dryRun, forceUpdateServerItem }) {
     const diffLog = createDiffLog()
     let clientItem: CartItem | undefined = clientItems.find(itm => productsEquals(itm, serverItem))
+    const hasImportFailed = state.failedImportItemIds.includes(serverItem.item_id)
 
     if (clientItem) {
+      if (hasImportFailed && !dryRun) {
+        commit(types.CART_SET_ITEM_IMPORT_FAILED, { itemId: serverItem.item_id, isFailed: false })
+      }
+
       if (!forceClientState && !forceUpdateServerItem) {
         await dispatch('updateClientItem', { clientItem, serverItem });
         return diffLog;
@@ -278,7 +288,7 @@ const mergeActions = {
     diffLog.pushClientParty({ sku: serverItem.sku, status: 'no-item' })
     if (dryRun) return diffLog
 
-    if (forceClientState) {
+    if (forceClientState && !hasImportFailed) {
       Logger.info('Removing product from cart', 'cart', serverItem)()
       Logger.log('Removing item' + serverItem.sku + serverItem.item_id, 'cart')()
       const cartItem = {
@@ -291,12 +301,25 @@ const mergeActions = {
       return diffLog.pushServerResponse({ status: resp.resultCode, sku: serverItem.sku, result: resp })
     }
 
-    const productToAdd = await dispatch('getProductVariant', { serverItem })
+    let productToAdd: CartItem | null
+
+    try {
+      productToAdd = await dispatch('getProductVariant', { serverItem })
+    } catch (error) {
+      Logger.error(error, 'cart')()
+      commit(types.CART_SET_ITEM_IMPORT_FAILED, { itemId: serverItem.item_id, isFailed: true })
+      return diffLog
+    }
 
     if (productToAdd) {
       EventBus.$emit('cart-prepare-item-product', { product: productToAdd, serverItem });
 
       await dispatch('addItem', { productToAdd, forceServerSilence: true, source: 'server-import' })
+
+      if (hasImportFailed && getters.getCartItems.some(item => productsEquals(item, serverItem))) {
+        commit(types.CART_SET_ITEM_IMPORT_FAILED, { itemId: serverItem.item_id, isFailed: false })
+      }
+
       Logger.debug('Product variant for given serverItem has not found', 'cart', serverItem)()
     }
 
@@ -331,7 +354,12 @@ const mergeActions = {
     { dispatch, rootGetters }
   ) {
     const clientItems = rootGetters['cart/getCartItems'];
-    await loadClientItemsProducts(clientItems, dispatch);
+
+    try {
+      await loadClientItemsProducts(clientItems, dispatch);
+    } catch (error) {
+      Logger.error(error, 'cart')()
+    }
 
     for (const clientItem of clientItems) {
       await dispatch('updateClientItemProductData', clientItem);

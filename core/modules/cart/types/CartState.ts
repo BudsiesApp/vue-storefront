@@ -13,6 +13,7 @@ export default interface CartState {
   cartItemsHash: string,
   cartServerLastSyncDate: number,
   cartServerLastTotalsSyncDate: number,
+  failedImportItemIds: (string | number)[],
   cartItems: any[],
   connectBypassCount: number,
   isAddingToCart: boolean,
