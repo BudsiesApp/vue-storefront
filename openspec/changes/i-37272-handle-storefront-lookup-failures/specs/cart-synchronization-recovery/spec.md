@@ -31,6 +31,15 @@ After a product lookup fails during cart import, subsequent changes in that tab 
 - **WHEN** the customer next edits the cart and the previously skipped item's product is available
 - **THEN** the item appears once with its original Magento identity, quantity and options, without a new add event or duplicate server write
 
+#### Scenario: The customer adds the skipped product again
+- **WHEN** the customer adds a product whose Magento line was skipped and is still missing from the visible cart
+- **THEN** the line keeps its Magento identity and options, and its quantity becomes the server quantity plus the added quantity
+- **AND** later synchronizations do not add the quantity again, and removing the line deletes it from Magento
+
+#### Scenario: Magento rejects the addition to a skipped line
+- **WHEN** the customer adds a product whose Magento line was skipped and Magento rejects the write
+- **THEN** the failure is reported and the cart shows the line with its original quantity
+
 #### Scenario: The customer removes a recovered item
 - **WHEN** the customer removes a restored item while another item still cannot be imported
 - **THEN** Magento deletes only the deliberately removed item

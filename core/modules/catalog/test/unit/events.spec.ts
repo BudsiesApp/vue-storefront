@@ -53,6 +53,25 @@ describe('filterChangedProduct', () => {
     expect(router.push).toHaveBeenLastCalledWith({ query: { childSku: 'shirt-2' } });
   });
 
+  it.each([
+    ['failure', null],
+    ['failure', { sku: 'hat-1', parentSku: 'hat' }],
+    ['success', null],
+    ['success', { sku: 'hat-1', parentSku: 'hat' }]
+  ])('ignores a late %s once the current product is %p', async (outcome, currentProduct) => {
+    findProducts.mockImplementation(async () => {
+      store.getters['product/getCurrentProduct'] = currentProduct;
+      if (outcome === 'failure') throw new Error('search failed');
+      return { items: [{ configuration: { size }, selectedVariant: { sku: 'shirt-2' }, options: [], product_option: {} }] };
+    });
+
+    await expect(filterChangedProduct(size, store, router)).resolves.toBeUndefined();
+
+    expect(dispatched('notification/spawnNotification')).toEqual([]);
+    expect(dispatched('product/setCurrent')).toEqual([]);
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
   it('keeps the existing warning for a combination that does not exist', async () => {
     findProducts.mockResolvedValue({ items: [{ configuration: { size }, options: [], product_option: {} }] });
 

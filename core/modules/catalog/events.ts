@@ -27,8 +27,10 @@ export const filterChangedProduct = async (filterOption, store, router) => {
   EventBus.$emit('product-before-configure', { filterOption: filterOption, configuration: store.getters['product/getCurrentProductConfiguration'] })
   const currentProductConfiguration = store.getters['product/getCurrentProductConfiguration']
   const changedConfig = Object.assign({}, currentProductConfiguration, { [filterOption.attribute_code]: filterOption })
+  const { parentSku } = store.getters['product/getCurrentProduct']
+  const isProductActive = () => store.getters['product/getCurrentProduct']?.parentSku === parentSku
   let searchQuery = new SearchQuery()
-  searchQuery = searchQuery.applyFilter({ key: 'sku', value: { 'eq': store.getters['product/getCurrentProduct'].parentSku } })
+  searchQuery = searchQuery.applyFilter({ key: 'sku', value: { 'eq': parentSku } })
   let newProductVariant
 
   try {
@@ -46,6 +48,9 @@ export const filterChangedProduct = async (filterOption, store, router) => {
     newProductVariant = items[0]
   } catch (error) {
     Logger.error(error, 'product')()
+
+    if (!isProductActive()) return
+
     store.dispatch('notification/spawnNotification', {
       type: 'danger',
       message: i18n.t('Something went wrong. Please try again.'),
@@ -53,6 +58,8 @@ export const filterChangedProduct = async (filterOption, store, router) => {
     })
     return
   }
+
+  if (!isProductActive()) return
 
   let { configuration, selectedVariant, options, product_option } = newProductVariant
   const product = store.getters['product/getCurrentProduct']

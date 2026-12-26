@@ -6,6 +6,7 @@ import connectActions from '../../../store/actions/connectActions';
 import itemActions from '../../../store/actions/itemActions';
 import mergeActions from '../../../store/actions/mergeActions';
 import productActions from '../../../store/actions/productActions';
+import quantityActions from '../../../store/actions/quantityActions';
 import synchronizeActions from '../../../store/actions/synchronizeActions';
 import cartGetters from '../../../store/getters';
 import { cartStore } from '../../../store';
@@ -126,8 +127,8 @@ describe('cart with failed product lookups', () => {
         getters: cartGetters,
         mutations: cartMutations,
         actions: {
-          ...connectActions, ...itemActions, ...mergeActions, ...productActions, ...synchronizeActions,
-          syncTotals, restoreQuantity: () => {}, applyPendingCouponInCartTransaction: () => {}
+          ...connectActions, ...itemActions, ...mergeActions, ...productActions, ...quantityActions, ...synchronizeActions,
+          syncTotals, applyPendingCouponInCartTransaction: () => {}
         }
       }
     } });
@@ -217,6 +218,45 @@ describe('cart with failed product lookups', () => {
 
     await changeQuantity('other', 4);
     expect(cartItems()).toHaveLength(3);
+  });
+
+  it.each([
+    ['simple', 1, {}],
+    ['simple', 3, {}],
+    ['bundle', 3, { product_type: 'bundle', product_option: bundleOptions }]
+  ])('adds a %s to its skipped line of %i', async (sku, qty, data) => {
+    magentoItems = [createServerItem(1, sku, { qty, ...data })];
+    isSearchDown = true;
+    await pull();
+    isSearchDown = false;
+
+    await store.dispatch('cart/addItem', { productToAdd: { ...catalog[sku], product_option: data.product_option, qty: 1 } });
+
+    expect(magentoItems).toEqual([createServerItem(1, sku, { qty: qty + 1, ...data })]);
+    expect(cartItems()).toMatchObject([{ sku, server_item_id: 1, qty: qty + 1 }]);
+    expect(failedIds()).toEqual([]);
+
+    await store.dispatch('cart/sync', { forceSync: true, forceClientState: true });
+    expect(magentoItems[0].qty).toBe(qty + 1);
+    expect(CartService.updateItem).toHaveBeenCalledTimes(1);
+
+    await store.dispatch('cart/removeItem', { product: cartItems()[0] });
+    expect(magentoItems).toEqual([]);
+  });
+
+  it('shows the skipped line unchanged when Magento rejects the addition', async () => {
+    magentoItems = [createServerItem(1, 'simple', { qty: 3 })];
+    isSearchDown = true;
+    await pull();
+    isSearchDown = false;
+    const add = () => store.dispatch('cart/addItem', { productToAdd: { ...catalog.simple, qty: 1 } });
+
+    jest.mocked(CartService.updateItem).mockResolvedValueOnce({ resultCode: 500, result: 'write failed' } as any);
+    await expect(add()).rejects.toThrow();
+    expect(cartItems()).toMatchObject([{ sku: 'simple', server_item_id: 1, qty: 3 }]);
+
+    await add();
+    expect(magentoItems).toMatchObject([{ item_id: 1, qty: 4 }]);
   });
 
   it('deletes only the item the customer removes', async () => {

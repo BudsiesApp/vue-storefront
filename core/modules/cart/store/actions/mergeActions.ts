@@ -216,8 +216,21 @@ const mergeActions = {
 
     return diffLog
   },
-  async mergeClientItem ({ dispatch }, { clientItem, serverItems, forceClientState, dryRun, mergeQty, forceUpdateServerItem }) {
+  async mergeClientItem ({ dispatch, state }, { clientItem, serverItems, forceClientState, dryRun, mergeQty, forceUpdateServerItem }) {
     const serverItem = serverItems.find(itm => productsEquals(itm, clientItem))
+
+    if (serverItem && !clientItem.server_item_id && !dryRun && state.failedImportItemIds.includes(serverItem.item_id)) {
+      // The customer added the product while its Magento line was missing from the cart, so the quantities add up
+      clientItem = {
+        ...clientItem,
+        server_item_id: serverItem.item_id,
+        server_cart_id: serverItem.quote_id,
+        qty: clientItem.qty + serverItem.qty,
+        prev_qty: serverItem.qty
+      }
+      await dispatch('updateItem', { product: clientItem })
+    }
+
     const diffLog = await dispatch('synchronizeServerItem', { serverItem, clientItem, forceClientState, dryRun, mergeQty, forceUpdateServerItem })
 
     if (!diffLog.isEmpty()) return diffLog
