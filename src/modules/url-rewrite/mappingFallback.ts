@@ -2,7 +2,6 @@ import { addCacheTag } from '@vue-storefront/core/cache-tags';
 import { ActionContext } from 'vuex';
 import queryString from 'query-string';
 
-import { LocalizedRoute } from '@vue-storefront/core/lib/types';
 import RootState from '@vue-storefront/core/types/RootState';
 import { UrlState } from '@vue-storefront/core/modules/url/types/UrlState';
 import { AsyncDataLoader } from '@vue-storefront/core/lib/async-data-loader';
@@ -84,13 +83,4 @@ export const resolveUrlRewrite = async (
   })
 
   return { matched: true };
-}
-
-export const mappingFallbackForUrlRewrite = async (
-  context: ActionContext<UrlState, RootState>,
-  payload: UrlRewritePayload
-): Promise<LocalizedRoute | undefined> => {
-  const { route } = await resolveUrlRewrite(context, payload);
-
-  return route;
 }

@@ -1,7 +1,7 @@
 import { AsyncDataLoader } from '@vue-storefront/core/lib/async-data-loader';
 import { setServerRedirect } from '@vue-storefront/core/request-services';
 
-import { mappingFallbackForUrlRewrite, resolveUrlRewrite } from '../../mappingFallback';
+import { resolveUrlRewrite } from '../../mappingFallback';
 
 const helpers = jest.requireMock('@vue-storefront/core/helpers');
 
@@ -26,7 +26,6 @@ describe('URL rewrite resolution', () => {
     await expect(resolveUrlRewrite({ dispatch }, payload)).resolves.toEqual({ matched: true, route });
 
     expect(dispatch.mock.calls).toEqual([['urlRewrite/loadUrlRewrite', { requestPath: '/old/' }, { root: true }]]);
-    await expect(mappingFallbackForUrlRewrite({ dispatch } as any, payload)).resolves.toEqual(route);
   });
 
   it.each([true, false])('reports a miss without redirecting when isServer is %p', async isServer => {
@@ -34,7 +33,6 @@ describe('URL rewrite resolution', () => {
     dispatch.mockResolvedValue(null);
 
     await expect(resolveUrlRewrite({ dispatch }, payload)).resolves.toEqual({ matched: false });
-    await expect(mappingFallbackForUrlRewrite({ dispatch } as any, payload)).resolves.toBeUndefined();
     expect(AsyncDataLoader.push).not.toHaveBeenCalled();
     expect(setServerRedirect).not.toHaveBeenCalled();
   });
