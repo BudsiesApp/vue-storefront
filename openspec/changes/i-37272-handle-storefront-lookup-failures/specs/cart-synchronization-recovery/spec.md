@@ -42,7 +42,7 @@ After a product lookup fails during cart import, subsequent changes in that tab 
 
 #### Scenario: Magento rejects the addition to a skipped line
 - **WHEN** the customer adds a product whose Magento line was skipped and Magento rejects the write
-- **THEN** the failure is reported and the cart shows the line with its original quantity
+- **THEN** the failure is reported and the cart shows the line with its original quantity and selections, including after a rejected replacement
 
 #### Scenario: The customer removes a recovered item
 - **WHEN** the customer removes a restored item while another item still cannot be imported

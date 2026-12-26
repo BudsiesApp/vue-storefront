@@ -1,6 +1,8 @@
 import Vue from 'vue';
 import Vuex, { Store } from 'vuex';
+import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import { CartService } from '@vue-storefront/core/data-resolver';
+import fillProductWithAdditionalFields from 'src/modules/budsies/helpers/fill-product-with-additional-fields.function';
 import { cartHooks } from '../../../hooks';
 import connectActions from '../../../store/actions/connectActions';
 import itemActions from '../../../store/actions/itemActions';
@@ -80,6 +82,9 @@ describe('cart with failed product lookups', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(EventBus.$emit).mockImplementation((event, payload) => {
+      if (event === 'cart-prepare-item-product') fillProductWithAdditionalFields(payload);
+    });
     isSearchDown = false;
     failingSkus = [];
     catalog = {
@@ -268,6 +273,37 @@ describe('cart with failed product lookups', () => {
     expect(cartItems()).toMatchObject([{ sku: 'charge', server_item_id: 1, qty }]);
     expect(failedIds()).toEqual([]);
     expect(deletedIds()).toEqual([]);
+  });
+
+  it.each([1, 2])('shows the original extra charge when Magento rejects a revised link of quantity %i', async qty => {
+    const selected = (id: number) => ({
+      product_option: { extension_attributes: { bundle_options: [{ option_id: 1, option_qty: 1, option_selections: [id] }] } },
+      extension_attributes: { plushie_id: '5', customization_state: [{ customization_id: 'fee', value: `value-${id}` }] }
+    });
+    catalog.charge = { sku: 'charge', type_id: 'bundle' };
+    magentoItems = [createServerItem(1, 'charge', { product_type: 'bundle', ...selected(11) })];
+    isSearchDown = true;
+    await pull();
+    isSearchDown = false;
+    const add = () => store.dispatch('cart/addItem', { productToAdd: { ...catalog.charge, qty, ...selected(12) } });
+
+    jest.mocked(CartService.updateItem).mockResolvedValueOnce({ resultCode: 400, result: 'rejected' } as any);
+    await expect(add()).rejects.toThrow();
+
+    expect(cartItems()).toMatchObject([{ server_item_id: 1, qty: 1, ...selected(11) }]);
+    await store.dispatch('cart/sync', { forceSync: true, forceClientState: true });
+    expect(CartService.updateItem).toHaveBeenCalledTimes(1);
+    expect(deletedIds()).toEqual([]);
+
+    // The link page removes the visible charge before adding the new one
+    await store.dispatch('cart/removeItem', { product: cartItems()[0] });
+    await add();
+    expect(CartService.updateItem).toHaveBeenCalledTimes(2);
+    expect(CartService.updateItem).toHaveBeenLastCalledWith('quote', expect.objectContaining({
+      qty,
+      product_option: expect.objectContaining({ extension_attributes: expect.objectContaining(selected(12).product_option.extension_attributes) })
+    }));
+    expect(magentoItems).toMatchObject([{ sku: 'charge', qty }]);
   });
 
   it('shows the skipped line unchanged when Magento rejects the addition', async () => {

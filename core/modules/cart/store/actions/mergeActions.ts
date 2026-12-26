@@ -220,6 +220,7 @@ const mergeActions = {
     const serverItem = serverItems.find(itm => productsEquals(itm, clientItem))
 
     const isPlushieItem = Boolean(clientItem.extension_attributes?.plushie_id)
+    let isReplacement = false
 
     if (
       serverItem &&
@@ -238,11 +239,17 @@ const mergeActions = {
         qty: isPlushieItem ? clientItem.qty : clientItem.qty + serverItem.qty,
         prev_qty: serverItem.qty
       }
-      forceUpdateServerItem = forceUpdateServerItem || isPlushieItem
+      isReplacement = isPlushieItem
+      forceUpdateServerItem = forceUpdateServerItem || isReplacement
       await dispatch('updateItem', { product: clientItem })
     }
 
     const diffLog = await dispatch('synchronizeServerItem', { serverItem, clientItem, forceClientState, dryRun, mergeQty, forceUpdateServerItem })
+
+    if (isReplacement && diffLog.serverResponses.some(({ status }) => status !== 200)) {
+      // Magento still holds the previous selections, so the cart must not show the rejected ones
+      await dispatch('updateClientItem', { clientItem: { ...clientItem, qty: serverItem.qty }, serverItem })
+    }
 
     if (!diffLog.isEmpty()) return diffLog
 
