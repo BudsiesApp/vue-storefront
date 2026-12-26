@@ -40,14 +40,14 @@ Vue Router 3 sets `pending` before duplicate detection and before the asynchrono
 
 ### Preserve the draft when the pre-merge lookup rejects
 
-In `use-customization-state-preservation`, distinguish rejection of the pre-merge callback from explicit `false`, which removes an invalid draft. For the current restoration only, log the rejection and skip merge, step restoration and removal. Separate `restorationSettled` from permission to write: a failed restore is settled but the watcher and wizard cleanup must leave that draft untouched. Reset this protection for each new restoration and retain the existing restoration ID check.
+In `use-customization-state-preservation`, keep the existing restoration ID check so a stale rejection cannot release a newer restore. If the current pre-merge callback rejects, log the failure, set `canUpdateState.value = true` and return before merging data, restoring the step or removing the draft. An explicit `false` still removes an invalid draft.
 
-Expose a small action to resume saving after a successful customer choice for the affected draft. The theme calls it from the product chooser's button callback only. Automatic preselection also calls `setProductType`, so neither the shared setter nor a change in SKU, step or customization data proves a choice. Leaving or reloading without a choice keeps the saved state for the next visit's normal restore.
+This settles restoration and resumes normal saving and cleanup. The watcher writes only when the customization state, product or step changes. Releasing it alone leaves the stored draft intact, so leaving or reloading with no product selected allows the next visit to try restoration again. The existing watcher handles selections made by the customer or by a link.
 
 ## Risks / Trade-offs
 
 - A skipped item can remain billable while invisible → accepted until a later cart change or reload imports it. No notice, checkout-specific retry or cross-tab protection is added.
-- The wizard stores one draft per plushie type → choosing even the same product after a failed restore may replace saved photos and answers with a fresh start. Only the customer's own selection permits this loss; page preselection does not.
+- The wizard stores one draft per plushie type → after a failed restore, a product selected by the customer or preselected by a link may replace saved photos and answers, even for the same product. This allows new work to save normally.
 - Pending route identity depends on Vue Router 3 internals → keep the check local and cover a second address still resolving and a duplicate click in the router test.
 - The general browser guard also handles a rejected disabled-product load → it reaches the existing error page. Successful absences and parent redirects stay on their existing paths.
 

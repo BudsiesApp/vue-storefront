@@ -18,8 +18,8 @@
 - [ ] 3.1 Isolate browser price failures in `use-text-directives.ts`, omit unavailable prices and publish only the latest call. Test both product price directive types, fixed and known prices, unchanged server rejection and a delayed failure after a newer campaign renders. Verify its text, coupon link and loading state survive.
 - [ ] 3.2 Handle a rejected selection in `filterChangedProduct`. Verify the translated notification, unchanged product, configuration and URL, plus normal success and existing unavailable-combination feedback.
 - [ ] 3.3 Clear the shared `loadProductsRushAddons` promise on settlement. Test a rejected shared load followed by a fresh successful request in the same tab, with no automatic retry or false loaded flag.
-- [ ] 3.4 Separate failed restore settlement from draft writes in `use-customization-state-preservation.ts` and expose the resume action to the theme. Extend `customization-state-preservation.spec.ts` for rejected pre-merge lookup, no writes or removal before explicit selection, reloading the saved draft, resumed edits, explicit invalidation and a superseded restore.
-- [ ] 3.5 Inspect the current campaign link without a missing price, a rejected size or color change and a wizard that can continue after customer reselection following a rush lookup failure. Verify page preselection followed by reload still attempts the saved draft.
+- [ ] 3.4 In `use-customization-state-preservation.ts`, settle a current rejected pre-merge lookup by setting `canUpdateState` and returning without merging or removing the draft. Extend `customization-state-preservation.spec.ts` to cover an unchanged draft on reload with no product selected, normal saving and cleanup after selection, explicit invalidation and a superseded restore.
+- [ ] 3.5 Inspect the current campaign link without a missing price, a rejected size or color change and a wizard that can continue after product selection following a rush lookup failure.
 
 ## 4. Integration
 
