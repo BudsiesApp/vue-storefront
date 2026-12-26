@@ -219,27 +219,24 @@ const mergeActions = {
   async mergeClientItem ({ dispatch, state }, { clientItem, serverItems, forceClientState, dryRun, mergeQty, forceUpdateServerItem }) {
     const serverItem = serverItems.find(itm => productsEquals(itm, clientItem))
 
-    const isPlushieItem = Boolean(clientItem.extension_attributes?.plushie_id)
-    let isReplacement = false
-
-    if (
-      serverItem &&
+    // The customer added the product while its Magento line was missing from the cart
+    const isFailedImportItemAdded = serverItem &&
       !clientItem.server_item_id &&
       !dryRun &&
-      state.failedImportItemIds.includes(serverItem.item_id) &&
-      // Items of one plushie match even when they are different products
-      (!isPlushieItem || serverItem.sku === clientItem.sku)
-    ) {
-      // The customer added the product while its Magento line was missing from the cart, so the quantities add up.
-      // An item for a specific plushie, such as an extra charge, replaces the previous one instead.
+      state.failedImportItemIds.includes(serverItem.item_id)
+    const mode = isFailedImportItemAdded
+      ? cartHooksExecutors.beforeFailedImportItemMerge({ clientItem, serverItem, mode: 'add' }).mode
+      : 'none'
+    const isReplacement = mode === 'replace'
+
+    if (mode !== 'none') {
       clientItem = {
         ...clientItem,
         server_item_id: serverItem.item_id,
         server_cart_id: serverItem.quote_id,
-        qty: isPlushieItem ? clientItem.qty : clientItem.qty + serverItem.qty,
+        qty: isReplacement ? clientItem.qty : clientItem.qty + serverItem.qty,
         prev_qty: serverItem.qty
       }
-      isReplacement = isPlushieItem
       forceUpdateServerItem = forceUpdateServerItem || isReplacement
       await dispatch('updateItem', { product: clientItem })
     }

@@ -1,6 +1,7 @@
 import { createListenerHook, createMutatorHook } from '@vue-storefront/core/lib/hooks'
 import type { DiffLog } from '../helpers/createDiffLog';
 import CartItem from '../types/CartItem';
+import FailedImportItemMerge from '../types/FailedImportItemMerge';
 
 export interface AfterAddToCartPayload {
   cartItem: CartItem,
@@ -44,6 +45,11 @@ const {
 } = createMutatorHook<{ clientItems: CartItem[], serverItems: CartItem[] }, any>()
 
 const {
+  hook: beforeFailedImportItemMergeHook,
+  executor: beforeFailedImportItemMergeExecutor
+} = createMutatorHook<FailedImportItemMerge, FailedImportItemMerge>()
+
+const {
   hook: afterLoadHook,
   executor: afterLoadExecutor
 } = createListenerHook<any>()
@@ -56,6 +62,7 @@ const cartHooksExecutors = {
   beforeRemoveFromCart: beforeRemoveFromCartExecutor,
   afterRemoveFromCart: afterRemoveFromCartExecutor,
   beforeMerge: beforeMergeExecutor,
+  beforeFailedImportItemMerge: beforeFailedImportItemMergeExecutor,
   afterLoad: afterLoadExecutor
 }
 
@@ -67,6 +74,7 @@ const cartHooks = {
   beforeRemoveFromCart: beforeRemoveFromCartHook,
   afterRemoveFromCart: afterRemoveFromCartHook,
   beforeMerge: beforeMergeHook,
+  beforeFailedImportItemMerge: beforeFailedImportItemMergeHook,
   afterLoad: afterLoadHook
 }
 
