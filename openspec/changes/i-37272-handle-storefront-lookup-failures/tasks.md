@@ -9,16 +9,17 @@
 
 ## 2. Browser navigation and purchase reporting
 
-- [ ] 2.1 Update the top-level browser data guard and track the active navigation. Exercise rejected product and gift card loads with a router test, including failure during and after a second navigation. Verify successful misses and parent redirects retain their paths.
+- [ ] 2.1 Check `router.history.pending === to` at top-level browser data rejection and use `next()` for a superseded attempt. Test product and gift card failures with Vue Router, including a second address still awaiting URL mapping, a completed second navigation and a duplicate click on the current page. Verify successful misses and parent redirects retain their paths.
 - [ ] 2.2 Inspect in-site product navigation in the browser with the product request intercepted. Confirm the existing error page finishes progress and a second destination survives a late failure.
 - [ ] 2.3 Remove the unused purchase SKU fetch, helper and import from `EventBusListener.ts`. Extend `EventBusListener.spec.ts` with an unknown SKU and assert no search, one unchanged confirmed purchase payload and no unconfirmed purchase.
 
 ## 3. Campaigns, variants and wizard drafts
 
-- [ ] 3.1 Isolate browser price lookup failures in `use-text-directives.ts` and omit unavailable product price parts. Test a campaign switch with coupon links, fixed and known prices, both missing price directive types and unchanged server rejection.
+- [ ] 3.1 Isolate browser price failures in `use-text-directives.ts`, omit unavailable prices and publish only the latest call. Test both product price directive types, fixed and known prices, unchanged server rejection and a delayed failure after a newer campaign renders. Verify its text, coupon link and loading state survive.
 - [ ] 3.2 Handle a rejected selection in `filterChangedProduct`. Verify the translated notification, unchanged product, configuration and URL, plus normal success and existing unavailable-combination feedback.
-- [ ] 3.3 Handle a rejected pre-merge lookup in `use-customization-state-preservation.ts`. Extend `customization-state-preservation.spec.ts` to verify settlement without draft removal or overwrite, normal subsequent edits, explicit invalidation and a superseded restore.
-- [ ] 3.4 Inspect the affected browser states: current campaign link without a missing price, a rejected size or color change and a wizard that can continue after product reselection.
+- [ ] 3.3 Clear the shared `loadProductsRushAddons` promise on settlement. Test a rejected shared load followed by a fresh successful request in the same tab, with no automatic retry or false loaded flag.
+- [ ] 3.4 Separate failed restore settlement from draft writes in `use-customization-state-preservation.ts` and expose the resume action to the theme. Extend `customization-state-preservation.spec.ts` for rejected pre-merge lookup, no writes or removal before explicit selection, reloading the saved draft, resumed edits, explicit invalidation and a superseded restore.
+- [ ] 3.5 Inspect the current campaign link without a missing price, a rejected size or color change and a wizard that can continue after customer reselection following a rush lookup failure. Verify page preselection followed by reload still attempts the saved draft.
 
 ## 4. Integration
 

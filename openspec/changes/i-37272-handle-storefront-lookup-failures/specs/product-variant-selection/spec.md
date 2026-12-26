@@ -12,5 +12,5 @@ When a size or color lookup fails, the storefront SHALL keep the previous valid 
 
 #### Scenario: An attempted option change fails
 - **WHEN** a customer changes size or color and the variant search rejects
-- **THEN** the customer sees the notification and the previous selection remains active without a stock refresh for the failed choice
+- **THEN** the customer sees the notification and the previous selection remains active
 - **AND** a later successful selection updates the variant normally

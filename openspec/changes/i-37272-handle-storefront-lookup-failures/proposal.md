@@ -6,10 +6,11 @@ Catalog errors now reach their callers. A failed product read can make an accept
 
 ## What Changes
 
-- Keep accepted operations successful when catalog details cannot be refreshed. Protect lines skipped during a failed import until the cart can show them again.
+- Keep accepted operations successful when catalog details cannot be refreshed. Protect Magento lines skipped because their product lookup failed until the cart can show them again.
 - Complete failed in-site product navigation through the existing error page, including Waggables gift cards. Ignore failures from superseded visits.
 - Report confirmed purchases without an extra product search.
-- Keep campaign text and coupon links usable without missing prices, retain the last valid variant on error and let the creation wizard recover from a failed draft lookup.
+- Keep the latest campaign text and coupon links usable without missing prices and retain the last valid variant on error.
+- Let later form loads request rush options after a failure. Keep a failed wizard draft available for the next visit until the customer chooses a product. That choice can replace the draft, even for the same product.
 
 ## Capabilities
 
@@ -17,7 +18,7 @@ Catalog errors now reach their callers. A failed product read can make an accept
 
 - `promotional-text-directives`: Render current browser campaign content with available prices.
 - `product-variant-selection`: Preserve a valid selection when a change fails.
-- `customization-draft-restoration`: Settle a failed wizard restore without losing saved work.
+- `customization-draft-restoration`: Finish a failed restore and protect the draft until an explicit product choice.
 
 ### Modified Capabilities
 
@@ -27,4 +28,4 @@ Catalog errors now reach their callers. A failed product read can make an accept
 
 ## Impact
 
-Changes are in the UI app's cart and catalog modules, browser router, Google Tag Manager listener, text directives and draft preservation. The companion theme changes own page presentation and server-rendered cache opt-outs. Search rejection, API contracts, category behavior and the payment module stay unchanged.
+Changes are in the UI app's cart, catalog and rush option actions, browser router, Google Tag Manager listener, text directives and draft preservation. The companion theme supplies the wizard's explicit selection signal, page presentation and server-rendered cache opt-outs. Search rejection, API contracts, category behavior and the payment module stay unchanged.

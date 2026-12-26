@@ -24,21 +24,31 @@ For an actual failed lookup, record the Magento item ID in the current cart's in
 
 ### Finish the active browser visit
 
-In `core/client-entry.ts` handle top-level `asyncData` rejection in `beforeResolve`. Both the standard product page and Waggables gift cards use this path. Log the failure and call `next({ name: 'error' })` once for the active attempt so normal `afterEach` finishes progress. Track the latest destination by route object identity in a browser `beforeEach` hook registered before asynchronous route resolution; a superseded guard must yield to router cancellation without redirecting or stopping the newer visit. Comparing URLs alone cannot distinguish two visits to the same URL. Keep successful component decisions, initial hydration and SSR unchanged.
+In `core/client-entry.ts` handle top-level `asyncData` rejection in `beforeResolve`. Both standard products and Waggables gift cards use this path. Log the failure. If `router.history.pending === to`, call `next({ name: 'error' })` once so normal `afterEach` finishes progress. Otherwise call `next()` once: Vue Router cancels the superseded attempt without resetting the newer URL. Keep successful component decisions, initial hydration and SSR unchanged.
+
+Vue Router 3 sets `pending` before duplicate detection and before the asynchronous URL guard registered during `createApp`. A global hook installed in client entry would miss both a duplicate click and a destination still being mapped. Reuse the pending-route check already used for mounting here; keep this version-specific access confined to client entry.
 
 ### Remove unnecessary dependencies and contain optional failures
 
 - `EventBusListener` prepares order items before the unused SKU search. Remove the search and its private helper, retaining confirmation, order-history enrichment and the existing purchase push. Catching the unused search would still delay reporting.
-- In `use-text-directives`, recover only from browser product-fetch rejection. Continue processing the current parts, omitting product-dependent price parts without a product before constructing rich-text price components. Keep banner coupon processing, fixed values, unrelated statistics and SSR behavior. Keeping old processed parts would carry an earlier offer forward.
-- In `filterChangedProduct`, catch the failed variant request before applying a configuration or changing the URL. Use the existing translated danger notification and return without selecting the attempted variant. Keep the existing warning for an unavailable combination returned successfully.
+- In `use-text-directives`, recover only from browser product-fetch rejection. Omit unavailable product prices before constructing rich-text price components. Give each composable instance a counter incremented for every processing call, including text needing no lookup. Only the latest call may publish parts, reset coupon data or clear the processing flag in `finally`. This prevents a late success or failure from reinstating an old campaign. Preserve fixed values, unrelated statistics and SSR behavior.
+- In `filterChangedProduct`, catch the failed variant request before applying a configuration or changing the URL. Use the translated danger notification and return without selecting the attempted variant. The page can still check stock for the retained product. Keep the existing warning for an unavailable combination returned successfully.
+
+### Release the shared rush request on settlement
+
+`budsies/loadProductsRushAddons` stores one in-flight promise used by both form loaders and the wizard. Clear it with `SET_RUSH_ADDONS_LOADING_PROMISE` in `finally` on the shared request, keeping the loaded flag success-only. Preserve concurrent sharing and propagate rejection to the original callers. The next customer action can then start a fresh request in the same tab; no automatic retry runs.
 
 ### Preserve the draft when the pre-merge lookup rejects
 
-In `use-customization-state-preservation`, distinguish rejection of the pre-merge callback from its explicit `false` result, which removes an invalid draft. For the current restoration only, log the rejection, skip merge, step restoration and removal, and release `restorationSettled`. Keep initialization changes from writing an empty draft; resume normal preservation on subsequent edits. Reuse the restoration ID check so a previous key cannot release a newer restore. The wizard already clears its product spinner and supports manual selection.
+In `use-customization-state-preservation`, distinguish rejection of the pre-merge callback from explicit `false`, which removes an invalid draft. For the current restoration only, log the rejection and skip merge, step restoration and removal. Separate `restorationSettled` from permission to write: a failed restore is settled but the watcher and wizard cleanup must leave that draft untouched. Reset this protection for each new restoration and retain the existing restoration ID check.
+
+Expose a small action to resume saving after a successful customer choice for the affected draft. The theme calls it from the product chooser's button callback only. Automatic preselection also calls `setProductType`, so neither the shared setter nor a change in SKU, step or customization data proves a choice. Leaving or reloading without a choice keeps the saved state for the next visit's normal restore.
 
 ## Risks / Trade-offs
 
 - A skipped item can remain billable while invisible → accepted until a later cart change or reload imports it. No notice, checkout-specific retry or cross-tab protection is added.
+- The wizard stores one draft per plushie type → choosing even the same product after a failed restore may replace saved photos and answers with a fresh start. Only the customer's own selection permits this loss; page preselection does not.
+- Pending route identity depends on Vue Router 3 internals → keep the check local and cover a second address still resolving and a duplicate click in the router test.
 - The general browser guard also handles a rejected disabled-product load → it reaches the existing error page. Successful absences and parent redirects stay on their existing paths.
 
 ## Migration Plan
