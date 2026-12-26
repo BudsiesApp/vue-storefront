@@ -27,19 +27,40 @@ export const filterChangedProduct = async (filterOption, store, router) => {
   EventBus.$emit('product-before-configure', { filterOption: filterOption, configuration: store.getters['product/getCurrentProductConfiguration'] })
   const currentProductConfiguration = store.getters['product/getCurrentProductConfiguration']
   const changedConfig = Object.assign({}, currentProductConfiguration, { [filterOption.attribute_code]: filterOption })
+  const { parentSku } = store.getters['product/getCurrentProduct']
+  const isProductActive = () => store.getters['product/getCurrentProduct']?.parentSku === parentSku
   let searchQuery = new SearchQuery()
-  searchQuery = searchQuery.applyFilter({ key: 'sku', value: { 'eq': store.getters['product/getCurrentProduct'].parentSku } })
-  const { items: [newProductVariant] } = await store.dispatch('product/findProducts', {
-    query: searchQuery,
-    size: 1,
-    configuration: changedConfig,
-    options: {
-      fallbackToDefaultWhenNoAvailable: false,
-      setProductErrors: true,
-      assignProductConfiguration: true,
-      separateSelectedVariant: true
-    }
-  }, { root: true })
+  searchQuery = searchQuery.applyFilter({ key: 'sku', value: { 'eq': parentSku } })
+  let newProductVariant
+
+  try {
+    const { items } = await store.dispatch('product/findProducts', {
+      query: searchQuery,
+      size: 1,
+      configuration: changedConfig,
+      options: {
+        fallbackToDefaultWhenNoAvailable: false,
+        setProductErrors: true,
+        assignProductConfiguration: true,
+        separateSelectedVariant: true
+      }
+    }, { root: true })
+    newProductVariant = items[0]
+  } catch (error) {
+    Logger.error(error, 'product')()
+
+    if (!isProductActive()) return
+
+    store.dispatch('notification/spawnNotification', {
+      type: 'danger',
+      message: i18n.t('Something went wrong. Please try again.'),
+      action1: { label: i18n.t('OK') }
+    })
+    return
+  }
+
+  if (!isProductActive()) return
+
   let { configuration, selectedVariant, options, product_option } = newProductVariant
   const product = store.getters['product/getCurrentProduct']
   if (product.product_option && product.product_option.extension_attributes) {

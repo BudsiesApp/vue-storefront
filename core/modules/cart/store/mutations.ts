@@ -32,6 +32,11 @@ const mutations: MutationTree<CartState> = {
   [types.CART_SET_ITEMS_HASH] (state, hash = null) {
     state.cartItemsHash = hash
   },
+  // Magento items missing from the cart because their product lookup failed, not because the customer removed them
+  [types.CART_SET_ITEM_IMPORT_FAILED] (state, { itemId, isFailed }: { itemId: string | number, isFailed: boolean }) {
+    const otherItemIds = state.failedImportItemIds.filter(id => id !== itemId)
+    state.failedImportItemIds = isFailed ? [...otherItemIds, itemId] : otherItemIds
+  },
   [types.CART_SET_SYNC] (state) {
     state.cartServerLastSyncDate = new Date().getTime()
   },

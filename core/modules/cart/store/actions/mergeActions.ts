@@ -77,6 +77,11 @@ const mergeActions = {
   },
   async updateClientItemProductData ({ dispatch, rootGetters }, clientItem) {
     const product = rootGetters['product/getProductBySkuDictionary'][clientItem.sku];
+
+    if (!product) {
+      return clientItem;
+    }
+
     const clientItemWithProductData = updateClientItemProductData(clientItem, product);
 
     await dispatch('updateItem', { product: clientItemWithProductData })
@@ -211,9 +216,40 @@ const mergeActions = {
 
     return diffLog
   },
-  async mergeClientItem ({ dispatch }, { clientItem, serverItems, forceClientState, dryRun, mergeQty, forceUpdateServerItem }) {
+  async mergeClientItem ({ dispatch, state }, { clientItem, serverItems, forceClientState, dryRun, mergeQty, forceUpdateServerItem }) {
     const serverItem = serverItems.find(itm => productsEquals(itm, clientItem))
+
+    const isPlushieItem = Boolean(clientItem.extension_attributes?.plushie_id)
+    let isReplacement = false
+
+    if (
+      serverItem &&
+      !clientItem.server_item_id &&
+      !dryRun &&
+      state.failedImportItemIds.includes(serverItem.item_id) &&
+      // Items of one plushie match even when they are different products
+      (!isPlushieItem || serverItem.sku === clientItem.sku)
+    ) {
+      // The customer added the product while its Magento line was missing from the cart, so the quantities add up.
+      // An item for a specific plushie, such as an extra charge, replaces the previous one instead.
+      clientItem = {
+        ...clientItem,
+        server_item_id: serverItem.item_id,
+        server_cart_id: serverItem.quote_id,
+        qty: isPlushieItem ? clientItem.qty : clientItem.qty + serverItem.qty,
+        prev_qty: serverItem.qty
+      }
+      isReplacement = isPlushieItem
+      forceUpdateServerItem = forceUpdateServerItem || isReplacement
+      await dispatch('updateItem', { product: clientItem })
+    }
+
     const diffLog = await dispatch('synchronizeServerItem', { serverItem, clientItem, forceClientState, dryRun, mergeQty, forceUpdateServerItem })
+
+    if (isReplacement && diffLog.serverResponses.some(({ status }) => status !== 200)) {
+      // Magento still holds the previous selections, so the cart must not show the rejected ones
+      await dispatch('updateClientItem', { clientItem: { ...clientItem, qty: serverItem.qty }, serverItem })
+    }
 
     if (!diffLog.isEmpty()) return diffLog
 
@@ -250,11 +286,16 @@ const mergeActions = {
 
     return diffLog
   },
-  async mergeServerItem ({ dispatch, getters }, { clientItems, serverItem, forceClientState, dryRun, forceUpdateServerItem }) {
+  async mergeServerItem ({ commit, dispatch, getters, state }, { clientItems, serverItem, forceClientState, dryRun, forceUpdateServerItem }) {
     const diffLog = createDiffLog()
     let clientItem: CartItem | undefined = clientItems.find(itm => productsEquals(itm, serverItem))
+    const hasImportFailed = state.failedImportItemIds.includes(serverItem.item_id)
 
     if (clientItem) {
+      if (hasImportFailed && !dryRun) {
+        commit(types.CART_SET_ITEM_IMPORT_FAILED, { itemId: serverItem.item_id, isFailed: false })
+      }
+
       if (!forceClientState && !forceUpdateServerItem) {
         await dispatch('updateClientItem', { clientItem, serverItem });
         return diffLog;
@@ -278,7 +319,7 @@ const mergeActions = {
     diffLog.pushClientParty({ sku: serverItem.sku, status: 'no-item' })
     if (dryRun) return diffLog
 
-    if (forceClientState) {
+    if (forceClientState && !hasImportFailed) {
       Logger.info('Removing product from cart', 'cart', serverItem)()
       Logger.log('Removing item' + serverItem.sku + serverItem.item_id, 'cart')()
       const cartItem = {
@@ -291,12 +332,25 @@ const mergeActions = {
       return diffLog.pushServerResponse({ status: resp.resultCode, sku: serverItem.sku, result: resp })
     }
 
-    const productToAdd = await dispatch('getProductVariant', { serverItem })
+    let productToAdd: CartItem | null
+
+    try {
+      productToAdd = await dispatch('getProductVariant', { serverItem })
+    } catch (error) {
+      Logger.error(error, 'cart')()
+      commit(types.CART_SET_ITEM_IMPORT_FAILED, { itemId: serverItem.item_id, isFailed: true })
+      return diffLog
+    }
 
     if (productToAdd) {
       EventBus.$emit('cart-prepare-item-product', { product: productToAdd, serverItem });
 
       await dispatch('addItem', { productToAdd, forceServerSilence: true, source: 'server-import' })
+
+      if (hasImportFailed && getters.getCartItems.some(item => productsEquals(item, serverItem))) {
+        commit(types.CART_SET_ITEM_IMPORT_FAILED, { itemId: serverItem.item_id, isFailed: false })
+      }
+
       Logger.debug('Product variant for given serverItem has not found', 'cart', serverItem)()
     }
 
@@ -331,7 +385,12 @@ const mergeActions = {
     { dispatch, rootGetters }
   ) {
     const clientItems = rootGetters['cart/getCartItems'];
-    await loadClientItemsProducts(clientItems, dispatch);
+
+    try {
+      await loadClientItemsProducts(clientItems, dispatch);
+    } catch (error) {
+      Logger.error(error, 'cart')()
+    }
 
     for (const clientItem of clientItems) {
       await dispatch('updateClientItemProductData', clientItem);

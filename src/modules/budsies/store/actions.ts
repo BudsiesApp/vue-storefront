@@ -142,27 +142,29 @@ export const actions: ActionTree<BudsiesState, RootState> = {
     }
 
     const loadingPromise = (async (): Promise<void> => {
-      const url = processURLAddress(`${config.budsies.endpoint}/plushies/products-rush-upgrades`);
+      try {
+        const url = processURLAddress(`${config.budsies.endpoint}/plushies/products-rush-upgrades`);
 
-      const result = await TaskQueue.execute({
-        url: `${url}`,
-        payload: {
-          headers: { 'Accept': 'application/json' },
-          mode: 'cors',
-          method: 'GET'
-        },
-        silent: true
-      });
+        const result = await TaskQueue.execute({
+          url: `${url}`,
+          payload: {
+            headers: { 'Accept': 'application/json' },
+            mode: 'cors',
+            method: 'GET'
+          },
+          silent: true
+        });
 
-      for (const productId in result.result) {
-        const addons = parse<RushAddon, RushAddonApiResponse>(result.result[productId], rushAddonFactory, isRushAddonApiResponse);
+        for (const productId in result.result) {
+          const addons = parse<RushAddon, RushAddonApiResponse>(result.result[productId], rushAddonFactory, isRushAddonApiResponse);
 
-        commit('setProductRushAddons', { key: productId, addons });
+          commit('setProductRushAddons', { key: productId, addons });
+        }
+
+        commit(types.SET_IS_RUSH_ADDONS_LOADED);
+      } finally {
+        commit(types.SET_RUSH_ADDONS_LOADING_PROMISE, undefined);
       }
-
-      commit(types.SET_RUSH_ADDONS_LOADING_PROMISE, undefined);
-      commit(types.SET_IS_RUSH_ADDONS_LOADED);
-
     })();
 
     commit(types.SET_RUSH_ADDONS_LOADING_PROMISE, loadingPromise);
