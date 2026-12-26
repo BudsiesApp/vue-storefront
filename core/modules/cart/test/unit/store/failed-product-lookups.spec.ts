@@ -244,6 +244,32 @@ describe('cart with failed product lookups', () => {
     expect(magentoItems).toEqual([]);
   });
 
+  it.each([
+    ['repeated', 1, 11],
+    ['revised', 1, 12],
+    ['revised', 2, 12]
+  ])('replaces a skipped extra charge with a %s link of quantity %i', async (_, qty, selection) => {
+    const chargeOptions = (id: number) => ({ extension_attributes: { bundle_options: [{ option_id: 1, option_qty: 1, option_selections: [id] }] } });
+    catalog.charge = { sku: 'charge', type_id: 'bundle' };
+    magentoItems = [createServerItem(1, 'charge', { product_type: 'bundle', product_option: chargeOptions(11), extension_attributes: { plushie_id: 5 } })];
+    isSearchDown = true;
+    await pull();
+    isSearchDown = false;
+
+    await store.dispatch('cart/addItem', {
+      productToAdd: { ...catalog.charge, qty, product_option: chargeOptions(selection), extension_attributes: { plushie_id: '5' } }
+    });
+    await store.dispatch('cart/sync', { forceSync: true, forceClientState: true });
+
+    expect(jest.mocked(CartService.updateItem).mock.calls.map(([, item]) => item)).toEqual([
+      expect.objectContaining({ item_id: 1, qty, product_option: expect.objectContaining({ extension_attributes: expect.objectContaining(chargeOptions(selection).extension_attributes) }) })
+    ]);
+    expect(magentoItems).toMatchObject([{ item_id: 1, qty }]);
+    expect(cartItems()).toMatchObject([{ sku: 'charge', server_item_id: 1, qty }]);
+    expect(failedIds()).toEqual([]);
+    expect(deletedIds()).toEqual([]);
+  });
+
   it('shows the skipped line unchanged when Magento rejects the addition', async () => {
     magentoItems = [createServerItem(1, 'simple', { qty: 3 })];
     isSearchDown = true;

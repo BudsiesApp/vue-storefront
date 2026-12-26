@@ -36,6 +36,10 @@ After a product lookup fails during cart import, subsequent changes in that tab 
 - **THEN** the line keeps its Magento identity and options, and its quantity becomes the server quantity plus the added quantity
 - **AND** later synchronizations do not add the quantity again, and removing the line deletes it from Magento
 
+#### Scenario: An extra-charge link is opened while its unpaid charge is hidden
+- **WHEN** the customer opens the same or a revised extra-charge link and the previous charge for that plushie was skipped during import
+- **THEN** the cart holds one charge with the quantity and selections of the opened link, as after a single submission
+
 #### Scenario: Magento rejects the addition to a skipped line
 - **WHEN** the customer adds a product whose Magento line was skipped and Magento rejects the write
 - **THEN** the failure is reported and the cart shows the line with its original quantity
