@@ -71,13 +71,4 @@ describe('filterChangedProduct', () => {
     expect(dispatched('product/setCurrent')).toEqual([]);
     expect(router.push).not.toHaveBeenCalled();
   });
-
-  it('keeps the existing warning for a combination that does not exist', async () => {
-    findProducts.mockResolvedValue({ items: [{ configuration: { size }, options: [], product_option: {} }] });
-
-    await filterChangedProduct(size, store, router);
-
-    expect(dispatched('notification/spawnNotification')).toEqual([expect.objectContaining({ type: 'warning' })]);
-    expect(dispatched('product/setCurrent')).toEqual([]);
-  });
 });

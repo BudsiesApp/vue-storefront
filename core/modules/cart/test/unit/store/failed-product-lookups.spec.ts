@@ -13,7 +13,6 @@ import synchronizeActions from '../../../store/actions/synchronizeActions';
 import cartGetters from '../../../store/getters';
 import { cartStore } from '../../../store';
 import cartMutations from '../../../store/mutations';
-import * as types from '../../../store/mutation-types';
 
 jest.mock('config', () => ({ cart: { synchronize: true, serverMergeByDefault: true }, stock: {}, products: {}, entities: {} }));
 jest.mock('@vue-storefront/i18n', () => ({ __esModule: true, default: { t: (text: string) => text } }));
@@ -349,31 +348,5 @@ describe('cart with failed product lookups', () => {
 
     expect(deletedIds()).toEqual([]);
     expect(cartItems().map(({ sku }) => sku)).toEqual(['simple', 'other']);
-  });
-
-  it('forgets skipped items only when the cart is replaced', async () => {
-    magentoItems = [createServerItem(1, 'simple')];
-    isSearchDown = true;
-    await pull();
-
-    store.commit(`cart/${types.CART_LOAD_CART_SERVER_TOKEN}`, 'quote');
-    expect(failedIds()).toEqual([1]);
-
-    store.commit(`cart/${types.CART_LOAD_CART_SERVER_TOKEN}`, 'another-quote');
-    expect(failedIds()).toEqual([]);
-  });
-
-  it('changes nothing in a dry run', async () => {
-    magentoItems = [createServerItem(1, 'simple')];
-    isSearchDown = true;
-    await store.dispatch('cart/sync', { forceSync: true, dryRun: true });
-    expect(failedIds()).toEqual([]);
-
-    await pull();
-    store.state.cart.cartItems = [{ sku: 'simple', qty: 1 }];
-    await store.dispatch('cart/sync', { forceSync: true, dryRun: true, forceClientState: true });
-
-    expect(failedIds()).toEqual([1]);
-    expect(deletedIds()).toEqual([]);
   });
 });

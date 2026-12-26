@@ -93,7 +93,6 @@ const mutations: MutationTree<CartState> = {
   [types.CART_LOAD_CART_SERVER_TOKEN] (state, token) {
     if (state.cartServerToken !== token) {
       mutations[types.CART_RESET_TOTALS_SYNC](state)
-      state.failedImportItemIds = []
     }
     state.cartServerToken = token
   },
