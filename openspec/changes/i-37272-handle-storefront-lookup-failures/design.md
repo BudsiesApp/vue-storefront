@@ -8,7 +8,7 @@
 
 **Goals:** Handle each rejection where its effect is known. Keep existing Vuex actions, route outcomes, translations and event payloads.
 
-**Non-Goals:** No changes to search coalescing, API behavior, successful misses, category timing, automatic retries, checkout entry, cross-tab storage or customer-facing copy.
+**Non-Goals:** No changes to search coalescing, API behavior, successful misses outside the cart, category timing, automatic retries, checkout entry, cross-tab storage or customer-facing copy.
 
 **Compatibility:** Retain the API's `catalog-search-api` contract on OpenSearch 3.9.0: the Petsies photo-pillows mapping with name included and ID excluded resolves category 80; null/empty or omitted field filters succeed without `FetchSourceContext` deprecations; excluding all nine category fields returns hits with empty `_source`. Keep failed URL and Storyblok resolution distinct from a genuine 404. Keep failed category loads distinct from an empty category, including hydration, requested pages and subsequent paging.
 
@@ -18,17 +18,20 @@
 
 In `mergeActions.ts`, handle only the rejected product batch in `updateItemsProductData`. Log it, continue with known products and leave lines without dictionary entries untouched in `updateClientItemProductData`. Wrapping the entire merge would also hide write or totals errors. Keep the existing stock checks and foreground/background wait policy.
 
-`getProductVariant` must propagate failed option and single-product lookups to `mergeServerItem`. Handle successful missing options or products explicitly, preserving the existing distinction between absent simple products and lines constructible from server options. An empty search result is not a failed lookup, so such items behave as before.
+`getProductVariant` builds the line from the Magento item itself: SKU, name, type, quantity, IDs and selected options. Product details are put over it when the lookup finds them. A failed lookup and a product that a successful search does not find therefore take the same path, for every product type. The existing `cart-prepare-item-product` event adds the thumbnail, customer choices and item totals, which supply the price. The line then takes the normal add path, still marked as a server import so it is not reported as an add to cart. It has the Magento item ID like any other line, so quantity changes, removals and repeated adds need no special handling and the cart keeps no list of such items.
 
-For an actual failed lookup, `mergeServerItem` adds the line from the Magento item itself: SKU, name, type, quantity, IDs and selected options. The existing `cart-prepare-item-product` event adds the thumbnail, customer choices and item totals, which supply the price. The line then takes the normal add path, still marked as a server import so it is not reported as an add to cart. It has the Magento item ID like any other line, so quantity changes, removals and repeated adds need no special handling and the cart keeps no list of failed items.
+Two details make such a line behave normally:
 
-Three details make such a line behave normally:
-
-- It starts with `prev_qty`, because `restoreQuantity` removes a line without one when Magento rejects a quantity.
 - An extra charge or a post-checkout upgrade has a fixed quantity, which the cart page recognizes by the catalog field `is_alteration_product`. The budsies module sets it from the Magento item: Magento sends a plushie ID and a required `flow` for a custom product, but only a plushie ID for a charge or an upgrade. This needs no list of SKUs and no theme change.
 - `updateItemsProductData` already refreshes every line after a merge, so the details arrive on the next cart update after recovery. `updateClientItemProductData` returns a copy instead of writing to the store item: a field added directly to it, such as `customizations`, would not be reactive and the page would not show it.
 
-Hiding the item until recovery was rejected. The customer could pay for an item they could not see, and the cart had to track hidden items, protect them from deletion and decide whether a repeated add means more of the product or a replacement.
+Hiding the item was rejected. The customer could pay for an item they could not see, or a later cart change could delete it from Magento. Hiding also made the cart track hidden items and decide whether a repeated add means more of the product or a replacement.
+
+### Return a rejected line to the Magento item
+
+When Magento rejects an update of a line it already has, `processUpdateServerItemResponse` sets the line's quantity from the Magento item it was compared with and applies that item through the existing `updateClientItem`, which restores the choices. This replaces `restoreQuantity` and the `prev_qty` field. They restored only the quantity, so rejected choices stayed on the page and the next change sent them again. A line without `prev_qty` was removed instead, inside a sync that waited for itself.
+
+A timeout counts as a rejection, as before. Magento may have saved the change, and the next cart load shows what it holds.
 
 ### Finish the active browser visit
 

@@ -5,7 +5,7 @@ import { cartHooks } from '../../../hooks';
 const bundleOptions = { extension_attributes: { bundle_options: [{ option_id: 1, option_qty: 1, option_selections: [11] }] } };
 const sizeOptions = { extension_attributes: { configurable_item_options: [{ option_id: '247', option_value: 13 }] } };
 
-describe('cart with failed product lookups', () => {
+describe('cart lines without product details and rejected changes', () => {
   let cart: ReturnType<typeof createCartHarness>;
 
   beforeEach(() => {
@@ -28,23 +28,40 @@ describe('cart with failed product lookups', () => {
 
   it.each(['login', 'recovery'])('completes %s with a discontinued product and refreshes the others', async flow => {
     cart.store.state.cart.cartItems = [{ sku: 'old', qty: 1 }];
-    cart.magentoItems = [createServerItem(1, 'gone', { product_type: 'bundle', product_option: bundleOptions }), createServerItem(2, 'simple')];
+    cart.magentoItems = [createServerItem(1, 'gone', { name: 'Magento gone', product_type: 'bundle', product_option: bundleOptions }), createServerItem(2, 'simple')];
     jest.mocked(CartService.mergeGuestAndCustomer).mockResolvedValue({ resultCode: 200, result: 'customer-quote' } as any);
 
     if (flow === 'login') await cart.store.dispatch('cart/mergeGuestAndCustomer');
     else await cart.pull();
 
-    expect(cart.cartItems()).toMatchObject([{ sku: 'gone', server_item_id: 1, product_option: bundleOptions }, { sku: 'simple', name: 'Simple' }]);
+    expect(cart.cartItems()).toMatchObject([{ sku: 'gone', name: 'Magento gone', server_item_id: 1, product_option: bundleOptions }, { sku: 'simple', name: 'Simple' }]);
 
     cart.catalog.simple.name = 'Renamed';
     await cart.changeQuantity('simple', 2);
     expect(cart.cartItems()[1].name).toBe('Renamed');
   });
 
-  it('drops an absent product that Magento returns without options', async () => {
-    cart.magentoItems = [createServerItem(1, 'gone'), createServerItem(2, 'gone-variant', { product_type: 'configurable' })];
+  it('shows items whose product search does not find and never deletes them', async () => {
+    cart.magentoItems = [
+      createServerItem(1, 'gone', { name: 'Magento gone', qty: 2 }),
+      createServerItem(2, 'gone-variant', { name: 'Magento sized', product_type: 'configurable', product_option: sizeOptions }),
+      createServerItem(3, 'simple')
+    ];
     await cart.pull();
-    expect(cart.cartItems()).toEqual([]);
+
+    expect(cart.cartItems()).toMatchObject([
+      { sku: 'gone', name: 'Magento gone', type_id: 'simple', server_item_id: 1, qty: 2 },
+      { sku: 'gone-variant', name: 'Magento sized', type_id: 'configurable', server_item_id: 2, product_option: sizeOptions },
+      { sku: 'simple', name: 'Simple' }
+    ]);
+
+    await cart.changeQuantity('simple', 3);
+    await cart.changeQuantity('gone', 4);
+    expect(cart.deletedIds()).toEqual([]);
+    expect(cart.magentoItems.map(({ qty }) => qty)).toEqual([4, 1, 3]);
+
+    await cart.store.dispatch('cart/removeItem', { product: cart.cartItems()[0] });
+    expect(cart.deletedIds()).toEqual([1]);
   });
 
   it('still reports write and totals failures while products are unavailable', async () => {
@@ -118,16 +135,44 @@ describe('cart with failed product lookups', () => {
     expect(CartService.updateItem).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the quantity when Magento rejects a change of a line without product details', async () => {
-    cart.magentoItems = [createServerItem(1, 'simple', { qty: 3 })];
-    cart.isSearchDown = true;
-    await cart.pull();
+  describe.each([['with', false], ['without', true]])('a line %s product details', (_, isSearchDown) => {
+    const rejectNextUpdate = () => jest.mocked(CartService.updateItem).mockResolvedValueOnce({ resultCode: 400, result: 'Rejected' } as any);
 
-    jest.mocked(CartService.updateItem).mockResolvedValueOnce({ resultCode: 400, result: 'Too many' } as any);
-    await expect(cart.changeQuantity('simple', 9)).rejects.toThrow();
+    beforeEach(() => {
+      cart.isSearchDown = isSearchDown;
+    });
 
-    expect(cart.cartItems()).toMatchObject([{ sku: 'simple', server_item_id: 1, qty: 3 }]);
-    expect(cart.deletedIds()).toEqual([]);
+    it('returns to its quantity when Magento rejects the first change', async () => {
+      cart.magentoItems = [createServerItem(1, 'simple', { qty: 3 }), createServerItem(2, 'other')];
+      await cart.pull();
+
+      rejectNextUpdate();
+      await expect(cart.changeQuantity('simple', 9)).rejects.toThrow();
+      expect(cart.cartItems()).toMatchObject([{ sku: 'simple', server_item_id: 1, qty: 3 }, { sku: 'other' }]);
+
+      await cart.changeQuantity('simple', 4);
+      expect(cart.magentoItems[0].qty).toBe(4);
+      expect(cart.deletedIds()).toEqual([]);
+    });
+
+    it('returns to its choices when Magento rejects an edit', async () => {
+      const newOptions = { extension_attributes: { bundle_options: [{ option_id: 1, option_qty: 1, option_selections: [12] }] } };
+      cart.magentoItems = [createServerItem(1, 'bundle', { product_type: 'bundle', product_option: bundleOptions })];
+      await cart.pull();
+
+      rejectNextUpdate();
+      await expect(cart.store.dispatch('cart/updateClientAndServerItem', {
+        product: { ...cart.cartItems()[0], qty: 2, product_option: newOptions },
+        forceUpdateServerItem: true
+      })).rejects.toThrow();
+      expect(cart.cartItems()).toMatchObject([{ sku: 'bundle', server_item_id: 1, qty: 1, product_option: bundleOptions }]);
+
+      await cart.changeQuantity('bundle', 3);
+      expect(CartService.updateItem).toHaveBeenLastCalledWith('quote', expect.objectContaining({
+        qty: 3,
+        product_option: { extension_attributes: expect.objectContaining(bundleOptions.extension_attributes) }
+      }));
+    });
   });
 
   it('deletes only the item the customer removes', async () => {

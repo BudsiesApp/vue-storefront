@@ -6,7 +6,8 @@ Catalog errors now reach their callers. A failed product read can make an accept
 
 ## What Changes
 
-- Keep accepted operations successful when catalog details cannot be refreshed. Show a Magento line whose product lookup failed with the data Magento sent, until a later cart update adds its product details.
+- Keep accepted operations successful when catalog details cannot be refreshed. Show a Magento line whose product lookup failed, or whose product search does not find, with the data Magento sent. A later cart update adds the product details when they are available.
+- After Magento rejects an update of a cart item, return the item to the quantity and choices Magento last accepted.
 - Complete failed in-site product navigation through the existing error page, including Waggables gift cards. Ignore failures from superseded visits.
 - Report confirmed purchases without an extra product search.
 - Keep the latest campaign text and coupon links usable without missing prices and retain the last valid variant on error.
@@ -22,7 +23,7 @@ Catalog errors now reach their callers. A failed product read can make an accept
 
 ### Modified Capabilities
 
-- `cart-synchronization-recovery`: Keep accepted changes when a product refresh fails, and show items whose product lookup failed.
+- `cart-synchronization-recovery`: Keep accepted changes when a product refresh fails, show items without product details, and return a rejected change to the accepted state.
 - `route-lookup-failure-propagation`: Handle product data failures during browser navigation.
 - `ecommerce-data-layer`: Keep purchase reporting independent of catalog availability.
 

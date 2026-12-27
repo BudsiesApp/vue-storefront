@@ -1,4 +1,5 @@
 import { SearchQuery } from 'storefront-query-builder'
+import { Logger } from '@vue-storefront/core/lib/logger'
 
 const productActions = {
   async findProductOption ({ dispatch }, { serverItem }) {
@@ -22,25 +23,25 @@ const productActions = {
     return { sku: serverItem.sku }
   },
   async getProductVariant ({ dispatch }, { serverItem }) {
-    const options = await dispatch('findProductOption', { serverItem })
+    let singleProduct
 
-    if (!options) {
-      return null
+    try {
+      const options = await dispatch('findProductOption', { serverItem })
+      singleProduct = options && await dispatch('product/single', { options }, { root: true })
+    } catch (error) {
+      Logger.error(error, 'cart')()
     }
 
-    const singleProduct = await dispatch('product/single', { options }, { root: true })
-
-    if (!singleProduct && !serverItem.product_option) {
-      return null
-    }
-
+    // Without product details, the item is shown with the data from Magento. A later merge can add the details.
     return {
       sku: serverItem.sku,
+      name: serverItem.name,
+      type_id: serverItem.product_type,
       ...singleProduct,
       server_item_id: serverItem.item_id,
       qty: serverItem.qty,
       server_cart_id: serverItem.quote_id,
-      product_option: serverItem.product_option || singleProduct.product_option
+      product_option: serverItem.product_option || singleProduct?.product_option
     }
   }
 }

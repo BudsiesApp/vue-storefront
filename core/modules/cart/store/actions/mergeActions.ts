@@ -63,7 +63,6 @@ const mergeActions = {
       server_item_id: serverItem.item_id,
       sku: cartItem.sku,
       server_cart_id: serverItem.quote_id,
-      prev_qty: cartItem.qty,
       product_option: getProductOptions(serverItem),
       type_id: serverItem.product_type
     }
@@ -123,7 +122,9 @@ const mergeActions = {
     }
 
     if (!wasUpdatedSuccessfully && (clientItem.server_item_id || clientItem.item_id)) {
-      await dispatch('restoreQuantity', { product: clientItem })
+      // Go back to the quantity and choices Magento last accepted
+      await dispatch('updateItem', { product: { ...clientItem, qty: serverItem.qty } })
+      await dispatch('updateClientItem', { clientItem, serverItem })
       return diffLog
     }
 
@@ -296,31 +297,10 @@ const mergeActions = {
       return diffLog.pushServerResponse({ status: resp.resultCode, sku: serverItem.sku, result: resp })
     }
 
-    let productToAdd: Partial<CartItem & ServerItem> | null
+    const productToAdd = await dispatch('getProductVariant', { serverItem })
+    EventBus.$emit('cart-prepare-item-product', { product: productToAdd, serverItem });
 
-    try {
-      productToAdd = await dispatch('getProductVariant', { serverItem })
-    } catch (error) {
-      Logger.error(error, 'cart')()
-      // Show the item with the data from Magento. A later merge adds the product details.
-      productToAdd = {
-        sku: serverItem.sku,
-        name: serverItem.name,
-        type_id: serverItem.product_type,
-        qty: serverItem.qty,
-        prev_qty: serverItem.qty,
-        server_item_id: serverItem.item_id,
-        server_cart_id: serverItem.quote_id,
-        product_option: serverItem.product_option
-      }
-    }
-
-    if (productToAdd) {
-      EventBus.$emit('cart-prepare-item-product', { product: productToAdd, serverItem });
-
-      await dispatch('addItem', { productToAdd, forceServerSilence: true, source: 'server-import' })
-      Logger.debug('Product variant for given serverItem has not found', 'cart', serverItem)()
-    }
+    await dispatch('addItem', { productToAdd, forceServerSilence: true, source: 'server-import' })
 
     return diffLog
   },
