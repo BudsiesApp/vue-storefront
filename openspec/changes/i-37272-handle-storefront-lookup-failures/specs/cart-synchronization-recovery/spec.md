@@ -32,6 +32,10 @@ When the product lookup of a Magento cart item fails, the storefront SHALL show 
 - **THEN** Magento receives the new quantity with the unchanged selections
 - **AND** if Magento rejects it, the failure is reported and the item stays with its previous quantity
 
+#### Scenario: The item is an extra charge or a post-checkout upgrade
+- **WHEN** an extra charge or a post-checkout upgrade is shown without product details
+- **THEN** its quantity is shown without a quantity control, while other products, including customizable bundles, keep theirs
+
 #### Scenario: The customer adds the same product again
 - **WHEN** the customer adds the same product with the same selections as an item shown without product details
 - **THEN** the cart holds one item with the combined quantity

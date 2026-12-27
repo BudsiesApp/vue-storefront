@@ -22,9 +22,10 @@ In `mergeActions.ts`, handle only the rejected product batch in `updateItemsProd
 
 For an actual failed lookup, `mergeServerItem` adds the line from the Magento item itself: SKU, name, type, quantity, IDs and selected options. The existing `cart-prepare-item-product` event adds the thumbnail, customer choices and item totals, which supply the price. The line then takes the normal add path, still marked as a server import so it is not reported as an add to cart. It has the Magento item ID like any other line, so quantity changes, removals and repeated adds need no special handling and the cart keeps no list of failed items.
 
-Two details make such a line behave normally:
+Three details make such a line behave normally:
 
 - It starts with `prev_qty`, because `restoreQuantity` removes a line without one when Magento rejects a quantity.
+- An extra charge or a post-checkout upgrade has a fixed quantity, which the cart page recognizes by the catalog field `is_alteration_product`. The budsies module sets it from the Magento item: Magento sends a plushie ID and a required `flow` for a custom product, but only a plushie ID for a charge or an upgrade. This needs no list of SKUs and no theme change.
 - `updateItemsProductData` already refreshes every line after a merge, so the details arrive on the next cart update after recovery. `updateClientItemProductData` returns a copy instead of writing to the store item: a field added directly to it, such as `customizations`, would not be reactive and the page would not show it.
 
 Hiding the item until recovery was rejected. The customer could pay for an item they could not see, and the cart had to track hidden items, protect them from deletion and decide whether a repeated add means more of the product or a replacement.
