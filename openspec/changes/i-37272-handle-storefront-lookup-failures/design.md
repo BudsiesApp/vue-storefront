@@ -20,9 +20,10 @@ In `mergeActions.ts`, handle only the rejected product batch in `updateItemsProd
 
 `getProductVariant` builds the line from the Magento item itself: SKU, name, type, quantity, IDs and selected options. Product details are put over it when the lookup finds them. A failed lookup and a product that a successful search does not find therefore take the same path, for every product type. The existing `cart-prepare-item-product` event adds the thumbnail, customer choices and item totals, which supply the price. The line then takes the normal add path, still marked as a server import so it is not reported as an add to cart. It has the Magento item ID like any other line, so quantity changes, removals and repeated adds need no special handling and the cart keeps no list of such items.
 
-Two details make such a line behave normally:
+Three details make such a line behave normally:
 
 - An extra charge or a post-checkout upgrade has a fixed quantity, which the cart page recognizes by the catalog field `is_alteration_product`. The budsies module sets it from the Magento item: Magento sends a plushie ID and a required `flow` for a custom product, but only a plushie ID for a charge or an upgrade. This needs no list of SKUs and no theme change.
+- `getCustomizationSystemThumbnail` normally finds the uploaded photo through the product's customization list. Without that list it uses the first uploaded file in the customer's choices, which is recognized by its ID and URL. PDF files are skipped, because the upload field accepts them too.
 - `updateItemsProductData` already refreshes every line after a merge, so the details arrive on the next cart update after recovery. `updateClientItemProductData` returns a copy instead of writing to the store item: a field added directly to it, such as `customizations`, would not be reactive and the page would not show it.
 
 Hiding the item was rejected. The customer could pay for an item they could not see, or a later cart change could delete it from Magento. Hiding also made the cart track hidden items and decide whether a repeated add means more of the product or a replacement.
@@ -57,7 +58,7 @@ This settles restoration and resumes normal saving and cleanup. The watcher writ
 
 ## Risks / Trade-offs
 
-- An item shown without product details lacks its "Customizations" list, its size or color label and, unless Magento sent an image, its picture → accepted. A line of a product with sizes or colors is refreshed by its variant SKU, so its label can stay missing when search does not return that variant. No notice or checkout-specific retry is added.
+- An item shown without product details lacks its "Customizations" list, its size or color label and, unless Magento sent an image or an uploaded photo, its picture → accepted. A line of a product with sizes or colors is refreshed by its variant SKU, so its label can stay missing when search does not return that variant. No notice or checkout-specific retry is added.
 - The wizard stores one draft per plushie type → after a failed restore, a product selected by the customer or preselected by a link may replace saved photos and answers, even for the same product. This allows new work to save normally.
 - Pending route identity depends on Vue Router 3 internals → keep the check local and cover a second address still resolving and a duplicate click in the router test.
 - The general browser guard also handles a rejected disabled-product load → it reaches the existing error page. Successful absences and parent redirects stay on their existing paths.

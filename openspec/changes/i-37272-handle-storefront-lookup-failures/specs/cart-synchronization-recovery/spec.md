@@ -20,7 +20,7 @@ The storefront SHALL preserve accepted cart changes, login, registration, reorde
 
 ### Requirement: An item without product details stays in the cart
 
-When the product lookup of a Magento cart item fails, or a successful search does not find the product, the storefront SHALL show the item in the cart and the checkout order summary with the name, price and quantity from Magento. It SHALL use the image Magento sent, or the existing placeholder image. The item SHALL behave like any other cart item, and Magento SHALL receive its deletion only when the customer removes it.
+When the product lookup of a Magento cart item fails, or a successful search does not find the product, the storefront SHALL show the item in the cart and the checkout order summary with the name, price and quantity from Magento. It SHALL use the customer's first uploaded photo or the image Magento sent, or otherwise the existing placeholder image. The item SHALL behave like any other cart item, and Magento SHALL receive its deletion only when the customer removes it.
 
 #### Scenario: The product lookup fails while the cart loads
 - **WHEN** Magento returns a simple product, a product with sizes or colors, a bundle or a gift card and its product lookup fails
@@ -30,6 +30,10 @@ When the product lookup of a Magento cart item fails, or a successful search doe
 #### Scenario: A successful search does not find the product
 - **WHEN** Magento returns an item of any product type and a successful search does not find its product
 - **THEN** the item is shown in the same way, and later cart changes do not delete it from Magento
+
+#### Scenario: The item has an uploaded photo
+- **WHEN** Magento returns a custom product with uploaded photos and the item is shown without product details
+- **THEN** the cart and the checkout order summary show the first uploaded photo
 
 #### Scenario: The customer changes the quantity
 - **WHEN** the customer changes the quantity of an item shown without product details

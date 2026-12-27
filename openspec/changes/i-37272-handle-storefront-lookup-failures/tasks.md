@@ -6,6 +6,7 @@
 - [x] 1.2 In `getProductVariant`, build the line from the Magento item and put product details over it when the lookup finds them. Test a failed lookup and a successful miss for a simple item, a bundle and a product with sizes: a quantity change, a repeated add, removal and recovery on the next change. Mark extra charges and upgrades from the Magento data, so their quantity stays fixed, and check that customizable bundles are not marked. Verify no unintended delete, duplicate line or add event, and that recovered details are reactive.
 - [x] 1.3 After a rejected update, return the line to the Magento item's quantity and choices, and remove `restoreQuantity` and `prev_qty`. Test a first rejected quantity change and a rejected edit followed by a quantity change, with and without product details.
 - [x] 1.4 Run the real cart and user suites in the app checkout and check login, registration, recovery and reorder completion through the shared merge path. Inspect the cart and the checkout order summary in the browser during a failed lookup and after a successful edit; verify names, prices, quantities, options and images.
+- [ ] 1.5 Without product details, use the first uploaded photo as the line's image. Test one and several photos, a PDF, no usable upload and unchanged lines with details; look at the cart and the checkout order summary.
 
 ## 2. Browser navigation and purchase reporting
 
