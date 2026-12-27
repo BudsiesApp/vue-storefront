@@ -1,5 +1,4 @@
 import { StorefrontModule } from '@vue-storefront/core/lib/modules'
-import { cartHooks } from '@vue-storefront/core/modules/cart/hooks'
 import { isServer } from '@vue-storefront/core/helpers'
 import { StorageManager } from '@vue-storefront/core/lib/storage-manager'
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus'
@@ -27,7 +26,6 @@ import { BodyPartValueContentType } from './types/body-part-value-content-type.v
 import { ImageUploadMethod } from './types/image-upload-method.value';
 import { ProductId } from './models/product.id';
 import fillProductWithAdditionalFields from './helpers/fill-product-with-additional-fields.function';
-import replaceFailedImportPlushieItem from './helpers/replace-failed-import-plushie-item.function';
 import BodypartOption from './types/bodypart-option';
 import PlushieWizardEvents from './types/plushie-wizard-events';
 import Hospital from './types/hospital.interface';
@@ -65,7 +63,6 @@ export const BudsiesModule: StorefrontModule = async function ({ store }) {
     });
 
     EventBus.$on('cart-prepare-item-product', fillProductWithAdditionalFields);
-    cartHooks.beforeFailedImportItemMerge(replaceFailedImportPlushieItem);
   }
 }
 

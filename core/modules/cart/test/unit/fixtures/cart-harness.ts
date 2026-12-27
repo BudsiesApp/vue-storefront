@@ -63,11 +63,9 @@ export function createCartHarness () {
     catalog,
     magentoItems: [] as any[],
     syncTotals: jest.fn(),
-    checkStock: jest.fn(() => ({ status: 'ok' })),
     store: undefined as unknown as Store<any>,
     cartItems: () => harness.store.getters['cart/getCartItems'],
     deletedIds: () => jest.mocked(CartService.deleteItem).mock.calls.map(([, item]) => item.item_id),
-    failedIds: () => harness.store.state.cart.failedImportItemIds,
     pull: () => harness.store.dispatch('cart/pullServerCart', true),
     add: (productToAdd: Record<string, any>) => harness.store.dispatch('cart/addItem', { productToAdd }),
     forceSync: () => harness.store.dispatch('cart/sync', { forceSync: true, forceClientState: true }),
@@ -109,7 +107,7 @@ export function createCartHarness () {
   harness.store = new Vuex.Store({ modules: {
     user: { namespaced: true, getters: { getUserToken: () => 'user', getToken: () => 'user' } },
     checkout: { namespaced: true, getters: { isUserInCheckout: () => false } },
-    stock: { namespaced: true, actions: { queueCheck: () => harness.checkStock() } },
+    stock: { namespaced: true, actions: { queueCheck: () => ({ status: 'ok' }) } },
     product: {
       namespaced: true,
       state: () => ({ bySku: {} }),

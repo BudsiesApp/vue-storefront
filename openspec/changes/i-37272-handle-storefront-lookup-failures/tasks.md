@@ -4,8 +4,8 @@
 
 - [x] 1.1 Handle rejected detail batches and absent dictionary entries in `mergeActions.ts`. Cover known, unknown and discontinued products in `failed-product-lookups.spec.ts`, which runs the real cart actions together; verify accepted changes complete and unrelated write, stock and totals failures keep their existing results.
 - [x] 1.2 Propagate failed option and single-product lookups in `productActions.ts`. Extend `failed-product-lookups.spec.ts` to distinguish rejected requests from successful misses with and without server options.
-- [x] 1.3 Add typed, in-memory failed import IDs and mutations to the cart store. Update `mergeServerItem` to preserve and restore skipped lines. Test a simple item and a bundle through repeated failures, recovery on the next change and intentional removal. Verify no unintended delete, duplicate add or add event.
-- [x] 1.4 Run the real cart and user suites in the app checkout and check login, registration, recovery and reorder completion through the shared merge path. Inspect a local cart in the browser with a failed lookup followed by a successful edit; verify quantities and options return.
+- [x] 1.3 In `mergeServerItem`, add a line from the Magento item when its product lookup fails. Test a simple item, a bundle and a product with sizes: a quantity change during the failure, a rejected quantity, a repeated add, removal and recovery on the next change. Verify no unintended delete, duplicate line or add event, and that recovered details are reactive.
+- [x] 1.4 Run the real cart and user suites in the app checkout and check login, registration, recovery and reorder completion through the shared merge path. Inspect the cart and the checkout order summary in the browser during a failed lookup and after a successful edit; verify names, prices, quantities, options and images.
 
 ## 2. Browser navigation and purchase reporting
 

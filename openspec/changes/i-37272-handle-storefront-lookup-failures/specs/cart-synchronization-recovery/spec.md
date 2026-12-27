@@ -18,32 +18,29 @@ The storefront SHALL preserve accepted cart changes, login, registration, reorde
 - **WHEN** a cart write, stock check or totals refresh fails
 - **THEN** the existing failure handling still runs even if product details are also unavailable
 
-### Requirement: A failed import is distinct from a customer removal
+### Requirement: An item without product details stays in the cart
 
-After a product lookup fails during cart import, subsequent changes in that tab SHALL preserve the affected Magento item. The next cart change after lookup recovery SHALL restore it with its server quantity and options. A deliberate removal of a visible item SHALL still delete it from Magento.
+When the product lookup of a Magento cart item fails, the storefront SHALL show the item in the cart and the checkout order summary with the name, price and quantity from Magento. It SHALL use the image Magento sent, or the existing placeholder image. The item SHALL behave like any other cart item, and Magento SHALL receive its deletion only when the customer removes it. Items whose product a successful search does not find SHALL keep their existing behavior.
 
-#### Scenario: Partial or complete import failure
-- **WHEN** a pull cannot load a simple item or a bundle with options and the customer edits the cart while search still fails
-- **THEN** Magento receives no deletion for either skipped line, including when no earlier lines were imported
-- **AND** other items still synchronize
+#### Scenario: The product lookup fails while the cart loads
+- **WHEN** Magento returns a simple product, a product with sizes or colors, a bundle or a gift card and its product lookup fails
+- **THEN** the cart and the checkout order summary show the item with Magento's name, price and quantity
+- **AND** the "Customizations" list and the size or color label can be missing, without an added message
 
-#### Scenario: Search recovers before the next change
-- **WHEN** the customer next edits the cart and the previously skipped item's product is available
-- **THEN** the item appears once with its original Magento identity, quantity and options, without a new add event or duplicate server write
+#### Scenario: The customer changes the quantity
+- **WHEN** the customer changes the quantity of an item shown without product details
+- **THEN** Magento receives the new quantity with the unchanged selections
+- **AND** if Magento rejects it, the failure is reported and the item stays with its previous quantity
 
-#### Scenario: The customer adds the skipped product again
-- **WHEN** the customer adds a product whose Magento line was skipped and is still missing from the visible cart
-- **THEN** the line keeps its Magento identity and options, and its quantity becomes the server quantity plus the added quantity
-- **AND** later synchronizations do not add the quantity again, and removing the line deletes it from Magento
+#### Scenario: The customer adds the same product again
+- **WHEN** the customer adds the same product with the same selections as an item shown without product details
+- **THEN** the cart holds one item with the combined quantity
 
-#### Scenario: An extra-charge link is opened while its unpaid charge is hidden
-- **WHEN** the customer opens the same or a revised extra-charge link and the previous charge for that plushie was skipped during import
-- **THEN** the cart holds one charge with the quantity and selections of the opened link, as after a single submission
+#### Scenario: The customer removes the item
+- **WHEN** the customer removes an item shown without product details
+- **THEN** Magento deletes only that item
 
-#### Scenario: Magento rejects the addition to a skipped line
-- **WHEN** the customer adds a product whose Magento line was skipped and Magento rejects the write
-- **THEN** the failure is reported and the cart shows the line with its original quantity and selections, including after a rejected replacement
-
-#### Scenario: The customer removes a recovered item
-- **WHEN** the customer removes a restored item while another item still cannot be imported
-- **THEN** Magento deletes only the deliberately removed item
+#### Scenario: Search recovers
+- **WHEN** the customer next changes the cart after search recovers
+- **THEN** the item gets its product details with its Magento identity, quantity and selections unchanged, without a duplicate or an add-to-cart event
+- **AND** the label of a size or color can stay missing

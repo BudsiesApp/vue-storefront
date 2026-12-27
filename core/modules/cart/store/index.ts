@@ -19,7 +19,6 @@ export const cartStore: Module<CartState, any> = {
     cartItemsHash: '',
     cartServerLastSyncDate: 0,
     cartServerLastTotalsSyncDate: 0,
-    failedImportItemIds: [],
     cartItems: [], // TODO: check if it's properly namespaced
     connectBypassCount: 0,
     isAddingToCart: false,

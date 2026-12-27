@@ -18,13 +18,16 @@
 
 In `mergeActions.ts`, handle only the rejected product batch in `updateItemsProductData`. Log it, continue with known products and leave lines without dictionary entries untouched in `updateClientItemProductData`. Wrapping the entire merge would also hide write or totals errors. Keep the existing stock checks and foreground/background wait policy.
 
-`getProductVariant` must propagate failed option and single-product lookups to `mergeServerItem`. Handle successful missing options or products explicitly, preserving the existing distinction between absent simple products and lines constructible from server options. An empty search result alone does not establish an import failure.
+`getProductVariant` must propagate failed option and single-product lookups to `mergeServerItem`. Handle successful missing options or products explicitly, preserving the existing distinction between absent simple products and lines constructible from server options. An empty search result is not a failed lookup, so such items behave as before.
 
-For an actual failed lookup, record the Magento item ID in the current cart's in-memory Vuex state using a synchronous mutation. A missing browser line normally means deletion during a client-authoritative merge. For a recorded ID, take the existing server-import path instead, even in that merge. Keep protection through repeated failures until the line is imported or reconciled with a visible match. The customer can also add the same product while its line is hidden. The new line then has no Magento item ID, so before the client pass writes it, link it to the protected line and add the server quantity. From there it is an ordinary quantity change: later merges do not add the quantity again, and a rejected write restores the server quantity. The cart knows nothing about what a repeated purchase of a product means, so it asks through the synchronous `beforeFailedImportItemMerge` cart hook whether to add to the protected line, replace it, or leave the items to the usual merge, and adds by default. For a replacement, keep the new item's quantity and always send it, because its selections can differ at the same quantity. If Magento rejects the replacement, refill the line from the server item, since restoring the quantity alone would leave the rejected selections on display. Leave dry runs read-only.
+For an actual failed lookup, `mergeServerItem` adds the line from the Magento item itself: SKU, name, type, quantity, IDs and selected options. The existing `cart-prepare-item-product` event adds the thumbnail, customer choices and item totals, which supply the price. The line then takes the normal add path, still marked as a server import so it is not reported as an add to cart. It has the Magento item ID like any other line, so quantity changes, removals and repeated adds need no special handling and the cart keeps no list of failed items.
 
-The budsies module answers the hook. An item for a specific plushie, such as an extra charge or a post-checkout upgrade, replaces the same product. A different product for that plushie goes to the usual merge, since such items match by plushie alone.
+Two details make such a line behave normally:
 
-SKU alone cannot distinguish differently configured lines. Suppressing all deletions would undo customer removals. Ship both cart changes together.
+- It starts with `prev_qty`, because `restoreQuantity` removes a line without one when Magento rejects a quantity.
+- `updateItemsProductData` already refreshes every line after a merge, so the details arrive on the next cart update after recovery. `updateClientItemProductData` returns a copy instead of writing to the store item: a field added directly to it, such as `customizations`, would not be reactive and the page would not show it.
+
+Hiding the item until recovery was rejected. The customer could pay for an item they could not see, and the cart had to track hidden items, protect them from deletion and decide whether a repeated add means more of the product or a replacement.
 
 ### Finish the active browser visit
 
@@ -50,7 +53,7 @@ This settles restoration and resumes normal saving and cleanup. The watcher writ
 
 ## Risks / Trade-offs
 
-- A skipped item can remain billable while invisible → accepted until a later cart change or reload imports it. No notice, checkout-specific retry or cross-tab protection is added.
+- An item shown without product details lacks its "Customizations" list, its size or color label and, unless Magento sent an image, its picture → accepted. A line of a product with sizes or colors is refreshed by its variant SKU, so its label can stay missing when search does not return that variant. No notice or checkout-specific retry is added.
 - The wizard stores one draft per plushie type → after a failed restore, a product selected by the customer or preselected by a link may replace saved photos and answers, even for the same product. This allows new work to save normally.
 - Pending route identity depends on Vue Router 3 internals → keep the check local and cover a second address still resolving and a duplicate click in the router test.
 - The general browser guard also handles a rejected disabled-product load → it reaches the existing error page. Successful absences and parent redirects stay on their existing paths.
