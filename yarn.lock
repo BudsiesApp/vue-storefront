@@ -3456,13 +3456,7 @@ __metadata:
     bowser: "npm:^2.12.1"
     braintree-web: "npm:^3.127.0"
     exif-js: "npm:^2.3.0"
-    filepond: "https://github.com/BudsiesApp/filepond#36e17d7e443a16480e4c714f6b9b604d82c0ac9b"
-    filepond-plugin-file-validate-size: "npm:^2.2.1"
-    filepond-plugin-file-validate-type: "npm:^1.2.5"
-    filepond-plugin-image-exif-orientation: "npm:^1.0.8"
-    filepond-plugin-image-preview: "npm:^4.6.3"
-    filepond-plugin-image-resize: "npm:^2.0.5"
-    filepond-plugin-image-transform: "npm:^3.7.3"
+    filepond: "npm:5.0.8"
     jquery: "npm:^3.0.0"
     js-video-url-parser: "npm:^0.4.3"
     jszip: "npm:^3.10.1"
@@ -3473,7 +3467,6 @@ __metadata:
     vue: "npm:2.7.16"
     vue-cool-lightbox: "npm:^2.7.4"
     vue-croppie: "https://github.com/BudsiesApp/vue-croppie.git#optimuspro"
-    vue-filepond: "https://github.com/BudsiesApp/vue-filepond.git#budsies"
     vue-multiselect: "https://github.com/BudsiesApp/vue-multiselect/archive/79049c4dcaf98ae7730a7a6ca66be9c9e615e216.tar.gz"
     vue-no-ssr: "npm:^0.2.2"
     vue-star-rating: "npm:^1.7.0"
@@ -6764,64 +6757,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"filepond-plugin-file-validate-size@npm:^2.2.1":
-  version: 2.2.4
-  resolution: "filepond-plugin-file-validate-size@npm:2.2.4"
-  peerDependencies:
-    filepond: ">=3.1.2 <5.x"
-  checksum: 10c0/64eb158008f83a1dca9ab200a095dc1ac27f14532ddf2ea0a7225efdf4e4fc3b561f9e340360e0f98561433ff713a36f203283ee5d9ac9762e582f3eba8db3a2
-  languageName: node
-  linkType: hard
-
-"filepond-plugin-file-validate-type@npm:^1.2.5":
-  version: 1.2.6
-  resolution: "filepond-plugin-file-validate-type@npm:1.2.6"
-  peerDependencies:
-    filepond: ">=1.x <5.x"
-  checksum: 10c0/442bdd04e662f23bdc5417b22749a85dff6bebc3054456641775068458f77354b9491bbaae9f9121b659c53b49dd4aab7e52b1064f9769250d1792523ddb65d8
-  languageName: node
-  linkType: hard
-
-"filepond-plugin-image-exif-orientation@npm:^1.0.8":
-  version: 1.0.11
-  resolution: "filepond-plugin-image-exif-orientation@npm:1.0.11"
-  peerDependencies:
-    filepond: ">=3.x <5.x"
-  checksum: 10c0/150a89e3ddc531afd05dd2ca98b5aeab20ad9ed04752f91c08a3010099a1ae3e01be405c3394cc25265c1cde279796f6a56b856673877163a6e0cbcffc984d83
-  languageName: node
-  linkType: hard
-
-"filepond-plugin-image-preview@npm:^4.6.3":
-  version: 4.6.6
-  resolution: "filepond-plugin-image-preview@npm:4.6.6"
-  peerDependencies:
-    filepond: ">=4.x <5.x"
-  checksum: 10c0/9c25379db4d2134154ea6439303cdb1a9f92ca5d3997b6fca9e46230c63e730453755046ccab5315dfcd8511d3a59ee0a300cf9fd5a50f9123b955c3d7ec8f1d
-  languageName: node
-  linkType: hard
-
-"filepond-plugin-image-resize@npm:^2.0.5":
-  version: 2.0.10
-  resolution: "filepond-plugin-image-resize@npm:2.0.10"
-  peerDependencies:
-    filepond: ">=3.x <5.x"
-  checksum: 10c0/3d97141601b5f0eba5a26f008c87d560ef4a3ab5c4ad459d8f6e541c03074931ac54b7ba2e307c3ecfb7ac17672e7eca271ff3322231b4718971724e9b51fff5
-  languageName: node
-  linkType: hard
-
-"filepond-plugin-image-transform@npm:^3.7.3":
-  version: 3.7.6
-  resolution: "filepond-plugin-image-transform@npm:3.7.6"
-  peerDependencies:
-    filepond: ">=3.6.0 <5.x"
-  checksum: 10c0/84acd3e0fe62afefd87224427d9ee5b6f0dedcd8f023ed2ec50d7f7e7621f5d396d3744c5c399661485661f5e246e7fc5cce75cbbdc94ec0f4fe371c9f60b794
-  languageName: node
-  linkType: hard
-
-"filepond@https://github.com/BudsiesApp/filepond#36e17d7e443a16480e4c714f6b9b604d82c0ac9b":
-  version: 4.30.4
-  resolution: "filepond@https://github.com/BudsiesApp/filepond.git#commit=36e17d7e443a16480e4c714f6b9b604d82c0ac9b"
-  checksum: 10c0/4e2a062c1238f4823f36da9cbb52a9541303c63add47d4141842baea6732b42d227abde78be7dcb9d3ae81e268c43f7839185fcec136d504b3579b2149fdf429
+"filepond@npm:5.0.8":
+  version: 5.0.8
+  resolution: "filepond@npm:5.0.8"
+  checksum: 10c0/e107353ccb2200ecb6c4ade3365ebbbaf81e8ddb511e52af74a04ac5c06664f0bdf35aa84976d4294e0e921aa468f7afa02d0dde50565fc53ac9be81b3aa6104
   languageName: node
   linkType: hard
 
@@ -13303,16 +13242,6 @@ __metadata:
   peerDependencies:
     eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
   checksum: 10c0/f6181b4d4ac17a5c06484aed40022997f65622a037ccc21797c88e55ab93f4ad21c95c93c466777f7a139ffb8bf750c889ef48e1ea16882e6617f6405c1d2013
-  languageName: node
-  linkType: hard
-
-"vue-filepond@https://github.com/BudsiesApp/vue-filepond.git#budsies":
-  version: 6.0.3
-  resolution: "vue-filepond@https://github.com/BudsiesApp/vue-filepond.git#commit=bc7c06315981d76dc18aaa9ab6378862c198cbf3"
-  peerDependencies:
-    filepond: ">=4.7.4 < 5.x"
-    vue: ">=2.6.0 < 3.x"
-  checksum: 10c0/d0630420494a3074ed1954602d06bcb4c4e0c9bbc74747d89c8a35409dfc7989ba5157d19c418a103420a96029a21746b9af15b507cd3804b5c757eeed6ec853
   languageName: node
   linkType: hard
 
