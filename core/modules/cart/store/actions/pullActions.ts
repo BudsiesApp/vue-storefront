@@ -10,6 +10,7 @@ import { watch } from 'vue'
 import { cartHooksExecutors } from '../../hooks'
 import { LOCAL_CART_DATA_LOADED_EVENT } from '../../types/local-cart-data-loaded.event'
 import CartItem from '../../types/CartItem'
+import SavedCartItem from '../../types/SavedCartItem'
 import Task from '@vue-storefront/core/lib/sync/types/Task'
 import prepareProductsToAdd from '../../helpers/prepareProductsToAdd'
 import { holdCartUpdate, runCartRequest } from './cart-request'
@@ -103,7 +104,7 @@ const pullActions = {
     await refresh
   },
   /** The server does not return product data. Without it and without a stored line, an item is left out. */
-  async buildCartLines ({ dispatch, getters, rootGetters }, serverItems: any[]): Promise<CartItem[]> {
+  async buildCartLines ({ dispatch, getters, rootGetters }, serverItems: SavedCartItem[]): Promise<CartItem[]> {
     // Magento returns a joined SKU for a bundle
     const items = serverItems.map((item) => ({
       ...item,

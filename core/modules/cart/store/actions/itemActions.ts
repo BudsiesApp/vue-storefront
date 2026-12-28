@@ -131,8 +131,8 @@ const itemActions = {
     const { cartItem } = cartHooksExecutors.beforeRemoveFromCart({ cartItem: payload.product || payload })
 
     await holdCartUpdate(context, async () => {
-      const deletedItem: any = { sku: cartItem.sku, item_id: cartItem.server_item_id }
-      await sendCartChange(context, () => CartService.deleteItem(getters.getCartToken, deletedItem), true)
+      const deletedItem = { sku: cartItem.sku, item_id: cartItem.server_item_id }
+      await sendCartChange<boolean>(context, () => CartService.deleteItem(getters.getCartToken, deletedItem), true)
 
       commit(types.CART_DEL_ITEM, { product: cartItem })
       cartHooksExecutors.afterRemoveFromCart({ cartItem })

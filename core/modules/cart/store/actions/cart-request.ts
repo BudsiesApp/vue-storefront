@@ -16,12 +16,12 @@ export async function holdCartUpdate<T> (
   { commit }: Pick<ActionContext<CartState, RootState>, 'commit'>,
   operation: () => Promise<T>
 ): Promise<T> {
-  commit(types.SET_IS_CART_UPDATING, true)
+  commit(types.START_CART_UPDATE)
 
   try {
     return await operation()
   } finally {
-    commit(types.SET_IS_CART_UPDATING, false)
+    commit(types.FINISH_CART_UPDATE)
   }
 }
 
@@ -46,11 +46,11 @@ export async function runCartRequest (
 }
 
 /** Sends one cart change. Returns the result, or throws the error that the shopper sees. */
-export async function sendCartChange (
+export async function sendCartChange<Result = SavedCartItem> (
   context: Pick<ActionContext<CartState, RootState>, 'dispatch' | 'getters'>,
   request: () => Promise<Task>,
-  isLineChange = false
-): Promise<SavedCartItem> {
+  isExistingLine = false
+): Promise<Result> {
   const task = await runCartRequest(context, request)
 
   if (task?.resultCode === 200) return task.result
@@ -63,7 +63,7 @@ export async function sendCartChange (
 
   if (typeof task?.result === 'string' && task.result.trim()) {
     // The server does not have the line, so the local list is old
-    if (isLineChange && task.resultCode === 404) await context.dispatch('pullServerCart')
+    if (isExistingLine && task.resultCode === 404) await context.dispatch('pullServerCart')
 
     throw new ServerError(task.result)
   }

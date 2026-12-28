@@ -138,8 +138,11 @@ const mutations: MutationTree<CartState> = {
     state.shippingMethodsLookupId++;
   },
   // Counts the running operations, because a pull can run inside a change
-  [types.SET_IS_CART_UPDATING] (state, isUpdating: boolean) {
-    state.cartUpdateDepth += isUpdating ? 1 : -1;
+  [types.START_CART_UPDATE] (state) {
+    state.cartUpdateDepth++;
+  },
+  [types.FINISH_CART_UPDATE] (state) {
+    state.cartUpdateDepth = Math.max(0, state.cartUpdateDepth - 1);
   },
   [types.SET_STARTUP_PROMISE] (state, promise: Promise<unknown>) {
     state.startupPromise = promise;

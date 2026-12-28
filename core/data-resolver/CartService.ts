@@ -83,7 +83,7 @@ const updateItem = async (cartServerToken: string, cartItem: CartItem): Promise<
     silent: true
   });
 
-const deleteItem = async (cartServerToken: string, cartItem: CartItem): Promise<Task> =>
+const deleteItem = async (cartServerToken: string, cartItem: Pick<CartItem, 'sku' | 'item_id'>): Promise<Task> =>
   TaskQueue.execute({
     url: processLocalizedURLAddress(getApiEndpointUrl(config.cart, 'deleteitem_endpoint')),
     payload: {

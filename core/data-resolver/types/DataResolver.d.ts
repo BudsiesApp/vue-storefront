@@ -112,7 +112,7 @@ declare namespace DataResolver {
     getTotals: () => Promise<Task>,
     getCartToken: (guestCart: boolean) => Promise<Task>,
     updateItem: (cartServerToken: string, cartItem: CartItem) => Promise<Task>,
-    deleteItem: (cartServerToken: string, cartItem: CartItem) => Promise<Task>,
+    deleteItem: (cartServerToken: string, cartItem: Pick<CartItem, 'sku' | 'item_id'>) => Promise<Task>,
     getPaymentMethods: () => Promise<Task>,
     getShippingMethods: (address: any /*: ShippingMethodsData */) => Promise<Task>,
     getItems: () => Promise<Task>,

@@ -2,6 +2,7 @@ import * as types from '@vue-storefront/core/modules/cart/store/mutation-types'
 import i18n from '@vue-storefront/i18n'
 
 import CartItem from '../../types/CartItem'
+import { IS_CART_UPDATING } from '../getter-types'
 import { holdCartUpdate } from './cart-request'
 
 export const CHANGE_QUANTITY_DELAY = 1000
@@ -19,7 +20,7 @@ const quantityActions = {
     const { commit, dispatch, getters, state } = context
     clearTimeout(quantityTimer)
 
-    while (state.cartUpdateDepth) {
+    while (getters[IS_CART_UPDATING]) {
       await dispatch('waitForCartUpdate')
     }
 
