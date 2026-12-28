@@ -39,7 +39,7 @@ The block SHALL show the same Magento-managed destination URLs, network order, f
 
 ### Requirement: Presentation is configurable per block
 
-Each block SHALL offer the footer's **Circled** and **Plain** icon sets, defaulting to Circled when unset. The optional **Color** SHALL apply one color to the network icons, count text and person icons, defaulting to the theme text color when unset. It SHALL NOT affect the focus outline. The existing icon files SHALL remain unchanged and SHALL NOT be duplicated for recoloring; their Font Awesome attribution SHALL be preserved.
+Each block SHALL offer the footer's **Circled** and **Plain** icon sets. **Icon set** SHALL be required and start with **Circled** selected on a new block; a block without a stored value SHALL use Circled. Circled icons SHALL show their full ring at every size. The optional **Color** SHALL apply one color to the network icons, count text and person icons, defaulting to the theme text color when unset. It SHALL NOT affect the focus outline. The existing icon files SHALL remain unchanged and SHALL NOT be duplicated for recoloring; their Font Awesome attribution SHALL be preserved.
 
 **Desktop size** SHALL be required and start with **Medium** selected on a new block. **Mobile size** SHALL be optional. Both SHALL offer **Small** (16px), **Medium** (32px) and **Large** (42px). When no Mobile size is selected, the mobile network icons SHALL use the selected Desktop size. Size options SHALL NOT resize the count text or the person icon. The standard alignment SHALL place the list left, center or right on desktop and mobile, defaulting to left. Profiles SHALL stay evenly spaced and wrap as in the footer, which wraps only six profiles. In a full-width placement, all six links with visible counts SHALL fit at a 320px viewport without horizontal scrolling for every mobile size. Additional wrapping is not required; the list may overflow in narrow Storyblok grid columns or when five profiles all show long counts in a padded full-width section at 320px.
 
@@ -47,7 +47,7 @@ The only extension to the shared `social-profiles.vue` SHALL be color support. I
 
 #### Scenario: A block uses its default appearance settings
 - **WHEN** an editor adds a block without changing its appearance settings
-- **THEN** Desktop size is already set to Medium with Mobile size empty, and circled icons use the theme text color and are 32px on desktop and mobile
+- **THEN** Icon set is already set to Circled and Desktop size to Medium, with Mobile size empty, and circled icons use the theme text color and are 32px on desktop and mobile
 - **AND** the list is left-aligned
 
 #### Scenario: An editor styles profiles for light and dark sections
@@ -55,14 +55,18 @@ The only extension to the shared `social-profiles.vue` SHALL be color support. I
 - **THEN** the plain icons, count text and person icons use the selected color and are visible against that background
 - **AND** only the network icons use the applicable Desktop or Mobile size
 
+#### Scenario: Circled icons show the full ring
+- **WHEN** a block shows circled icons at Small, Medium or Large on desktop or mobile
+- **THEN** the ring of every network icon is fully visible
+
 #### Scenario: Six counted profiles fit in a full-width mobile placement
 - **WHEN** a full-width block has six visible counts on a 320px viewport and the editor selects any size up to Large on mobile, explicitly or by inheritance
 - **THEN** all six links and counts wrap as in the footer and are visible without horizontal scrolling
 - **AND** the icons stay evenly spaced and the rows follow the selected left, center or right alignment
 
-### Requirement: Published profile links are accessible and preview clicks do not navigate
+### Requirement: Published profile links are accessible and preview profiles are not interactive
 
-Each displayed profile on a published page SHALL provide one keyboard focus stop in display order, with the site's global focus-visible outline around the icon and any visible count. The link SHALL open in a new tab and keep the footer's translated accessible name: brand, network, visible count with its noun (`subscribers` for YouTube and `followers` for the other networks) and a new-tab notice. An omitted count SHALL NOT be announced. The network and person icons SHALL be decorative. In the Storyblok Visual Editor, clicking a displayed profile SHALL NOT open it.
+Each displayed profile on a published page SHALL provide one keyboard focus stop in display order, with the site's global focus-visible outline around the icon and any visible count. The link SHALL open in a new tab and keep the footer's translated accessible name: brand, network, visible count with its noun (`subscribers` for YouTube and `followers` for the other networks) and a new-tab notice. An omitted count SHALL NOT be announced. The network and person icons SHALL be decorative. In the Storyblok Visual Editor, displayed profiles SHALL NOT be interactive: clicking one SHALL NOT open it, and the profile links SHALL NOT receive keyboard focus. Editors SHALL still be able to select the block.
 
 #### Scenario: A visitor tabs through profiles
 - **WHEN** a visitor tabs through the block on a published page with a mix of shown and hidden counts
@@ -72,6 +76,11 @@ Each displayed profile on a published page SHALL provide one keyboard focus stop
 #### Scenario: An editor clicks a profile in preview
 - **WHEN** an editor clicks a profile in the Storyblok Visual Editor
 - **THEN** the profile does not open
+- **AND** the click still reaches the block, so the editor can select it
+
+#### Scenario: An editor uses the keyboard in preview
+- **WHEN** an editor presses Tab through the page and then Enter in the Storyblok Visual Editor
+- **THEN** no profile link receives focus and no profile opens
 
 ### Requirement: Published content is present in the server render and footers stay unchanged
 

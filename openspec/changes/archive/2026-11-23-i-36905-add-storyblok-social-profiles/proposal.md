@@ -8,7 +8,7 @@ Content editors can show the brand's Magento-managed social profiles and followe
 
 - Add a nestable **Social Profiles** block for sections and columns, with a per-instance icon set, color and desktop/mobile icon sizes, plus the standard Storyblok Styles options.
 - Show the active Store View's links, counts and visibility in the same order as the footer. Reuse the existing server-rendered data and Magento refresh path without adding a profile request or storing profile data in Storyblok.
-- Use the storefront's standard keyboard focus outline, independent of the selected block color, and prevent profile clicks from opening links in the Visual Editor. Reuse the footer's wrapping behavior in full-width placements and omit the block when there are no shown profiles.
+- Use the storefront's standard keyboard focus outline, independent of the selected block color, and prevent profiles from being opened by mouse or keyboard in the Visual Editor. Reuse the footer's wrapping behavior in full-width placements and omit the block when there are no shown profiles.
 - Preserve footer appearance and behavior, page sharing and the visible rendering of existing Storyblok content. Wrapping beyond the footer's behavior is out of scope, including narrow grid columns and the five-profile case with long counts in a padded full-width section at 320px. Applying the schema to Storyblok spaces and changing how the existing section renderer updates nested block roots during hydration are also out of scope.
 
 ## Capabilities
