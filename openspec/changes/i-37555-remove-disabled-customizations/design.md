@@ -36,11 +36,9 @@ Checkbox customizations store option value IDs, like the list widgets, so the sa
 
 A new composable, `useExistingCartItemCleanup(existingCartItem, customizations, removeAllUnavailableOptionValues)`, calls it in `onMounted`, only when there is an existing cart item and `customizations` is not empty. Each of the five forms calls it after `useCustomizationState()`, so its hook runs after the state is filled. It gets the same customization list as `useAvailableCustomizations()`.
 
-The form must show the cart item's own product, or the removal judges the item against another one and drops everything. The Forevers "Customize Later" page serves three products and always selected the first. It now selects the cart item's product, also when the cart loads after the page, and renders the form only for that product. It remounts the form when the item arrives, because the form reads it only on mount.
+The form must show the cart item's own product, or the removal judges the item against another one and drops everything. The Forevers "Customize Later" page serves three products and always selected the first. It now selects the cart item's product, also when the cart loads after the page, by loading the data again, which also remounts the form: the form reads the cart item only on mount.
 
 When the product arrives after mount (creation wizard, Order History), `customizations` is empty on mount and the composable does nothing. The existing watcher runs the removal when the product's options appear, and again for selections that depended on them.
-
-Cost: rung 2, plus a few lines of own code (rung 4).
 
 Alternatives rejected:
 
@@ -73,7 +71,7 @@ Alternative rejected: passing it only the available customizations. All values o
 
 ## Risks / Trade-offs
 
-- [The cleanup removes a valid selection] → It uses the same availability rules as the form for a new item; decision 3 covers the rules the cart page cannot check. The planned rules were replayed over 436 cart and recent order items in a local copy of the store data. 435 were unchanged; the other one has a design that no longer exists in the catalog. The replay did not cover Rush availability, which comes from a separate request; decision 4 and the tests cover it.
+- [The cleanup removes a valid selection] → It uses the same availability rules as the form for a new item; decision 3 covers the rules the cart page cannot check. Rush availability comes from a separate request; decision 4 covers it.
 - [Decision 1 also affects new items and forms for placed orders] → Accepted: a disabled checkbox value is dropped there as other disabled values already are. A mode switch only for checkboxes would cost more than it protects.
 - [Disabling "Send Later Upload Method", or its "No" value, also removes an uploaded image that is available only with "No"] → Accepted: the form no longer offers the image field, as for a new item.
 - [A Specialty Commission or a Budsie cannot be edited in `petsies-theme`: only the Budsies themes have their creation pages] → They use the same shared vertical steps and image gallery forms, which this change fixes. The Budsies themes have no other form that edits a cart item, so merging `petsies-theme` is enough there.

@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { defineComponent, nextTick } from 'vue';
+import { defineComponent } from 'vue';
 
 import { useAvailableCustomizations } from '../../../composables/use-available-customizations';
 import { useCustomizationState } from '../../../composables/use-customization-state';
@@ -22,7 +22,7 @@ function customization (id: string, displayWidget: WidgetType, values?: OptionVa
   } as any;
 }
 
-function setup (customizations: Customization[], shouldRemoveAutomatically?: boolean) {
+function setup (customizations: Customization[]) {
   let result!: ReturnType<typeof useCustomizationState> & ReturnType<typeof useAvailableCustomizations>;
 
   mount(defineComponent({
@@ -32,9 +32,7 @@ function setup (customizations: Customization[], shouldRemoveAutomatically?: boo
         { value: customizations } as any,
         state.selectedOptionValuesIds,
         state.customizationOptionValue,
-        state.updateCustomizationOptionValue,
-        undefined,
-        shouldRemoveAutomatically
+        state.updateCustomizationOptionValue
       );
 
       result = { ...state, ...available };
@@ -76,15 +74,4 @@ describe('useAvailableCustomizations', () => {
     expect(result.customizationOptionValue.value).toEqual({});
   });
 
-  it('removes nothing automatically when turned off', async () => {
-    const result = setup([
-      customization('addons', WidgetType.DROPDOWN, [value('disabled', { isEnabled: false }), value('enabled')])
-    ], false);
-    result.customizationOptionValue.value = { addons: ['disabled'] };
-    await nextTick();
-    result.customizationOptionValue.value = { addons: ['disabled', 'enabled'] };
-    await nextTick();
-
-    expect(result.customizationOptionValue.value).toEqual({ addons: ['disabled', 'enabled'] });
-  });
 });

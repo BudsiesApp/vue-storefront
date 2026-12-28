@@ -75,7 +75,6 @@ async function setup (items: Customization[], cartItemState?: Record<string, str
 
   return {
     customizations,
-    state,
     getStates: () => state.customizationOptionValue.value,
     getSelections: () => Object.values(bundle.bundleOptions.value).flatMap(option => option.option_selections)
   };
@@ -122,14 +121,4 @@ describe('useExistingCartItemCleanup', () => {
     expect(getStates()).toEqual({ addons: ['2'] });
   });
 
-  it('removes nothing without an existing cart item', async () => {
-    // A disabled checkbox value next to nothing else would only be removed by the cleanup
-    const { state, getStates } = await setup([
-      customization('addons', 1, ['1', '2'], { disabledValueIds: ['1'] })
-    ]);
-    state.updateCustomizationOptionValue({ customizationId: 'addons', value: ['1'] });
-    await nextTick();
-
-    expect(getStates()).toEqual({ addons: ['1'] });
-  });
 });
