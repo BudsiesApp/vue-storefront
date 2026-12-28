@@ -133,10 +133,8 @@ async function reportTrafficAttribution (
   getters: Record<string, any>,
   rootGetters: Record<string, any>,
   cartId: string,
-  firstTouch: TouchData,
-  lastTouch: TouchData | null
+  firstTouch: TouchData
 ): Promise<void> {
-  let firstSent = false;
   if (firstTouch.deliveredCartId !== cartId) {
     const success = await sendAttribution(firstTouch.attribution, cartId, rootGetters);
     if (!success) {
@@ -152,12 +150,12 @@ async function reportTrafficAttribution (
       const { deliveredCartId, ...pendingLastTouch } = currentLastTouch;
       commit(SET_LAST_TOUCH, pendingLastTouch);
     }
-    firstSent = true;
   }
+  const lastTouch: TouchData | null = getters[GET_LAST_TOUCH];
   if (!lastTouch || isSameTouchAttribution(firstTouch.attribution, lastTouch.attribution)) {
     return;
   }
-  if (!firstSent && lastTouch.deliveredCartId === cartId) {
+  if (lastTouch.deliveredCartId === cartId) {
     return;
   }
   const success = await sendAttribution(lastTouch.attribution, cartId, rootGetters);
@@ -237,8 +235,7 @@ export const actions: ActionTree<TrafficAttributionState, RootState> = {
     if (!firstTouch) {
       return;
     }
-    const lastTouch: TouchData | null = getters[GET_LAST_TOUCH];
-    const report = reportTrafficAttribution(commit, getters, rootGetters, cartId, firstTouch, lastTouch)
+    const report = reportTrafficAttribution(commit, getters, rootGetters, cartId, firstTouch)
       .finally(() => reports.delete(cartId));
     reports.set(cartId, report);
     return report;

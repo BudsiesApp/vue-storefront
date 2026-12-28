@@ -188,6 +188,11 @@ Each cart SHALL receive available First Touch followed by a distinct available L
 - **THEN** after the successful First Touch mark, the reporting action MUST clear the current Last Touch's matching delivered cart id through the existing Last Touch set path, which persists the pending Last Touch and allows it to be sent in the same pass; the mark itself MUST change and persist only First Touch
 - **AND** if restoration fails, Last Touch MUST remain pending for a later report without repeating the successful First Touch
 
+#### Scenario: Last touch changes while first touch is pending
+- **WHEN** Last Touch is replaced, cleared or added while a First Touch request is pending, and that First Touch succeeds and is still current
+- **THEN** the rest of the pass MUST use the Last Touch current at that moment for duplicate comparison, eligibility, the request and the delivery mark
+- **AND** the earlier Last Touch MUST NOT be sent, and no Last Touch request MUST be issued if none remains
+
 ### Requirement: Delivery metadata survives storage without entering attribution
 Each touch SHALL store only its latest successfully delivered cart as optional wrapper metadata `deliveredCartId`, outside attribution, replacing the global sent flag. Successful delivery marks SHALL carry `{ createdAt, cartId }` and set the id only on the matching current touch; a missing or replaced target SHALL be a no-op. Normal SET intake SHALL drop `isSent` and retain `deliveredCartId` only if it is a non-empty string, otherwise leaving it absent, without migration or attribution rewriting.
 

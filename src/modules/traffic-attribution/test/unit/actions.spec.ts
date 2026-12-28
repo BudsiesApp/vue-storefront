@@ -348,6 +348,43 @@ describe('traffic attribution actions', () => {
     expect(getters[GET_LAST_TOUCH].deliveredCartId).toBe('A');
   });
 
+  it.each([
+    ['replaced', { srsltid: 'old' }],
+    ['newly distinct from first touch', { gclid: 'first' }]
+  ])('sends and marks the current last touch when it is %s during the first request', async (_, initialQuery) => {
+    const firstTouch = createTouch(createAttribution({ gclid: 'first' }));
+    const { context, getters } = createContext(firstTouch, createTouch(createAttribution(initialQuery)));
+    const newLastTouch = { ...createTouch(createAttribution({ srsltid: 'new' })), createdAt: 2000 };
+    const pending = createDeferredTask();
+    (TaskQueue.execute as jest.Mock).mockReturnValueOnce(pending.promise).mockResolvedValue({ resultCode: 200 });
+    const report = (actions as any)[REPORT_TRAFFIC_ATTRIBUTION](context);
+    context.commit(SET_LAST_TOUCH, newLastTouch);
+    pending.resolve({ resultCode: 200 });
+    await report;
+    expect((TaskQueue.execute as jest.Mock).mock.calls.map(([task]) => JSON.parse(task.payload.body))).toEqual([
+      { request: firstTouch.attribution },
+      { request: newLastTouch.attribution }
+    ]);
+    expect(getters[GET_FIRST_TOUCH].deliveredCartId).toBe('A');
+    expect(getters[GET_LAST_TOUCH]).toEqual({ ...newLastTouch, deliveredCartId: 'A' });
+  });
+
+  it('does not send a last touch cleared during the first request', async () => {
+    const firstTouch = createTouch(createAttribution({ gclid: 'first' }));
+    const { context, getters } = createContext(firstTouch, createTouch(createAttribution({ srsltid: 'last' })));
+    const pending = createDeferredTask();
+    (TaskQueue.execute as jest.Mock).mockReturnValueOnce(pending.promise).mockResolvedValue({ resultCode: 200 });
+    const report = (actions as any)[REPORT_TRAFFIC_ATTRIBUTION](context);
+    context.commit(CLEAR_LAST_TOUCH);
+    pending.resolve({ resultCode: 200 });
+    await report;
+    expect((TaskQueue.execute as jest.Mock).mock.calls.map(([task]) => JSON.parse(task.payload.body))).toEqual([
+      { request: firstTouch.attribution }
+    ]);
+    expect(getters[GET_FIRST_TOUCH].deliveredCartId).toBe('A');
+    expect(getters[GET_LAST_TOUCH]).toBeNull();
+  });
+
   it('records pending A response while B independently coalesces', async () => {
     const { context, getters } = createContext(createTouch(createAttribution()), createTouch(createAttribution({ gclid: 'last' })));
     const pendingA = createDeferredTask();
