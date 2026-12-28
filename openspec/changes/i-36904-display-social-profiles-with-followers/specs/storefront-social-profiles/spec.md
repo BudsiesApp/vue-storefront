@@ -21,6 +21,7 @@ The Petsies storefront SHALL use only the active Store View's `social_profile` c
 #### Scenario: No eligible profiles
 - **WHEN** no profiles are eligible, including when the catalog returns an empty list
 - **THEN** the footer has no social block, heading or space reserved for it
+- **AND** Budsies and Budsies Education omit the whole desktop Social column, and Stuffed Animal Pros omits the social list item
 
 ### Requirement: Store-scoped profile endpoint
 
@@ -53,7 +54,7 @@ Each shown profile SHALL display the count exported by Magento when it is above 
 
 ### Requirement: Responsive and reusable social list
 
-The reusable theme social-profile component SHALL render the active store's eligible profiles with either supplied SVG icon set, selected by its caller, without depending on footer markup. The component SHALL encapsulate its spacing and sizing and expose `--social-profiles-icon-size`, `--social-profiles-justify-items` and `--social-profiles-margin` for other themes to override. The Petsies footer SHALL use the circled set at the existing placements and default sizes: the full 30px icon on mobile and a 44px icon centered in a 42px clipping box on desktop. Counts SHALL appear beside or below their icon in the footer's existing text colors. Every link SHALL be as wide as the widest link, so the network icons are evenly spaced whatever the count lengths. The supplied icons MUST NOT be altered and their Font Awesome attribution comments SHALL be preserved. Footer links, newsletter, brands and legal content SHALL retain their layout and behavior.
+The reusable theme social-profile component SHALL render the active store's eligible profiles with either supplied SVG icon set, selected by its caller, without depending on footer markup. The component SHALL encapsulate its spacing and sizing and expose `--social-profiles-icon-size`, `--social-profiles-justify-items`, `--social-profiles-margin` and `--social-profiles-color` for other themes to override. `--social-profiles-color` SHALL set the color of the count, the person icon and the focus outline, with `var(--c-light-variant)` as the default. The Petsies footer SHALL use the circled set at the existing placements and default sizes: the full 30px icon on mobile and a 44px icon centered in a 42px clipping box on desktop. Counts SHALL appear below their network icon, with 2px between them on desktop. Every link SHALL be as wide as the widest link, so the network icons are evenly spaced whatever the count lengths. The YouTube symbol in the circled set SHALL be 12% smaller than supplied, inside an unchanged circle, and Waggables SHALL use dark circled icons; the supplied icons MUST NOT be altered otherwise. Their Font Awesome attribution comments SHALL be preserved. Footer links, newsletter, brands and legal content SHALL retain their layout and behavior.
 
 #### Scenario: Six profiles at the narrowest supported width
 - **WHEN** six eligible profiles with visible counts, including longer labels, are displayed at 320px viewport width
@@ -77,6 +78,11 @@ The reusable theme social-profile component SHALL render the active store's elig
 #### Scenario: Another theme selects an icon size
 - **WHEN** a caller sets `--social-profiles-icon-size`
 - **THEN** the network icon box uses that size on mobile and desktop, with the desktop image retaining its 1px clipping offset on each side, while the person icon scales with the count text
+
+#### Scenario: Another theme sets the color
+- **WHEN** Waggables sets `--social-profiles-color` to `var(--c-text)`
+- **THEN** the counts, person icons and focus outlines use that color and match its dark circled network icons
+- **AND** a theme that does not set the property shows them in `var(--c-light-variant)`
 
 #### Scenario: Another theme aligns the links in their columns
 - **WHEN** a caller sets `--social-profiles-justify-items`, for example to `start`
@@ -109,7 +115,7 @@ The footer and the homepage Organization schema SHALL read the same profile resu
 
 ### Requirement: Profile changes refresh cached pages
 
-The profile loader SHALL mark a successful load with the base `social_profile` cache tag through the existing shared action-level tagging mechanism, even when no links are shown. After Magento reindexes a profile change and invalidates that tag through the configured path, the next page load SHALL use updated profiles and counts rather than previously tagged output. Correct assignment of cache tags to individual concurrent renders is not guaranteed by the shared mechanism.
+The profile loader SHALL mark a successful load with the base `social_profile` cache tag on the render that loads it, even when no links are shown. After Magento reindexes a profile change and invalidates that tag through the configured path, the next page load SHALL use updated profiles and counts rather than previously tagged output.
 
 #### Scenario: First visible profile appears after invalidation
 - **WHEN** a page with no eligible profiles has been cached and a first profile is added or enabled, reindexed and invalidated
@@ -121,9 +127,9 @@ The profile loader SHALL mark a successful load with the base `social_profile` c
 
 ### Requirement: Profile load failure does not fail the page
 
-When the profile loader observes a failed request, it SHALL log the failure, render the normal page without social links, a social block or Organization `sameAs`, and mark it `no-cache` through the existing shared action-level tagging mechanism. A profile load failure MUST NOT cause a redirect to the error page. A response carrying `no-cache` MUST NOT be written to the SSR output cache, but the shared mechanism does not guarantee that the mark reaches the failing render during concurrent SSR. The loader awaits the request without a feature-specific deadline.
+When the profile loader observes a failed request, it SHALL log the failure, render the normal page without social links, a social block or Organization `sameAs`, and mark that render `no-cache`. A profile load failure MUST NOT cause a redirect to the error page. A response carrying `no-cache` MUST NOT be written to the SSR output cache. The loader awaits the request without a feature-specific deadline.
 
 #### Scenario: Failed backend request leaves the rest of the page usable
-- **WHEN** the profile request reports failure on a fresh homepage render without a competing SSR request
+- **WHEN** the profile request reports failure on a fresh homepage render
 - **THEN** the storefront logs the failure and renders the page normally without a social block or `sameAs`
 - **AND** the failed result is not written to SSR output cache and the next fresh render can load recovered data
