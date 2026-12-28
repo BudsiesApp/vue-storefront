@@ -112,6 +112,9 @@ const invalidateCache = createCacheInvalidationHandler({
   forwardInvalidation: forwardCacheInvalidation
 })
 
+// Express 4's static file server predates AVIF and would serve it as application/octet-stream.
+express.static.mime.define({ 'image/avif': ['avif'] });
+
 const serve = (path, cache, options?) => express.static(resolve(path), Object.assign({
   fallthrough: false,
   setHeaders: cache && isProd ? function (res, path) {

@@ -4,7 +4,7 @@ import { OptionType } from '../../types/option-type';
 const product = {
   id: '831', customizations: [{ id: 'production', optionData: {
     type: OptionType.PRODUCTION_TIME,
-    values: [{ id: 'rush-id', sku: 'rush', name: 'Original', price: 35 }]
+    values: [{ id: 'rush-id', sku: 'rush', name: 'Original', description: 'Original terms', price: 35 }]
   } }]
 } as any;
 
@@ -40,5 +40,28 @@ describe('order-specific production time projection', () => {
     expect(prepare(ordinary, false)).toEqual(prepare(ordinary));
     const mixed = [addon('', 'Standard', true), addon('rush', 'Domestic', true), addon('rush', 'International', false)];
     expect(prepare(mixed)[1].name).toBe('International');
+  });
+
+  it.each([false, true])('prefers regular rush regardless of order %s', (reverse) => {
+    const holiday = { ...addon('rush', 'Holiday Rush', true, 0), isHolidayOffer: true };
+    const regular = { ...addon('rush', 'Regular Rush', true, 0), isHolidayOffer: false };
+    const rows = [holiday, regular];
+    if (reverse) rows.reverse();
+    const result = prepare([...rows, addon('rush', 'International', false)], true);
+    expect(result[1]).toMatchObject({ id: 'rush-id', sku: 'rush', name: 'Regular Rush', price: 35 });
+    expect(result[1].description).toBe('Original terms');
+  });
+
+  it('retains regular zero-slot Rush but excludes an exclusively sold-out Holiday SKU', () => {
+    const holidayProduct = { ...product, customizations: [{ ...product.customizations[0], optionData: {
+      ...product.customizations[0].optionData, displayWidgetOptions: { isHolidayPeriod: true }
+    } }] } as any;
+    const holiday = { ...addon('rush', 'Holiday Rush', true, 0), isHolidayOffer: true };
+    const regular = { ...addon('rush', 'Rush', true, 0), isHolidayOffer: false };
+    const prepareHoliday = (rows: any[]) => (updateProductProductionTimeCustomizationData(holidayProduct, {
+      getters: { 'budsies/getProductRushAddons': () => rows }
+    } as any) as any).customizations[0].optionData.values;
+    expect(prepareHoliday([holiday, regular])).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'rush-id', sku: 'rush', price: 35 })]));
+    expect(prepareHoliday([holiday])).toHaveLength(1);
   });
 });

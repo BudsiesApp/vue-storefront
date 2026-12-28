@@ -1,6 +1,7 @@
-import Vue from 'vue';
+import { addCacheTag } from '@vue-storefront/core/cache-tags';
 import RootState from '@vue-storefront/core/types/RootState'
 import { TaskQueue } from '@vue-storefront/core/lib/sync'
+import { currentStoreView } from '@vue-storefront/core/lib/multistore'
 import TaskResponseError from '@vue-storefront/core/lib/sync/types/TaskResponseError'
 import { processURLAddress } from '@vue-storefront/core/helpers'
 import { ActionTree, Commit } from 'vuex'
@@ -133,10 +134,8 @@ export const actions: ActionTree<BudsiesState, RootState> = {
     { commit, state, getters },
     { productSku }: { productSku: string }
   ): Promise<void> {
-    if (Vue.prototype.$cacheTags) {
-      Vue.prototype.$cacheTags.add(`rush_addons`);
-      Vue.prototype.$cacheTags.add(`rush_addons_${productSku}`);
-    }
+    addCacheTag(`rush_addons`);
+    addCacheTag(`rush_addons_${productSku}`);
 
     if (state.isRushAddonsLoaded) {
       return;
@@ -374,7 +373,8 @@ export const actions: ActionTree<BudsiesState, RootState> = {
       name: string,
       birthDay: number,
       birthMonth: number,
-      email: string
+      email: string,
+      orderId: number
     }
   ): Promise<any> {
     const url = processURLAddress(`${config.budsies.endpoint}/share/artists?token={{token}}`)
@@ -553,7 +553,7 @@ export const actions: ActionTree<BudsiesState, RootState> = {
       silent: false
     });
 
-    if (resultCode !== 200) {
+    if (resultCode !== 200 || (currentStoreView().storeId === 1 && result !== true)) {
       throw new Error(`Error while send plushie reminders request: ${result}`);
     }
   },
@@ -711,9 +711,7 @@ export const actions: ActionTree<BudsiesState, RootState> = {
       useCache: boolean
     }
   ): Promise<StoreRating> {
-    if (Vue.prototype.$cacheTags) {
-      Vue.prototype.$cacheTags.add(`store_rating`);
-    }
+    addCacheTag(`store_rating`);
 
     const storeRating = getters['getStoreRating'];
 
@@ -753,10 +751,8 @@ export const actions: ActionTree<BudsiesState, RootState> = {
       useCache: boolean
     }
   ): Promise<Pick<StatisticValue, 'value'>> {
-    if (Vue.prototype.$cacheTags) {
-      Vue.prototype.$cacheTags.add(`statistic_value`);
-      Vue.prototype.$cacheTags.add(`statistic_value_${metric}`);
-    }
+    addCacheTag(`statistic_value`);
+    addCacheTag(`statistic_value_${metric}`);
 
     const cachedMetric: Pick<StatisticValue, 'value'> = getters.getStatisticValueByMetric(metric);
 
