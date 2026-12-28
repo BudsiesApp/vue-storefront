@@ -73,7 +73,6 @@ const mergeActions = {
       server_item_id: serverItem.item_id,
       sku: cartItem.sku,
       server_cart_id: serverItem.quote_id,
-      prev_qty: cartItem.qty,
       product_option: getProductOptions(serverItem),
       type_id: serverItem.product_type
     }
@@ -87,6 +86,11 @@ const mergeActions = {
   },
   async updateClientItemProductData ({ dispatch, rootGetters }, clientItem) {
     const product = rootGetters['product/getProductBySkuDictionary'][clientItem.sku];
+
+    if (!product) {
+      return clientItem;
+    }
+
     const clientItemWithProductData = updateClientItemProductData(clientItem, product);
 
     await dispatch('updateItem', { product: clientItemWithProductData })
@@ -128,7 +132,9 @@ const mergeActions = {
     }
 
     if (!wasUpdatedSuccessfully && (clientItem.server_item_id || clientItem.item_id)) {
-      await dispatch('restoreQuantity', { product: clientItem, serverQty: serverItem?.qty })
+      // Go back to the quantity and choices Magento last accepted
+      await dispatch('updateItem', { product: { ...clientItem, qty: serverItem.qty } })
+      await dispatch('updateClientItem', { clientItem, serverItem })
       return diffLog
     }
 
@@ -305,13 +311,9 @@ const mergeActions = {
     }
 
     const productToAdd = await dispatch('getProductVariant', { serverItem })
+    EventBus.$emit('cart-prepare-item-product', { product: productToAdd, serverItem });
 
-    if (productToAdd) {
-      EventBus.$emit('cart-prepare-item-product', { product: productToAdd, serverItem });
-
-      await dispatch('addItem', { productToAdd, forceServerSilence: true, source: 'server-import' })
-      Logger.debug('Product variant for given serverItem has not found', 'cart', serverItem)()
-    }
+    await dispatch('addItem', { productToAdd, forceServerSilence: true, source: 'server-import' })
 
     return diffLog
   },
@@ -344,7 +346,12 @@ const mergeActions = {
     { dispatch, rootGetters }
   ) {
     const clientItems = rootGetters['cart/getCartItems'];
-    await loadClientItemsProducts(clientItems, dispatch);
+
+    try {
+      await loadClientItemsProducts(clientItems, dispatch);
+    } catch (error) {
+      Logger.error(error, 'cart')()
+    }
 
     for (const clientItem of clientItems) {
       await dispatch('updateClientItemProductData', clientItem);

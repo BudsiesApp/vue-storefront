@@ -94,7 +94,6 @@ describe('Cart mergeActions', () => {
 
     expect(contextMock.dispatch).toBeCalledWith('updateItem', {
       product: {
-        prev_qty: 2,
         product_option: 'a',
         server_cart_id: undefined,
         server_item_id: 1,
@@ -130,7 +129,7 @@ describe('Cart mergeActions', () => {
     expect(contextMock.commit).toBeCalledWith(types.CART_DEL_ITEM, { product: clientItem, removeByParentSku: false })
   })
 
-  it('updates server item - restoring quantity', async () => {
+  it('updates server item - returns to the server item when updating was not successful', async () => {
     const clientItem = { sku: '1', name: 'product1', qty: 2, server_item_id: 1, item_id: 1 };
     const serverItem = {
       sku: '1',
@@ -154,7 +153,8 @@ describe('Cart mergeActions', () => {
 
     await (cartActions as any).updateServerItem(contextMock, { clientItem, serverItem });
     expect(contextMock.commit).not.toBeCalledWith(types.CART_DEL_ITEM, { product: clientItem, removeByParentSku: false })
-    expect(contextMock.dispatch).toBeCalledWith('restoreQuantity', { product: clientItem, serverQty: 2 })
+    expect(contextMock.dispatch).toBeCalledWith('updateItem', { product: { ...clientItem, qty: serverItem.qty } })
+    expect(contextMock.dispatch).toBeCalledWith('updateClientItem', { clientItem, serverItem })
   })
 
   it('updates server item - deletes non confirmed item', async () => {
@@ -181,7 +181,7 @@ describe('Cart mergeActions', () => {
 
     await (cartActions as any).updateServerItem(contextMock, { clientItem, serverItem });
     expect(contextMock.commit).not.toBeCalledWith(types.CART_DEL_ITEM, { product: clientItem, removeByParentSku: false })
-    expect(contextMock.dispatch).not.toBeCalledWith('restoreQuantity', { product: clientItem })
+    expect(contextMock.dispatch).not.toBeCalledWith('updateClientItem', { clientItem, serverItem })
     expect(contextMock.commit).toBeCalledWith(types.CART_DEL_NON_CONFIRMED_ITEM, { product: clientItem })
   })
 
@@ -212,7 +212,6 @@ describe('Cart mergeActions', () => {
 
     await (cartActions as any).updateServerItem(contextMock, { clientItem, serverItem });
     expect(contextMock.commit).not.toBeCalledWith(types.CART_DEL_ITEM, { product: clientItem, removeByParentSku: false })
-    expect(contextMock.dispatch).not.toBeCalledWith('restoreQuantity', { product: clientItem })
     expect(contextMock.commit).not.toBeCalledWith(types.CART_DEL_NON_CONFIRMED_ITEM, { product: clientItem })
     expect(contextMock.dispatch).toBeCalledWith('updateClientItem', { clientItem, serverItem: serverItem })
   })

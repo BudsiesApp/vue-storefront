@@ -33,6 +33,7 @@ module.exports = {
     '!core/**/types/*.{js,ts}'
   ],
   moduleNameMapper: {
+    '^(.+\\.svg)\\?raw$': '$1',
     '^src(.*)$': '<rootDir>/src$1',
     '^theme(.*)$': '<rootDir>/src/themes/petsies-capybara$1',
     '^@vue-storefront/unit-tests/utils$': '<rootDir>/test/unit/utils',
@@ -40,7 +41,7 @@ module.exports = {
   },
   transformIgnorePatterns: [
     '(.*)storefront-query-builder/node_modules/(.*)',
-    '<rootDir>/node_modules/(?!lodash(?:-es)?/|@storefront-ui/vue/src/components/molecules/SfSteps/_internal/SfStep\\.vue$)'
+    '<rootDir>/node_modules/(?!lodash(?:-es)?/|@storefront-ui/vue/src/(?:components/molecules/SfSteps/_internal/SfStep\\.vue$|components/molecules/SfSelect/|components/atoms/(?:SfChevron|SfButton|SfOverlay)/|utilities/))'
   ],
   setupFiles: [
     '<rootDir>/test/unit/setupTestEnvironment.ts'
