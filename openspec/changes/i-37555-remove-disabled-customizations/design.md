@@ -59,7 +59,7 @@ Some upgrades of an alteration product depend on the original order item. "Toe B
 
 `useAlterationProductsLoader()` and `useOrderItemAlterationProductLoader()` return no product until their first load, including the Rush request, has finished. A flag set in the existing `finally` blocks is enough. The form already handles a missing product and hides itself.
 
-The flag is also set when a request fails. `OrderItemCustomize.vue` waits for this product, so waiting for a success would block that page.
+The flag is also set when a request fails. Otherwise a failed Rush request would hide the upgrades. `useAlterationProductsLoader()` also waits for both requests when the product search fails first.
 
 Alternative rejected: only stopping `updateProductProductionTimeCustomizationData()` from changing the stored product. Production Time would come back when the Rush data arrives, but the form would already have dropped the Rush selection.
 
