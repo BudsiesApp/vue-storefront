@@ -7,7 +7,7 @@ Keep an edited cart item limited to selections the store still offers, without l
 ## ADDED Requirements
 
 ### Requirement: Editing a cart item removes disabled selections
-When a customer edits a cart item in a form, the storefront SHALL remove every selected customization and every selected option value that is disabled in the catalog, and every selection that is no longer available because of that removal. This SHALL apply to all option widgets, including checkboxes, and to every form that updates an existing cart item, including the Order History upgrades form. The updated item and the form's price SHALL NOT include the removed selections. Text a customer can type freely, such as a breed, is not an option value and SHALL be kept while its customization is enabled.
+When a customer edits a cart item in a form, the storefront SHALL remove every selected customization and every selected option value that is disabled in the catalog, and every selection that is no longer available because of that removal. This SHALL apply to all option widgets, including checkboxes, and to every form that updates an existing cart item, including the Order History upgrades form. The updated item and the form's price SHALL NOT include the removed selections, and the form's price SHALL NOT include a starting price for a disabled required customization. Text a customer can type freely, such as a breed, is not an option value and SHALL be kept while its customization is enabled.
 
 #### Scenario: One value of a customization is disabled
 - **WHEN** a cart item has two selected addons, one of them is disabled in the catalog, and the customer opens the edit form and submits "Update"
@@ -17,6 +17,7 @@ When a customer edits a cart item in a form, the storefront SHALL remove every s
 #### Scenario: Whole customization is disabled
 - **WHEN** a cart item has a selection of a customization that is now disabled, although its values are still enabled, and the customer submits "Update"
 - **THEN** the saved item has no state and no selected bundle item for that customization
+- **AND** the form's price includes nothing for it, even when it is required and its values have prices
 
 #### Scenario: Nothing else changes when the form opens
 - **WHEN** the disabled selection does not affect the availability of any other option
@@ -80,7 +81,7 @@ After the removal, the form SHALL follow its existing rules for defaults, hidden
 - **THEN** the form selects Standard
 
 ### Requirement: Cart page upgrade actions send only available selections
-"Remove" and "Restore" of an upgrade on the cart page SHALL send only available selections and SHALL keep the other available ones. "Restore" SHALL NOT return a selection that is no longer available, and SHALL NOT be offered for such a value. Until the item is updated, the cart page SHALL show its disabled selections as selected.
+"Remove" and "Restore" of an upgrade on the cart page SHALL send only available selections and SHALL keep the other available ones. "Restore" SHALL NOT return a selection that is no longer available, and SHALL NOT be offered for such a value. An upgrade whose availability depends only on selections outside the cart item, such as the size in the original order, SHALL be treated as available while it is enabled. Until the item is updated, the cart page SHALL show its disabled selections as selected.
 
 #### Scenario: Removing one upgrade from an item with a disabled one
 - **WHEN** a cart item has an available and a disabled addon and the customer removes the available one
@@ -91,10 +92,19 @@ After the removal, the form SHALL follow its existing rules for defaults, hidden
 - **THEN** the saved item has that addon again and does not have the disabled one
 - **AND** the disabled addon is shown as removed, without "Restore"
 
+#### Scenario: Upgrade depends on the original order
+- **WHEN** an Order History upgrade item in the cart has "Toe Beans", which is offered only for some sizes of the ordered plush, and another addon, and the customer removes the other addon
+- **THEN** the saved item keeps "Toe Beans" and its color
+
+#### Scenario: Selection depends on the removed upgrade
+- **WHEN** the customer removes "Toe Beans" from that item and then restores it
+- **THEN** "Remove" also removes the color of "Toe Beans", and "Restore" returns both
+
 #### Scenario: Update is rejected
 - **WHEN** the server rejects a "Remove" request
 - **THEN** the cart page shows the item's previous selections again, together with the existing error message
 
 #### Scenario: Item is not edited
 - **WHEN** a cart item with a disabled addon is shown on the cart page and the customer has not changed it
-- **THEN** the addon is shown as selected and can be removed
+- **THEN** the addon is shown as selected
+- **AND** it can be removed there if its customization is enabled and still has an available value
