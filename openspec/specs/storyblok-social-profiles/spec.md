@@ -38,11 +38,28 @@ The block SHALL show the same Magento-managed destination URLs, network order, f
 
 ### Requirement: Presentation is configurable per block
 
-Each block SHALL offer the footer's **Circled** and **Plain** icon sets. **Icon set** SHALL be required and start with **Circled** selected on a new block; a block without a stored value SHALL use Circled. Circled icons SHALL show their full ring at every size. The optional **Color** SHALL apply one color to the network icons, count text and person icons, defaulting to the theme text color when unset. It SHALL NOT affect the focus outline. The existing icon files SHALL remain unchanged and SHALL NOT be duplicated for recoloring; their Font Awesome attribution SHALL be preserved.
+Each block SHALL offer the footer's **Circled** and **Plain** icon sets, both including LinkedIn. **Icon set** SHALL be required and start with **Circled** selected on a new block; a block without a stored value SHALL use Circled. Circled icons SHALL show their full ring at every size. The optional **Color** SHALL apply one color to the network icons, count text and person icons, defaulting to the theme text color when unset. It SHALL NOT affect the focus outline.
 
-**Desktop size** SHALL be required and start with **Medium** selected on a new block. **Mobile size** SHALL be optional. Both SHALL offer **Small** (16px), **Medium** (32px) and **Large** (42px). When no Mobile size is selected, the mobile network icons SHALL use the selected Desktop size. Size options SHALL NOT resize the count text or the person icon. The standard alignment SHALL place the list left, center or right on desktop and mobile, defaulting to left. Profiles SHALL stay evenly spaced and wrap as in the footer, which wraps only six profiles. In a full-width placement, all six links with visible counts SHALL fit at a 320px viewport without horizontal scrolling for every mobile size. Additional wrapping is not required; the list may overflow in narrow Storyblok grid columns or when five profiles all show long counts in a padded full-width section at 320px.
+#### Scenario: Size and alignment options apply to each block
+- **WHEN** an editor configures size and alignment
+- **THEN** **Desktop size** SHALL be required and start with **Medium** selected on a new block. **Mobile size** SHALL be optional. Both SHALL offer **Small** (16px), **Medium** (32px) and **Large** (42px).
+- **AND** when no Mobile size is selected, the mobile network icons SHALL use the selected Desktop size. Size options SHALL NOT resize the count text or the person icon.
+- **AND** the standard alignment SHALL place the list left, center or right on desktop and mobile, defaulting to left
 
-The only extension to the shared `social-profiles.vue` SHALL be color support. It SHALL use the same inline SVG path for block and footer network icons and accept color through `--social-profiles-color`, defaulting to white for network icons when that property is unset. The block SHALL use the existing `iconSet` prop and the `--social-profiles-icon-size`, `--social-profiles-justify-items` and `--social-profiles-margin` properties for icon set, size, alignment and margin.
+#### Scenario: Blocks share footer artwork and styling controls
+- **WHEN** a block renders either icon set
+- **THEN** the existing icon files SHALL remain unchanged and SHALL NOT be duplicated for recoloring; their Font Awesome attribution SHALL be preserved
+- **AND** the only extension to the shared `social-profiles.vue` for block styling SHALL be color support. It SHALL use the same inline SVG path for block and footer network icons and accept color through `--social-profiles-color`, defaulting to white for network icons when that property is unset.
+- **AND** the block SHALL use the existing `iconSet` prop and the `--social-profiles-icon-size`, `--social-profiles-justify-items` and `--social-profiles-margin` properties for icon set, size, alignment and margin
+
+#### Scenario: The block follows the footer's wrapping threshold
+- **WHEN** a block renders the active Store View's profiles
+- **THEN** profiles SHALL stay evenly spaced and wrap as in the footer: below 390px, six or more profiles use three columns; otherwise the list stays in one row
+- **AND** additional wrapping is not required; the list may overflow in narrow Storyblok grid columns or when five profiles all show long counts in a padded full-width section at 320px
+
+#### Scenario: An existing block gains LinkedIn
+- **WHEN** an enabled LinkedIn profile becomes available to a page with existing Circled and Plain blocks
+- **THEN** each block shows the same LinkedIn link in the same order as the footer, using its own icon set, color and size without editing the story
 
 #### Scenario: A block uses its default appearance settings
 - **WHEN** an editor adds a block without changing its appearance settings
