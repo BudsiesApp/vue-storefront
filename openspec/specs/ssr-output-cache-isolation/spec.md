@@ -246,3 +246,51 @@ The explicit request-URL arguments in first-party SSR timing/cache/completion/er
 - **WHEN** a fresh selected-name request reaches response-already-sent, render/resource-error, asynchronous write-failure or terminal-failure URL logging
 - **THEN** that explicit URL field MUST omit the selected pairs while preserving unrelated URL data, existing operation identifiers, ordinary exception detail and response/cleanup containment
 - **AND** the live request and original exception-hook arguments MUST remain unchanged; no generic error/request wrapper or global logger is required
+
+### Requirement: Backend page-load failures are not cached as successful pages
+
+A category whose initial catalog load fails and a route whose backend lookup fails SHALL use the existing SSR error handling instead of a successful empty category or a false missing page. Failed page output SHALL NOT be stored under the original URL in the SSR output cache. A rejected category render SHALL retain the existing uncached redirect to `/error/`; a lookup failure handled by initial navigation SHALL retain the existing in-place HTTP 500 error-route render with `no-cache`. The `/error/` page SHALL retain its HTTP 500 response and cache opt-out. Keeping the original URL on the error page is not required.
+
+#### Scenario: Cold category request fails and then recovers
+- **WHEN** an uncached category URL is requested while its catalog search fails, and the same URL is requested after recovery
+- **THEN** the failed request leads to the existing error page and creates no successful empty-category cache entry or cached error redirect
+- **AND** the later request renders the products without waiting for cache expiry or changing the URL
+
+#### Scenario: Empty and successful categories keep normal caching
+- **WHEN** a category search completes successfully with zero hits or with products
+- **THEN** existing page output-cache eligibility and lifetime remain unchanged
+
+### Requirement: Successful missing-category responses retain the page-not-found cache opt-out
+
+When `/c/<slug>/` resolves successfully to neither a category nor a url-rewrite, the original SSR request SHALL return HTTP 404 with the existing page-not-found page and its existing `no-cache` marker, without an HTTP redirect. The confirmed miss SHALL terminate without re-entering URL mapping or making further Storyblok/url-rewrite lookups. The SSR output cache SHALL NOT store this response or a redirect standing in for it. An existing category whose products load successfully with zero hits SHALL retain its normal successful empty-category response and cache eligibility. No new negative-response cache SHALL be introduced.
+
+#### Scenario: Missing category is not stored in shared output
+- **WHEN** a direct request successfully finds no category and no rewrite
+- **THEN** the response contains the page-not-found content with HTTP 404 and the existing cache opt-out, and the SSR output cache stores no entry for it
+- **AND** no additional URL mapping or Storyblok/url-rewrite lookup runs after that miss is confirmed
+
+#### Scenario: Created category is not hidden by a cached 404
+- **WHEN** an uncached missing-category response has been served and the category is later indexed successfully
+- **THEN** a fresh direct request to the same URL can render the category without waiting for expiry or invalidating a newly created SSR 404 entry
+- **AND** existing browser query-cache freshness behavior remains unchanged
+
+### Requirement: Concurrent SSR renders retain exactly their own cache tags
+
+Each SSR request SHALL collect only its own cache tags throughout rendering. With output tagging enabled, the response and its cache entry SHALL carry exactly the tag set that the same request would produce in isolation with the same data.
+
+#### Scenario: Either page starts first
+- **WHEN** cache misses for `/buddy-pillows/create/` and `/custom-pajamas/` overlap in one server process, with each page taking the first turn in separate runs
+- **THEN** each response's `X-VS-Cache-Tags` and stored tags match its own sequential set, including all applicable product, rush and Storyblok tags
+
+#### Scenario: Another render starts during product loading
+- **WHEN** `/custom-pajamas/` starts rendering in the same process after `/buddy-pillows/create/` has recorded its first product tag and before its product data finishes loading, both on cache misses
+- **THEN** Pillows retains its early tag and all subsequent tags, and both responses and cache entries match their respective complete sequential tag sets
+
+### Requirement: Story publication invalidates every dependent page variant
+
+After Storyblok publication invalidation completes, the next request for each cached variant using that story SHALL show the published content without a manual purge. Cached pages unrelated to that story SHALL remain cached.
+
+#### Scenario: Pillows Top changes after concurrent renders
+- **WHEN** the base Pillows page and distinct query variants using Pillows Top have been cached during overlapping renders with unrelated Pajamas, and publication of an updated Pillows Top triggers its story invalidation
+- **THEN** every affected Pillows entry is evicted and the first subsequent request for each shows the updated block
+- **AND** the next Pajamas request hits its existing cache entry

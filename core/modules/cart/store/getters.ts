@@ -9,19 +9,47 @@ import config from 'config'
 
 import CartItem from '../types/CartItem'
 import getCartItemKey from '../helpers/get-cart-item-key.function'
+import { hasUsablePaymentTotals } from '../helpers/has-usable-payment-totals'
 import { IS_SHIPPING_METHODS_SYNCING, IS_SHIPPING_METHODS_SYNCING_ERROR, IS_CART_SYNCING, IS_TOTALS_SYNCING, IS_PAYMENT_METHODS_SYNCING, IS_COUPON_PROCESSING, IS_COUPON_INTERACTION_BLOCKED } from './getter-types'
 
 const getters: GetterTree<CartState, RootState> = {
   getCartToken: state => state.cartServerToken,
   getLastSyncDate: state => state.cartServerLastSyncDate,
   getLastTotalsSyncDate: state => state.cartServerLastTotalsSyncDate,
+  getPaymentTotals: ({ cartServerToken, cartServerLastTotalsSyncDate, platformTotals }, getters) => {
+    if (!cartServerToken || !cartServerLastTotalsSyncDate || !platformTotals || getters.hasUnsentChanges) return null
+
+    return hasUsablePaymentTotals(platformTotals) ? platformTotals : null
+  },
+  isCartBusy: (state, getters) => getters.getIsAdding || getters.IS_CART_SYNCING || getters.isTotalsSettling || getters.IS_COUPON_PROCESSING,
+  hasTotalsRefreshFailed: state => state.hasTotalsRefreshFailed,
+  hasPendingQuantityChange: (state) => state.cartItems.some((item) => {
+    const appliedItem = state.itemsAfterPlatformTotals?.[item.server_item_id]
+
+    return !appliedItem || appliedItem.qty !== item.qty
+  }),
+  hasPendingItemRemoval: (state) => {
+    const cartItemIds = new Set(state.cartItems.map((item) => String(item.server_item_id)))
+
+    return Object.keys(state.itemsAfterPlatformTotals || {}).some((id) => !cartItemIds.has(id))
+  },
+  hasActiveConnection: state => state.connectionPromises.length > 0,
+  canStartExpressCheckout: (state, getters) => !!getters.getPaymentTotals &&
+    !getters.isCartBusy &&
+    !getters.hasActiveConnection &&
+    !getters.hasTotalsRefreshFailed &&
+    !getters.hasPendingQuantityChange &&
+    !getters.hasPendingItemRemoval,
   getPendingCouponCode: state => state.pendingCouponCode,
   getShippingMethod: state => state.shipping,
   getPaymentMethod: state => state.payment,
   getLastCartHash: state => state.cartItemsHash,
   getCurrentCartHash: state => calcItemsHmac(state.cartItems, state.cartServerToken),
   isCartHashChanged: (state, getters) => getters.getCurrentCartHash !== state.cartItemsHash,
-  isSyncRequired: (state, getters) => getters.isCartHashEmptyOrChanged || !state.cartServerLastSyncDate,
+  hasModifiedItems: state => state.cartItems.some(item => item.isModified),
+  // A synchronization ended without sending a change. An edit that still waits for its synchronization does not count.
+  hasUnsentChanges: (state, getters) => state.hasUnsentItems && getters.hasModifiedItems,
+  isSyncRequired: (state, getters) => getters.isCartHashEmptyOrChanged || getters.hasModifiedItems || !state.cartServerLastSyncDate,
   isTotalsSyncRequired: (state, getters) => getters.isCartHashEmptyOrChanged || !state.cartServerLastTotalsSyncDate,
   isCartHashEmptyOrChanged: (state, getters) => !state.cartItemsHash || getters.isCartHashChanged,
   getCartItems: state => state.cartItems,
@@ -34,7 +62,7 @@ const getters: GetterTree<CartState, RootState> = {
     (platformTotalSegments && onlineHelper.isOnline) ? platformTotalSegments : calculateTotals(getters.getFirstShippingMethod, getters.getFirstPaymentMethod, cartItems),
   getItemsTotalQuantity: ({ cartItems }) => config.cart.minicartCountType === 'items' ? cartItems.length : sumBy(cartItems, p => p.qty),
   getCoupon: ({ platformTotals }): AppliedCoupon | false =>
-    !(platformTotals && platformTotals.hasOwnProperty('coupon_code')) ? false : { code: platformTotals.coupon_code, discount: platformTotals.discount_amount },
+    !platformTotals?.coupon_code ? false : { code: platformTotals.coupon_code, discount: platformTotals.discount_amount },
   isVirtualCart: ({ cartItems }) => cartItems.length ? cartItems.every((item) => item.extension_attributes?.is_virtual_item) : false,
   canUpdateMethods: (state, getters) => getters.isCartSyncEnabled && getters.isCartConnected,
   canSyncTotals: (state, getters) => getters.isTotalsSyncEnabled && getters.isCartConnected,
@@ -106,6 +134,7 @@ const getters: GetterTree<CartState, RootState> = {
   [IS_SHIPPING_METHODS_SYNCING_ERROR]: (state) => state.isShippingMethodsSyncingError,
   [IS_CART_SYNCING]: (state) => state.isCartSyncing,
   [IS_TOTALS_SYNCING]: (state) => state.isTotalsSyncing,
+  isTotalsSettling: (state) => state.totalsSyncDepth > 0,
   [IS_PAYMENT_METHODS_SYNCING]: (state) => state.isPaymentMethodsSyncing,
   [IS_COUPON_PROCESSING]: (state) => state.isCouponProcessing
 }

@@ -1,4 +1,4 @@
-const productFieldsAllowedToUpdate = [
+export const productFieldsAllowedToUpdate = [
   'category_ids',
   'category',
   'customizations',
@@ -31,13 +31,15 @@ const productFieldsAllowedToUpdate = [
   'is_alteration_product'
 ]
 
-export function updateClientItemProductData (clientItem: any, product: any) {
+export function getClientItemProductData (product: any) {
+  const productData: Record<string, any> = {};
+
   for (const key of productFieldsAllowedToUpdate) {
     if (!product[key]) {
       continue
     }
-    clientItem[key] = product[key];
+    productData[key] = product[key];
   }
 
-  return clientItem;
+  return productData;
 }

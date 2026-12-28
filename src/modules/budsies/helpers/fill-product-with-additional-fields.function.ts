@@ -50,6 +50,13 @@ export default function fillProductWithAdditionalFields (
         value = value as ExtensionAttributes;
 
         const plushieId = value.plushie_id ? String(value.plushie_id) : undefined;
+
+        // Magento sends the flow of every custom product. An item with only a plushie is an extra charge or an upgrade
+        // for an ordered plushie. This must be known even when the product details could not be loaded.
+        if (plushieId && (value.flow === undefined || value.flow === null)) {
+          product.is_alteration_product = true;
+        }
+
         const customizationState = ((value.customization_state || []) as CustomizationStateItem[]).map((item) => {
           if (typeof item.value === 'number') {
             item.value = (item.value as number).toString();

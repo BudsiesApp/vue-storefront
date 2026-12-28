@@ -7,6 +7,7 @@ import { CartService } from '@vue-storefront/core/data-resolver'
 import { createDiffLog } from '@vue-storefront/core/modules/cart/helpers'
 import i18n from '@vue-storefront/i18n'
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus'
+import { watch } from 'vue'
 import { cartHooksExecutors } from '../../hooks'
 import { LOCAL_CART_DATA_LOADED_EVENT } from '../../types/local-cart-data-loaded.event'
 
@@ -15,8 +16,8 @@ interface CartSyncOptions {
   dryRun?: boolean,
   mergeQty?: boolean,
   forceSync?: boolean,
-  forceUpdateServerItem?: boolean,
-  waitForTotalsUpdate?: boolean
+  waitForTotalsUpdate?: boolean,
+  skipTotalsUpdate?: boolean
 }
 
 const synchronizeActions = {
@@ -29,9 +30,10 @@ const synchronizeActions = {
     dispatch('setDefaultCheckoutMethods')
     const storedItems = await StorageManager.get('cart').getItem('current-cart')
     commit(types.CART_LOAD_CART, storedItems)
-    dispatch('loadCartDataFromLocalStorage', { forceClientState, forceSync })
+    const restore = dispatch('loadCartDataFromLocalStorage', { forceClientState, forceSync })
 
     cartHooksExecutors.afterLoad(storedItems)
+    await restore
   },
   async loadCartDataFromLocalStorage ({ commit, dispatch }, { forceClientState, forceSync }) {
     const { synchronize } = config.cart
@@ -86,21 +88,63 @@ const synchronizeActions = {
       }
     }
   },
+  async waitForStartup ({ state }) {
+    try {
+      await state.startupPromise
+    } catch {
+      // Startup settlement, rather than success, is the contract for callers.
+    }
+  },
+  async waitForConnections ({ state }) {
+    while (state.connectionPromises.length) {
+      await Promise.all(state.connectionPromises.map(promise => promise.catch(() => undefined)))
+    }
+  },
+  async waitForIdle ({ getters, dispatch, state }) {
+    const isBusy = () => getters.isCartBusy
+    do {
+      await dispatch('waitForConnections')
+      await dispatch('waitForCartSync')
+      if (isBusy()) {
+        await new Promise<void>(resolve => {
+          const stop = watch(isBusy, busy => { if (!busy) { stop(); resolve() } })
+        })
+      }
+    } while (state.connectionPromises.length || isBusy())
+  },
+  async trackConnection ({ commit }, operation: () => Promise<unknown>) {
+    let release: () => void = () => undefined
+    const settled = new Promise<void>(resolve => { release = resolve })
+    commit(types.ADD_CONNECTION_PROMISE, settled)
+    try {
+      return await operation()
+    } finally {
+      commit(types.REMOVE_CONNECTION_PROMISE, settled)
+      release()
+    }
+  },
   /** @deprecated backward compatibility only */
   async serverPull ({ dispatch }, { forceClientState = false, dryRun = false }) {
     Logger.warn('The "cart/serverPull" action is deprecated and will not be supported with the Vue Storefront 1.11', 'cart')()
     return dispatch('sync', { forceClientState, dryRun })
   },
-  async sync ({ commit, dispatch, state }, options: CartSyncOptions = {}) {
+  async sync ({ commit, dispatch, getters, state }, options: CartSyncOptions = {}) {
     const previousSyncPromise = state.syncPromise
     const waitForPreviousSync = previousSyncPromise
       ? previousSyncPromise.catch(() => undefined)
       : Promise.resolve()
     const syncPromise = waitForPreviousSync.then(async () => {
-      const diffLog = await dispatch('performSync', options)
-      await dispatch('applyPendingCouponInCartTransaction')
+      // Copies, because the cart items change during the synchronization
+      const modifiedItems = getters.getCartItems.filter(item => item.isModified).map(item => ({ ...item }))
 
-      return diffLog
+      try {
+        const diffLog = await dispatch('performSync', options)
+        await dispatch('applyPendingCouponInCartTransaction', { skipTotalsUpdate: options.skipTotalsUpdate })
+
+        return diffLog
+      } finally {
+        commit(types.SET_HAS_UNSENT_ITEMS, { modifiedItems })
+      }
     })
 
     commit(types.SET_IS_CART_SYNCING, true)
@@ -122,14 +166,15 @@ const synchronizeActions = {
       dryRun = false,
       mergeQty = false,
       forceSync = false,
-      forceUpdateServerItem = false,
-      waitForTotalsUpdate = true
+      waitForTotalsUpdate = true,
+      skipTotalsUpdate = false
     }: CartSyncOptions = {}
   ) {
     const { getCartItems, canUpdateMethods, isSyncRequired } = getters
     if ((!canUpdateMethods || !isSyncRequired) && !forceSync) return createDiffLog()
 
-    const { result, resultCode } = await CartService.getItems()
+    const task = await CartService.getItems()
+    const { result, resultCode } = task
 
     if (resultCode === 200) {
       if (Array.isArray(result)) {
@@ -150,13 +195,15 @@ const synchronizeActions = {
         clientItems,
         forceClientState,
         mergeQty,
-        forceUpdateServerItem,
-        waitForTotalsUpdate
+        waitForTotalsUpdate,
+        skipTotalsUpdate
       })
       cartHooksExecutors.afterSync(diffLog)
       commit(types.CART_SET_SYNC)
       return diffLog
     }
+
+    const diffLog = createDiffLog()
 
     if (resultCode === 404) {
       dispatch(
@@ -166,12 +213,20 @@ const synchronizeActions = {
           sync: false
         }
       );
-      return createDiffLog();
+      // The cart no longer exists and was cleared together with the local changes, so the change is lost and
+      // callers must know. Nothing stays behind that a repeated action could apply twice.
+      diffLog.pushServerResponse({ status: resultCode, sku: '', result: task })
+
+      return diffLog
     }
 
-    Logger.error(result, 'cart')
+    // The items are not rejected, the synchronization failed. The local changes stay in the cart and the cart
+    // hash still differs, so a later synchronization sends them. Reporting the failure as the response of an
+    // item would make the caller show an error for a change that stays, and a retry would apply it twice.
+    Logger.error(result, 'cart')()
     cartHooksExecutors.afterSync(result)
-    return createDiffLog()
+
+    return diffLog
   },
   async stockSync ({ dispatch, commit, getters }, stockTask) {
     const product = { sku: stockTask.product_sku }
@@ -200,11 +255,15 @@ const synchronizeActions = {
     EventBus.$emit('cart-after-itemchanged', { item: cartItem })
     commit(types.CART_SET_ITEMS_HASH, getters.getCurrentCartHash)
   },
-  async pullServerCart ({ dispatch }, forceSync = false): Promise<any> {
+  async pullServerCart ({ dispatch, getters }, forceSync = false): Promise<any> {
     await dispatch('clear', { disconnect: false, sync: false });
     const diffLog = await dispatch('sync', { forceSync });
 
-    await dispatch('syncTotals', { forceServerSync: true });
+    // A populated pull already refreshes totals in the merge. Keep the explicit
+    // methods refresh for an empty result, which the merge does not refresh.
+    if (!getters.getCartItems.length) {
+      await dispatch('syncTotals', { forceServerSync: true });
+    }
 
     return diffLog;
   },

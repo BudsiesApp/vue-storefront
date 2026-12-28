@@ -94,7 +94,6 @@ describe('Cart mergeActions', () => {
 
     expect(contextMock.dispatch).toBeCalledWith('updateItem', {
       product: {
-        prev_qty: 2,
         product_option: 'a',
         server_cart_id: undefined,
         server_item_id: 1,
@@ -130,7 +129,7 @@ describe('Cart mergeActions', () => {
     expect(contextMock.commit).toBeCalledWith(types.CART_DEL_ITEM, { product: clientItem, removeByParentSku: false })
   })
 
-  it('updates server item - restoring quantity', async () => {
+  it('updates server item - returns to the server item when updating was not successful', async () => {
     const clientItem = { sku: '1', name: 'product1', qty: 2, server_item_id: 1, item_id: 1 };
     const serverItem = {
       sku: '1',
@@ -154,7 +153,8 @@ describe('Cart mergeActions', () => {
 
     await (cartActions as any).updateServerItem(contextMock, { clientItem, serverItem });
     expect(contextMock.commit).not.toBeCalledWith(types.CART_DEL_ITEM, { product: clientItem, removeByParentSku: false })
-    expect(contextMock.dispatch).toBeCalledWith('restoreQuantity', { product: clientItem })
+    expect(contextMock.dispatch).toBeCalledWith('updateItem', { product: { ...clientItem, qty: serverItem.qty } })
+    expect(contextMock.dispatch).toBeCalledWith('updateClientItem', { clientItem, serverItem })
   })
 
   it('updates server item - deletes non confirmed item', async () => {
@@ -181,7 +181,7 @@ describe('Cart mergeActions', () => {
 
     await (cartActions as any).updateServerItem(contextMock, { clientItem, serverItem });
     expect(contextMock.commit).not.toBeCalledWith(types.CART_DEL_ITEM, { product: clientItem, removeByParentSku: false })
-    expect(contextMock.dispatch).not.toBeCalledWith('restoreQuantity', { product: clientItem })
+    expect(contextMock.dispatch).not.toBeCalledWith('updateClientItem', { clientItem, serverItem })
     expect(contextMock.commit).toBeCalledWith(types.CART_DEL_NON_CONFIRMED_ITEM, { product: clientItem })
   })
 
@@ -212,13 +212,12 @@ describe('Cart mergeActions', () => {
 
     await (cartActions as any).updateServerItem(contextMock, { clientItem, serverItem });
     expect(contextMock.commit).not.toBeCalledWith(types.CART_DEL_ITEM, { product: clientItem, removeByParentSku: false })
-    expect(contextMock.dispatch).not.toBeCalledWith('restoreQuantity', { product: clientItem })
     expect(contextMock.commit).not.toBeCalledWith(types.CART_DEL_NON_CONFIRMED_ITEM, { product: clientItem })
     expect(contextMock.dispatch).toBeCalledWith('updateClientItem', { clientItem, serverItem: serverItem })
   })
 
   it('synchronizes item with server when there is no given server item', async () => {
-    const clientItem = { sku: '1', name: 'product1', qty: 2, server_item_id: 1 };
+    const clientItem = { sku: '1', name: 'product1', qty: 2, server_item_id: 1, isModified: true };
     const serverItem = {
       sku: '1',
       name: 'product1',
@@ -236,12 +235,12 @@ describe('Cart mergeActions', () => {
 
     const contextMock = createContextMock()
 
-    await (cartActions as any).synchronizeServerItem(contextMock, { clientItem, serverItem: null });
+    await (cartActions as any).synchronizeServerItem(contextMock, { clientItem, serverItem: null, isSelected: true });
     expect(contextMock.dispatch).toBeCalledWith('updateServerItem', { clientItem, serverItem: null, updateIds: false })
   })
 
   it('synchronizes item with server when there quantities are different', async () => {
-    const clientItem = { sku: '1', name: 'product1', qty: 2, server_item_id: 1 };
+    const clientItem = { sku: '1', name: 'product1', qty: 2, server_item_id: 1, isModified: true };
     const serverItem = {
       sku: '1',
       name: 'product1',
@@ -259,7 +258,7 @@ describe('Cart mergeActions', () => {
 
     const contextMock = createContextMock()
 
-    await (cartActions as any).synchronizeServerItem(contextMock, { clientItem, serverItem });
+    await (cartActions as any).synchronizeServerItem(contextMock, { clientItem, serverItem, isSelected: true });
     expect(contextMock.dispatch).not.toBeCalledWith('updateServerItem', { clientItem, serverItem: null, updateIds: false })
     expect(contextMock.dispatch).toBeCalledWith('updateServerItem', { clientItem, serverItem, updateIds: true })
   })
@@ -306,7 +305,7 @@ describe('Cart mergeActions', () => {
 
     await (cartActions as any).mergeServerItem(contextMock, { clientItems: [clientItem], serverItem, forceClientState: false, dryRun: false });
     expect(contextMock.dispatch).toHaveBeenNthCalledWith(1, 'getProductVariant', { serverItem })
-    expect(contextMock.dispatch).toHaveBeenNthCalledWith(2, 'addItem', { productToAdd: serverItem, forceServerSilence: true })
+    expect(contextMock.dispatch).toHaveBeenNthCalledWith(2, 'addItem', { productToAdd: serverItem, forceServerSilence: true, source: 'server-import' })
   })
 
   it('updates totals after merge', async () => {
@@ -315,11 +314,12 @@ describe('Cart mergeActions', () => {
     const contextMock = createContextMock({
       getters: {
         isTotalsSyncRequired: true,
+        getCartItems: [clientItem],
         getCurrentCartHash: 'cart-hash'
       }
     });
-    await (cartActions as any).updateTotalsAfterMerge(contextMock, { clientItems: [clientItem], dryRun: false });
-    expect(contextMock.dispatch).toBeCalledWith('syncTotals')
+    await (cartActions as any).updateTotalsAfterMerge(contextMock, { dryRun: false });
+    expect(contextMock.dispatch).toBeCalledWith('syncTotals', { forceServerSync: true })
     expect(contextMock.commit).toBeCalledWith(types.CART_SET_ITEMS_HASH, 'cart-hash')
   })
 
@@ -352,6 +352,6 @@ describe('Cart mergeActions', () => {
     await (cartActions as any).merge(contextMock, { clientItems: [clientItem], serverItems: [serverItem] });
     expect(contextMock.dispatch).toHaveBeenNthCalledWith(1, 'mergeClientItems', { clientItems: [clientItem], serverItems: [serverItem], dryRun: false, forceClientState: false, mergeQty: false })
     expect(contextMock.dispatch).toHaveBeenNthCalledWith(2, 'mergeServerItems', { clientItems: [clientItem], serverItems: [serverItem], dryRun: false, forceClientState: false, mergeQty: false })
-    expect(contextMock.dispatch).toHaveBeenNthCalledWith(3, 'updateTotalsAfterMerge', { clientItems: [clientItem], dryRun: false })
+    expect(contextMock.dispatch).toHaveBeenNthCalledWith(3, 'updateTotalsAfterMerge', { dryRun: false, skipTotalsUpdate: false })
   })
 });
