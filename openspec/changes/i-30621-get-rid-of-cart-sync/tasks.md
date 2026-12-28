@@ -19,5 +19,5 @@
 
 ## 3. Verification
 
-- [ ] 3.1 Run the final round with the theme: `yarn lint`, `yarn test:unit:core` and `yarn test:unit:maintained`.
+- [x] 3.1 Run the final round with the theme: `yarn lint`, `yarn test:unit:core` and `yarn test:unit:maintained`.
 - [x] 3.2 Check cart changes, tabs, error messages, coupons, checkout and GTM in the browser.
