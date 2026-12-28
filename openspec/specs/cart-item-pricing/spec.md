@@ -94,3 +94,41 @@ When a campaign price applies to any selected bundle child, the bundle campaign 
 #### Scenario: Numeric string selection quantity
 - **WHEN** a selected child with a campaign final price of 30 has a selection quantity given as the string `2` or `2.0000`
 - **THEN** the bundle's campaign final price includes 60 for that child
+
+### Requirement: Cart item prices are not capped at the base product price
+
+A cart item's price SHALL treat the server final price as the amount paid. When the paid unit price before discounts exceeds the base product price, the regular price SHALL include that surcharge and the item SHALL NOT show a discount for it. Items without such a surcharge SHALL keep the base price as the regular price and the final price as the special price.
+
+#### Scenario: Paid option without a discount
+- **WHEN** the base unit price is 100 and a paid option raises the paid unit price to 125
+- **THEN** the cart item price is 125 with no special price
+
+#### Scenario: Paid option with a coupon
+- **WHEN** the paid unit price is 125 and a coupon reduces the final unit price to 115
+- **THEN** the regular unit price is 125 and the special unit price is 115
+
+#### Scenario: Sale price or coupon without a surcharge
+- **WHEN** an item has a sale price or coupon discount and no surcharge
+- **THEN** the regular price is the base price and the special price is the final price
+
+#### Scenario: Totals without savings data
+- **WHEN** item-level totals omit the savings amount and the final price exceeds the regular price
+- **THEN** the cart item price is the final price with no special price
+
+### Requirement: Constructor prices use catalog cents without campaign discounts
+
+Gift card constructor product/upgrade prices SHALL use catalog specials when set, including zero, otherwise regular prices, excluding campaigns. Unit/regular prices SHALL retain USD cents before quantity/conversion and display two decimals. Only the product gift's final balance SHALL round up to $5; preset/Other amounts SHALL NOT. Ordinary product/cart pricing SHALL remain unchanged.
+
+#### Scenario: Constructor excludes campaigns without changing product pages
+- **WHEN** a plush, commission or upgrade has a campaign price different from its catalog price
+- **THEN** the constructor uses the catalog special when set, otherwise regular price, preserving cents
+- **AND** ordinary product pages and cart lines continue their existing campaign-aware pricing rules, including free campaign prices
+
+#### Scenario: Zero catalog special price
+- **WHEN** a constructor product or upgrade has catalog special price 0
+- **THEN** zero remains its final unit price rather than falling back to regular price
+
+#### Scenario: Quantity is multiplied before conversion
+- **WHEN** two products have catalog unit price $129.95 and display rate 0.86134 EUR
+- **THEN** the row converts USD 259.90 directly, not twice the already-formatted EUR unit
+- **AND** all constructor unit/row prices retain two decimals without upward rounding

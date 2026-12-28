@@ -1,4 +1,4 @@
-import Vue from 'vue';
+import { addCacheTag } from '@vue-storefront/core/cache-tags';
 import StoryblokClient from 'storyblok-js-client'
 
 import { StoryblokState } from '../types/State'
@@ -12,7 +12,7 @@ import qs from 'qs'
 import { resolveParentData } from '../helpers/resolve-parent-data.function'
 
 const fetchStory = async url => {
-  const { result: story }: any = await TaskQueue.execute({
+  const { code, result: story }: any = await TaskQueue.execute({
     url,
     payload: {
       method: 'GET',
@@ -20,6 +20,9 @@ const fetchStory = async url => {
     },
     silent: true
   })
+  if (code !== 200) {
+    throw new Error(`Storyblok story request failed with code ${code}`)
+  }
   return story
 }
 
@@ -57,9 +60,7 @@ export const actions: ActionTree<StoryblokState, RootState> = {
       return state.stories[id].loadingPromise;
     }
 
-    if (Vue.prototype.$cacheTags) {
-      Vue.prototype.$cacheTags.add(`no-cache`);
-    }
+    addCacheTag(`no-cache`);
 
     const loadingPromise = (this['$storyblokClient'] as StoryblokClient).get(`cdn/stories/${id}`, {
       token: previewToken,
@@ -85,7 +86,7 @@ export const actions: ActionTree<StoryblokState, RootState> = {
   async checkStoryExist (context, { fullSlug: key }): Promise<boolean> {
     const url = processURLAddress(`${config.storyblok.endpoint}/check-exist/${key}`.replace(/([^:]\/)\/+/g, '$1'))
 
-    const { result }: any = await TaskQueue.execute({
+    const { code, result }: any = await TaskQueue.execute({
       url,
       payload: {
         method: 'GET',
@@ -93,6 +94,10 @@ export const actions: ActionTree<StoryblokState, RootState> = {
       },
       silent: true
     });
+
+    if (code !== 200) {
+      throw new Error(`Storyblok existence request failed with code ${code}`)
+    }
 
     return result.exist;
   },
@@ -102,10 +107,8 @@ export const actions: ActionTree<StoryblokState, RootState> = {
       return state.stories[key].loadingPromise;
     }
 
-    if (Vue.prototype.$cacheTags) {
-      Vue.prototype.$cacheTags.add(`storyblok`);
-      Vue.prototype.$cacheTags.add(`storyblok_${key}`);
-    }
+    addCacheTag(`storyblok`);
+    addCacheTag(`storyblok_${key}`);
 
     const cachedStory = state.stories[key]?.story
     if (cachedStory) {

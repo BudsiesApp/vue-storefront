@@ -7,13 +7,27 @@ import { Customization } from '../types/customization.interface';
 
 const THUMBNAIL_SIZE = 320;
 
+function getFirstUploadedPhotoUrl (customizationState: CustomizationStateItem[]): string | undefined {
+  return customizationState
+    .flatMap(({ value }) => isFileUploadValue(value) ? value : [])
+    // The upload field also accepts PDF files
+    .find(({ url }) => url && !url.toLowerCase().endsWith('.pdf'))
+    ?.url;
+}
+
 export function getCustomizationSystemThumbnail (
   customizations: Customization[] | undefined,
   customizationState: CustomizationStateItem[] | undefined,
   imageHandlerService: ImageHandlerService
 ): string | undefined {
-  if (!customizations || !customizationState) {
+  if (!customizationState) {
     return;
+  }
+
+  if (!customizations) {
+    const photoUrl = getFirstUploadedPhotoUrl(customizationState);
+
+    return photoUrl && imageHandlerService.getThumbnailUrl(photoUrl, THUMBNAIL_SIZE, THUMBNAIL_SIZE);
   }
 
   const imageUploadCustomization = customizations.find((customization) => {

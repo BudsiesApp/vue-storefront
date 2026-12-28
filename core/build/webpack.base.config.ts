@@ -144,7 +144,7 @@ const config: webpack.Configuration = {
       {
         oneOf: [
           { test: /\.svg$/, resourceQuery: /^\?raw$/, type: 'asset/source' },
-          { test: /\.(png|jpg|gif|svg)$/, type: 'asset/resource' }
+          { test: /\.(png|jpg|gif|svg|avif)$/, type: 'asset/resource' }
         ]
       },
       {

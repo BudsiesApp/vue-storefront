@@ -1,4 +1,4 @@
-import { defineComponent, h, nextTick, ref } from 'vue';
+import { computed, defineComponent, h, nextTick, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import { useCustomizationStatePreservation } from '../../composables/use-customization-state-preservation';
 import Storage from '@vue-storefront/core/lib/store/storage';
@@ -244,5 +244,76 @@ describe('customization restoration readiness', () => {
     } finally {
       wrapper.destroy();
     }
+  });
+
+  describe('when the saved product cannot be loaded', () => {
+    let draft, product, beforeMerge;
+
+    beforeEach(() => {
+      draft = {
+        customizationState: [{ customization_id: 'photo', value: 'pet.jpg' }],
+        additionalData: { productSku: 'dog', stepIndex: 2 }
+      };
+      mockStorage.getItem.mockImplementation((_key, callback) => { callback(null, draft); return Promise.resolve(draft); });
+      state = ref([]);
+      product = ref(undefined);
+      beforeMerge = jest.fn().mockRejectedValue(new Error('search failed'));
+    });
+
+    function mountWizard () {
+      const afterMerge = jest.fn();
+      const wrapper = mount(defineComponent({
+        setup () {
+          owner = useCustomizationStatePreservation(sku, state, ref(undefined), [], ref(true), merge, () => ({}), beforeMerge, afterMerge, computed(() => ({ productSku: product.value })));
+          return () => h('div', owner.restorationSettled.value ? 'ready' : 'pending');
+        }
+      }));
+      return { wrapper, afterMerge };
+    }
+
+    it('keeps the draft for the next visit until a product is selected', async () => {
+      const { wrapper, afterMerge } = mountWizard();
+      await flush();
+      expect(wrapper.text()).toBe('ready');
+      expect(merge).not.toHaveBeenCalled();
+      expect(afterMerge).not.toHaveBeenCalled();
+      wrapper.destroy();
+      await flush();
+      expect(mockStorage.setItem).not.toHaveBeenCalled();
+      expect(mockStorage.removeItem).not.toHaveBeenCalled();
+
+      beforeMerge.mockResolvedValue(true);
+      const nextVisit = mountWizard();
+      await flush();
+      expect(merge).toHaveBeenCalledWith(draft.customizationState);
+      nextVisit.wrapper.destroy();
+    });
+
+    it('saves new work after the same product is selected and clears it as usual', async () => {
+      const { wrapper } = mountWizard();
+      await flush();
+      product.value = 'dog';
+      await flush();
+      expect(mockStorage.setItem).toHaveBeenCalledWith('form-state/product', { customizationState: [], additionalData: { productSku: 'dog' } });
+      await owner.removePreservedState();
+      expect(mockStorage.removeItem).toHaveBeenCalledWith('form-state/product');
+      wrapper.destroy();
+    });
+
+    it('does not release a newer restoration', async () => {
+      let failFirst;
+      beforeMerge
+        .mockReturnValueOnce(new Promise((resolve, reject) => { failFirst = reject; }))
+        .mockReturnValueOnce(new Promise(() => {}));
+      const { wrapper } = mountWizard();
+      await flush();
+      sku.value = 'other';
+      await flush();
+      failFirst(new Error('search failed'));
+      await flush();
+      expect(wrapper.text()).toBe('pending');
+      expect(mockStorage.removeItem).not.toHaveBeenCalled();
+      wrapper.destroy();
+    });
   });
 });
