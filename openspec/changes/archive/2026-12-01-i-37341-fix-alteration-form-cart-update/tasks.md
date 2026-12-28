@@ -1,0 +1,18 @@
+# Tasks
+
+## 1. Shared alteration submission
+
+- [x] 1.1 Add `src/themes/petsies-capybara/helpers/use-alteration-cart-update.ts` with one `operation` computed (`AlterationCartOperation | undefined`, selecting `'save'`, `'remove'`, or no operation) and `canSubmit` derived from it, ignoring the exported Standard ID when checking selected upgrades; verify the mounted form tests use real customization state and constants to cover Standard-only removal, no-production-time removal, selected-upgrade saving, and disabled empty add.
+- [x] 1.2 Implement `submit(pendingOperation): Promise<void>` using `cart/removeItem` with the captured matching item and `removeByParentSku: false` for removal, checking the returned diff log with `throwServerErrorFromDiffLog`, returning without a request if the item is absent, and reusing the existing add/update helper for saving; verify mounted tests assert the removal payload, partial-selection saving, and a resolved 404 diff log producing the exact danger message with the option controls enabled again.
+- [x] 1.3 Integrate the composable into `components/customization-system/forms/alteration-product-form.vue`: read `operation` once at submit, return for no operation or an in-progress submission, validate only for `'save'`, call `submit(pendingOperation)` and use the captured operation for feedback, and bind the existing button/controls to the combined submitting state; verify mounted tests demonstrate enabled empty-item "Update Cart", disabled empty "Add to Cart", no request on direct empty-add submit, and post-removal button reset.
+
+## 2. Feedback and regression coverage
+
+- [x] 2.1 After submission resolves for the captured `'remove'` operation, show only the translated info notice "Upgrades were removed from the cart" and OK, returning before `added-to-cart` and addition-success feedback; verify mounted tests assert exact notice type/message/action set, no add-success event, and no router calls, while nonempty success still emits the existing event and checkout action. Also verify a resolved removal diff log with status 404 produces only the danger notice "Your cart is no longer available. Please add your items again.", no add-success event, and no navigation.
+- [x] 2.2 Add the removal message using `yarn update-i18n-files`; verify `src/themes/petsies-capybara/resource/i18n/en-US.csv` contains the new key and the diff contains no unrelated translation changes.
+- [x] 2.3 Complete the eight mounted cases in `components/customization-system/forms/alteration-product-form.spec.ts`, using real `useCustomizationState` and Standard/`OptionType` constants: only-upgrade removal, both-of-two removal, partial uncheck saving, removal without production time, disabled empty add sending nothing, re-add after removal, exact 404 danger feedback with the option controls enabled again, and unchanged nonempty success flow; verify this file and the nearby alteration customization tests pass with `yarn test:unit:maintained --runInBand --runTestsByPath <test-paths>`.
+
+## 3. Integration checks
+
+- [x] 3.1 Inspect the running development storefront in a browser after integration: check the empty-selection button and removal notice in Order History, confirm removal leaves the URL unchanged and does not open the cart, and inspect that the notice has only OK; verify the rendered controls match the shared-form capability without adding page-specific settings.
+- [x] 3.2 Run the maintained unit suite, `yarn type-check`, and lint for the changed TypeScript/Vue files; verify results and inspect both repository diffs to ensure generic purchase behavior, cart APIs/page, page-specific code, and unrelated submodules remain untouched.
