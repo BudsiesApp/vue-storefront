@@ -31,16 +31,15 @@ export const productFieldsAllowedToUpdate = [
   'is_alteration_product'
 ]
 
-export function updateClientItemProductData (clientItem: any, product: any) {
-  // The item comes from the store, where a field added directly would not be reactive
-  const updatedItem = { ...clientItem };
+export function getClientItemProductData (product: any) {
+  const productData: Record<string, any> = {};
 
   for (const key of productFieldsAllowedToUpdate) {
     if (!product[key]) {
       continue
     }
-    updatedItem[key] = product[key];
+    productData[key] = product[key];
   }
 
-  return updatedItem;
+  return productData;
 }
