@@ -32,12 +32,15 @@ export const productFieldsAllowedToUpdate = [
 ]
 
 export function updateClientItemProductData (clientItem: any, product: any) {
+  // The item comes from the store, where a field added directly would not be reactive
+  const updatedItem = { ...clientItem };
+
   for (const key of productFieldsAllowedToUpdate) {
     if (!product[key]) {
       continue
     }
-    clientItem[key] = product[key];
+    updatedItem[key] = product[key];
   }
 
-  return clientItem;
+  return updatedItem;
 }

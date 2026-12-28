@@ -339,4 +339,28 @@ describe('GA4 ecommerce listener', () => {
       customerEmailHashedSha3: 'd4b9c0cb38c01dfbde5eedb8053b34ca3e180b4a0646a168b39e899474c00887'
     });
   });
+
+  it('reports a confirmed purchase of products the browser does not know without a product search', async () => {
+    const { pushes, store, emit } = setup();
+    const order = {
+      products: [{ ...item, sku: 'UNKNOWN' }],
+      paymentDetails: {
+        order_currency_code: 'USD', base_grand_total: 220, base_shipping_amount: 15,
+        base_tax_amount: 10, base_subtotal: 200, base_discount_amount: 20
+      },
+      personalDetails: { emailAddress: 'buyer@example.com', firstName: 'A', lastName: 'B' }
+    };
+    const dispatch = jest.spyOn(store, 'dispatch').mockRejectedValue(new Error('search failed'));
+
+    await emit('order-after-placed', { order });
+    expect(pushes).toEqual([]);
+
+    await emit('order-after-placed', { order, confirmation: { magentoOrderId: '10002' } });
+
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(pushes.map(({ event }) => event)).toEqual([undefined, 'purchase']);
+    expect(pushes[1].ecommerce).toMatchObject({
+      transaction_id: '10002', value: 220, items: [{ item_id: 'UNKNOWN', price: 90, discount: 10, quantity: 2 }]
+    });
+  });
 });
