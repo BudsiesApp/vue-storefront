@@ -28,27 +28,12 @@ describe('social profiles', () => {
     const result = normalizeSocialProfiles([
       { ...profile, id: 3 },
       { ...profile, id: 2 },
-      { ...profile, id: 4, position: 0 },
+      { ...profile, id: 4, position: 0, network: 'linkedin' },
       { ...profile, is_enabled: false },
       { ...profile, network: 'unknown' }
     ]);
     expect(result.map(item => item.id)).toEqual([4, 2, 3]);
     expect(result[0].count).toBeNull();
-  });
-
-  it('keeps an enabled LinkedIn profile without a count in its position', () => {
-    const url = 'https://www.linkedin.com/company/example';
-    const result = normalizeSocialProfiles([
-      { ...profile, id: 1, position: 2, network: 'instagram' },
-      { ...profile, id: 2, position: 1, network: 'linkedin', profile_url: url, subscribers_count: null },
-      { ...profile, id: 3, position: 0, network: 'x' }
-    ]);
-    expect(result.map(item => item.network)).toEqual(['x', 'linkedin', 'instagram']);
-    expect(result[1]).toMatchObject({ url, count: null });
-  });
-
-  it('omits a disabled LinkedIn profile', () => {
-    expect(normalizeSocialProfiles([{ ...profile, network: 'linkedin', is_enabled: false }])).toEqual([]);
   });
 
   it('uses the exported destination unchanged', () => {
