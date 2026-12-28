@@ -7,8 +7,8 @@ Comparing a stale browser cart with Magento can turn one shopper action into cha
 ## What Changes
 
 - **BREAKING** Replace `cart/sync`, item marks, the cart hash and `DiffLog` with direct item actions and read-only pulls.
-- Apply each confirmed change locally and refresh totals. Keep waiting quantities separate until Magento answers.
-- Restore the stored cart on startup, share changes through the existing storage listener and recover from a lost response with one pull.
+- Apply each confirmed change locally and refresh totals. Repeat a pull if a confirmed change overtakes it.
+- Recover missing lines and lost responses with one pull. An add confirmed this way succeeds as usual.
 
 ## Capabilities
 
@@ -18,8 +18,9 @@ Comparing a stale browser cart with Magento can turn one shopper action into cha
 
 ### Modified Capabilities
 
-- `cart-item-synchronization`: Update individual lines and send waiting quantities in sequence.
-- `cart-synchronization-recovery`: Load server lines with product data and distinguish rejection, a missing cart and a lost response.
+- `cart-item-synchronization`: Update individual lines, check item IDs against totals and end the production spot countdown only on confirmed custom adds.
+- `cart-synchronization-recovery`: Load current lines and handle failed requests.
+- `alteration-form-cart-update`: Block submissions while the cart is busy or quantities are pending.
 - `cart-item-pricing`: Refresh prices on checkout entry after quantity changes.
 - `checkout-payment-readiness`: Keep express payment blocked until current amounts are confirmed.
 - `coupon-activation`, `cart-line-coupon-offers`, `storyblok-coupon-offers`: Coordinate coupon requests with cart changes and totals.

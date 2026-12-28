@@ -3,26 +3,24 @@
 ## MODIFIED Requirements
 
 ### Requirement: Select items for update
-The storefront SHALL send one item request for each add, edit, option change, quantity change or removal. It SHALL apply the response only to the chosen line, persist the result and refresh totals. An ordinary change SHALL require no cart pull.
+The storefront SHALL send one item request per add, edit, quantity change or removal without a routine pull, persist the affected line's result and refresh totals. Removing the last line SHALL clear totals without requesting them.
 
 #### Scenario: Add a product or change quantity
-- **WHEN** a guest adds a product and later adds more of the same product
-- **THEN** the first add creates a cart if needed and appends the saved line
-- **AND** the repeat add sends the matching line's ID and combined quantity and replaces that line
-- **AND** setting a quantity sends the requested total for that line
+- **WHEN** a guest adds a product, then adds more
+- **THEN** the first add creates the cart if needed; the repeat sends the existing ID and combined quantity
+- **AND** a quantity edit sends the requested total
 
 #### Scenario: Edit one item in a cart loaded from the server
 - **WHEN** Magento accepts an edit
-- **THEN** the saved line replaces the original even if its ID changed
-- **AND** a subsequent confirmed deletion removes only that line by ID
+- **THEN** the saved line replaces the original even if its ID changed; deletion uses the current ID
 
 #### Scenario: Remove or restore an option
 - **WHEN** a shopper removes or restores an upgrade
 - **THEN** one update sends the affected line's current quantity and new selections
 
-#### Scenario: Last line removed
-- **WHEN** a confirmed deletion leaves the cart empty
-- **THEN** the storefront clears totals without requesting them
+#### Scenario: Save your spot in line
+- **WHEN** a cart action occurs during the production spot countdown
+- **THEN** only a confirmed custom product add SHALL end it; edits, quantity changes, pulls and reorders leave it running
 
 ## REMOVED Requirements
 
@@ -47,9 +45,9 @@ The storefront SHALL keep the latest quantity per line outside the confirmed car
 - **WHEN** a quantity is waiting or already being sent
 - **THEN** checkout waits for the write without duplicating it and continues with confirmed quantities
 
-### Requirement: Include items added on another device
-The storefront SHALL use the item IDs in refreshed totals to detect an extra server line. A refresh following a pull SHALL NOT trigger another pull.
+### Requirement: Detect additions and removals on another device
+The storefront SHALL compare item IDs in both directions after a successful totals refresh following a change. Failed refreshes and refreshes following pulls SHALL NOT trigger a pull.
 
-#### Scenario: Another device has added an item
-- **WHEN** a change finishes, the cart is idle and the refreshed totals include an unknown item ID
-- **THEN** the storefront pulls the server cart once and refreshes the resulting totals
+#### Scenario: A line appears on only one side
+- **WHEN** the cart is idle and an ID appears only in fresh totals or only in the local cart
+- **THEN** the storefront pulls once and refreshes the resulting totals

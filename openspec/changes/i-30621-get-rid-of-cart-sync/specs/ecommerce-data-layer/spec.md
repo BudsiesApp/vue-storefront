@@ -9,21 +9,19 @@
 ## ADDED Requirements
 
 ### Requirement: Report confirmed cart actions
-The storefront SHALL emit `add_to_cart` once per confirmed add using the added quantity, product categories, selected variant name and the saved line's unit amounts. It SHALL emit `remove_from_cart` for the original line only after confirmed deletion. Neither event SHALL require a totals refresh.
+The storefront SHALL emit `add_to_cart` once per confirmed add using the added units, categories, variant name and saved line's unit amounts. Only confirmed deletion SHALL emit `remove_from_cart` for the original line. Analytics SHALL request no extra totals.
 
 #### Scenario: Repeat add
-- **WHEN** the shopper adds two more units of an existing product
-- **THEN** the event reports quantity two and prices from that write, even while totals are refreshing
-- **AND** the event value still comes from the added product's cart price
+- **WHEN** a repeat add of two units is confirmed directly or by the pull after a lost response
+- **THEN** one event reports quantity two and the saved line's prices, with event value from the added product's cart price
 
 #### Scenario: The response lacks item amounts
 - **WHEN** the confirmed line has no usable item totals
 - **THEN** the event uses tax-exclusive product pricing with the selected bundle options, ignoring any earlier line amounts
 
 #### Scenario: No confirmed shopper action
-- **WHEN** an item request is rejected locally or by Magento, loses its response or targets a replaced cart
-- **THEN** no add or removal event fires
-- **AND** edits, quantity changes, storage events and pulls, including after reorder, also produce neither event
+- **WHEN** a request is rejected, remains unconfirmed or targets a replaced cart
+- **THEN** neither event fires; edits, quantity changes, storage events and ordinary pulls, including reorder, also emit neither
 
 ## MODIFIED Requirements
 

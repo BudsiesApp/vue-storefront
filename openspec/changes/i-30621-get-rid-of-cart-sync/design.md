@@ -2,33 +2,23 @@
 
 ## Context
 
-Magento owns the cart. An update returns a line and can change its ID. A full pull returns quantities and options but needs catalog data to render products.
+Magento owns the cart. An update can change a line's ID. A pull needs catalog data to render the lines.
 
 ## Goals / Non-Goals
 
-Reuse `CartService`, the catalog, Vuex and existing storage events. Keep the guest-to-customer merge on Magento. No offline replay or conflict resolution for simultaneous edits in two tabs.
+Reuse `CartService`, Vuex and storage events. Magento merges guest and customer carts. Offline replay and simultaneous edits across tabs are out of scope.
 
 ## Decisions
 
-### Apply the response to one line
+**Writes.** `itemActions.ts` creates the first cart as needed. `CART_SAVE_ITEM` replaces the line matching the sent or returned ID, otherwise appends it. Saves and deletions replace the array so a running pull can detect the change.
 
-`itemActions.ts` creates a cart ID on the first add if needed. For a repeat add, `productsEquals` finds the line and the request sends its ID and combined quantity. `CART_SAVE_ITEM` replaces a line matching the sent or returned ID, otherwise appends it. Deletion uses the exact ID. Only a confirmed add calls `afterAddToCart`, with the submitted quantity and `savedItem`.
+In `store/actions/cart-request.function.ts`, `runCartRequest` discards responses for a replaced cart. `sendCartChange` pulls once for a missing line or lost response. Only `LostResponseError` lets `addItems` check the pulled cart: `productsEquals` must find exactly the previous quantity plus the added units. Both success paths call `afterAddToCart` once with the added units and `savedItem`.
 
-`requestCurrentCart` compares the cart ID once after a write or pull so a late item response cannot repopulate the cart after logout. `sendCartChange` passes Magento's rejection text to the caller, clears and reconnects a missing cart, or pulls once on a lost response and reports the connection error.
+**Pulls.** In `pullActions.ts`, `loadServerCart` connects a customer or loads a guest cart. `buildCartLines` batches ordinary SKUs and runs `getProductVariant` lookups in parallel. Before publishing a successful result, `pullServerCart` repeats the request if the array changed.
 
-### Replace the local copy on a pull
+**Controls.** `cartUpdateDepth` counts active writes and pulls. `IS_CART_UPDATING` stays true until the last ends and `waitForCartUpdate` resolves. `isCartLocked` also covers waiting quantities. One timer triggers `flushPendingQuantities`, which reports errors per line and refreshes totals after the batch.
 
-In `pullActions.ts`, `loadServerCart` connects a customer or loads the guest cart. `pullServerCart` fetches the lines, resolves ordinary products in one SKU search and calls `getProductVariant` for configurable lines. `toCartLine` applies Magento's fields to product data for both pulls and saves. The store publishes the resolved list in one mutation.
-
-### Keep waiting quantities separate
-
-`isCartUpdating` covers item requests and pulls. `cart/getIsAdding` also includes waiting quantities. The store keeps the last quantity per item ID and resets one shared one-second timer. `flushPendingQuantities` sends the lines in sequence, reports errors per line and starts one totals refresh after the batch. `waitForCartUpdate` observes the flag; `waitForIdle` also covers connections, pending quantities, coupons and totals.
-
-### Refresh totals separately
-
-`refreshAfterChange` clears totals for an empty cart. Otherwise it runs the existing methods and totals refresh, then checks for a pending coupon after success. An add with a pending coupon and an option edit wait for this work. Checkout flushes quantities, handles any pending coupon and runs its own entry refresh.
-
-Stored totals are for startup display only. A pull marks fresh totals as required before requesting items, so a failed pull leaves the cart visible and express payment blocked.
+**Totals.** `storedTotals` is for startup display only. A pull immediately marks totals as required. `refreshAfterChange` clears empty-cart totals or refreshes methods and totals. After success it handles a pending coupon and uses `hasTotalsItemsMismatch` to detect added or missing lines. A pull's own refresh skips this check.
 
 ## Risks / Trade-offs
 
@@ -36,4 +26,4 @@ Concurrent edits in two tabs can leave a stale local copy. If both an add respon
 
 ## Migration Plan
 
-Deploy or roll back the app and theme together. At archive time, apply the `cart-line-coupon-offers` delta so the list of operations blocking coupon controls includes “totals refresh”.
+Deploy or roll back both changes together. At archive time, add “totals refresh” to `cart-line-coupon-offers` via its delta.
