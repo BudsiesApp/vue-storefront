@@ -12,7 +12,7 @@ import { LOCAL_CART_DATA_LOADED_EVENT } from '../../types/local-cart-data-loaded
 import CartItem from '../../types/CartItem'
 import Task from '@vue-storefront/core/lib/sync/types/Task'
 import prepareProductsToAdd from '../../helpers/prepareProductsToAdd'
-import { holdCartUpdate, runCartRequest } from './cart-request.function'
+import { holdCartUpdate, runCartRequest } from './cart-request'
 import { isCartNotFoundError } from '../../helpers/is-cart-not-found-error'
 import { toCartLine } from '../../helpers/to-cart-line.function'
 

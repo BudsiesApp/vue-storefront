@@ -15,7 +15,7 @@ import * as notifications from '../../helpers/notifications'
 import CartAddResult from '../../types/CartAddResult'
 import LostResponseError from '../../types/LostResponseError'
 import SavedCartItem from '../../types/SavedCartItem'
-import { holdCartUpdate, sendCartChange } from './cart-request.function'
+import { holdCartUpdate, sendCartChange } from './cart-request'
 import { toCartLine } from '../../helpers/to-cart-line.function'
 
 const itemActions = {

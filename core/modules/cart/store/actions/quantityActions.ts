@@ -2,7 +2,7 @@ import * as types from '@vue-storefront/core/modules/cart/store/mutation-types'
 import i18n from '@vue-storefront/i18n'
 
 import CartItem from '../../types/CartItem'
-import { holdCartUpdate } from './cart-request.function'
+import { holdCartUpdate } from './cart-request'
 
 export const CHANGE_QUANTITY_DELAY = 1000
 
@@ -25,7 +25,7 @@ const quantityActions = {
 
     const waiting = Object.entries(state.pendingQuantities)
 
-    if (!waiting.length) return
+    let isSaved = false
 
     for (const [itemId, qty] of waiting) {
       const line = getters.getCartItems.find((item) => String(item.server_item_id) === itemId)
@@ -33,6 +33,7 @@ const quantityActions = {
       try {
         if (line) {
           await holdCartUpdate(context, () => dispatch('saveItem', { product: line, itemId: line.server_item_id, qty }))
+          isSaved = true
         }
       } catch (error) {
         // The row that changed the quantity can be gone, so the store reports the error
@@ -46,7 +47,7 @@ const quantityActions = {
       commit(types.REMOVE_PENDING_QUANTITY, itemId)
     }
 
-    dispatch('refreshAfterChange')
+    if (isSaved) dispatch('refreshAfterChange')
   }
 }
 

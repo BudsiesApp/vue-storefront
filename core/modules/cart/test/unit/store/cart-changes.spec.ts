@@ -303,16 +303,17 @@ describe('quantity changes', () => {
     expect(syncTotals).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the error and the confirmed quantity when the server rejects', async () => {
+  it('shows the error and the confirmed quantity when the server rejects, without a refresh', async () => {
     api.updateItem.mockResolvedValue({ resultCode: 500, result: 'Too many' });
     const items = [line('mug', 7)];
-    const { store, notify } = createCartStore({ items });
+    const { store, notify, syncTotals } = createCartStore({ items });
 
     store.dispatch('cart/updateQuantity', { product: items[0], qty: 2 });
     await store.dispatch('cart/flushPendingQuantities');
 
     expect(notify).toHaveBeenCalledWith(expect.objectContaining({ message: 'Too many' }));
     expect(store.getters['cart/getDisplayQuantity'](items[0])).toBe(1);
+    expect(syncTotals).not.toHaveBeenCalled();
   });
 });
 
