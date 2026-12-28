@@ -4,7 +4,7 @@
 TBD - created by archiving change i-36838-replace-vue-instance-service-access. Update Purpose after archive.
 ## Requirements
 ### Requirement: Scoped Vue extensions are removed
-After consumer migration, production code MUST NOT install or access the scoped custom service extensions through `Vue.prototype`, a Vue public/root instance, private component fields, or root component options.
+After consumer migration, production code MUST NOT install or access the scoped custom service extensions through `Vue.prototype`, a Vue public/root instance, private component fields, or root component options. The inventory MUST reject `$cacheTags` and retain the existing scoped `$ssrContext.output.cacheTags` exceptions.
 
 #### Scenario: Vue extension inventory is checked
 - **WHEN** production source and active Vue type augmentations are inspected
@@ -12,7 +12,7 @@ After consumer migration, production code MUST NOT install or access the scoped 
 
 #### Scenario: Cache-tag exception is checked
 - **WHEN** the same inventory encounters `$cacheTags`
-- **THEN** it is identified as the sole temporary exception owned by the dependent cache-tag change and no new use has been introduced
+- **THEN** the check fails and reports the prohibited access
 
 ### Requirement: Temporary current-instance helpers are removed
 Production code MUST NOT depend on `useRootInstance()` or use `useCurrentInstance()` to locate application services, request data, or template refs after the corresponding migrations complete.

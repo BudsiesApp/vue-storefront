@@ -1,4 +1,4 @@
-import Vue from 'vue';
+import { addCacheTag } from '@vue-storefront/core/cache-tags';
 
 import { getOptimizedFields } from '@vue-storefront/core/modules/catalog/helpers/search';
 import { canCache, storeProductToCache } from './../modules/catalog/helpers/search';
@@ -40,13 +40,11 @@ const getProducts = async ({
   const isCacheable = canCache({ includeFields, excludeFields })
   const { excluded, included } = getOptimizedFields({ excludeFields, includeFields })
 
-  if (Vue.prototype.$cacheTags) {
-    Vue.prototype.$cacheTags.add('product');
-    const productsIds = getProductsIdsFromSearchQuery(query);
+  addCacheTag('product');
+  const productsIds = getProductsIdsFromSearchQuery(query);
 
-    for (const id of productsIds) {
-      Vue.prototype.$cacheTags.add(`product_${id}`);
-    }
+  for (const id of productsIds) {
+    addCacheTag(`product_${id}`);
   }
 
   let {
@@ -65,10 +63,8 @@ const getProducts = async ({
     includeFields: included
   })
 
-  if (Vue.prototype.$cacheTags) {
-    for (const product of products) {
-      Vue.prototype.$cacheTags.add(`product_${product.id}`);
-    }
+  for (const product of products) {
+    addCacheTag(`product_${product.id}`);
   }
 
   products = prepareProducts(products)

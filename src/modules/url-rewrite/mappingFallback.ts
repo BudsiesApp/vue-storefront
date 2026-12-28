@@ -1,4 +1,4 @@
-import Vue from 'vue';
+import { addCacheTag } from '@vue-storefront/core/cache-tags';
 import { ActionContext } from 'vuex';
 import queryString from 'query-string';
 
@@ -27,10 +27,8 @@ export const mappingFallbackForUrlRewrite = async (
     redirect?: (path: string, statusCode?: number) => void
   }
 ): Promise<LocalizedRoute | undefined> => {
-  if (Vue.prototype.$cacheTags) {
-    Vue.prototype.$cacheTags.add(`url_rewrite`);
-    Vue.prototype.$cacheTags.add(`url_rewrite_${url}`);
-  }
+  addCacheTag(`url_rewrite`);
+  addCacheTag(`url_rewrite_${url}`);
 
   const urlRewriteForRequestPath: UrlRewrite = await dispatch('urlRewrite/loadUrlRewrite', { requestPath: url }, { root: true });
 

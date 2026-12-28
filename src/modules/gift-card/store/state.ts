@@ -4,5 +4,6 @@ export const state: GiftCardState = {
   appliedGiftCard: {},
   giftCardTemplate: {},
   giftCardTemplateIdsByStoreId: {},
-  isGiftCardProcessing: false
+  isGiftCardProcessing: false,
+  shippingAndTaxRates: {}
 }
