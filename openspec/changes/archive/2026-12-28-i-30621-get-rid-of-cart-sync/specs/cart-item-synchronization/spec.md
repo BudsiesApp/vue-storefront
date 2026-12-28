@@ -35,7 +35,7 @@ The storefront SHALL send one item request per add, edit, quantity change or rem
 ## ADDED Requirements
 
 ### Requirement: Send waiting quantities in sequence
-The storefront SHALL keep the latest quantity per line outside the confirmed cart and send the waiting values one second after the last quantity change. Checkout entry and other in-app departures from the cart SHALL trigger immediate submission.
+The storefront SHALL keep the latest quantity per line outside the confirmed cart and send the waiting values one second after the last quantity change. Checkout entry and other in-app departures from the cart SHALL trigger immediate submission. A batch with no saved quantity SHALL NOT refresh totals.
 
 #### Scenario: One of two quantities is rejected
 - **WHEN** Magento rejects the first change
