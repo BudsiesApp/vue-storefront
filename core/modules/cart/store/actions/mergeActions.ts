@@ -54,16 +54,6 @@ async function loadClientItemsProducts (clientItems: CartItem[], dispatch) {
   )
 }
 
-// An item that cannot be compared is reported by the merge of that item and must not stop the others
-function isSameProduct (serverItem, clientItem: CartItem): boolean {
-  try {
-    return productsEquals(serverItem, clientItem)
-  } catch (e) {
-    Logger.debug('Problem matching item', 'cart', clientItem)()
-    return false
-  }
-}
-
 const mergeActions = {
   async updateClientItem ({ dispatch }, { clientItem, serverItem }) {
     const cartItem = clientItem === null ? await dispatch('getItem', serverItem) : clientItem
@@ -143,6 +133,10 @@ const mergeActions = {
       commit(types.CART_DEL_NON_CONFIRMED_ITEM, { product: clientItem })
       return diffLog
     }
+
+    // A totals response requested before Magento accepted the change would restore the older quantity.
+    // Every synchronization that sends an item is followed by a new totals refresh.
+    commit(types.START_TOTALS_REFRESH)
 
     if (!rootGetters['checkout/isUserInCheckout']) {
       const isThisNewItemAddedToTheCart = (!clientItem || !clientItem.server_item_id)
@@ -393,7 +387,7 @@ const mergeActions = {
     // The server cart was read before the changes are sent, so its copies of the modified items are outdated.
     const outdatedServerItems = new Set(mergeParameters.clientItems
       .filter(clientItem => clientItem.isModified)
-      .map(clientItem => mergeParameters.serverItems.find(serverItem => isSameProduct(serverItem, clientItem))))
+      .map(clientItem => mergeParameters.serverItems.find(serverItem => productsEquals(serverItem, clientItem))))
     // An item changed or added after this point is sent by the synchronization queued for that change.
     const selectedItems = new Set(mergeParameters.clientItems
       .filter(clientItem => clientItem.isModified || !(clientItem.server_item_id || clientItem.item_id)))

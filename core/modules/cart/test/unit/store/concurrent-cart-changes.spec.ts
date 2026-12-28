@@ -57,6 +57,15 @@ describe('cart changes made while a synchronization is running', () => {
     } } as any;
   }
 
+  function holdNextTotals () {
+    let respond!: () => void;
+    jest.mocked(CartService.getTotals).mockReturnValueOnce(new Promise(resolve => {
+      const olderTotals = getMagentoTotals();
+      respond = () => resolve(olderTotals);
+    }));
+    return { respond };
+  }
+
   beforeEach(() => {
     jest.resetAllMocks();
     cart = createCartHarness();
@@ -200,15 +209,11 @@ describe('cart changes made while a synchronization is running', () => {
   it('keeps a quantity that waits to be sent when an older totals response arrives', async () => {
     cart.magentoItems = [createServerItem(1, 'simple')];
     await cart.pull();
-    let respond!: () => void;
-    jest.mocked(CartService.getTotals).mockReturnValueOnce(new Promise(resolve => {
-      const olderTotals = getMagentoTotals();
-      respond = () => resolve(olderTotals);
-    }));
+    const older = holdNextTotals();
     const totals = cart.store.dispatch('cart/overrideServerTotals', {});
     setQuantity('simple', 2);
 
-    respond();
+    older.respond();
     await totals;
     expect(line('simple')).toMatchObject({ qty: 2, totals: { qty: 1 } });
 
@@ -252,6 +257,62 @@ describe('cart changes made while a synchronization is running', () => {
     await sync();
     await sync();
     expect(requests).toEqual(['read', 'send simple']);
+    expect(cart.store.state.cart.itemsAfterPlatformTotals[1].qty).toBe(2);
+  });
+
+  it('ignores totals requested before an accepted change while another item is still being sent', async () => {
+    cart.magentoItems = [createServerItem(1, 'simple'), createServerItem(2, 'other')];
+    await cart.pull();
+    const older = holdNextTotals();
+    const totals = cart.store.dispatch('cart/overrideServerTotals', {});
+    setQuantity('simple', 2);
+    setQuantity('other', 2);
+    const simpleUpdate = holdNextUpdate();
+    const first = sync();
+    await simpleUpdate.started;
+    const otherUpdate = holdNextUpdate();
+    simpleUpdate.accept();
+    await otherUpdate.started;
+
+    older.respond();
+    await totals;
+    expect(line('simple')).toMatchObject({ qty: 2, isModified: false });
+
+    const added = quantityBecomes('simple', 3);
+    const second = cart.add({ ...cart.catalog.simple, qty: 1 });
+    await added;
+    otherUpdate.accept();
+    await Promise.all([first, second]);
+
+    expect(sentItems().map(({ sku, qty }) => [sku, qty])).toEqual([['simple', 2], ['other', 2], ['simple', 3]]);
+    expect(cart.magentoItems).toMatchObject([{ sku: 'simple', qty: 3 }, { sku: 'other', qty: 2 }]);
+    expect(cart.cartItems()).toMatchObject([{ sku: 'simple', qty: 3 }, { sku: 'other', qty: 2 }]);
+    expect(cart.store.state.cart.itemsAfterPlatformTotals).toMatchObject({ 1: { qty: 3 }, 2: { qty: 2 } });
+  });
+
+  it('gets new totals when the cart disappears after one of its changes was accepted', async () => {
+    cart.magentoItems = [createServerItem(1, 'simple'), createServerItem(2, 'other')];
+    await cart.pull();
+    const older = holdNextTotals();
+    const totals = cart.store.dispatch('cart/overrideServerTotals', {});
+    setQuantity('simple', 2);
+    setQuantity('other', 2);
+    const simpleUpdate = holdNextUpdate();
+    const synchronization = sync();
+    await simpleUpdate.started;
+    jest.mocked(CartService.updateItem).mockResolvedValueOnce({ resultCode: 404, result: 'No such entity' } as any);
+    jest.mocked(CartService.getCartToken).mockResolvedValueOnce({ resultCode: 200, result: 'new-quote' } as any);
+    const reconnected = new Promise<void>(resolve => {
+      const stop = cart.store.watch((_, getters) => getters['cart/getPaymentTotals'], result => { if (result) { stop(); resolve(); } });
+    });
+    simpleUpdate.accept();
+    await synchronization;
+    older.respond();
+    await totals;
+    await reconnected;
+
+    expect(cart.store.getters['cart/getCartToken']).toBe('new-quote');
+    expect(cart.store.state.cart.itemsAfterPlatformTotals).toMatchObject({ 1: { qty: 2 }, 2: { qty: 1 } });
   });
 
   it('refreshes product details without returning an item to its state before the product search', async () => {

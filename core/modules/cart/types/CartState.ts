@@ -29,6 +29,7 @@ export default interface CartState {
   totalsSyncDepth: number,
   totalsRefreshId: number,
   hasTotalsRefreshFailed: boolean,
+  hasUnsentItems: boolean,
   isPaymentMethodsSyncing: boolean,
   isCouponProcessing: boolean,
   exchangeRate: number

@@ -235,7 +235,7 @@ describe('Cart mergeActions', () => {
 
     const contextMock = createContextMock()
 
-    await (cartActions as any).synchronizeServerItem(contextMock, { clientItem, serverItem: null });
+    await (cartActions as any).synchronizeServerItem(contextMock, { clientItem, serverItem: null, isSelected: true });
     expect(contextMock.dispatch).toBeCalledWith('updateServerItem', { clientItem, serverItem: null, updateIds: false })
   })
 
@@ -258,7 +258,7 @@ describe('Cart mergeActions', () => {
 
     const contextMock = createContextMock()
 
-    await (cartActions as any).synchronizeServerItem(contextMock, { clientItem, serverItem });
+    await (cartActions as any).synchronizeServerItem(contextMock, { clientItem, serverItem, isSelected: true });
     expect(contextMock.dispatch).not.toBeCalledWith('updateServerItem', { clientItem, serverItem: null, updateIds: false })
     expect(contextMock.dispatch).toBeCalledWith('updateServerItem', { clientItem, serverItem, updateIds: true })
   })

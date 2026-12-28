@@ -207,12 +207,11 @@ describe('synchronization of modified cart items', () => {
     expect(store.state.cart.cartItems[0].qty).toBe(3);
   });
 
-  it('sends the other changes when matching an item fails', async () => {
+  it('sends the other changes when an item has a numeric customization value', async () => {
     const store = createStore([
       item('A', 1, { isModified: true }),
       item('B', 2, { isModified: true, product_option: option('B', 'new') })
     ]);
-    // A numeric customization value cannot be hashed, so comparing B with the server copy of A throws
     pull(
       { ...serverItem('A', 1), extension_attributes: { customization_state: [{ customization_id: 'c', value: 5 }] } },
       serverItem('B', 2)
@@ -220,7 +219,8 @@ describe('synchronization of modified cart items', () => {
 
     await store.dispatch('cart/sync');
 
-    expect(sentItems().map(({ sku }) => sku)).toEqual(['A']);
-    expect(store.state.cart.cartItems[1]).toEqual(expect.objectContaining({ isModified: true, product_option: option('B', 'new') }));
+    expect(sentItems().map(({ sku, item_id }) => [sku, item_id])).toEqual([['A', 1], ['B', 2]]);
+    expect(store.state.cart.cartItems.map(({ isModified }) => isModified)).toEqual([false, false]);
+    expect(store.state.cart.cartItems[1].product_option.extension_attributes.custom_options[0].option_value).toBe('B-new');
   });
 });

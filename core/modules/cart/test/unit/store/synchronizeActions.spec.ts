@@ -179,7 +179,7 @@ describe('Cart synchronizeActions', () => {
       maxActiveSyncs = Math.max(maxActiveSyncs, activeSyncs)
       activeSyncs -= 1
     })
-    const contextMock = { commit, dispatch, state }
+    const contextMock = { commit, dispatch, state, getters: { getCartItems: [] } }
 
     const firstSync = (cartActions as any).sync(contextMock, { forceSync: true })
     const secondSync = (cartActions as any).sync(contextMock, { forceSync: true })

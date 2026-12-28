@@ -109,7 +109,12 @@ export function createCartHarness () {
 
   harness.store = new Vuex.Store({ modules: {
     user: { namespaced: true, getters: { getUserToken: () => 'user', getToken: () => 'user' } },
-    checkout: { namespaced: true, getters: { isUserInCheckout: () => false } },
+    checkout: {
+      namespaced: true,
+      state: { shippingDetails: {}, paymentDetails: {} },
+      getters: { isUserInCheckout: () => false, getSuccessOrderData: () => undefined },
+      actions: { setModifiedAt: () => {}, updatePropValue: () => {}, updatePaymentDetails: () => {} }
+    },
     stock: { namespaced: true, actions: { queueCheck: () => ({ status: 'ok' }) } },
     product: {
       namespaced: true,

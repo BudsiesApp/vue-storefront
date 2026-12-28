@@ -16,8 +16,8 @@ const getters: GetterTree<CartState, RootState> = {
   getCartToken: state => state.cartServerToken,
   getLastSyncDate: state => state.cartServerLastSyncDate,
   getLastTotalsSyncDate: state => state.cartServerLastTotalsSyncDate,
-  getPaymentTotals: ({ cartServerToken, cartServerLastTotalsSyncDate, platformTotals }) => {
-    if (!cartServerToken || !cartServerLastTotalsSyncDate || !platformTotals) return null
+  getPaymentTotals: ({ cartServerToken, cartServerLastTotalsSyncDate, platformTotals }, getters) => {
+    if (!cartServerToken || !cartServerLastTotalsSyncDate || !platformTotals || getters.hasUnsentChanges) return null
 
     return hasUsablePaymentTotals(platformTotals) ? platformTotals : null
   },
@@ -47,6 +47,8 @@ const getters: GetterTree<CartState, RootState> = {
   getCurrentCartHash: state => calcItemsHmac(state.cartItems, state.cartServerToken),
   isCartHashChanged: (state, getters) => getters.getCurrentCartHash !== state.cartItemsHash,
   hasModifiedItems: state => state.cartItems.some(item => item.isModified),
+  // A synchronization ended without sending a change. An edit that still waits for its synchronization does not count.
+  hasUnsentChanges: (state, getters) => state.hasUnsentItems && getters.hasModifiedItems,
   isSyncRequired: (state, getters) => getters.isCartHashEmptyOrChanged || getters.hasModifiedItems || !state.cartServerLastSyncDate,
   isTotalsSyncRequired: (state, getters) => getters.isCartHashEmptyOrChanged || !state.cartServerLastTotalsSyncDate,
   isCartHashEmptyOrChanged: (state, getters) => !state.cartItemsHash || getters.isCartHashChanged,

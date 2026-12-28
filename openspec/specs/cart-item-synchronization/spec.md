@@ -32,7 +32,7 @@ Adding a product, saving an edit, removing or restoring an option, or changing q
 
 ### Requirement: Keep the mark until the write finishes
 
-If a failed cart read prevents a write, the item SHALL retain its mark for the next synchronization that runs. When the update request finishes, the mark SHALL clear on rejection or transmission failure, and on success unless the item changed again after it was sent. In that case the item SHALL keep its newer values and its mark, and take the server item ID from the response. Clearing the mark SHALL NOT write other fields of the item. The merge SHALL NOT overwrite or remove a marked or just-sent item based on the snapshot read before the writes, and a totals response SHALL NOT change the quantity of a marked item.
+If a failed cart read prevents a write, the item SHALL retain its mark for the next synchronization that runs. When the update request finishes, the mark SHALL clear on rejection or transmission failure, and on success unless the item changed again after it was sent. In that case the item SHALL keep its newer values and its mark, and take the server item ID from the response. Clearing the mark SHALL NOT write other fields of the item. The merge SHALL NOT overwrite or remove a marked or just-sent item based on the snapshot read before the writes, and a totals response SHALL NOT change the quantity of a marked item. When Magento accepts an update, totals requested earlier SHALL be ignored, and a new totals refresh SHALL follow, also when the shopper leaves checkout during the entry synchronization.
 
 #### Scenario: A failed read leaves an edit unsent
 - **WHEN** the cart read fails while saving A and the next successful synchronization also includes a change to B
@@ -49,6 +49,14 @@ If a failed cart read prevents a write, the item SHALL retain its mark for the n
 #### Scenario: An item changes again while it is being sent
 - **WHEN** quantity two is being sent, the shopper adds a unit and Magento accepts quantity two
 - **THEN** the cart keeps quantity three, also after a totals response with quantity two, and the next synchronization sends quantity three
+
+#### Scenario: Older totals arrive while another item is being sent
+- **WHEN** Magento accepted quantity two of A, B is still being sent, and totals requested before that with quantity one of A arrive
+- **THEN** A keeps quantity two, and adding a unit sends quantity three
+
+#### Scenario: Magento returns a numeric customization value
+- **WHEN** a cart item from Magento has a number as a customization value
+- **THEN** it matches the same value as a string, and changes to other items are still sent
 
 #### Scenario: A first-time addition changes while it is being sent
 - **WHEN** the shopper changes a new item before Magento confirms it

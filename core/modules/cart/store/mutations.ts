@@ -192,6 +192,14 @@ const mutations: MutationTree<CartState> = {
   [types.START_TOTALS_REFRESH] (state) {
     state.totalsRefreshId = (state.totalsRefreshId || 0) + 1;
   },
+  // `modifiedItems` are the marked items a finished synchronization started with. One that changed again has its own synchronization.
+  [types.SET_HAS_UNSENT_ITEMS] (state, { modifiedItems }: { modifiedItems: CartItem[] }) {
+    state.hasUnsentItems = modifiedItems.some(item => {
+      const record = findCartItem(state.cartItems, item)
+
+      return record?.isModified && record.modificationNumber === item.modificationNumber
+    })
+  },
   [types.SET_TOTALS_REFRESH_FAILED] (state, failed: boolean) {
     state.hasTotalsRefreshFailed = failed
   },
