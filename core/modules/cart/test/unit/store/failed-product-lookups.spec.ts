@@ -73,7 +73,7 @@ describe('cart lines without product details and rejected changes', () => {
     await expect(cart.changeQuantity('simple', 2)).rejects.toThrow('totals failed');
 
     jest.mocked(CartService.updateItem).mockResolvedValueOnce({ resultCode: 500, result: 'write failed' } as any);
-    await expect(cart.store.dispatch('cart/updateClientAndServerItem', {
+    await expect(cart.store.dispatch('cart/editItem', {
       product: { sku: 'simple', qty: 5 }, forceClientState: true, waitForTotalsUpdate: true
     })).rejects.toThrow('Something went wrong');
   });
@@ -161,9 +161,8 @@ describe('cart lines without product details and rejected changes', () => {
       await cart.pull();
 
       rejectNextUpdate();
-      await expect(cart.store.dispatch('cart/updateClientAndServerItem', {
-        product: { ...cart.cartItems()[0], qty: 2, product_option: newOptions },
-        forceUpdateServerItem: true
+      await expect(cart.store.dispatch('cart/editItem', {
+        product: { ...cart.cartItems()[0], qty: 2, product_option: newOptions }
       })).rejects.toThrow();
       expect(cart.cartItems()).toMatchObject([{ sku: 'bundle', server_item_id: 1, qty: 1, product_option: bundleOptions }]);
 

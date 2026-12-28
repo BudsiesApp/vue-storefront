@@ -45,8 +45,8 @@ function deferred () {
   return { promise, resolve: resolveDeferred, reject: rejectDeferred };
 }
 
-function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, success, hasOrder }: {
-  quantity?: number, pendingCoupon?: boolean, hasTotals?: boolean, failRefresh?: boolean, success?: string, hasOrder?: boolean
+function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, success, hasOrder, isChangeInHash }: {
+  quantity?: number, pendingCoupon?: boolean, hasTotals?: boolean, failRefresh?: boolean, success?: string, hasOrder?: boolean, isChangeInHash?: boolean
 } = {}) {
   const payment = deferred();
   const startup = deferred();
@@ -109,6 +109,7 @@ function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, succe
   } });
   store.commit(`cart/${types.CART_SET_ITEMS_HASH}`, store.getters['cart/getCurrentCartHash']);
   if (quantity && quantity > 1) store.commit(`cart/${types.CART_UPD_ITEM}`, { product: item, qty: quantity });
+  if (isChangeInHash) store.commit(`cart/${types.CART_SET_ITEMS_HASH}`, store.getters['cart/getCurrentCartHash']);
   const notifyEmptyCart = jest.fn();
   const page = new Vue({
     extends: Checkout,
@@ -135,6 +136,16 @@ it.each([false, true])('starts payment without startup or idle waits when unchan
   expect(order).toEqual([...preparation, 'methods', 'totals']);
   expect(store.state.cart.platformTotals.base_grand_total).toBe(pending ? 20 : 10);
   startup.resolve();
+  cleanup();
+});
+
+it('sends a change that the recorded cart hash already includes', async () => {
+  const { page, store, payment, order, cleanup } = mountCheckout({ quantity: 2, isChangeInHash: true });
+  expect(store.getters['cart/isCartHashChanged']).toBe(false);
+  await flush();
+  expect(order).toEqual(['read cart', 'write quantity', 'payment details']);
+  payment.resolve();
+  await page.checkoutEntry;
   cleanup();
 });
 

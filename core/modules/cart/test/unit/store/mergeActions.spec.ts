@@ -217,7 +217,7 @@ describe('Cart mergeActions', () => {
   })
 
   it('synchronizes item with server when there is no given server item', async () => {
-    const clientItem = { sku: '1', name: 'product1', qty: 2, server_item_id: 1 };
+    const clientItem = { sku: '1', name: 'product1', qty: 2, server_item_id: 1, isModified: true };
     const serverItem = {
       sku: '1',
       name: 'product1',
@@ -235,12 +235,12 @@ describe('Cart mergeActions', () => {
 
     const contextMock = createContextMock()
 
-    await (cartActions as any).synchronizeServerItem(contextMock, { clientItem, serverItem: null });
+    await (cartActions as any).synchronizeServerItem(contextMock, { clientItem, serverItem: null, isSelected: true });
     expect(contextMock.dispatch).toBeCalledWith('updateServerItem', { clientItem, serverItem: null, updateIds: false })
   })
 
   it('synchronizes item with server when there quantities are different', async () => {
-    const clientItem = { sku: '1', name: 'product1', qty: 2, server_item_id: 1 };
+    const clientItem = { sku: '1', name: 'product1', qty: 2, server_item_id: 1, isModified: true };
     const serverItem = {
       sku: '1',
       name: 'product1',
@@ -258,7 +258,7 @@ describe('Cart mergeActions', () => {
 
     const contextMock = createContextMock()
 
-    await (cartActions as any).synchronizeServerItem(contextMock, { clientItem, serverItem });
+    await (cartActions as any).synchronizeServerItem(contextMock, { clientItem, serverItem, isSelected: true });
     expect(contextMock.dispatch).not.toBeCalledWith('updateServerItem', { clientItem, serverItem: null, updateIds: false })
     expect(contextMock.dispatch).toBeCalledWith('updateServerItem', { clientItem, serverItem, updateIds: true })
   })

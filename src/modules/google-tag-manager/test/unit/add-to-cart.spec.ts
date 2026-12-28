@@ -45,6 +45,10 @@ jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({
   getAvailableShippingMethod: jest.fn(), prepareShippingInfoForUpdateTotals: () => ({}),
   createCartItemForUpdate: (item: CartItem) => ({ sku: item.sku, qty: item.qty }), preparePaymentMethodsToSync: jest.fn()
 }));
+jest.mock('@vue-storefront/core/modules/cart/helpers/productsEquals', () => ({
+  __esModule: true,
+  default: (left: { sku: string }, right: { sku: string }) => left.sku === right.sku
+}));
 jest.mock('@vue-storefront/core/modules/cart/helpers/productChecksum', () => ({ __esModule: true, default: () => 'checksum' }));
 // The real rule that shows an error for a failed server response, so the tests see what the shopper sees.
 jest.mock('@vue-storefront/core/i18n', () => ({ __esModule: true, default: { t: (text: string) => text } }));
@@ -157,12 +161,14 @@ describe('add_to_cart through the cart addItem action', () => {
 
       if (line) {
         line.qty += addedProduct.qty;
+        line.isModified = payload.source !== 'server-import';
         return;
       }
 
       store.state.cart.cartItems.push({
         ...addedProduct,
         server_item_id: addedProduct.server_item_id ?? 7,
+        isModified: payload.source !== 'server-import',
         extension_attributes: itemTotals ? { budsies_quote_item_totals: itemTotals } : {}
       });
     };
