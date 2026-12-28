@@ -28,7 +28,7 @@ describe('social profiles', () => {
     const result = normalizeSocialProfiles([
       { ...profile, id: 3 },
       { ...profile, id: 2 },
-      { ...profile, id: 4, position: 0 },
+      { ...profile, id: 4, position: 0, network: 'linkedin' },
       { ...profile, is_enabled: false },
       { ...profile, network: 'unknown' }
     ]);

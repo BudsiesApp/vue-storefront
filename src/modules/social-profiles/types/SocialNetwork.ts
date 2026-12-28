@@ -4,5 +4,6 @@ export enum SocialNetwork {
   Instagram = 'instagram',
   X = 'x',
   Pinterest = 'pinterest',
-  TikTok = 'tiktok'
+  TikTok = 'tiktok',
+  LinkedIn = 'linkedin'
 }
