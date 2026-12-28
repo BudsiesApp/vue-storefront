@@ -5,6 +5,11 @@ jest.mock('@vue-storefront/core/helpers', () => ({
   once: (str) => jest.fn()
 }))
 
+jest.mock('src/modules/customization-system', () => ({
+  isEmailCustomization: () => false,
+  isFileUploadValue: () => false
+}))
+
 EventBus.$emit = jest.fn()
 
 jest.mock('@vue-storefront/core/store', () => ({
@@ -213,10 +218,16 @@ describe('Cart mutations', () => {
     expect(stateMock).toEqual(expectedState)
   })
 
-  it('CART_LOAD_CART_SERVER_TOKEN saves given cart token in cart data', () => {
-    const stateMock = {}
+  it('CART_LOAD_CART_SERVER_TOKEN saves the token and drops the totals of the earlier cart', () => {
+    const stateMock = { platformTotals: {}, storedTotals: {} }
     const expectedState = {
-      cartServerToken: 'foo'
+      cartServerLastTotalsSyncDate: 0,
+      cartServerToken: 'foo',
+      hasTotalsRefreshFailed: false,
+      itemsAfterPlatformTotals: {},
+      platformTotalSegments: null,
+      platformTotals: null,
+      storedTotals: null
     }
     const wrapper = (mutations: any) => mutations[types.CART_LOAD_CART_SERVER_TOKEN](
       stateMock,
@@ -243,8 +254,8 @@ describe('Cart mutations', () => {
     const wrapper = (mutations: any) => mutations[types.CART_UPD_TOTALS](
       stateMock,
       {
-        itemsAfterTotals: expectedState.itemsAfterPlatformTotals,
-        totals: expectedState.platformTotals,
+        itemsAfterPlatformTotals: expectedState.itemsAfterPlatformTotals,
+        platformTotals: expectedState.platformTotals,
         platformTotalSegments: expectedState.platformTotalSegments
       }
     )

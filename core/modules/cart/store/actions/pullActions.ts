@@ -10,8 +10,9 @@ import { watch } from 'vue'
 import { cartHooksExecutors } from '../../hooks'
 import { LOCAL_CART_DATA_LOADED_EVENT } from '../../types/local-cart-data-loaded.event'
 import CartItem from '../../types/CartItem'
+import Task from '@vue-storefront/core/lib/sync/types/Task'
 import prepareProductsToAdd from '../../helpers/prepareProductsToAdd'
-import { holdCartUpdate, requestCurrentCart } from '../../helpers/cart-request.function'
+import { holdCartUpdate, runCartRequest } from './cart-request.function'
 import { isCartNotFoundError } from '../../helpers/is-cart-not-found-error'
 import { toCartLine } from '../../helpers/to-cart-line.function'
 
@@ -43,7 +44,7 @@ const pullActions = {
       Logger.info('Cart token received from cache.', 'cache', token)()
 
       if (totals?.cartId === token) {
-        commit(types.SET_DISPLAY_TOTALS, totals)
+        commit(types.SET_STORED_TOTALS, totals)
       }
     }
 
@@ -70,13 +71,20 @@ const pullActions = {
       // The quote can have changed, so express payment waits for new totals also when the pull fails
       commit(types.SET_TOTALS_SYNC_REQUIRED)
 
-      const task = await requestCurrentCart(context, async () => {
-        const response = await CartService.getItems()
+      let requestedItems: CartItem[]
+      let task: Task | null | undefined
 
-        return response.resultCode === 200
-          ? { ...response, result: await dispatch('loadCartLines', response.result) }
-          : response
-      })
+      // A change that is confirmed meanwhile can be missing from the response, so the pull runs again
+      do {
+        requestedItems = getters.getCartItems
+        task = await runCartRequest(context, async () => {
+          const response = await CartService.getItems()
+
+          return response.resultCode === 200
+            ? { ...response, result: await dispatch('buildCartLines', response.result) }
+            : response
+        })
+      } while (task?.resultCode === 200 && getters.getCartItems !== requestedItems)
 
       if (task && isCartNotFoundError(task)) return dispatch('clear')
       if (task?.resultCode !== 200) return
@@ -95,7 +103,7 @@ const pullActions = {
     await refresh
   },
   /** The server does not return product data. Without it and without a stored line, an item is left out. */
-  async loadCartLines ({ dispatch, getters, rootGetters }, serverItems: any[]): Promise<CartItem[]> {
+  async buildCartLines ({ dispatch, getters, rootGetters }, serverItems: any[]): Promise<CartItem[]> {
     // Magento returns a joined SKU for a bundle
     const items = serverItems.map((item) => ({
       ...item,
@@ -110,11 +118,14 @@ const pullActions = {
       await dispatch('product/findProducts', { query, size: skus.length }, { root: true })
     }
 
+    const variants = await Promise.all(items.map(
+      (item) => item.product_type === 'configurable' ? dispatch('getProductVariant', { serverItem: item }) : undefined
+    ))
     const lines: CartItem[] = []
 
-    for (const item of items) {
+    items.forEach((item, index) => {
       const product = item.product_type === 'configurable'
-        ? await dispatch('getProductVariant', { serverItem: item })
+        ? variants[index]
         : rootGetters['product/getProductBySkuDictionary'][item.sku]
       // A failed catalog request must not take a line out of the cart
       const data = product || getters.getCartItems.find((line) => line.server_item_id === item.item_id)
@@ -122,15 +133,17 @@ const pullActions = {
       if (data) {
         lines.push(toCartLine(prepareProductsToAdd(data)[0], item))
       }
-    }
+    })
 
     return lines
   },
   waitForCartUpdate ({ state }): Promise<void> {
     return new Promise((resolve) => {
-      if (!state.isCartUpdating) return resolve()
+      const isUpdating = () => state.cartUpdateDepth > 0
 
-      const stop = watch(() => state.isCartUpdating, () => { stop(); resolve() })
+      if (!isUpdating()) return resolve()
+
+      const stop = watch(isUpdating, () => { stop(); resolve() })
     })
   },
   async waitForStartup ({ state }) {
@@ -168,7 +181,7 @@ const pullActions = {
       release()
     }
   },
-  async stockSync ({ dispatch }, stockTask) {
+  async stockSync ({ commit, dispatch }, stockTask) {
     const product = { sku: stockTask.product_sku }
 
     const cartItem = await dispatch('getItem', { product })
@@ -176,14 +189,14 @@ const pullActions = {
     if (!cartItem || stockTask.result.code === 'ENOTFOUND') return
 
     if (!stockTask.result.is_in_stock) {
-      dispatch('updateItem', {
+      commit(types.CART_UPD_ITEM_PROPS, {
         product: { errors: { stock: i18n.t('Out of the stock!') }, sku: stockTask.product_sku, is_in_stock: false }
       })
 
       return
     }
 
-    dispatch('updateItem', {
+    commit(types.CART_UPD_ITEM_PROPS, {
       product: { info: { stock: i18n.t('In stock!') }, sku: stockTask.product_sku, is_in_stock: true }
     })
     EventBus.$emit('cart-after-itemchanged', { item: cartItem })

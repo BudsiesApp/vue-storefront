@@ -5,9 +5,11 @@ import { Logger } from '@vue-storefront/core/lib/logger'
 import Task from '@vue-storefront/core/lib/sync/types/Task'
 import ServerError from 'src/modules/shared/types/server-error'
 
-import CartState from '../types/CartState'
-import * as types from '../store/mutation-types'
-import { isCartNotFoundError } from './is-cart-not-found-error'
+import CartState from '../../types/CartState'
+import LostResponseError from '../../types/LostResponseError'
+import SavedCartItem from '../../types/SavedCartItem'
+import * as types from '../mutation-types'
+import { isCartNotFoundError } from '../../helpers/is-cart-not-found-error'
 
 /** The cart is busy while the operation runs */
 export async function holdCartUpdate<T> (
@@ -27,7 +29,7 @@ export async function holdCartUpdate<T> (
  * Resolves to nothing without a response, and to `null` when the cart was replaced while the request ran,
  * for example by a logout. Such a response must not enter the new cart.
  */
-export async function requestCurrentCart (
+export async function runCartRequest (
   { getters }: Pick<ActionContext<CartState, RootState>, 'getters'>,
   request: () => Promise<Task>
 ): Promise<Task | null | undefined> {
@@ -46,9 +48,10 @@ export async function requestCurrentCart (
 /** Sends one cart change. Returns the result, or throws the error that the shopper sees. */
 export async function sendCartChange (
   context: Pick<ActionContext<CartState, RootState>, 'dispatch' | 'getters'>,
-  request: () => Promise<Task>
-): Promise<any> {
-  const task = await requestCurrentCart(context, request)
+  request: () => Promise<Task>,
+  isLineChange = false
+): Promise<SavedCartItem> {
+  const task = await runCartRequest(context, request)
 
   if (task?.resultCode === 200) return task.result
 
@@ -59,11 +62,13 @@ export async function sendCartChange (
   }
 
   if (typeof task?.result === 'string' && task.result.trim()) {
+    // The server does not have the line, so the local list is old
+    if (isLineChange && task.resultCode === 404) await context.dispatch('pullServerCart')
+
     throw new ServerError(task.result)
   }
 
-  // The response was lost, so the server can have saved the change
   await context.dispatch('pullServerCart')
 
-  throw new ServerError(i18n.t('Something went wrong. Please try again.').toString())
+  throw new LostResponseError(i18n.t('Something went wrong. Please try again.').toString())
 }

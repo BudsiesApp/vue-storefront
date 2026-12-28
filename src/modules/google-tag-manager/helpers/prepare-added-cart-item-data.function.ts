@@ -1,6 +1,7 @@
 import { Store } from 'vuex';
 
 import CartItem from '@vue-storefront/core/modules/cart/types/CartItem';
+import SavedCartItem from '@vue-storefront/core/modules/cart/types/SavedCartItem';
 import RootState from '@vue-storefront/core/types/RootState';
 import { PriceHelper } from 'src/modules/shared';
 
@@ -8,7 +9,7 @@ import { prepareCartItemData } from './prepare-cart-item-data.function';
 
 export function prepareAddedCartItemData (
   addedProduct: CartItem,
-  savedItem: any,
+  savedItem: SavedCartItem,
   store: Store<RootState>
 ) {
   const cartItems: CartItem[] = store.getters['cart/getCartItems'];

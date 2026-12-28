@@ -219,7 +219,7 @@ describe('add_to_cart through the cart addItem action', () => {
       addError = error;
     }
 
-    expect(store.state.cart.isCartUpdating).toBe(false);
+    expect(store.state.cart.cartUpdateDepth).toBe(0);
 
     return addEvent();
   }

@@ -206,7 +206,7 @@ export default defineComponent({
     const disabledItems = computed<Record<string, boolean>>(() => {
       const items: Record<string, boolean> = {};
 
-      items[OrderItemAvailableActionCode.RE_ORDER] = applicationStore.getters['cart/getIsAdding'] || applicationStore.getters[IS_REORDERING_ITEM];
+      items[OrderItemAvailableActionCode.RE_ORDER] = applicationStore.getters['cart/isCartLocked'] || applicationStore.getters[IS_REORDERING_ITEM];
 
       return items;
     });

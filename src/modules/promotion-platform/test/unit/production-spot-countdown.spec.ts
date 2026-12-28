@@ -1,3 +1,4 @@
+import { cartHooksExecutors } from '@vue-storefront/core/modules/cart/hooks';
 import { PromotionPlatformModule } from '../../index';
 
 jest.mock('@vue-storefront/core/lib/storage-manager', () => ({ StorageManager: { init: jest.fn() } }));
@@ -7,7 +8,6 @@ jest.mock('@vue-storefront/core/compatibility/plugins/event-bus', () => ({
 }));
 jest.mock('@vue-storefront/core/modules/cart', () => ({ CART_SET_PRODUCT_DISCOUNTED_PRICE_MUTATION: 'cart-price' }));
 jest.mock('@vue-storefront/core/modules/catalog', () => ({ SET_PRODUCT_DISCOUNTED_PRICE_MUTATION: 'catalog-price' }));
-jest.mock('@vue-storefront/core/modules/cart/store/mutation-types', () => ({ CART_SAVE_ITEM: 'save', CART_SET_ITEMS: 'set' }));
 jest.mock('../../helpers/cacheHandler.factory', () => ({ cacheHandlerFactory: jest.fn() }));
 jest.mock('../../helpers/initEventBusListeners', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('../../helpers/is-campaign-empty.function', () => ({ isCampaignEmpty: jest.fn() }));
@@ -27,34 +27,19 @@ function setup () {
     getters: { 'promotionPlatform/productionSpotCountdownExpirationDate': Date.now() + 60000 }
   };
   PromotionPlatformModule({ app: { $isServer: false } as any, store: store as any } as any);
-  const notify = (type: string, payload: unknown) => store.subscribe.mock.calls
-    .forEach(([listener]) => listener({ type, payload }, {}));
 
-  return { store, notify };
+  return { store };
 }
-
-const custom = { is_custom_product: true };
 
 describe('production spot countdown', () => {
   it.each([
-    ['a custom product is saved', 'cart/save', { product: custom }],
-    ['a pull brings a custom product', 'cart/set', { items: [{}, custom] }]
-  ])('ends when %s', (_, type, payload) => {
-    const { store, notify } = setup();
+    ['ends when a custom product is added', true, 1],
+    ['continues when a standard product is added', false, 0]
+  ])('%s', (_, isCustomProduct, clearCount) => {
+    const { store } = setup();
 
-    notify(type, payload);
+    cartHooksExecutors.afterAddToCart({ cartItem: { is_custom_product: isCustomProduct } as any, savedItem: {} as any });
 
-    expect(store.commit).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([
-    ['a standard product is saved', 'cart/save', { product: {} }],
-    ['a pull brings no custom product', 'cart/set', { items: [{}] }]
-  ])('continues when %s', (_, type, payload) => {
-    const { store, notify } = setup();
-
-    notify(type, payload);
-
-    expect(store.commit).not.toHaveBeenCalled();
+    expect(store.commit).toHaveBeenCalledTimes(clearCount);
   });
 });

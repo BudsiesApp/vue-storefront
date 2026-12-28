@@ -11,8 +11,8 @@ export default interface CartState {
   shipping: any,
   payment: any,
   isTotalsSyncRequired: boolean,
-  // Totals of the current cart from storage or from another tab. They are only for display.
-  displayTotals: any,
+  // Totals of the current cart from storage. They are only for display.
+  storedTotals: any,
   // New quantities that the server has not confirmed yet, by item ID
   pendingQuantities: Record<string, number>,
   cartServerLastTotalsSyncDate: number,
@@ -23,7 +23,7 @@ export default interface CartState {
   isShippingMethodsSyncing: boolean,
   isShippingMethodsSyncingError: boolean,
   shippingMethodsLookupId: number,
-  isCartUpdating: boolean,
+  cartUpdateDepth: number,
   startupPromise: Promise<unknown> | null,
   connectionPromises: Promise<unknown>[],
   isTotalsSyncing: boolean,

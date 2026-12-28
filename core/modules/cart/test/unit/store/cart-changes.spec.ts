@@ -3,6 +3,7 @@ import Vuex, { Store } from 'vuex';
 
 import { CartService } from '@vue-storefront/core/data-resolver';
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
+import { cartHooks } from '../../../hooks';
 import { cartStore } from '../../../store';
 import { CHANGE_QUANTITY_DELAY } from '../../../store/actions/quantityActions';
 import { CART_LOAD_CART_SERVER_TOKEN } from '../../../store/mutation-types';
@@ -111,7 +112,7 @@ describe('cart changes', () => {
     expect(api.getItems).not.toHaveBeenCalled();
     expect(state.cartItems).toMatchObject([{ sku: 'mug', qty: 2, server_item_id: 100 }]);
     expect(result.savedItem.item_id).toBe(100);
-    expect(state.isCartUpdating).toBe(false);
+    expect(state.cartUpdateDepth).toBe(0);
     expect(syncTotals).toHaveBeenCalledTimes(1);
   });
 
@@ -143,13 +144,13 @@ describe('cart changes', () => {
     const removing = store.dispatch('cart/removeItem', { product: items[0] });
 
     expect(ids()).toEqual([7]);
-    expect(store.getters['cart/getIsAdding']).toBe(true);
+    expect(store.getters['cart/isCartLocked']).toBe(true);
 
     confirm(ok(true));
     await removing;
 
     expect(ids()).toEqual([]);
-    expect(store.getters['cart/getIsAdding']).toBe(false);
+    expect(store.getters['cart/isCartLocked']).toBe(false);
   });
 
   it('keeps the cart and shows the text of the server when it rejects the change', async () => {
@@ -162,13 +163,46 @@ describe('cart changes', () => {
     expect(api.getItems).not.toHaveBeenCalled();
   });
 
-  it('pulls the cart once when the response is lost', async () => {
+  it('pulls the cart once when the response is lost and reports that the add was not saved', async () => {
     api.updateItem.mockRejectedValue(new Error('offline'));
-    api.getItems.mockResolvedValue(ok([serverItem('cup', 8)]));
-    const { store, ids } = createCartStore();
+    api.getItems.mockResolvedValue(ok([serverItem('mug', 7, 2)]));
+    const { store, ids } = createCartStore({ items: [line('mug', 7, { qty: 2 })] });
 
-    await expect(store.dispatch('cart/addItem', { productToAdd: { sku: 'cup' } }))
+    await expect(store.dispatch('cart/addItem', { productToAdd: { sku: 'mug', qty: 1 } }))
       .rejects.toThrow('Something went wrong. Please try again.');
+
+    expect(api.getItems).toHaveBeenCalledTimes(1);
+    expect(ids()).toEqual([7]);
+  });
+
+  it.each([
+    ['a new line', [], 8, 2],
+    ['a raised quantity', [line('cup', 8, { qty: 3 })], 8, 5]
+  ])('finishes a lost add as a success when the pull shows %s', async (_, items, id, qty) => {
+    const afterAdd = jest.fn();
+    cartHooks.afterAddToCart(afterAdd);
+    api.updateItem.mockRejectedValue(new Error('offline'));
+    api.getItems.mockResolvedValue(ok([serverItem('cup', id, qty)]));
+    const { store } = createCartStore({ items });
+
+    const result = await store.dispatch('cart/addItem', { productToAdd: { sku: 'cup', qty: 2 } });
+
+    expect(result.savedItem).toMatchObject({ item_id: id, qty });
+    expect(afterAdd).toHaveBeenCalledTimes(1);
+    expect(afterAdd.mock.calls[0][0].cartItem.qty).toBe(2);
+  });
+
+  it.each([
+    ['cart/editItem', { product: line('mug', 7) }],
+    ['cart/removeItem', { product: line('mug', 7) }]
+  ])('pulls when %s meets a line that the server no longer has', async (action, payload) => {
+    const missing = { resultCode: 404, result: 'The cart does not contain the item' };
+    api.updateItem.mockResolvedValue(missing);
+    api.deleteItem.mockResolvedValue(missing);
+    api.getItems.mockResolvedValue(ok([serverItem('mug', 8)]));
+    const { store, ids } = createCartStore({ items: [line('mug', 7)] });
+
+    await expect(store.dispatch(action, payload)).rejects.toThrow('The cart does not contain the item');
 
     expect(api.getItems).toHaveBeenCalledTimes(1);
     expect(ids()).toEqual([8]);
@@ -200,16 +234,33 @@ describe('cart changes', () => {
     expect(ids()).toEqual([]);
   });
 
-  it('pulls once when the refreshed totals have an item of another device', async () => {
-    api.getItems.mockResolvedValue(ok([serverItem('cup', 8), serverItem('mug', 100)]));
-    const { store, state, ids, syncTotals } = createCartStore();
-    syncTotals.mockImplementation(() => { state.itemsAfterPlatformTotals = { 8: {}, 100: {} }; });
+  it.each([
+    ['added an item', [serverItem('cup', 8), serverItem('mug', 100)], []],
+    ['removed an item', [serverItem('mug', 100)], [line('cup', 9)]]
+  ])('pulls once when the refreshed totals show that another device %s', async (_, serverItems, items) => {
+    api.getItems.mockResolvedValue(ok(serverItems));
+    const { store, state, ids, syncTotals } = createCartStore({ items });
+    syncTotals.mockImplementation(() => {
+      state.itemsAfterPlatformTotals = Object.fromEntries(serverItems.map((item) => [item.item_id, item]));
+      state.isTotalsSyncRequired = false;
+      state.cartServerLastTotalsSyncDate = 1;
+    });
 
     await store.dispatch('cart/addItem', { productToAdd: { sku: 'mug' } });
     await new Promise((resolve) => setTimeout(resolve));
 
-    expect(ids()).toEqual([8, 100]);
+    expect(ids().sort()).toEqual(serverItems.map((item) => item.item_id).sort());
     expect(api.getItems).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not pull when the totals refresh fails', async () => {
+    const { store, syncTotals } = createCartStore({ items: [line('cup', 9)] });
+    syncTotals.mockRejectedValue(new Error('offline'));
+
+    await store.dispatch('cart/addItem', { productToAdd: { sku: 'mug' } });
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(api.getItems).not.toHaveBeenCalled();
   });
 });
 
@@ -226,7 +277,7 @@ describe('quantity changes', () => {
     store.dispatch('cart/updateQuantity', { product: items[1], qty: 4 });
 
     expect(store.getters['cart/getDisplayQuantity'](items[0])).toBe(3);
-    expect(store.getters['cart/getIsAdding']).toBe(true);
+    expect(store.getters['cart/isCartLocked']).toBe(true);
     expect(store.getters['cart/IS_CART_UPDATING']).toBe(false);
     expect(api.updateItem).not.toHaveBeenCalled();
 
@@ -235,7 +286,7 @@ describe('quantity changes', () => {
 
     expect(api.updateItem.mock.calls.map(([, item]) => [item.item_id, item.qty])).toEqual([[7, 3], [9, 4]]);
     expect(state.cartItems.map(({ qty }) => qty)).toEqual([3, 4]);
-    expect(store.getters['cart/getIsAdding']).toBe(false);
+    expect(store.getters['cart/isCartLocked']).toBe(false);
   });
 
   it('sends the other quantities when one is rejected, and refreshes the totals once', async () => {
@@ -266,6 +317,26 @@ describe('quantity changes', () => {
 });
 
 describe('pull', () => {
+  it('runs again when a change is confirmed meanwhile', async () => {
+    let answer: (task: unknown) => void = () => undefined;
+    api.getItems
+      .mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }))
+      .mockResolvedValueOnce(ok([serverItem('mug', 100)]));
+    const { store, ids } = createCartStore();
+
+    const pulling = store.dispatch('cart/pullServerCart');
+    await store.dispatch('cart/addItem', { productToAdd: { sku: 'mug' } });
+
+    expect(store.getters['cart/isCartLocked']).toBe(true);
+
+    answer(ok([]));
+    await pulling;
+
+    expect(api.getItems).toHaveBeenCalledTimes(2);
+    expect(ids()).toEqual([100]);
+    expect(store.getters['cart/isCartLocked']).toBe(false);
+  });
+
   it('replaces the cart with the server items, loading their products in one request', async () => {
     api.getItems.mockResolvedValue(ok([
       serverItem('plushie-choice-1', 1, 2, { product_type: 'bundle' }),
@@ -322,7 +393,7 @@ describe('pull', () => {
     await store.dispatch('cart/pullServerCart');
 
     expect(ids()).toEqual([7]);
-    expect(state.isCartUpdating).toBe(false);
+    expect(state.cartUpdateDepth).toBe(0);
     // Express payment must not start with the earlier amount
     expect(store.getters['cart/isTotalsSyncRequired']).toBe(true);
   });

@@ -22,11 +22,12 @@ const mutations: MutationTree<CartState> = {
 
     if (record) {
       EventBus.$emit('cart-before-update', { product: record })
-      Vue.set(state.cartItems, state.cartItems.indexOf(record), product)
+      // A new array, so that a running pull sees the change
+      state.cartItems = state.cartItems.map((item) => item === record ? product : item)
       EventBus.$emit('cart-after-update', { product })
     } else {
       EventBus.$emit('cart-before-add', { product })
-      state.cartItems.push(product)
+      state.cartItems = [...state.cartItems, product]
     }
   },
   [types.CART_SET_ITEMS] (state, { items }) {
@@ -42,7 +43,7 @@ const mutations: MutationTree<CartState> = {
     state.itemsAfterPlatformTotals = {}
     state.platformTotals = null
     state.platformTotalSegments = null
-    state.displayTotals = null
+    state.storedTotals = null
     state.hasTotalsRefreshFailed = false
   },
   [types.CART_DEL_ITEM] (state, { product }) {
@@ -53,8 +54,8 @@ const mutations: MutationTree<CartState> = {
   [types.SET_TOTALS_SYNC_REQUIRED] (state) {
     state.isTotalsSyncRequired = true
   },
-  [types.SET_DISPLAY_TOTALS] (state, totals) {
-    state.displayTotals = totals
+  [types.SET_STORED_TOTALS] (state, totals) {
+    state.storedTotals = totals
   },
   [types.SET_PENDING_QUANTITY] (state, { itemId, qty }) {
     Vue.set(state.pendingQuantities, itemId, qty)
@@ -136,8 +137,9 @@ const mutations: MutationTree<CartState> = {
   [types.START_SHIPPING_METHODS_LOOKUP] (state) {
     state.shippingMethodsLookupId++;
   },
+  // Counts the running operations, because a pull can run inside a change
   [types.SET_IS_CART_UPDATING] (state, isUpdating: boolean) {
-    state.isCartUpdating = isUpdating;
+    state.cartUpdateDepth += isUpdating ? 1 : -1;
   },
   [types.SET_STARTUP_PROMISE] (state, promise: Promise<unknown>) {
     state.startupPromise = promise;

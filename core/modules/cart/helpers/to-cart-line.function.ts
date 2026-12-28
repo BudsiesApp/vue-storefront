@@ -4,10 +4,11 @@ import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus'
 import { getProductOptions } from 'src/modules/shared'
 
 import CartItem from '../types/CartItem'
+import SavedCartItem from '../types/SavedCartItem'
 import productChecksum from './productChecksum'
 
 /** A cart line is the product data with the fields that the server decides */
-export function toCartLine (product: any, serverItem: any): CartItem {
+export function toCartLine (product: CartItem, serverItem: SavedCartItem): CartItem {
   const fields: Record<string, any> = {
     server_item_id: serverItem.item_id,
     server_cart_id: serverItem.quote_id,

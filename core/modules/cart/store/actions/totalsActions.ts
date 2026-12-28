@@ -232,8 +232,8 @@ const totalsActions = {
       await dispatch('applyPendingCouponInCartTransaction')
     }
 
-    // The totals can have an item that was added on another device
-    if (!isPull && getters.hasPendingItemRemoval && !getters.isCartBusy) {
+    // Fresh totals differ from the cart when another device added or removed an item
+    if (!isPull && !getters.isTotalsSyncRequired && getters.hasTotalsItemsMismatch && !getters.isCartBusy) {
       await dispatch('pullServerCart')
     }
   },

@@ -235,8 +235,8 @@ describe('Cart getters', () => {
   });
 
   it('coupon interactions are blocked while the cart is busy or a coupon is processed', () => {
-    const wrapper = (stateMock: any, getIsAdding: boolean) =>
-      (cartGetters[IS_COUPON_INTERACTION_BLOCKED] as any)(stateMock, { getIsAdding });
+    const wrapper = (stateMock: any, isCartLocked: boolean) =>
+      (cartGetters[IS_COUPON_INTERACTION_BLOCKED] as any)(stateMock, { isCartLocked });
 
     expect(wrapper({ totalsSyncDepth: 0 }, true)).toBe(true);
     expect(wrapper({ isCouponProcessing: true, totalsSyncDepth: 0 }, false)).toBe(true);

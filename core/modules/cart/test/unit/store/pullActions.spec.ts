@@ -109,7 +109,7 @@ describe('Cart pullActions', () => {
 
     await (cartActions as any).stockSync(contextMock, stockTask);
     expect(contextMock.dispatch).toHaveBeenNthCalledWith(1, 'getItem', { product: { sku: 1 } })
-    expect(contextMock.dispatch).toHaveBeenNthCalledWith(2, 'updateItem', {
+    expect(contextMock.commit).toHaveBeenCalledWith(types.CART_UPD_ITEM_PROPS, {
       product: {
         errors: { stock: 'Out of the stock!' },
         is_in_stock: false,
@@ -129,7 +129,7 @@ describe('Cart pullActions', () => {
 
     await (cartActions as any).stockSync(contextMock, stockTask);
     expect(contextMock.dispatch).toHaveBeenNthCalledWith(1, 'getItem', { product: { sku: 1 } })
-    expect(contextMock.dispatch).toHaveBeenNthCalledWith(2, 'updateItem', {
+    expect(contextMock.commit).toHaveBeenCalledWith(types.CART_UPD_ITEM_PROPS, {
       product: {
         info: { stock: 'In stock!' },
         is_in_stock: true,

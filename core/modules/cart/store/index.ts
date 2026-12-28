@@ -17,7 +17,7 @@ export const cartStore: Module<CartState, any> = {
     shipping: [],
     payment: [],
     isTotalsSyncRequired: false,
-    displayTotals: null,
+    storedTotals: null,
     pendingQuantities: {},
     cartServerLastTotalsSyncDate: 0,
     cartItems: [], // TODO: check if it's properly namespaced
@@ -27,7 +27,7 @@ export const cartStore: Module<CartState, any> = {
     isShippingMethodsSyncing: false,
     isShippingMethodsSyncingError: false,
     shippingMethodsLookupId: 0,
-    isCartUpdating: false,
+    cartUpdateDepth: 0,
     startupPromise: null,
     connectionPromises: [],
     isTotalsSyncing: false,

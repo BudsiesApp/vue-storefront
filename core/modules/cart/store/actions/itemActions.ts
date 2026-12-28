@@ -12,19 +12,13 @@ import productsEquals from '../../helpers/productsEquals'
 import validateProduct from '../../helpers/validateProduct'
 import createCartItemForUpdate from '../../helpers/createCartItemForUpdate'
 import * as notifications from '../../helpers/notifications'
-import { holdCartUpdate, sendCartChange } from '../../helpers/cart-request.function'
+import CartAddResult from '../../types/CartAddResult'
+import LostResponseError from '../../types/LostResponseError'
+import SavedCartItem from '../../types/SavedCartItem'
+import { holdCartUpdate, sendCartChange } from './cart-request.function'
 import { toCartLine } from '../../helpers/to-cart-line.function'
 
-export interface CartAddResult {
-  clientNotifications: any[],
-  // Missing when the product was not added
-  savedItem?: any
-}
-
 const itemActions = {
-  updateItem ({ commit }, { product }) {
-    commit(types.CART_UPD_ITEM_PROPS, { product })
-  },
   getItem ({ getters }, { product }) {
     return getters.getCartItems.find(p => productsEquals(p, product))
   },
@@ -75,11 +69,30 @@ const itemActions = {
 
         const line: CartItem | undefined = getters.getCartItems.find((item) => productsEquals(item, product))
 
-        result.savedItem = await dispatch('saveItem', {
-          product: { ...(line || product), onlineStockCheckid: onlineCheckTaskId },
-          itemId: line?.server_item_id,
-          qty: (line?.qty || 0) + parseInt(String(product.qty || 1), 10)
-        })
+        const qty = (line?.qty || 0) + parseInt(String(product.qty || 1), 10)
+
+        try {
+          result.savedItem = await dispatch('saveItem', {
+            product: { ...(line || product), onlineStockCheckid: onlineCheckTaskId },
+            itemId: line?.server_item_id,
+            qty
+          })
+        } catch (error) {
+          // The pull after a lost response can show that the add was saved
+          const saved: CartItem | undefined = error instanceof LostResponseError
+            ? getters.getCartItems.find((item) => productsEquals(item, product))
+            : undefined
+
+          if (saved?.qty !== qty) throw error
+
+          result.savedItem = {
+            item_id: saved.server_item_id,
+            quote_id: saved.server_cart_id,
+            sku: saved.sku as string,
+            qty,
+            extension_attributes: saved.extension_attributes
+          }
+        }
 
         cartHooksExecutors.afterAddToCart({
           cartItem: productsToAdd.length === 1 && originalItem ? originalItem : product,
@@ -99,12 +112,15 @@ const itemActions = {
     return result
   },
   /** Adds, edits or changes the quantity of one line. The caller holds the busy state. */
-  async saveItem (context, { product, itemId, qty }: { product: CartItem, itemId?: number | string, qty: number }) {
+  async saveItem (
+    context,
+    { product, itemId, qty }: { product: CartItem, itemId?: number | string, qty: number }
+  ): Promise<SavedCartItem> {
     const { commit, getters } = context
     const savedItem = await sendCartChange(context, () => CartService.updateItem(
       getters.getCartToken,
       createCartItemForUpdate(product, { itemId, qty })
-    ))
+    ), !!itemId)
 
     commit(types.CART_SAVE_ITEM, { product: toCartLine(product, savedItem), sentItemId: itemId })
 
@@ -116,7 +132,7 @@ const itemActions = {
 
     await holdCartUpdate(context, async () => {
       const deletedItem: any = { sku: cartItem.sku, item_id: cartItem.server_item_id }
-      await sendCartChange(context, () => CartService.deleteItem(getters.getCartToken, deletedItem))
+      await sendCartChange(context, () => CartService.deleteItem(getters.getCartToken, deletedItem), true)
 
       commit(types.CART_DEL_ITEM, { product: cartItem })
       cartHooksExecutors.afterRemoveFromCart({ cartItem })

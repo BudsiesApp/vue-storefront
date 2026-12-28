@@ -1,10 +1,11 @@
 import { createListenerHook, createMutatorHook } from '@vue-storefront/core/lib/hooks'
 import CartItem from '../types/CartItem';
+import SavedCartItem from '../types/SavedCartItem';
 
 export interface AfterAddToCartPayload {
   cartItem: CartItem,
   // The item that the server saved
-  savedItem: any
+  savedItem: SavedCartItem
 }
 
 const {
