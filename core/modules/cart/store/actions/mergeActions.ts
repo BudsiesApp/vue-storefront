@@ -18,7 +18,8 @@ import { cartHooksExecutors } from './../../hooks'
 import ServerItem from '../../types/Servertem'
 import { DiffLog } from '../../helpers/createDiffLog'
 import { isClientItemHasRequiredServerItemFields } from '../../helpers/is-client-item-has-required-server-item-fields.function'
-import { updateClientItemProductData } from '../../helpers/update-client-item-product-data.function';
+import { findCartItem } from '../../helpers/find-cart-item.function'
+import { getClientItemProductData } from '../../helpers/update-client-item-product-data.function';
 
 async function loadClientItemsProducts (clientItems: CartItem[], dispatch) {
   const itemsSkuSet = new Set<string>();
@@ -88,26 +89,24 @@ const mergeActions = {
     const product = rootGetters['product/getProductBySkuDictionary'][clientItem.sku];
 
     if (!product) {
-      return clientItem;
+      return;
     }
 
-    const clientItemWithProductData = updateClientItemProductData(clientItem, product);
-
-    await dispatch('updateItem', { product: clientItemWithProductData })
-
-    EventBus.$emit('cart-after-itemchanged', { item: clientItemWithProductData })
-    return clientItemWithProductData;
+    // The cart item can have changed since it was read, so only the product fields are written
+    await dispatch('updateItem', { cartItem: clientItem, product: getClientItemProductData(product) })
   },
   async processUpdateServerItemResponse (
-    { commit, dispatch, rootGetters },
+    { commit, dispatch, getters, rootGetters },
     {
       clientItem,
+      sentModificationNumber,
       serverItem,
       diffLog,
       resultCode,
       result
     }: {
       clientItem: CartItem,
+      sentModificationNumber: number | undefined,
       serverItem: Pick<CartItem, 'qty'> | undefined,
       diffLog: DiffLog,
       resultCode: number,
@@ -132,8 +131,9 @@ const mergeActions = {
     }
 
     if (!wasUpdatedSuccessfully && (clientItem.server_item_id || clientItem.item_id)) {
-      // Go back to the quantity and choices Magento last accepted
-      await dispatch('updateItem', { product: { ...clientItem, qty: serverItem.qty } })
+      // Go back to the quantity and choices Magento last accepted, also when the item changed again in the meantime
+      commit(types.CART_CLEAR_ITEM_MODIFIED, { product: clientItem })
+      await dispatch('updateItem', { cartItem: clientItem, product: { qty: serverItem.qty } })
       await dispatch('updateClientItem', { clientItem, serverItem })
       return diffLog
     }
@@ -151,12 +151,26 @@ const mergeActions = {
       )
     }
 
+    const currentItem = findCartItem(getters.getCartItems, clientItem)
+
+    if (currentItem?.modificationNumber !== sentModificationNumber) {
+      // The next synchronization sends the newer change. With the server item ID it updates a new item, not adds it again.
+      await dispatch('updateItem', {
+        cartItem: clientItem,
+        product: { server_item_id: result.item_id, server_cart_id: result.quote_id }
+      })
+
+      return diffLog;
+    }
+
+    commit(types.CART_CLEAR_ITEM_MODIFIED, { product: clientItem })
     await dispatch('updateClientItem', { clientItem, serverItem: result })
 
     return diffLog;
   },
   async updateServerItem ({ getters, dispatch }, { clientItem, serverItem, updateIds, mergeQty }) {
     let diffLog = createDiffLog()
+    const sentModificationNumber = clientItem.modificationNumber
     const cartItem = createCartItemForUpdate(clientItem, serverItem, updateIds, mergeQty)
 
     try {
@@ -168,6 +182,7 @@ const mergeActions = {
         'processUpdateServerItemResponse',
         {
           clientItem,
+          sentModificationNumber,
           serverItem,
           diffLog,
           resultCode: updateItemTask.resultCode,
@@ -179,19 +194,18 @@ const mergeActions = {
         'processUpdateServerItemResponse',
         {
           clientItem,
+          sentModificationNumber,
           serverItem,
           diffLog,
           resultCode: 500,
           result: undefined
         }
       )
-    } finally {
-      await dispatch('updateItem', { product: { ...clientItem, isModified: false } })
     }
 
     return diffLog
   },
-  async synchronizeServerItem ({ commit, dispatch }, { serverItem, clientItem, forceClientState, dryRun, mergeQty }) {
+  async synchronizeServerItem ({ commit, dispatch }, { serverItem, clientItem, isSelected, forceClientState, dryRun, mergeQty }) {
     const diffLog = createDiffLog()
 
     if (!serverItem) {
@@ -199,8 +213,8 @@ const mergeActions = {
       diffLog.pushServerParty({ sku: clientItem.sku, status: 'no-item' })
 
       if (dryRun) return diffLog
-      const isRemovedFromServer = !clientItem.isModified && Boolean(clientItem.server_item_id || clientItem.item_id)
-      if (!isRemovedFromServer && (forceClientState || !config.cart.serverSyncCanRemoveLocalItems)) {
+      if (clientItem.isModified && !isSelected) return diffLog
+      if (isSelected && (forceClientState || !config.cart.serverSyncCanRemoveLocalItems)) {
         const updateServerItemDiffLog = await dispatch('updateServerItem', { clientItem, serverItem, updateIds: false })
         return diffLog.merge(updateServerItemDiffLog)
       }
@@ -219,20 +233,22 @@ const mergeActions = {
     if (dryRun) return diffLog
 
     if (clientItem.isModified) {
+      if (!isSelected) return diffLog
+
       const updateServerItemDiffLog = await dispatch('updateServerItem', { clientItem, serverItem, updateIds: true, mergeQty })
 
       return diffLog.merge(updateServerItemDiffLog)
     }
 
     if (isWrongQty) {
-      await dispatch('updateItem', { product: { ...clientItem, qty: serverItem.qty } })
+      await dispatch('updateItem', { cartItem: clientItem, product: { qty: serverItem.qty } })
     }
 
     return diffLog
   },
-  async mergeClientItem ({ dispatch }, { clientItem, serverItems, forceClientState, dryRun, mergeQty }) {
+  async mergeClientItem ({ dispatch }, { clientItem, isSelected, serverItems, forceClientState, dryRun, mergeQty }) {
     const serverItem = serverItems.find(itm => productsEquals(itm, clientItem))
-    const diffLog = await dispatch('synchronizeServerItem', { serverItem, clientItem, forceClientState, dryRun, mergeQty })
+    const diffLog = await dispatch('synchronizeServerItem', { serverItem, clientItem, isSelected, forceClientState, dryRun, mergeQty })
 
     if (!diffLog.isEmpty()) return diffLog
 
@@ -251,12 +267,16 @@ const mergeActions = {
 
     return diffLog
   },
-  async mergeClientItems ({ dispatch }, { clientItems, serverItems, forceClientState, dryRun, mergeQty }) {
+  async mergeClientItems ({ dispatch, getters }, { clientItems, selectedItems, serverItems, forceClientState, dryRun, mergeQty }) {
     const diffLog = createDiffLog()
 
     for (const clientItem of clientItems) {
       try {
-        const mergeClientItemDiffLog = await dispatch('mergeClientItem', { clientItem, serverItems, forceClientState, dryRun, mergeQty })
+        const currentItem = findCartItem(getters.getCartItems, clientItem)
+        if (!currentItem) continue
+
+        const isSelected = selectedItems.has(clientItem)
+        const mergeClientItemDiffLog = await dispatch('mergeClientItem', { clientItem: currentItem, isSelected, serverItems, forceClientState, dryRun, mergeQty })
         diffLog.merge(mergeClientItemDiffLog)
 
         if (diffLog.hasNotFoundServerResponse()) {
@@ -274,6 +294,8 @@ const mergeActions = {
     let clientItem: CartItem | undefined = clientItems.find(itm => productsEquals(itm, serverItem))
 
     if (clientItem) {
+      if (findCartItem(getters.getCartItems, clientItem)?.isModified) return diffLog
+
       if (!forceClientState) {
         await dispatch('updateClientItem', { clientItem, serverItem });
         return diffLog;
@@ -372,7 +394,10 @@ const mergeActions = {
     const outdatedServerItems = new Set(mergeParameters.clientItems
       .filter(clientItem => clientItem.isModified)
       .map(clientItem => mergeParameters.serverItems.find(serverItem => isSameProduct(serverItem, clientItem))))
-    const mergeClientItemsDiffLog = await dispatch('mergeClientItems', mergeParameters)
+    // An item changed or added after this point is sent by the synchronization queued for that change.
+    const selectedItems = new Set(mergeParameters.clientItems
+      .filter(clientItem => clientItem.isModified || !(clientItem.server_item_id || clientItem.item_id)))
+    const mergeClientItemsDiffLog = await dispatch('mergeClientItems', { ...mergeParameters, selectedItems })
 
     if (mergeClientItemsDiffLog.hasNotFoundServerResponse()) {
       await dispatch(

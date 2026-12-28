@@ -5,10 +5,17 @@ import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus'
 import { ProductDiscountedPrice } from '@vue-storefront/core/modules/catalog'
 
 import productsEquals from './../helpers/productsEquals'
+import { findCartItem } from '../helpers/find-cart-item.function'
 import CartItem from '../types/CartItem'
 import { updateCartItemEstimatedShipment } from '../helpers/update-cart-item-estimated-shipment.function'
 import * as types from './mutation-types'
 import CartState from '../types/CartState'
+
+// The number tells a synchronization whether the item changed again after it was sent
+function markAsModified (record: CartItem) {
+  Vue.set(record, 'isModified', true)
+  Vue.set(record, 'modificationNumber', (record.modificationNumber || 0) + 1)
+}
 
 const mutations: MutationTree<CartState> = {
   /**
@@ -31,7 +38,7 @@ const mutations: MutationTree<CartState> = {
       EventBus.$emit('cart-before-update', { product: record })
       record.qty += parseInt((product.qty ? product.qty : 1))
       if (source !== 'server-import') {
-        Vue.set(record, 'isModified', true)
+        markAsModified(record)
       }
     }
   },
@@ -68,16 +75,30 @@ const mutations: MutationTree<CartState> = {
     if (record) {
       EventBus.$emit('cart-before-update', { product: record })
       record.qty = parseInt(qty)
-      Vue.set(record, 'isModified', true)
+      markAsModified(record)
       EventBus.$emit('cart-after-update', { product: record })
     }
   },
-  [types.CART_UPD_ITEM_PROPS] (state, { product }) {
-    let record = state.cartItems.find(p => (productsEquals(p, product) || (p.server_item_id && p.server_item_id === product.server_item_id)))
+  /**
+   * Update the given fields of the cart item that matches `cartItem`, or `product` itself when it identifies the item.
+   * `product` can be a copy of a cart item, so its modification state is not copied: `isModified` marks a new change.
+   */
+  [types.CART_UPD_ITEM_PROPS] (state, { product, cartItem = product }) {
+    const record = findCartItem(state.cartItems, cartItem)
     if (record) {
+      const { isModified, modificationNumber, ...props } = product
       EventBus.$emit('cart-before-itemchanged', { item: record })
-      Object.entries(product).forEach(([key, value]) => Vue.set(record, key, value))
+      Object.entries(props).forEach(([key, value]) => Vue.set(record, key, value))
+      if (isModified) {
+        markAsModified(record)
+      }
       EventBus.$emit('cart-after-itemchanged', { item: record })
+    }
+  },
+  [types.CART_CLEAR_ITEM_MODIFIED] (state, { product }) {
+    const record = findCartItem(state.cartItems, product)
+    if (record) {
+      Vue.set(record, 'isModified', false)
     }
   },
   [types.CART_UPD_SHIPPING] (state, shippingMethod) {

@@ -7,6 +7,7 @@ import mergeActions from '../../../store/actions/mergeActions';
 import productActions from '../../../store/actions/productActions';
 import quantityActions from '../../../store/actions/quantityActions';
 import synchronizeActions from '../../../store/actions/synchronizeActions';
+import totalsActions from '../../../store/actions/totalsActions';
 import cartGetters from '../../../store/getters';
 import { cartStore } from '../../../store';
 import cartMutations from '../../../store/mutations';
@@ -19,7 +20,7 @@ jest.mock('@vue-storefront/core/lib/logger', () => ({
 }));
 jest.mock('@vue-storefront/core/lib/storage-manager', () => ({ StorageManager: { init: jest.fn() }, getStorageName: () => 'test' }));
 jest.mock('@vue-storefront/core/data-resolver', () => ({
-  CartService: { getItems: jest.fn(), updateItem: jest.fn(), deleteItem: jest.fn(), mergeGuestAndCustomer: jest.fn(), getCartToken: jest.fn() }
+  CartService: { getItems: jest.fn(), getTotals: jest.fn(), updateItem: jest.fn(), deleteItem: jest.fn(), mergeGuestAndCustomer: jest.fn(), getCartToken: jest.fn() }
 }));
 jest.mock('../../../store/actions', () => ({}));
 jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({
@@ -27,6 +28,7 @@ jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({
   prepareProductsToAdd: (product) => [product],
   validateProduct: () => [],
   createCartItemForUpdate: jest.requireActual('../../../helpers/createCartItemForUpdate').default,
+  prepareShippingInfoForUpdateTotals: jest.requireActual('../../../helpers/prepareShippingInfoForUpdateTotals').default,
   createDiffLog: () => new (jest.requireActual('../../../helpers/createDiffLog').DiffLog)(),
   notifications: { createNotifications: () => [], productAddedToCart: () => ({}), productQuantityUpdated: () => ({}) }
 }));
@@ -34,7 +36,7 @@ jest.mock('@vue-storefront/core/helpers', () => ({
   isServer: false,
   once: jest.fn(),
   onlineHelper: { isOnline: true },
-  calcItemsHmac: (items, token) => JSON.stringify([token, items.map(({ sku, qty }) => [sku, qty])])
+  calcItemsHmac: jest.requireActual('@vue-storefront/core/helpers/calc-items-hmac').calcItemsHmac
 }));
 jest.mock('src/modules/customization-system', () => ({ isEmailCustomization: () => false, isFileUploadValue: () => false, getCartItemExtensionAttributes: () => ({}) }));
 jest.mock('src/modules/shared', () => ({
@@ -59,6 +61,7 @@ export function createCartHarness () {
   };
   const harness = {
     isSearchDown: false,
+    pendingSearch: undefined as Promise<void> | undefined,
     failingSkus: [] as string[],
     catalog,
     magentoItems: [] as any[],
@@ -115,6 +118,7 @@ export function createCartHarness () {
       mutations: { loaded: (state, product) => Vue.set(state.bySku, product.sku, product) },
       actions: {
         findProducts: async ({ commit }, { query }) => {
+          await harness.pendingSearch;
           const [filter] = query.getAppliedFilters();
           return { items: search(filter.value.in || [filter.value.eq], commit) };
         },
@@ -127,7 +131,7 @@ export function createCartHarness () {
       getters: cartGetters,
       mutations: cartMutations,
       actions: {
-        ...connectActions, ...itemActions, ...mergeActions, ...productActions, ...quantityActions, ...synchronizeActions,
+        ...connectActions, ...itemActions, ...mergeActions, ...productActions, ...quantityActions, ...synchronizeActions, ...totalsActions,
         syncTotals: harness.syncTotals, applyPendingCouponInCartTransaction: () => {}
       }
     }

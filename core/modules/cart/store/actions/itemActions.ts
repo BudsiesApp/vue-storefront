@@ -34,8 +34,8 @@ const itemActions = {
       await dispatch('sync', { forceClientState: true })
     }
   },
-  updateItem ({ commit }, { product }) {
-    commit(types.CART_UPD_ITEM_PROPS, { product })
+  updateItem ({ commit }, { product, cartItem }: { product: Partial<CartItem>, cartItem?: CartItem }) {
+    commit(types.CART_UPD_ITEM_PROPS, { product, cartItem })
   },
   getItem ({ getters }, { product }) {
     return getters.getCartItems.find(p => productsEquals(p, product))

@@ -79,7 +79,8 @@ export default {
     this.checkoutEntryActive = true
     this.checkoutEntry = Promise.resolve().then(async () => {
       if (!isEntryActive()) return
-      if (this.$store.getters['cart/canUpdateMethods'] && this.$store.getters['cart/isCartHashChanged']) {
+      const hasUnsentChanges = this.$store.getters['cart/isCartHashChanged'] || this.$store.getters['cart/hasModifiedItems']
+      if (this.$store.getters['cart/canUpdateMethods'] && hasUnsentChanges) {
         // The entry refresh below covers both the sent items and any pending coupon applied by sync.
         await this.$store.dispatch('cart/sync', { forceClientState: true, waitForTotalsUpdate: false, skipTotalsUpdate: true })
       }
