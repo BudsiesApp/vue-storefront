@@ -36,6 +36,8 @@ Checkbox customizations store option value IDs, like the list widgets, so the sa
 
 A new composable, `useExistingCartItemCleanup(existingCartItem, customizations, removeAllUnavailableOptionValues)`, calls it in `onMounted`, only when there is an existing cart item and `customizations` is not empty. Each of the five forms calls it after `useCustomizationState()`, so its hook runs after the state is filled. It gets the same customization list as `useAvailableCustomizations()`.
 
+The form must show the cart item's own product, or the removal judges the item against another one and drops everything. The Forevers "Customize Later" page serves three products and always selected the first. It now selects the cart item's product, also when the cart loads after the page, and renders the form only for that product.
+
 When the product arrives after mount (creation wizard, Order History), `customizations` is empty on mount and the composable does nothing. The existing watcher runs the removal when the product's options appear, and again for selections that depended on them.
 
 Cost: rung 2, plus a few lines of own code (rung 4).

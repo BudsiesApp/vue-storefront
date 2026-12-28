@@ -7,6 +7,7 @@ When a customization or one of its values is turned off in Magento after a custo
 ## What Changes
 
 - Opening a cart item in an edit form removes its disabled customizations and values, and any selection that was available only because of them. The rest of the form then works as it does for any item: existing defaults, hidden fields, Production Time and the required-field error are unchanged.
+- The Forevers "Customize Later" page opens a cart item with its own product (Dog, Cat or Other) instead of always Dog.
 - The price in the image gallery form no longer includes a starting price for a disabled required customization.
 - Checkbox customizations, such as "Send Later Upload Method", are no longer exempt from that removal.
 - "Remove" and "Restore" of an upgrade on the cart page send only available selections. "Restore" is not offered for a value that is no longer available. Upgrades that depend on the original order, such as "Toe Beans", are kept.
@@ -26,5 +27,5 @@ None. `alteration-form-cart-update` already defines what "Update Cart" does when
 ## Impact
 
 - App: `src/modules/customization-system` (availability and price composables, one new composable, exports).
-- Theme `vsf-capybara`: the image gallery, vertical steps, creation wizard, phrase pillow and alteration forms, the cart page upgrade helper, and the two alteration product loaders.
+- Theme `vsf-capybara`: the image gallery, vertical steps, creation wizard, phrase pillow and alteration forms, the cart page upgrade helper, the two alteration product loaders, and the Forevers "Customize Later" page and its product helper.
 - No API, dependency, data or translation change. `vsf-payment-braintree` is not affected.
