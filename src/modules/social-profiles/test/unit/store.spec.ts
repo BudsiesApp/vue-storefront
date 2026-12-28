@@ -1,5 +1,6 @@
 import Vue from 'vue';
 import Vuex from 'vuex';
+import { bindCacheTags } from '@vue-storefront/core/cache-tags';
 import { TaskQueue } from '@vue-storefront/core/lib/sync';
 import { Logger } from '@vue-storefront/core/lib/logger';
 import { actions } from '../../store/actions';
@@ -19,12 +20,12 @@ jest.mock('@vue-storefront/core/lib/logger', () => ({ Logger: { error: jest.fn((
 
 describe('social profile loader', () => {
   const load = actions[LOAD_PROFILES] as Function;
+  let cacheTags: Set<string>;
+
   beforeEach(() => {
     jest.clearAllMocks();
-    Vue.prototype.$cacheTags = new Set();
-  });
-  afterEach(() => {
-    delete Vue.prototype.$cacheTags;
+    cacheTags = new Set();
+    bindCacheTags(cacheTags);
   });
 
   it.each([
@@ -59,7 +60,7 @@ describe('social profile loader', () => {
       url: 'https://example.com',
       count: '1.2K'
     }] : []);
-    expect(Vue.prototype.$cacheTags.has('social_profile')).toBe(true);
+    expect(Array.from(cacheTags)).toEqual(['social_profile']);
   });
 
   it.each([
@@ -74,7 +75,7 @@ describe('social profile loader', () => {
     const commit = jest.fn();
     await expect(load({ commit })).resolves.toBeUndefined();
     expect(commit).toHaveBeenCalledWith(SET_PROFILES, []);
-    expect(Vue.prototype.$cacheTags.has('no-cache')).toBe(true);
+    expect(Array.from(cacheTags)).toEqual(['no-cache']);
     expect(Logger.error).toHaveBeenCalled();
   });
 

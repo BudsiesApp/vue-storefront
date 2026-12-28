@@ -1,6 +1,6 @@
-import Vue from 'vue';
 import config from 'config';
 import { ActionTree } from 'vuex';
+import { addCacheTag } from '@vue-storefront/core/cache-tags';
 import RootState from '@vue-storefront/core/types/RootState';
 import { TaskQueue } from '@vue-storefront/core/lib/sync';
 import { processURLAddress } from '@vue-storefront/core/helpers';
@@ -26,14 +26,10 @@ export const actions: ActionTree<SocialProfilesState, RootState> = {
         throw new Error('Invalid social profile response');
       }
       commit(SET_PROFILES, normalizeSocialProfiles(task.result));
-      if (Vue.prototype.$cacheTags) {
-        Vue.prototype.$cacheTags.add('social_profile');
-      }
+      addCacheTag('social_profile');
     } catch (error) {
       commit(SET_PROFILES, []);
-      if (Vue.prototype.$cacheTags) {
-        Vue.prototype.$cacheTags.add('no-cache');
-      }
+      addCacheTag('no-cache');
       Logger.error(error, SOCIAL_PROFILES_STORE)();
     }
   }
