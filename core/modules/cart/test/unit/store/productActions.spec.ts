@@ -98,7 +98,8 @@ describe('Cart productActions', () => {
       qty: 1,
       server_cart_id: 1,
       server_item_id: 1,
-      sku: 1
+      sku: 1,
+      type_id: 'configurable'
     })
   });
 });
