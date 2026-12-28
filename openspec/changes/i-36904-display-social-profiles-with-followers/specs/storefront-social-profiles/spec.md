@@ -70,6 +70,11 @@ The reusable theme social-profile component SHALL render the active store's elig
 - **THEN** its footer renders the component in its existing social placements, with the plain set at 16px for Budsies and Budsies Education, the circled set at the default sizes for Waggables and at 32px for Stuffed Animal Pros
 - **AND** the theme keeps no hardcoded social list or unused social icon files
 
+#### Scenario: The social row belongs to a left-aligned column
+- **WHEN** eligible profiles are displayed in the desktop Social column of Budsies or Budsies Education, or in the Contact column of Stuffed Animal Pros at any width
+- **THEN** the row starts at the left edge of its column, and each network icon is centered over its count
+- **AND** the mobile list of Budsies and Budsies Education stays centered
+
 #### Scenario: Petsies retains its desktop placement
 - **WHEN** Petsies displays eligible profiles on desktop
 - **THEN** the social list remains in the existing desktop footer placement, with the circled network icons at their existing size and the count rows clear of the newsletter form

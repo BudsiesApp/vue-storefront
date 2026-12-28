@@ -21,9 +21,9 @@
 
 ## 4. Adopt the component in the other theme branches
 
-- [x] 4.1 Budsies (`budsies-theme`) and Budsies Education (`budsies-education-theme`): use the plain set at 16px in the existing desktop Social column and mobile placement, `start` alignment on desktop, and remove `interfaces/social-services.ts` and the unused icons in `assets/brands/` (D3). Verify 16px uncropped icons, even spacing at 320px, 390px, 1024px, 1280px and 1440px, and no horizontal scrolling caused by the list.
+- [x] 4.1 Budsies (`budsies-theme`) and Budsies Education (`budsies-education-theme`): use the plain set at 16px in the existing desktop Social column and mobile placement, with the desktop row starting at the left of the Social column and each icon centered over its count, and remove `interfaces/social-services.ts` and the unused icons in `assets/brands/` (D3). Verify 16px uncropped icons, even spacing at 320px, 390px, 1024px, 1280px and 1440px, and no horizontal scrolling caused by the list.
 - [x] 4.2 Waggables (`waggables-theme`): use the circled set at the default sizes in the existing desktop and mobile placements, with the desktop list starting under the newsletter, and remove the hardcoded list (D3). Verify the same widths.
-- [x] 4.3 Stuffed Animal Pros (`bulkorders-theme`): use the circled set at 32px, start-aligned in the Contact column, and remove the hardcoded list and the unused icons in `assets/brands/` (D3). Verify the server-rendered footer on desktop and mobile; the client needs the app's `bulkorders-theme` branch.
+- [x] 4.3 Stuffed Animal Pros (`bulkorders-theme`): use the circled set at 32px, with the row starting at the left of the Contact column and each icon centered over its count, and remove the hardcoded list and the unused icons in `assets/brands/` (D3). Verify the server-rendered footer on desktop and mobile; the client needs the app's `bulkorders-theme` branch.
 - [x] 4.4 Waggables: set `--social-profiles-color` to `var(--c-text)` and make its circled icons dark in the same color (D3). Verify the icons, counts, person icons and focus outline match.
 - [x] 4.5 Without profiles, omit the whole desktop Social column in Budsies and Budsies Education, and the social list item in Stuffed Animal Pros (D3). Verify each footer with an empty list and with profiles.
 
