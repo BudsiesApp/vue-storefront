@@ -82,9 +82,14 @@ export default {
       await this.$store.dispatch('cart/flushPendingQuantities')
       if (!isEntryActive()) return
       // The entry refresh below covers the coupon
-      await this.$store.dispatch('cart/applyPendingCouponAtCheckout')
+      const isCouponApplied = await this.$store.dispatch('cart/applyPendingCouponAtCheckout')
 
-      if (!isEntryActive()) return
+      if (!isEntryActive()) {
+        // The coupon left its totals refresh to this entry
+        if (isCouponApplied) await this.$store.dispatch('cart/syncTotals', { forceServerSync: true })
+        return
+      }
+
       if (this.$store.state.cart.cartItems.length === 0) {
         this.checkoutEntryActive = false
         this.notifyEmptyCart()

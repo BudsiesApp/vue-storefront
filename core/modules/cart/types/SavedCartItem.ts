@@ -6,6 +6,7 @@ export default interface SavedCartItem {
   item_id: number | string,
   quote_id: string,
   sku: string,
+  name?: string,
   qty: number,
   product_type?: string,
   product_option?: ProductOptions,

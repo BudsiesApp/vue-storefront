@@ -7,7 +7,7 @@ Cart and checkout payment starts only from valid, successfully applied totals fo
 ## Requirements
 
 ### Requirement: Payment uses confirmed totals for the current quote
-Standard and express checkout SHALL require usable, successfully applied totals for the current quote at payment start and final submission. Missing totals SHALL offer a retry without waiting for analytics or consuming a payment nonce or session ID.
+Standard and express checkout SHALL require usable, successfully applied totals for the current quote at payment start and final submission. Missing totals SHALL offer a retry without waiting for analytics or consuming a payment nonce or session ID. Standard checkout SHALL NOT allow placing the order while a quantity is waiting or a cart request runs.
 
 #### Scenario: Stored amounts on reload
 - **WHEN** stored totals match the cart ID, all item IDs and quantities

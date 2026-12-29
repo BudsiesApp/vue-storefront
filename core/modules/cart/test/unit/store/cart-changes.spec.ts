@@ -369,11 +369,11 @@ describe('pull', () => {
     expect(state.cartItems).toMatchObject([{ ...variant, server_item_id: 1 }]);
   });
 
-  it('keeps the stored data of the lines when the catalog returns nothing', async () => {
+  it('keeps the stored data of the lines when the catalog returns nothing, and shows a new line from the server data', async () => {
     api.getItems.mockResolvedValue(ok([
       serverItem('mug', 7, 2),
       serverItem('box_dog', 8, 1, { product_type: 'configurable' }),
-      serverItem('cup', 9)
+      serverItem('cup', 9, 1, { name: 'Server cup' })
     ]));
     const items = [line('mug', 7), line('box_dog', 8, { parentSku: 'box' })];
     const { store, state } = createCartStore({ items, isCatalogDown: true, getProductVariant: () => null });
@@ -382,7 +382,8 @@ describe('pull', () => {
 
     expect(state.cartItems).toMatchObject([
       { sku: 'mug', server_item_id: 7, qty: 2 },
-      { sku: 'box_dog', parentSku: 'box', server_item_id: 8 }
+      { sku: 'box_dog', parentSku: 'box', server_item_id: 8 },
+      { sku: 'cup', name: 'Server cup', server_item_id: 9 }
     ]);
   });
 

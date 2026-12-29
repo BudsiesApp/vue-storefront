@@ -24,7 +24,7 @@ The storefront SHALL request distinct non-configurable SKUs together, using the 
 
 #### Scenario: A product is unavailable in the catalog
 - **WHEN** either lookup supplies no product
-- **THEN** the storefront applies current quantities and options to stored product data for that item ID or omits the line if none exists
+- **THEN** the storefront applies current quantities and options to stored product data for that item ID, or shows the line with the data from Magento if none exists
 
 ### Requirement: Report the outcome of an item request
 The storefront SHALL show Magento's rejection text for an existing cart and pull only for a 404 on an existing line. Responses for a replaced cart SHALL leave the new cart untouched.

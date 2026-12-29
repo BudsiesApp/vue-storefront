@@ -55,7 +55,7 @@ function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, succe
   const startup = deferred();
   const order: string[] = [];
   let serverQuantity = 1;
-  const item = { sku: 'one', qty: 1, server_item_id: 7, product_option: { extension_attributes: {} } };
+  const item = { id: 1, sku: 'one', qty: 1, server_item_id: 7, product_option: { extension_attributes: {} } };
   const push = jest.fn();
   jest.mocked(CartService.getItems).mockImplementation(async () => {
     order.push('read cart');
@@ -90,7 +90,7 @@ function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, succe
       }
     },
     notification: { namespaced: true, actions: { spawnNotification: () => {} } },
-    product: { namespaced: true, getters: { getProductBySkuDictionary: () => ({ one: { sku: 'one' } }) }, actions: { findProducts: () => ({ items: [{ sku: 'one' }] }) } },
+    product: { namespaced: true, getters: { getProductBySkuDictionary: () => ({ one: { id: 1, sku: 'one' } }) }, actions: { findProducts: () => ({ items: [{ id: 1, sku: 'one' }] }) } },
     cart: {
       namespaced: true,
       state: {
@@ -233,6 +233,25 @@ it('applies a pending coupon only after the refresh of a sent quantity has finis
   await page.checkoutEntry;
   expect(order).toEqual(['write quantity', 'methods', 'totals', 'apply coupon', 'payment details', 'methods', 'totals']);
   cleanup();
+});
+
+it('refreshes the totals of an applied coupon when checkout is left before the entry refresh', async () => {
+  const coupon = deferred();
+  const { page, order, cleanup } = mountCheckout({
+    hasTotals: true, pendingCoupon: true,
+    prepare: (_, order) => {
+      jest.mocked(CartService.applyCoupon).mockImplementationOnce(async () => {
+        order.push('apply coupon');
+        await coupon.promise;
+        return { resultCode: 200, result: true } as any;
+      });
+    }
+  });
+  await flush();
+  cleanup();
+  coupon.resolve();
+  await page.checkoutEntry;
+  expect(order).toEqual(['apply coupon', 'methods', 'totals']);
 });
 
 it('leaves a checkout step when the cart becomes empty', async () => {

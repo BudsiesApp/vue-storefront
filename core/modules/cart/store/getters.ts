@@ -36,6 +36,8 @@ const getters: GetterTree<CartState, RootState> = {
 
     return totalsIds.length !== cartIds.size || totalsIds.some((id) => !cartIds.has(id))
   },
+  // Only the catalog gives a line the product ID
+  hasItemsWithoutProductDetails: state => state.cartItems.some((item) => !item.id),
   hasActiveConnection: state => state.connectionPromises.length > 0,
   canStartExpressCheckout: (state, getters) => !!getters.getPaymentTotals &&
     !getters.isCartBusy &&

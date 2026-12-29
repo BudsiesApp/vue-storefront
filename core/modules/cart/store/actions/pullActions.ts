@@ -103,7 +103,7 @@ const pullActions = {
 
     await refresh
   },
-  /** The server does not return product data. Without it and without a stored line, an item is left out. */
+  /** The server does not return product data. Without it, a line keeps its stored data or shows what the server sent. */
   async buildCartLines ({ dispatch, getters, rootGetters }, serverItems: SavedCartItem[]): Promise<CartItem[]> {
     // Magento returns a joined SKU for a bundle
     const items = serverItems.map((item) => ({
@@ -113,30 +113,32 @@ const pullActions = {
     // A variant is also a simple product of its own, which lacks the configurable options and the parent SKU
     const skus = Array.from(new Set(items.filter((item) => item.product_type !== 'configurable').map(({ sku }) => sku)))
 
+    let products: Record<string, CartItem> = {}
+
     // Also for the products in the store already, because product lists put shortened ones there
     if (skus.length) {
       const query = new SearchQuery().applyFilter({ key: 'sku', value: { 'in': skus } })
-      await dispatch('product/findProducts', { query, size: skus.length }, { root: true })
+
+      try {
+        await dispatch('product/findProducts', { query, size: skus.length }, { root: true })
+        products = rootGetters['product/getProductBySkuDictionary']
+      } catch (error) {
+        Logger.error(error, 'cart')()
+      }
     }
 
     const variants = await Promise.all(items.map(
       (item) => item.product_type === 'configurable' ? dispatch('getProductVariant', { serverItem: item }) : undefined
     ))
-    const lines: CartItem[] = []
 
-    items.forEach((item, index) => {
-      const product = item.product_type === 'configurable'
-        ? variants[index]
-        : rootGetters['product/getProductBySkuDictionary'][item.sku]
-      // A failed catalog request must not take a line out of the cart
-      const data = product || getters.getCartItems.find((line) => line.server_item_id === item.item_id)
+    return items.map((item, index) => {
+      const product = item.product_type === 'configurable' ? variants[index] : products[item.sku]
+      const data = product ||
+        getters.getCartItems.find((line) => line.server_item_id === item.item_id) ||
+        { sku: item.sku, name: item.name }
 
-      if (data) {
-        lines.push(toCartLine(prepareProductsToAdd(data)[0], item))
-      }
+      return toCartLine(prepareProductsToAdd(data)[0], item)
     })
-
-    return lines
   },
   waitForCartUpdate ({ state }): Promise<void> {
     return new Promise((resolve) => {

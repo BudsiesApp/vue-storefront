@@ -1,4 +1,5 @@
 import { SearchQuery } from 'storefront-query-builder'
+import { Logger } from '@vue-storefront/core/lib/logger'
 
 const productActions = {
   async findProductOption ({ dispatch }, { serverItem }) {
@@ -21,20 +22,14 @@ const productActions = {
 
     return { sku: serverItem.sku }
   },
+  /** Resolves to nothing when the lookup fails or does not find the product */
   async getProductVariant ({ dispatch }, { serverItem }) {
     try {
       const options = await dispatch('findProductOption', { serverItem })
-      const singleProduct = await dispatch('product/single', { options }, { root: true })
 
-      return {
-        ...singleProduct,
-        server_item_id: serverItem.item_id,
-        qty: serverItem.qty,
-        server_cart_id: serverItem.quote_id,
-        product_option: serverItem.product_option || singleProduct.product_option
-      }
-    } catch (e) {
-      return null
+      return options && await dispatch('product/single', { options }, { root: true })
+    } catch (error) {
+      Logger.error(error, 'cart')()
     }
   }
 }

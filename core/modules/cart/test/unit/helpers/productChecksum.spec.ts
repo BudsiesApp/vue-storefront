@@ -42,6 +42,12 @@ describe('Cart productChecksum', () => {
     product_sku: 'CustomBudsie1_bundle', quantity: 2, upgrade_codes: ['faux_furs', 'sneak_peek'], shipping_country: 'US', ...overrides
   });
 
+  it('treats a numeric customization value as the same string', () => {
+    const customized = (value: unknown) => ({ extension_attributes: { customization_state: [{ customization_id: 'c', value }] } } as unknown as CartItem);
+    expect(productChecksum(customized(5))).toBe(productChecksum(customized('5')));
+    expect(productChecksum(customized(5))).not.toBe(productChecksum(customized('6')));
+  });
+
   it('normalizes returned amounts and scheduled identity without parsing dates', () => {
     const sent = giftCard({ is_date_delivery: 1, am_giftcard_date_delivery: '12/25/2026', am_giftcard_date_delivery_timezone: 'America/New_York' }, choices());
     const returned = giftCard({ am_giftcard_amount: '0', am_giftcard_amount_custom: '468.9000', am_giftcard_date_delivery: '2026-12-25 00:00:00', am_giftcard_date_delivery_timezone: 'America/New_York' }, choices());

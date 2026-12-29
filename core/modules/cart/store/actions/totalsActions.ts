@@ -232,8 +232,11 @@ const totalsActions = {
       await dispatch('applyPendingCouponInCartTransaction')
     }
 
-    // Fresh totals differ from the cart when another device added or removed an item
-    if (!isPull && !getters.isTotalsSyncRequired && getters.hasTotalsItemsMismatch && !getters.isCartBusy) {
+    if (isPull || getters.isTotalsSyncRequired || getters.isCartBusy) return
+
+    // Fresh totals differ from the cart when another device added or removed an item.
+    // A line without product details gets them once the catalog has them again.
+    if (getters.hasTotalsItemsMismatch || getters.hasItemsWithoutProductDetails) {
       await dispatch('pullServerCart')
     }
   },

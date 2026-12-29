@@ -38,76 +38,78 @@ const itemActions = {
   }): Promise<CartAddResult> {
     const { dispatch, getters } = context
     const result: CartAddResult = { clientNotifications: [] }
+    let refresh: Promise<unknown> | undefined
 
-    await holdCartUpdate(context, async () => {
-      for (const product of productsToAdd) {
-        const errors = validateProduct(product)
+    try {
+      await holdCartUpdate(context, async () => {
+        for (const product of productsToAdd) {
+          const errors = validateProduct(product)
 
-        if (errors.length) {
-          result.clientNotifications.push(...notifications.createNotifications({ type: 'error', messages: errors }))
-          continue
-        }
-
-        const { status, onlineCheckTaskId } = await dispatch('checkProductStatus', { product })
-
-        if (status === 'volatile' && !config.stock.allowOutOfStockInCart) {
-          result.clientNotifications.push(notifications.unsafeQuantity())
-        }
-
-        if (status === 'out_of_stock') {
-          result.clientNotifications.push(notifications.outOfStock())
-        }
-
-        if (status !== 'ok' && status !== 'volatile') continue
-
-        const createTask = await dispatch('create', { ignoreClientItemsCount: true })
-          .catch((error) => Logger.error(error, 'cart')())
-
-        if (!getters.getCartToken) {
-          throw new ServerError(createTask?.result || i18n.t('Something went wrong. Please try again.').toString())
-        }
-
-        const line: CartItem | undefined = getters.getCartItems.find((item) => productsEquals(item, product))
-
-        const qty = (line?.qty || 0) + parseInt(String(product.qty || 1), 10)
-
-        try {
-          result.savedItem = await dispatch('saveItem', {
-            product: { ...(line || product), onlineStockCheckid: onlineCheckTaskId },
-            itemId: line?.server_item_id,
-            qty
-          })
-        } catch (error) {
-          // The pull after a lost response can show that the add was saved
-          const saved: CartItem | undefined = error instanceof LostResponseError
-            ? getters.getCartItems.find((item) => productsEquals(item, product))
-            : undefined
-
-          if (saved?.qty !== qty) throw error
-
-          result.savedItem = {
-            item_id: saved.server_item_id,
-            quote_id: saved.server_cart_id,
-            sku: saved.sku as string,
-            qty,
-            extension_attributes: saved.extension_attributes
+          if (errors.length) {
+            result.clientNotifications.push(...notifications.createNotifications({ type: 'error', messages: errors }))
+            continue
           }
+
+          const { status, onlineCheckTaskId } = await dispatch('checkProductStatus', { product })
+
+          if (status === 'volatile' && !config.stock.allowOutOfStockInCart) {
+            result.clientNotifications.push(notifications.unsafeQuantity())
+          }
+
+          if (status === 'out_of_stock') {
+            result.clientNotifications.push(notifications.outOfStock())
+          }
+
+          if (status !== 'ok' && status !== 'volatile') continue
+
+          const createTask = await dispatch('create', { ignoreClientItemsCount: true })
+            .catch((error) => Logger.error(error, 'cart')())
+
+          if (!getters.getCartToken) {
+            throw new ServerError(createTask?.result || i18n.t('Something went wrong. Please try again.').toString())
+          }
+
+          const line: CartItem | undefined = getters.getCartItems.find((item) => productsEquals(item, product))
+
+          const qty = (line?.qty || 0) + parseInt(String(product.qty || 1), 10)
+
+          try {
+            result.savedItem = await dispatch('saveItem', {
+              product: { ...(line || product), onlineStockCheckid: onlineCheckTaskId },
+              itemId: line?.server_item_id,
+              qty
+            })
+          } catch (error) {
+            // The pull after a lost response can show that the add was saved
+            const saved: CartItem | undefined = error instanceof LostResponseError
+              ? getters.getCartItems.find((item) => productsEquals(item, product))
+              : undefined
+
+            if (saved?.qty !== qty) throw error
+
+            result.savedItem = {
+              item_id: saved.server_item_id,
+              quote_id: saved.server_cart_id,
+              sku: saved.sku as string,
+              qty,
+              extension_attributes: saved.extension_attributes
+            }
+          }
+
+          cartHooksExecutors.afterAddToCart({
+            cartItem: productsToAdd.length === 1 && originalItem ? originalItem : product,
+            savedItem: result.savedItem
+          })
+          result.clientNotifications.push(notifications.productAddedToCart())
         }
-
-        cartHooksExecutors.afterAddToCart({
-          cartItem: productsToAdd.length === 1 && originalItem ? originalItem : product,
-          savedItem: result.savedItem
-        })
-        result.clientNotifications.push(notifications.productAddedToCart())
-      }
-    })
-
-    if (result.savedItem) {
-      const refresh = dispatch('refreshAfterChange')
-
-      // The caller reports the add after the pending coupon is applied
-      if (getters.getPendingCouponCode) await refresh
+      })
+    } finally {
+      // Also when a later product fails after an earlier one was saved
+      if (result.savedItem) refresh = dispatch('refreshAfterChange')
     }
+
+    // The caller reports the add after the pending coupon is applied
+    if (getters.getPendingCouponCode) await refresh
 
     return result
   },
@@ -122,6 +124,8 @@ const itemActions = {
       createCartItemForUpdate(product, { itemId, qty })
     ), !!itemId)
 
+    // Totals requested before the change would restore the older quantity. The caller refreshes them.
+    commit(types.START_TOTALS_REFRESH)
     commit(types.CART_SAVE_ITEM, { product: toCartLine(product, savedItem), sentItemId: itemId })
 
     return savedItem
