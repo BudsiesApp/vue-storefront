@@ -10,7 +10,7 @@
 
 - [ ] 2.1 Set `allowedQueryKeys` to `page`, `customization`, `sort` and `filters`, and correct the obsolete `ignoredQueryKeys` reference in `AGENTS.md`. Test that each allowed name varies the key and render URL, tracking and unknown names share an entry and clean state, and uncached rendering uses the same split.
 - [x] 2.2 Implement Storyblok preview bypass at the cache-request boundary. Test that a prefixed query reaches rendering, a preview redirect reattaches only that request's excluded credential pairs, and neither response reads or writes the cache, even with a warm public entry.
-- [ ] 2.3 Emit literal commas in both list values on ordinary slash, fresh and cached redirects. Check that encoded unrelated pairs remain intact, each visitor gets only their own stripped values, destination keys win and fragments remain last.
+- [ ] 2.3 Restore literal list commas in pre-render redirects, including slash redirects. Verify both lists also show literal commas on fresh and cached SSR redirects without changing the shared response code. Check unrelated encoding, visitor-specific forwarding, destination precedence and fragment placement.
 
 ## 3. Design forms, links and attribution
 
@@ -25,15 +25,16 @@
 
 - [ ] 4.1 Compare normalized pathnames in `loadUrlRewrite` and move the two `actions.spec.ts` cases into the suite with the endpoint mock. Verify the tests are independent of local config, same-path targets with or without a query yield no rewrite, other query suffixes survive, and failures still reject.
 - [ ] 4.2 Merge designs once in `buildUrlRewriteDestination` for SSR, the browser guard and category fallback. Test mixed formats, conflicting and independent options within one visitor list, target repetitions, ordinary query precedence, literal commas, fragments, configured redirect status and distinct visits to a cached route.
-- [ ] 4.3 Defer clearing the current product until actual departure. Exercise the theme guards through the router: following a rewrite twice with the exact same selections keeps the form visible, a changed selection updates it, and real departure cleans up. Keep required-load failure and supersession coverage passing.
+- [ ] 4.3 Clear the product in a page-scoped `afterEach` only on confirmed departure to another component, before its setup. Unregister on teardown. Test a duplicate rewrite followed by a query change, Back to `OrderItemCustomize` with the same SKU, and a fresh wizard without the old product. Keep required-load failure and supersession coverage passing.
 - [ ] 4.4 Inspect a local product form opened from a generated link and a legacy link or rewrite. Check the visible selections and preview, edit a selection, and inspect the final browser URL and navigation behavior.
 
 ## 5. Category products and controls
 
-- [ ] 5.1 Expand category lists at the catalog getter and use the destination category's available filters for paged loads. Test option IDs, repeated colors, price ranges, unknown names and values, old links and separate sorting. Compare the filters and sort sent by initial, numbered-page and load-more searches.
-- [ ] 5.2 Update `Category.vue` for changed filters or sorting on the same slug. Check that first-page products and totals refresh before any requested page, page-only changes still work, and hydration, recoverable failures, missing categories and rewrite handling retain their existing behavior.
-- [ ] 5.3 Adapt category toggle, sort and clear actions. Test one `filters` value, no stale or legacy keys, separate `sort`, and preservation of unrelated parameters when editing and clearing.
-- [ ] 5.4 Temporarily enable the controls in the local theme, inspect a filter and sort change, clear filters and check the URL and displayed products. Restore the disabled state and verify it in the diff.
+- [ ] 5.1 Share category query expansion between the load action and getter. Refresh the unfiltered category map once if a requested ID is missing from a stored map. Test `color.12` then `size.99` when that color excluded size 99, and no refresh on a complete match. Cover repeated colors, price ranges, unknown names and values, old links and separate sorting.
+- [ ] 5.2 Update `Category.vue` for changed filters or sorting on the same slug and use the destination category's map for paged loads. Compare filters and sort on initial, numbered-page and scroll searches. Check refreshed products and totals after hydration and return visits, page-only changes, recoverable failures, missing categories and rewrites.
+- [ ] 5.3 Adapt category toggle, sort and clear actions. Starting each on `page=3`, verify `page` is removed, page one is shown and unrelated parameters survive. Check one nonempty `filters` list, no legacy keys, separate `sort` and preservation of `sort` when clearing filters.
+- [ ] 5.4 Discard a superseded `loadMoreCategoryProducts` response before either commit. Resolve a pending scroll search after replacing the product list and verify the new products, total and offset remain intact; verify an ordinary scroll still appends.
+- [ ] 5.5 Temporarily enable the controls in the local theme. Inspect the URL and first page after filter, sort and clear actions and check sorting survives clearing. Restore the disabled state and verify it in the diff.
 
 ## 6. App and theme integration
 

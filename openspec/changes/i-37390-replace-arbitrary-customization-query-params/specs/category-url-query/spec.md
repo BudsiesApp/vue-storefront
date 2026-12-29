@@ -20,7 +20,7 @@ The storefront SHALL use one `filters` parameter containing comma-separated `nam
 
 ### Requirement: Every product load uses the category link's filters and order
 
-The storefront SHALL apply the requested available filters and sort order on the server, after hydration and during in-app navigation, including changes within the same category. The displayed products, total and subsequent pages or infinite-scroll results SHALL correspond to the same selection and order.
+The storefront SHALL match requested values against the unfiltered destination category, independently of previous searches. It SHALL apply the requested available filters and sort order on the server, after hydration and during in-app navigation, including changes within the same category. The displayed products, total and subsequent pages or infinite-scroll results SHALL correspond to the same selection and order.
 
 #### Scenario: Open a sorted, filtered page
 - **WHEN** a shopper opens `/c/photo-pillows-designs/?filters=color.12,size.34&sort=final_price:desc&page=2` with both options and a second page available
@@ -31,6 +31,16 @@ The storefront SHALL apply the requested available filters and sort order on the
 - **WHEN** a shopper follows a link to the same category with a different filter or sort order and no `page`
 - **THEN** the first page and total reflect the new query
 - **AND** pagination or infinite scrolling continues that result set without mixing in products from the earlier query
+
+#### Scenario: An earlier color selection hid an available size
+- **GIVEN** size `99` exists in the category but no product in color `12` has that size
+- **WHEN** a shopper opens `?filters=color.12` and then follows `?filters=size.99` in the same category, directly or after visiting another page
+- **THEN** only products of size `99` appear, just as on a fresh visit to that link
+- **AND** this also holds when the color results came from the server and were hydrated in the browser
+
+#### Scenario: An earlier scroll request finishes late
+- **WHEN** infinite scrolling starts a request and a different filter or sort order replaces the displayed results before that request finishes
+- **THEN** the late response changes neither the new products nor their total or pagination position
 
 ### Requirement: Old filter names work only as category filters on category routes
 
@@ -51,9 +61,12 @@ On category routes the storefront SHALL support `color`, `erin_recommends`, `pri
 
 ### Requirement: Category controls preserve unrelated parameters
 
-Filter and sort controls SHALL remain disabled for customers. When enabled locally, they SHALL write only the current filters in one `filters` parameter, keep `sort` separate, remove obsolete legacy filter keys and retain unrelated parameters. With no filters selected they SHALL omit `filters`.
+Filter and sort controls SHALL remain disabled for customers. When enabled locally, they SHALL write one `filters` list when nonempty, keep `sort` separate, remove legacy filter keys and retain unrelated parameters. Changing filters or sorting and clearing filters SHALL remove `page` and show page one. Clearing filters SHALL preserve `sort` and omit `filters`.
 
 #### Scenario: Edit and clear a selection
-- **WHEN** the controls are enabled locally and a shopper adds a second color, changes sorting and then clears filters on a category link with `utm_source=example`
-- **THEN** the sorted link has one comma-separated `filters` value and a separate `sort`
-- **AND** clearing removes the filters and every step keeps `utm_source=example`
+- **GIVEN** the controls are enabled locally and the category link has `?filters=color.12&sort=final_price:desc&page=3&utm_source=example`
+- **WHEN** the shopper adds a second color, changes the sort order or clears the filters, each starting from that link
+- **THEN** each action shows page one, removes `page` and keeps `utm_source=example`
+- **AND** adding color `15` writes `filters=color.12,color.15` and keeps `sort=final_price:desc`
+- **AND** changing the order keeps `filters=color.12` and writes the new `sort`
+- **AND** clearing removes `filters` and keeps `sort=final_price:desc`

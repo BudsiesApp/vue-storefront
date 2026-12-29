@@ -100,3 +100,12 @@ The storefront SHALL ignore a Magento rewrite whose normalized target pathname e
 #### Scenario: Follow the same design link twice
 - **WHEN** a shopper follows a rewrite again in the app and it resolves to the exact product URL already displayed
 - **THEN** the form and its selected designs remain visible and editable
+- **AND** a subsequent query change still updates the visible form
+
+#### Scenario: Return to another form for the same product
+- **WHEN** a shopper uses Back to return from a product form to the order-item customization page for the same SKU
+- **THEN** the order-item form loads and remains visible
+
+#### Scenario: Start a new creation wizard
+- **WHEN** a shopper leaves a product form to open the creation wizard without a saved draft or a product in the link
+- **THEN** the wizard starts without the departed page's product selected
