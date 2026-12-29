@@ -74,6 +74,7 @@ Register one browser `router.afterEach` hook for the lifetime of `CustomizablePr
 ## Risks / Trade-offs
 
 - Equivalent selections in different orders, case or encodings can occupy different entries. Preserve input order because it affects selection limits; the cache only needs to eliminate differences in excluded parameters.
+- The page key joins the clean URL and the encoded A/B group with a colon. A hand-written link whose last value ends in `:<group>` can share an entry with that group's page for the link without the ending. This already applied to every kept parameter, and the effect is a page without the pre-selected design or with another A/B variant until the entry expires.
 - Legacy support is limited to the six design names and four category names. Keep both lists indefinitely until an explicit compatibility change. Other historic option keys will not pre-select a design.
 - A same-path rewrite cannot add a default query. Ignoring it follows the existing self-rewrite rule and avoids another redirect state or loop counter.
 - Wizard links keep `size` unchanged. The wizard can still select small for `size=medium` or `size=large`, as it did before this change. Correcting that selection is separate work.

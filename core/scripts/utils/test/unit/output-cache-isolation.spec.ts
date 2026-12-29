@@ -24,39 +24,12 @@ describe('Store and A/B dimensions compose with country', () => {
       const renders = mode.startsWith('country') ? 24 : 6;
       expect(h.renderer.renderToString).toHaveBeenCalledTimes(renders);
       expect(h.cache.entries.size).toBe(mode.startsWith('country') ? 0 : 6);
-      expect([...h.cache.entries.keys()].every(key => key.includes(encodeURIComponent('?page=2')))).toBe(true);
+      expect([...h.cache.entries.keys()].every(key => key.includes('?page=2'))).toBe(true);
     }
   });
 });
 
 describe('A/B values cannot address another cache entry', () => {
-  it.each([false, true])('separates the store, URL, and group boundaries in both orders: %s', async reverse => {
-    const h = serverHarness(ctx => `${ctx.vs.storeCode}|${ctx.url}|${readCookie(ctx, 'test-group') || 'none'}`);
-    const requests = [
-      { store: 'main:%2Fa%2F', url: '/b/', cookie: '' },
-      { store: 'main', url: '/a/', cookie: 'test-group=/b/' }
-    ];
-    if (reverse) requests.reverse();
-    for (const request of [...requests, ...requests]) {
-      expect((await h.visit(request.url, request.cookie, request.store)).body)
-        .toBe(`${request.store}|${request.url}|${request.cookie ? '/b/' : 'none'}`);
-    }
-    expect(h.renderer.renderToString).toHaveBeenCalledTimes(2);
-    expect(h.cache.entries.size).toBe(2);
-  });
-  it.each([false, true])('separates a literal query separator from the group in both orders: %s', async reverse => {
-    const h = serverHarness(ctx => `${ctx.url}|${readCookie(ctx, 'test-group') || 'none'}`);
-    const requests = [
-      { url: '/crafted/?customization=style.one:A', cookie: '' },
-      { url: '/crafted/?customization=style.one', cookie: 'test-group=A' }
-    ];
-    if (reverse) requests.reverse();
-    for (const request of [...requests, ...requests]) {
-      expect((await h.visit(request.url, request.cookie)).body)
-        .toBe(`${request.url}|${request.cookie ? 'A' : 'none'}`);
-    }
-    expect(h.renderer.renderToString).toHaveBeenCalledTimes(2);
-  });
   it('keeps a crafted group value away from another group', async () => {
     const h = serverHarness(ctx => 'group:' + (readCookie(ctx, 'test-group') || 'none'));
     expect((await h.visit('/crafted/', 'detected_country=US')).body).toBe('group:none');

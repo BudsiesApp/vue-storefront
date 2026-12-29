@@ -9,8 +9,7 @@ import { CustomizationStateItem } from '../types/customization-state-item.interf
 import { Customization } from '../types/customization.interface';
 import { isFileUploadValue } from '../types/is-file-upload-value.typeguard';
 import { OptionValue } from '../types/option-value.interface';
-import { readCustomizationRouteQuery } from '../helpers/customization-query';
-import { legacyCustomizationQueryNames } from '../helpers/legacy-customization-query-names';
+import { customizationQueryList, readCustomizationRouteQuery } from '../helpers/customization-query';
 
 export function useSelectedOptionValueUrlQuery (
   customizations: Ref<Customization[]>,
@@ -79,12 +78,12 @@ export function useSelectedOptionValueUrlQuery (
   }
 
   function updateQuery () {
-    if (!currentProduct.value || !customizations.value.length || typeof window === 'undefined') {
+    if (!currentProduct.value || typeof window === 'undefined') {
       return;
     }
 
     const customization = selectedPairsList.value || undefined;
-    const hasLegacyNames = legacyCustomizationQueryNames.some((name) => name in currentRoute.query);
+    const hasLegacyNames = customizationQueryList.legacyNames.some((name) => name in currentRoute.query);
 
     if (!hasLegacyNames && currentRoute.query.customization === customization) {
       return;
@@ -92,7 +91,7 @@ export function useSelectedOptionValueUrlQuery (
 
     const query = { ...currentRoute.query };
 
-    for (const name of legacyCustomizationQueryNames) {
+    for (const name of customizationQueryList.legacyNames) {
       delete query[name];
     }
 

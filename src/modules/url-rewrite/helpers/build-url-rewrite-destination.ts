@@ -25,8 +25,7 @@ export function buildUrlRewriteDestination (target: string, query = ''): string 
 
   const destinationPairs = withoutCustomization(targetQuery);
   if (customization) destinationPairs.push(`${customizationQueryList.name}=${encodeURIComponent(customization)}`);
-  const normalizedPath = pathname.replace(/^\/+|\/+$/g, '');
-  const path = normalizedPath ? `/${normalizedPath}/` : '/';
+  const path = pathname ? `/${pathname}/` : '/';
   const destination = appendStrippedQuery(`?${destinationPairs.join('&')}`, withoutCustomization(query).join('&'));
   const destinationQuery = restoreListCommas(destination.slice(1));
   return `${path}${destinationQuery ? `?${destinationQuery}` : ''}${hash}`;

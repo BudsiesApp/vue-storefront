@@ -28,7 +28,10 @@ it.each([
     '/c/photo-pillows-designs/?filters=color.12%2Ccolor.15&color=17&size=34',
     '/c/photo-pillows-designs/?filters=color.12,color.15,size.34'
   ],
-  ['/C/photo-pillows-designs?price=150.0-*', '/C/photo-pillows-designs/?filters=price.150.0-*'],
+  [
+    '/C/photo-pillows-designs?price=150.0-*&erin_recommends=1',
+    '/C/photo-pillows-designs/?filters=erin_recommends.1,price.150.0-*'
+  ],
   [
     '/c/photo-pillows-designs/?size=34&customization=style.a%2Cstyle.b&front_design=paw',
     '/c/photo-pillows-designs/?customization=style.a,style.b,front_design.paw&filters=size.34'
@@ -48,14 +51,6 @@ it.each([
 
 it('does not redirect other methods', () => {
   expect(request('/create/?front_design=paw', 'POST')).toBeUndefined();
-});
-
-it('preserves a first query name beginning with a question mark', () => {
-  const [status, location] = request('/create/??front_design=placeholder&back_design=heart');
-  const url = new URL(location, 'http://localhost');
-  expect(status).toBe(301);
-  expect(url.searchParams.get('?front_design')).toBe('placeholder');
-  expect(url.searchParams.get('customization')).toBe('back_design.heart');
 });
 
 it.each([

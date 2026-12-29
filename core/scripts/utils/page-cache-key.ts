@@ -37,7 +37,7 @@ export function splitPageCacheUrl (url: URL, preview = false): PageCacheUrl {
 }
 
 export function buildPageCacheKey (site: string, cleanUrl: string): string {
-  return `page:${encodeURIComponent(site)}:${encodeURIComponent(cleanUrl)}`;
+  return `page:${site}:${cleanUrl}`;
 }
 
 export function generatePageCacheKey (site: string, requestUrl: string): string {

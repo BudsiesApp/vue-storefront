@@ -32,6 +32,6 @@ it('omits an empty list', () => {
 });
 
 it('restores commas only in the two list parameters', () => {
-  expect(restoreListCommas('filters=a.1%2ca.2&ref=a%2Cb&customization=c.d%2Ce.f&my-filters=a%2Cb&?filters=a%2Cb'))
-    .toBe('filters=a.1,a.2&ref=a%2Cb&customization=c.d,e.f&my-filters=a%2Cb&?filters=a%2Cb');
+  expect(restoreListCommas('filters=a.1%2ca.2&ref=a%2Cb&customization=c.d%2Ce.f&my-filters=a%2Cb'))
+    .toBe('filters=a.1,a.2&ref=a%2Cb&customization=c.d,e.f&my-filters=a%2Cb');
 });

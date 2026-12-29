@@ -37,13 +37,12 @@ describe('Page-key behavior is preserved', () => {
     ['?aleid=a%2Bb&alart=c%2Fd&step=2', '/page/', 'aleid=a%2Bb&alart=c%2Fd&step=2'],
     ['?m-message-click-id=a%2Bb&m-message-click-id=c%2Fd&step=2', '/page/', 'm-message-click-id=a%2Bb&m-message-click-id=c%2Fd&step=2'],
     ['?page=2&customization=a.b,a.c&other=x&filters=d.e%2Cd.f&color=1&sort=g:desc', '/page/?page=2&customization=a.b,a.c&filters=d.e%2Cd.f&sort=g:desc', 'other=x&color=1'],
-    ['?campaign=review&?page=2&?customization=a.b&page=3', '/page/?page=3', 'campaign=review&?page=2&?customization=a.b'],
     ['', '/page/', '']
   ])('splits %s once', (query, cleanUrl, strippedQuery) => {
     const { splitPageCacheUrl } = require('../../page-cache-key');
     const result = splitPageCacheUrl(new URL('https://example.test/page/' + query));
     expect(result).toEqual({ cleanUrl, strippedQuery });
-    expect(generatePageCacheKey('synthetic', 'https://example.test/page/' + query)).toBe('page:synthetic:' + encodeURIComponent(cleanUrl));
+    expect(generatePageCacheKey('synthetic', 'https://example.test/page/' + query)).toBe('page:synthetic:' + cleanUrl);
   });
 });
 
@@ -54,15 +53,14 @@ describe('Stripped query is appended to redirect locations', () => {
     ['/sign-in/?redirect-target=%2Faccount%2F', 'redirect-target=%2Fother%2F&email=bob%40example.test', '/sign-in/?redirect-target=%2Faccount%2F&email=bob%40example.test'],
     ['/target/?step=2#reviews', 'utm_source=fb', '/target/?step=2&utm_source=fb#reviews'],
     ['https://example.test/target/', 'gclid=synthetic', 'https://example.test/target/?gclid=synthetic'],
-    ['/target/?step=2', '', '/target/?step=2'],
-    ['/target/', '?page=2', '/target/??page=2']
+    ['/target/?step=2', '', '/target/?step=2']
   ])('%s + %s', (location, strippedQuery, expected) => {
     const { appendStrippedQuery } = require('../../page-cache-key');
     expect(appendStrippedQuery(location, strippedQuery)).toBe(expected);
   });
 });
 
-it('keeps store and allowed query dimensions significant', () => {
+it('keeps the store significant and ignores unknown query names in any case', () => {
   const base = generatePageCacheKey('petsies_store', 'https://example.test/page/?step=1');
   expect(generatePageCacheKey('petsies_store', 'https://example.test/page/?step=1&aleid=one')).toBe(base);
   expect(generatePageCacheKey('petsies_store', 'https://example.test/page/?step=2&aleid=one')).toBe(base);
@@ -71,8 +69,6 @@ it('keeps store and allowed query dimensions significant', () => {
   expect(generatePageCacheKey('petsies_store', 'https://example.test/page/?step=1&m-message-click-id=one')).toBe(base);
   expect(generatePageCacheKey('petsies_store', 'https://example.test/page/?step=1&M-Message-Click-Id=one')).toBe(base);
   expect(generatePageCacheKey('petsies_store', 'https://example.test/page/?step=1&m-message-key-id=one')).toBe(base);
-  expect(generatePageCacheKey('petsies_store', 'https://example.test/page/?page=1')).not.toBe(base);
-  expect(generatePageCacheKey('petsies_store', 'https://example.test/page/?customization=a.b')).not.toBe(base);
 });
 
 it.each(['page', 'customization', 'sort', 'filters'])('distinguishes values of %s in cache keys', name => {

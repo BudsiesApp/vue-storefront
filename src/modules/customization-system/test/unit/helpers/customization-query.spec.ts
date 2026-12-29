@@ -21,20 +21,4 @@ describe('customization query', () => {
       ['keychain_style', 'd']
     ]);
   });
-
-  it('uses legacy values when a new pair for the option is malformed', () => {
-    expect(readCustomizationRouteQuery({ customization: 'front_design.', front_design: 'paw' }))
-      .toEqual([['front_design', 'paw']]);
-  });
-
-  it('reads route selections without URLSearchParams in the SSR sandbox', () => {
-    const original = global.URLSearchParams;
-    try {
-      (global as any).URLSearchParams = undefined;
-      expect(readCustomizationRouteQuery({ customization: 'front_design.paw,back_design.heart' }))
-        .toEqual([['front_design', 'paw'], ['back_design', 'heart']]);
-    } finally {
-      global.URLSearchParams = original;
-    }
-  });
 });

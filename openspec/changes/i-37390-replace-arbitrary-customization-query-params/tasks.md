@@ -14,7 +14,7 @@
 
 ## 3. Design forms, links and attribution
 
-- [x] 3.1 Update `formatProductLink` for category-generated blanket and phrase-pillow links. Extend the existing tests to verify the route and new-format design pair for each category.
+- [x] 3.1 Update `formatProductLink` for category-generated blanket and phrase-pillow links. Verify the resolved address and new-format design pair for each category through the real theme routes in `resolve-product-card-link.spec.ts`.
 - [x] 3.2 Remove the unused `productDesign` prop from all 11 Petsies routes that pass it. Verify the former root attribute is absent and the form still pre-selects the design from the query.
 - [x] 3.3 Update the form composable and its tests for a scalar list. Verify pre-selection on SSR and in-app navigation, case, availability, duplicate removal, limits and single-value previews. Check changing and clearing remove stale pairs and legacy keys, preserve unrelated parameters and the hash, and avoid redundant replacements.
 - [x] 3.4 Pass the typed `LocalizedRoute.query` through `resolveProductCardLink`. Resolve final card and grid URLs for categories 114, 115 and 80 without landing URLs and verify explicit destinations still work.

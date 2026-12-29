@@ -1,9 +1,15 @@
 import { QueryList, QueryListPair, readRouteQueryList, RouteQuery } from '@vue-storefront/core/helpers/query-list';
-import { legacyCustomizationQueryNames } from './legacy-customization-query-names';
 
 export const customizationQueryList: QueryList = {
   name: 'customization',
-  legacyNames: legacyCustomizationQueryNames
+  legacyNames: [
+    'product_design',
+    'background_design',
+    'background_style',
+    'back_design',
+    'front_design',
+    'keychain_style'
+  ]
 };
 
 export function readCustomizationRouteQuery (query: RouteQuery): QueryListPair[] {
