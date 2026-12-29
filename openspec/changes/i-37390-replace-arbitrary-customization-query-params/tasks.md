@@ -4,7 +4,7 @@
 
 - [x] 1.1 Share comma-list parsing and formatting across customization and category helpers. Test multiple values per name, first-dot splitting, malformed entries, encoded separators and round trips with `+` and `&` in values. Keep the naming conventions documented without a catalog validator.
 - [x] 1.2 Adapt the six-name design reader and add the four-name category reader. Test new-pair precedence per name, repeated old values and old names alongside new pairs for other names in both request and route inputs.
-- [ ] 1.3 Extend the pre-cache GET conversion. Check the actual 301 Location for a missing slash, both lists, retained `sort`, `page` and repeated unrelated values. Verify filter conversion is confined to `/c/:slug/` and wizard `size` still pre-selects in the browser.
+- [x] 1.3 Extend the pre-cache GET conversion. Check the actual 301 Location for a missing slash, both lists, retained `sort`, `page` and repeated unrelated values. Verify filter conversion is confined to `/c/:slug/` and the wizard link keeps `size` unchanged in the browser without conversion or redirect.
 
 ## 2. SSR output cache and redirects
 

@@ -72,6 +72,8 @@ Register one browser `router.afterEach` hook for the lifetime of `CustomizablePr
 - Equivalent selections in different orders, case or encodings can occupy different entries. Preserve input order because it affects selection limits; the cache only needs to eliminate differences in excluded parameters.
 - Legacy support is limited to the six design names and four category names. Keep both lists indefinitely until an explicit compatibility change. Other historic option keys will not pre-select a design.
 - A same-path rewrite cannot add a default query. Ignoring it follows the existing self-rewrite rule and avoids another redirect state or loop counter.
+- Wizard links keep `size` unchanged. The wizard can still select small for `size=medium` or `size=large`, as it did before this change. Correcting that selection is separate work.
+- Overlapping category loads may show products for the wrong selection if a shopper follows a second filter link before the first finishes or scrolls on mobile while a `page=2` link loads. The scroll check only discards a response when another search has already replaced the list. This risk is accepted while the controls are disabled. **Fix overlapping loads before enabling filter and sort controls for customers.**
 
 ## Migration Plan
 

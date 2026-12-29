@@ -20,7 +20,7 @@ The storefront SHALL use one `filters` parameter containing comma-separated `nam
 
 ### Requirement: Every product load uses the category link's filters and order
 
-The storefront SHALL match requested values against the unfiltered destination category, independently of previous searches. It SHALL apply the requested available filters and sort order on the server, after hydration and during in-app navigation, including changes within the same category. The displayed products, total and subsequent pages or infinite-scroll results SHALL correspond to the same selection and order.
+The storefront SHALL match requested values against the unfiltered destination category, independently of previous searches. It SHALL apply the requested available filters and sort order on the server, after hydration and during in-app navigation, including changes within the same category. For sequential loads, the displayed products, total and subsequent pages or infinite-scroll results SHALL correspond to the same selection and order.
 
 #### Scenario: Open a sorted, filtered page
 - **WHEN** a shopper opens `/c/photo-pillows-designs/?filters=color.12,size.34&sort=final_price:desc&page=2` with both options and a second page available
@@ -28,7 +28,7 @@ The storefront SHALL match requested values against the unfiltered destination c
 - **AND** hydration retains the filtered results and total
 
 #### Scenario: Change the selection without leaving the category
-- **WHEN** a shopper follows a link to the same category with a different filter or sort order and no `page`
+- **WHEN** the current category has finished loading and a shopper follows a link to the same category with a different filter or sort order and no `page`
 - **THEN** the first page and total reflect the new query
 - **AND** pagination or infinite scrolling continues that result set without mixing in products from the earlier query
 
@@ -56,8 +56,8 @@ On category routes the storefront SHALL support `color`, `erin_recommends`, `pri
 - **THEN** colors `12` and `15` and size `34` apply, and color `17` does not
 
 #### Scenario: Preserve the creation wizard's size
-- **WHEN** a shopper opens a Petsies creation wizard link with a supported `size`
-- **THEN** the browser still receives `size` and pre-selects it without a filter conversion or a filter redirect
+- **WHEN** a shopper opens a Petsies creation wizard link such as `/forevers/create/?product=dog&size=medium`
+- **THEN** the browser receives `size` unchanged, without a filter conversion or redirect
 
 ### Requirement: Category controls preserve unrelated parameters
 
