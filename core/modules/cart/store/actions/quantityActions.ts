@@ -2,6 +2,7 @@ import * as types from '@vue-storefront/core/modules/cart/store/mutation-types'
 import i18n from '@vue-storefront/i18n'
 
 import CartItem from '../../types/CartItem'
+import LostResponseError from '../../types/LostResponseError'
 import { IS_CART_UPDATING } from '../getter-types'
 import { holdCartUpdate } from './cart-request'
 
@@ -11,6 +12,9 @@ let quantityTimer: ReturnType<typeof setTimeout> | undefined
 
 const quantityActions = {
   updateQuantity ({ commit, dispatch }, { product, qty }: { product: CartItem, qty: number }) {
+    // The server does not have a line without an ID, so there is nothing to change
+    if (!product.server_item_id) return
+
     commit(types.SET_PENDING_QUANTITY, { itemId: product.server_item_id, qty })
     clearTimeout(quantityTimer)
     quantityTimer = setTimeout(() => dispatch('flushPendingQuantities'), CHANGE_QUANTITY_DELAY)
@@ -29,7 +33,8 @@ const quantityActions = {
     let isSaved = false
 
     for (const [itemId, qty] of waiting) {
-      const line = getters.getCartItems.find((item) => String(item.server_item_id) === itemId)
+      const findLine = () => getters.getCartItems.find((item) => String(item.server_item_id) === itemId)
+      const line = findLine()
 
       try {
         if (line) {
@@ -37,12 +42,15 @@ const quantityActions = {
           isSaved = true
         }
       } catch (error) {
-        // The row that changed the quantity can be gone, so the store reports the error
-        dispatch('notification/spawnNotification', {
-          type: 'danger',
-          message: (error as Error).message,
-          action1: { label: i18n.t('OK') }
-        }, { root: true })
+        // The pull after a lost response can show that the quantity was saved
+        if (!(error instanceof LostResponseError) || findLine()?.qty !== qty) {
+          // The row that changed the quantity can be gone, so the store reports the error
+          dispatch('notification/spawnNotification', {
+            type: 'danger',
+            message: (error as Error).message,
+            action1: { label: i18n.t('OK') }
+          }, { root: true })
+        }
       }
 
       commit(types.REMOVE_PENDING_QUANTITY, itemId)

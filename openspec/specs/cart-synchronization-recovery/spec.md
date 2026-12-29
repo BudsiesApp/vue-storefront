@@ -47,11 +47,16 @@ The storefront SHALL request distinct non-configurable SKUs together, using the 
 - **THEN** the storefront applies current quantities and options to stored product data for that item ID, or shows the line with the data from Magento if none exists
 
 ### Requirement: Report the outcome of an item request
-The storefront SHALL show Magento's rejection text for an existing cart and pull only for a 404 on an existing line. Responses for a replaced cart SHALL leave the new cart untouched.
+The storefront SHALL show Magento's rejection text for an existing cart and pull only for a 404 on an existing line or a lost response. Responses for a replaced cart SHALL leave the new cart untouched.
 
 #### Scenario: Magento rejects a change
 - **WHEN** Magento rejects a change to an existing line
 - **THEN** a 404 triggers one pull; any other rejection keeps the confirmed lines without a pull
+
+#### Scenario: Another device removed or replaced the changed line
+- **WHEN** a change gets a 404 and the pull shows that the cart no longer has the line's item ID
+- **THEN** an add starts over once with the pulled cart, and a removal succeeds if no equal product is left
+- **AND** any other change shows “Your cart has changed. Please check it and try again.” instead of Magento's text
 
 #### Scenario: Magento reports a missing cart
 - **WHEN** a change targets a cart that no longer exists
@@ -60,7 +65,8 @@ The storefront SHALL show Magento's rejection text for an existing cart and pull
 #### Scenario: Lost response
 - **WHEN** a sent change has no usable response
 - **THEN** the storefront pulls once and treats an add as successful if the matching line has exactly the previous quantity plus the added units
-- **AND** otherwise it shows “Something went wrong. Please try again.” No attempt is retained for the next click.
+- **AND** it treats a quantity change as successful if the line has the sent quantity, and a removal if no equal product is left
+- **AND** otherwise, and for every edit, it shows “Something went wrong. Please try again.” No attempt is retained for the next click.
 
 ### Requirement: Product details do not determine the result of a Magento operation
 

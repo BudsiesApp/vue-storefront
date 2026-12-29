@@ -54,6 +54,7 @@ Vue.use(Vuex);
 
 const api = CartService as unknown as Record<keyof typeof CartService, jest.Mock>;
 const ok = (result: unknown) => ({ resultCode: 200, result });
+const missing = { resultCode: 404, result: "The 12 Cart doesn't contain the 7 item." };
 
 function line (sku: string, id: number, extra: Record<string, unknown> = {}): any {
   return { sku, name: sku, qty: 1, server_item_id: id, product_option: { extension_attributes: {} }, ...extra };
@@ -207,17 +208,80 @@ describe('cart changes', () => {
   it.each([
     ['cart/editItem', { product: line('mug', 7) }],
     ['cart/removeItem', { product: line('mug', 7) }]
-  ])('pulls when %s meets a line that the server no longer has', async (action, payload) => {
-    const missing = { resultCode: 404, result: 'The cart does not contain the item' };
+  ])('pulls when %s meets a line to which another device gave a new item ID', async (action, payload) => {
     api.updateItem.mockResolvedValue(missing);
     api.deleteItem.mockResolvedValue(missing);
     api.getItems.mockResolvedValue(ok([serverItem('mug', 8)]));
     const { store, ids } = createCartStore({ items: [line('mug', 7)] });
 
-    await expect(store.dispatch(action, payload)).rejects.toThrow('The cart does not contain the item');
+    await expect(store.dispatch(action, payload)).rejects.toThrow('Your cart has changed. Please check it and try again.');
 
     expect(api.getItems).toHaveBeenCalledTimes(1);
     expect(ids()).toEqual([8]);
+  });
+
+  it('shows the text of the server when it rejects a line that is still in the cart as not found', async () => {
+    api.updateItem.mockResolvedValue({ resultCode: 404, result: 'The product does not exist' });
+    api.getItems.mockResolvedValue(ok([serverItem('mug', 7)]));
+    const { store } = createCartStore({ items: [line('mug', 7)] });
+
+    await expect(store.dispatch('cart/addItem', { productToAdd: { sku: 'mug' } })).rejects.toThrow('The product does not exist');
+
+    expect(api.updateItem).toHaveBeenCalledTimes(1);
+  });
+
+  it('adds only the new units when another device removed the line', async () => {
+    api.updateItem.mockResolvedValueOnce(missing);
+    const { store, state } = createCartStore({ items: [line('mug', 7, { qty: 2 })] });
+
+    const result = await store.dispatch('cart/addItem', { productToAdd: { sku: 'mug', qty: 1 } });
+
+    expect(api.updateItem.mock.calls.map(([, item]) => [item.item_id, item.qty])).toEqual([[7, 3], [undefined, 1]]);
+    expect(state.cartItems).toMatchObject([{ sku: 'mug', qty: 1, server_item_id: 100 }]);
+    expect(result.clientNotifications).toMatchObject([{ message: 'Product has been added to the cart!' }]);
+  });
+
+  it.each([
+    ['the server no longer has the line', () => Promise.resolve(missing)],
+    ['the response is lost', () => Promise.reject(new Error('offline'))]
+  ])('finishes a removal when %s and the pull shows that it is gone', async (_, respond) => {
+    const afterRemove = jest.fn();
+    cartHooks.afterRemoveFromCart(afterRemove);
+    api.deleteItem.mockImplementation(respond);
+    api.getItems.mockResolvedValue(ok([serverItem('cup', 9)]));
+    const items = [line('mug', 7), line('cup', 9)];
+    const { store, ids } = createCartStore({ items });
+
+    await store.dispatch('cart/removeItem', { product: items[0] });
+
+    expect(ids()).toEqual([9]);
+    expect(afterRemove).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['cart/removeItem', 'still has the line'],
+    ['cart/editItem', 'cannot show whether the options were saved']
+  ])('reports a lost response of %s when the pull %s', async (action) => {
+    api.updateItem.mockRejectedValue(new Error('offline'));
+    api.deleteItem.mockRejectedValue(new Error('offline'));
+    api.getItems.mockResolvedValue(ok([serverItem('mug', 7)]));
+    const { store, ids } = createCartStore({ items: [line('mug', 7)] });
+
+    await expect(store.dispatch(action, { product: line('mug', 7) })).rejects.toThrow('Something went wrong. Please try again.');
+
+    expect(ids()).toEqual([7]);
+  });
+
+  it('adds a product next to the lines that never reached the server, and replaces only its own', async () => {
+    const { store, state } = createCartStore({ items: [{ sku: 'mug', qty: 1 }, { sku: 'cup', qty: 1 }] });
+    const rows = () => state.cartItems.map(({ sku, qty, server_item_id: id }) => [sku, qty, id]);
+
+    await store.dispatch('cart/addItem', { productToAdd: { sku: 'pen' } });
+    expect(rows()).toEqual([['mug', 1, undefined], ['cup', 1, undefined], ['pen', 1, 100]]);
+
+    api.updateItem.mockResolvedValue(ok(serverItem('cup', 101, 2)));
+    await store.dispatch('cart/addItem', { productToAdd: { sku: 'cup' } });
+    expect(rows()).toEqual([['mug', 1, undefined], ['cup', 2, 101], ['pen', 1, 100]]);
   });
 
   it.each([
@@ -329,6 +393,45 @@ describe('quantity changes', () => {
     expect(notify).toHaveBeenCalledWith(expect.objectContaining({ message: 'Too many' }));
     expect(store.getters['cart/getDisplayQuantity'](items[0])).toBe(1);
     expect(syncTotals).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['nothing when the pull shows the sent quantity', 3, []],
+    ['the lost response when the pull shows another quantity', 1, ['Something went wrong. Please try again.']]
+  ])('reports %s', async (_, qty, messages) => {
+    api.updateItem.mockRejectedValue(new Error('offline'));
+    api.getItems.mockResolvedValue(ok([serverItem('mug', 7, qty)]));
+    const items = [line('mug', 7)];
+    const { store, state, notify } = createCartStore({ items });
+
+    store.dispatch('cart/updateQuantity', { product: items[0], qty: 3 });
+    await store.dispatch('cart/flushPendingQuantities');
+
+    expect(notify.mock.calls.map(([{ message }]) => message)).toEqual(messages);
+    expect(state.cartItems).toMatchObject([{ server_item_id: 7, qty }]);
+  });
+
+  it('tells that the cart has changed when another device removed the line', async () => {
+    api.updateItem.mockResolvedValue(missing);
+    const items = [line('mug', 7)];
+    const { store, ids, notify } = createCartStore({ items });
+
+    store.dispatch('cart/updateQuantity', { product: items[0], qty: 3 });
+    await store.dispatch('cart/flushPendingQuantities');
+
+    expect(ids()).toEqual([]);
+    expect(notify).toHaveBeenCalledWith(expect.objectContaining({ message: 'Your cart has changed. Please check it and try again.' }));
+  });
+
+  it('ignores a line that never reached the server', async () => {
+    const items = [{ sku: 'mug', qty: 1 }, { sku: 'cup', qty: 1 }] as any[];
+    const { store } = createCartStore({ items });
+
+    store.dispatch('cart/updateQuantity', { product: items[1], qty: 5 });
+    await store.dispatch('cart/flushPendingQuantities');
+
+    expect(items.map((item) => store.getters['cart/getDisplayQuantity'](item))).toEqual([1, 1]);
+    expect(api.updateItem).not.toHaveBeenCalled();
   });
 });
 

@@ -7,6 +7,7 @@ import ServerError from 'src/modules/shared/types/server-error'
 
 import CartState from '../../types/CartState'
 import LostResponseError from '../../types/LostResponseError'
+import MissingLineError from '../../types/MissingLineError'
 import SavedCartItem from '../../types/SavedCartItem'
 import * as types from '../mutation-types'
 import { isCartNotFoundError } from '../../helpers/is-cart-not-found-error'
@@ -45,11 +46,11 @@ export async function runCartRequest (
   return getters.getCartToken === cartId ? task : null
 }
 
-/** Sends one cart change. Returns the result, or throws the error that the shopper sees. */
+/** Sends one cart change, for an existing line with its ID. Returns the result, or throws the error that the shopper sees. */
 export async function sendCartChange<Result = SavedCartItem> (
   context: Pick<ActionContext<CartState, RootState>, 'dispatch' | 'getters'>,
   request: () => Promise<Task>,
-  isExistingLine = false
+  itemId?: number | string
 ): Promise<Result> {
   const task = await runCartRequest(context, request)
 
@@ -63,7 +64,13 @@ export async function sendCartChange<Result = SavedCartItem> (
 
   if (typeof task?.result === 'string' && task.result.trim()) {
     // The server does not have the line, so the local list is old
-    if (isExistingLine && task.resultCode === 404) await context.dispatch('pullServerCart')
+    if (itemId && task.resultCode === 404) {
+      await context.dispatch('pullServerCart')
+
+      if (!context.getters.getCartItems.some((item) => String(item.server_item_id) === String(itemId))) {
+        throw new MissingLineError(i18n.t('Your cart has changed. Please check it and try again.').toString())
+      }
+    }
 
     throw new ServerError(task.result)
   }

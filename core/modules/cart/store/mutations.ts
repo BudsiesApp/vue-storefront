@@ -18,8 +18,8 @@ const mutations: MutationTree<CartState> = {
    */
   [types.CART_SAVE_ITEM] (state, { product, sentItemId }) {
     const record = state.cartItems.find(
-      ({ server_item_id: id }) => id === sentItemId || id === product.server_item_id
-    )
+      ({ server_item_id: id }) => id && (id === sentItemId || id === product.server_item_id)
+    ) || state.cartItems.find((item) => !item.server_item_id && productsEquals(item, product))
 
     if (record) {
       EventBus.$emit('cart-before-update', { product: record })

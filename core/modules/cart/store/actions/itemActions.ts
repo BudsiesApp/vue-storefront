@@ -14,9 +14,44 @@ import createCartItemForUpdate from '../../helpers/createCartItemForUpdate'
 import * as notifications from '../../helpers/notifications'
 import CartAddResult from '../../types/CartAddResult'
 import LostResponseError from '../../types/LostResponseError'
+import MissingLineError from '../../types/MissingLineError'
 import SavedCartItem from '../../types/SavedCartItem'
 import { holdCartUpdate, sendCartChange } from './cart-request'
 import { toCartLine } from '../../helpers/to-cart-line.function'
+
+/** Adds the units to an equal line, or a new line */
+async function sendAdd ({ dispatch, getters }, product: CartItem, onlineStockCheckid) {
+  const findLine = (): CartItem | undefined => getters.getCartItems.find((item) => productsEquals(item, product))
+  const line = findLine()
+  const qty = (line?.qty || 0) + parseInt(String(product.qty || 1), 10)
+  const addedProduct: CartItem = product.type_id === 'configurable' && !line?.id
+    ? await dispatch('addVariantData', { product })
+    : product
+  let savedItem: SavedCartItem
+
+  try {
+    savedItem = await dispatch('saveItem', {
+      product: { ...(line || addedProduct), onlineStockCheckid },
+      itemId: line?.server_item_id,
+      qty
+    })
+  } catch (error) {
+    // The pull after a lost response can show that the add was saved
+    const saved = error instanceof LostResponseError ? findLine() : undefined
+
+    if (saved?.qty !== qty) throw error
+
+    savedItem = {
+      item_id: saved.server_item_id,
+      quote_id: saved.server_cart_id,
+      sku: saved.sku as string,
+      qty,
+      extension_attributes: saved.extension_attributes
+    }
+  }
+
+  return { addedProduct, savedItem, isNewLine: !line?.server_item_id }
+}
 
 const itemActions = {
   getItem ({ getters }, { product }) {
@@ -69,38 +104,17 @@ const itemActions = {
             throw new ServerError(createTask?.result || i18n.t('Something went wrong. Please try again.').toString())
           }
 
-          const line: CartItem | undefined = getters.getCartItems.find((item) => productsEquals(item, product))
+          const add = () => sendAdd(context, product, onlineCheckTaskId)
+          const { addedProduct, savedItem, isNewLine } = await add().catch((error) => {
+            // The pulled cart no longer has the line, so the add starts over with that cart
+            if (error instanceof MissingLineError) return add()
 
-          const qty = (line?.qty || 0) + parseInt(String(product.qty || 1), 10)
-          const addedProduct: CartItem = product.type_id === 'configurable' && !line?.id
-            ? await dispatch('addVariantData', { product })
-            : product
-
-          try {
-            result.savedItem = await dispatch('saveItem', {
-              product: { ...(line || addedProduct), onlineStockCheckid: onlineCheckTaskId },
-              itemId: line?.server_item_id,
-              qty
-            })
-          } catch (error) {
-            // The pull after a lost response can show that the add was saved
-            const saved: CartItem | undefined = error instanceof LostResponseError
-              ? getters.getCartItems.find((item) => productsEquals(item, product))
-              : undefined
-
-            if (saved?.qty !== qty) throw error
-
-            result.savedItem = {
-              item_id: saved.server_item_id,
-              quote_id: saved.server_cart_id,
-              sku: saved.sku as string,
-              qty,
-              extension_attributes: saved.extension_attributes
-            }
-          }
+            throw error
+          })
+          result.savedItem = savedItem
 
           const savedLine: CartItem | undefined = getters.getCartItems
-            .find(({ server_item_id: id }) => id === result.savedItem?.item_id)
+            .find(({ server_item_id: id }) => id === savedItem.item_id)
 
           // A line that was saved or pulled without product details takes them from the added product
           if (savedLine && !savedLine.id) {
@@ -112,10 +126,10 @@ const itemActions = {
 
           cartHooksExecutors.afterAddToCart({
             cartItem: productsToAdd.length === 1 && originalItem ? originalItem : product,
-            savedItem: result.savedItem
+            savedItem
           })
           result.clientNotifications.push(
-            line?.server_item_id ? notifications.productQuantityUpdated() : notifications.productAddedToCart()
+            isNewLine ? notifications.productAddedToCart() : notifications.productQuantityUpdated()
           )
         }
       })
@@ -138,7 +152,7 @@ const itemActions = {
     const savedItem = await sendCartChange(context, () => CartService.updateItem(
       getters.getCartToken,
       createCartItemForUpdate(product, { itemId, qty })
-    ), !!itemId)
+    ), itemId)
 
     // Totals requested before the change would restore the older quantity. The caller refreshes them.
     commit(types.START_TOTALS_REFRESH)
@@ -154,7 +168,19 @@ const itemActions = {
       // A line without an ID never reached the server
       if (cartItem.server_item_id) {
         const deletedItem = { sku: cartItem.sku, item_id: cartItem.server_item_id }
-        await sendCartChange<boolean>(context, () => CartService.deleteItem(getters.getCartToken, deletedItem), true)
+
+        try {
+          await sendCartChange<boolean>(
+            context,
+            () => CartService.deleteItem(getters.getCartToken, deletedItem),
+            deletedItem.item_id
+          )
+        } catch (error) {
+          const isPulled = error instanceof LostResponseError || error instanceof MissingLineError
+
+          // The pulled cart can show that the product is gone. Another device can also have given it a new ID.
+          if (!isPulled || getters.getCartItems.some((item) => productsEquals(item, cartItem))) throw error
+        }
       }
 
       commit(types.CART_DEL_ITEM, { product: cartItem })
