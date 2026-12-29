@@ -6,7 +6,8 @@ export interface GiftCardImage {
   width: number,
   height: number,
   elements: GiftCardImageElement[],
-  card_format?: string
+  card_format?: string,
+  is_memorial?: boolean
 }
 
 export interface GiftCardImageElement {

@@ -14,6 +14,7 @@ import ServerError from './types/server-error';
 import * as ProductEvent from './types/product-events';
 import { UserEvents } from './types/user-events';
 import { CustomerDataChangedEventPayload } from './types/user-events-payload';
+import { NAVIGATION_ABORTED } from './types/navigation-aborted.event';
 import { PAGE_RENDERED } from './types/page-rendered.event';
 import { PersistedCustomerData } from './types/persisted-customer-data.interface';
 import { PersistedBillingAddress } from './types/persisted-billing-address.interface';
@@ -68,6 +69,7 @@ export {
   stateCodeAutocompleteOptionSearch,
   getCanonicalUrl,
   UserEvents,
+  NAVIGATION_ABORTED,
   PAGE_RENDERED,
   getCookieByName,
   MimeTypeValue,

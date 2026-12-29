@@ -9,7 +9,8 @@ export function getProductOptions (product: Product): ProductOptions {
       configurable_item_options: productExtensionAttributes?.configurable_item_options || [],
       custom_options: productExtensionAttributes?.custom_options || [],
       am_giftcard_options: productExtensionAttributes?.am_giftcard_options,
-      budsies_gift_card_builder_choices: productExtensionAttributes?.budsies_gift_card_builder_choices
+      budsies_gift_card_builder_choices: productExtensionAttributes?.budsies_gift_card_builder_choices,
+      budsies_gift_card_memorial_answer: productExtensionAttributes?.budsies_gift_card_memorial_answer
     }
   }
 }

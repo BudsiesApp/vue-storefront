@@ -91,7 +91,6 @@ const invokeClientEntry = async () => {
         mountApp()
         return // do not resolve asyncData on server render - already been done
       }
-      if (!Vue.prototype.$cacheTags) Vue.prototype.$cacheTags = new Set<string>()
       const matched = router.getMatchedComponents(to)
       if (to) { // this is from url
         if (globalConfig.storeViews.multistore === true) {
@@ -126,7 +125,13 @@ const invokeClientEntry = async () => {
           c.asyncData({ store, route: to }).then(result => { // always execute the asyncData() from the top most component first
             Logger.debug('Top-most asyncData executed')()
             _ssrHydrateSubcomponents(components, next, to)
-          }).catch(next)
+          }).catch(error => {
+            Logger.error(error, 'router')()
+
+            // The pending route changes as soon as another navigation starts, even before its URL is mapped.
+            const isActiveNavigation = (router as any).history.pending === to
+            next(isActiveNavigation ? { name: 'error' } : undefined)
+          })
         } else {
           _ssrHydrateSubcomponents(components, next, to)
         }

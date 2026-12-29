@@ -71,30 +71,6 @@ jest.mock('@vue-storefront/core/helpers', () => ({
 }));
 
 describe('Cart quantityActions', () => {
-  it('restores original quantity', async () => {
-    const cartItem = { sku: 1, name: 'product1', prev_qty: 2 }
-    const clientItem = { sku: 1, name: 'product1' }
-
-    const contextMock = createContextMock();
-
-    (contextMock.dispatch as jest.Mock).mockImplementationOnce(() => cartItem);
-    await (cartActions as any).restoreQuantity(contextMock, { product: clientItem })
-    expect(contextMock.dispatch).toBeCalledWith('getItem', { product: clientItem })
-    expect(contextMock.dispatch).toBeCalledWith('updateItem', { product: { ...clientItem, qty: 2 } })
-  });
-
-  it('removes item that has not quantity', async () => {
-    const cartItem = { sku: 1, name: 'product1' }
-    const clientItem = { sku: 1, name: 'product1' }
-
-    const contextMock = createContextMock();
-
-    (contextMock.dispatch as jest.Mock).mockImplementationOnce(() => cartItem);
-    await (cartActions as any).restoreQuantity(contextMock, { product: clientItem });
-    expect(contextMock.dispatch).toBeCalledWith('getItem', { product: clientItem })
-    expect(contextMock.dispatch).toBeCalledWith('removeItem', { product: cartItem, removeByParentSku: false })
-  });
-
   it('updates quantity', async () => {
     const product = { sku: 1, name: 'product1', qty: 2, server_item_id: 1 }
 

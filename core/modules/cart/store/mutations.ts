@@ -5,28 +5,41 @@ import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus'
 import { ProductDiscountedPrice } from '@vue-storefront/core/modules/catalog'
 
 import productsEquals from './../helpers/productsEquals'
+import { findCartItem } from '../helpers/find-cart-item.function'
 import CartItem from '../types/CartItem'
 import { updateCartItemEstimatedShipment } from '../helpers/update-cart-item-estimated-shipment.function'
 import * as types from './mutation-types'
 import CartState from '../types/CartState'
+
+// The number tells a synchronization whether the item changed again after it was sent
+function markAsModified (record: CartItem) {
+  Vue.set(record, 'isModified', true)
+  Vue.set(record, 'modificationNumber', (record.modificationNumber || 0) + 1)
+}
 
 const mutations: MutationTree<CartState> = {
   /**
    * Add product to cart
    * @param {Object} product data format for products is described in /doc/ElasticSearch data formats.md
    */
-  [types.CART_ADD_ITEM] (state, { product }) {
+  [types.CART_ADD_ITEM] (state, { product, source }) {
     const record = state.cartItems.find(p => productsEquals(p, product))
     if (!record) {
       let item = {
         ...product,
         qty: parseInt(product.qty ? product.qty : 1)
       }
+      if (source !== 'server-import') {
+        item.isModified = true
+      }
       EventBus.$emit('cart-before-add', { product: item })
       state.cartItems.push(item)
     } else {
       EventBus.$emit('cart-before-update', { product: record })
       record.qty += parseInt((product.qty ? product.qty : 1))
+      if (source !== 'server-import') {
+        markAsModified(record)
+      }
     }
   },
   [types.CART_SET_ITEMS_HASH] (state, hash = null) {
@@ -44,6 +57,7 @@ const mutations: MutationTree<CartState> = {
     state.itemsAfterPlatformTotals = {}
     state.platformTotals = null
     state.platformTotalSegments = null
+    state.hasTotalsRefreshFailed = false
   },
   [types.CART_DEL_ITEM] (state, { product, removeByParentSku = true }) {
     EventBus.$emit('cart-before-delete', { items: state.cartItems })
@@ -61,15 +75,30 @@ const mutations: MutationTree<CartState> = {
     if (record) {
       EventBus.$emit('cart-before-update', { product: record })
       record.qty = parseInt(qty)
+      markAsModified(record)
       EventBus.$emit('cart-after-update', { product: record })
     }
   },
-  [types.CART_UPD_ITEM_PROPS] (state, { product }) {
-    let record = state.cartItems.find(p => (productsEquals(p, product) || (p.server_item_id && p.server_item_id === product.server_item_id)))
+  /**
+   * Update the given fields of the cart item that matches `cartItem`, or `product` itself when it identifies the item.
+   * `product` can be a copy of a cart item, so its modification state is not copied: `isModified` marks a new change.
+   */
+  [types.CART_UPD_ITEM_PROPS] (state, { product, cartItem = product }) {
+    const record = findCartItem(state.cartItems, cartItem)
     if (record) {
+      const { isModified, modificationNumber, ...props } = product
       EventBus.$emit('cart-before-itemchanged', { item: record })
-      Object.entries(product).forEach(([key, value]) => Vue.set(record, key, value))
+      Object.entries(props).forEach(([key, value]) => Vue.set(record, key, value))
+      if (isModified) {
+        markAsModified(record)
+      }
       EventBus.$emit('cart-after-itemchanged', { item: record })
+    }
+  },
+  [types.CART_CLEAR_ITEM_MODIFIED] (state, { product }) {
+    const record = findCartItem(state.cartItems, product)
+    if (record) {
+      Vue.set(record, 'isModified', false)
     }
   },
   [types.CART_UPD_SHIPPING] (state, shippingMethod) {
@@ -162,6 +191,17 @@ const mutations: MutationTree<CartState> = {
   // Numbers the totals refreshes in the order they start, so a response can tell that a newer refresh superseded it
   [types.START_TOTALS_REFRESH] (state) {
     state.totalsRefreshId = (state.totalsRefreshId || 0) + 1;
+  },
+  // `modifiedItems` are the marked items a finished synchronization started with. One that changed again has its own synchronization.
+  [types.SET_HAS_UNSENT_ITEMS] (state, { modifiedItems }: { modifiedItems: CartItem[] }) {
+    state.hasUnsentItems = modifiedItems.some(item => {
+      const record = findCartItem(state.cartItems, item)
+
+      return record?.isModified && record.modificationNumber === item.modificationNumber
+    })
+  },
+  [types.SET_TOTALS_REFRESH_FAILED] (state, failed: boolean) {
+    state.hasTotalsRefreshFailed = failed
   },
   [types.FINISH_TOTALS_SYNC] (state) {
     state.totalsSyncDepth = Math.max(0, state.totalsSyncDepth - 1);
