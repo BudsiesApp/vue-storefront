@@ -160,7 +160,7 @@ describe('Cart itemActions', () => {
     await (cartActions as any).addItems(contextMock, { productsToAdd: [product] })
     expect(contextMock.commit).toBeCalledWith(types.CART_ADD_ITEM, { product: { ...product, onlineStockCheckid: 1 } })
     expect(contextMock.dispatch).toHaveBeenNthCalledWith(1, 'checkProductStatus', { product })
-    expect(contextMock.dispatch).toHaveBeenNthCalledWith(2, 'create')
+    expect(contextMock.dispatch).toHaveBeenNthCalledWith(2, 'create', { waitForTotalsUpdate: false })
     expect(contextMock.dispatch).toHaveBeenNthCalledWith(3, 'sync', { forceClientState: true, waitForTotalsUpdate: false })
   })
 

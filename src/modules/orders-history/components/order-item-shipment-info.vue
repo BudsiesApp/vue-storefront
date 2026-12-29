@@ -2,7 +2,7 @@
   <div class="order-item-shipment-info">
     <div class="_content">
       <span class="_estimated-shipment-date" v-if="showEstimatedShipmentDate">
-        {{ $t('Est. shipment date') + ': ' + formattedEstimatedShipmentDate }}
+        {{ estimatedShipmentText }}
       </span>
 
       <span class="_shipped-date" v-if="shipmentDate">
@@ -37,6 +37,10 @@ export default defineComponent({
     },
     estimatedShipmentDate: {
       type: String as PropType<string | null | undefined>,
+      default: undefined
+    },
+    shippingHolidayName: {
+      type: String,
       default: undefined
     }
   },
@@ -82,8 +86,16 @@ export default defineComponent({
       return !!formattedEstimatedShipmentDate.value && !shipmentDate.value;
     });
 
+    const estimatedShipmentText = computed(() => {
+      if (props.shippingHolidayName) {
+        return applicationI18n.t('In time for {holidayName}', { holidayName: props.shippingHolidayName });
+      }
+
+      return applicationI18n.t('Est. shipment date') + ': ' + formattedEstimatedShipmentDate.value;
+    });
+
     return {
-      formattedEstimatedShipmentDate,
+      estimatedShipmentText,
       shipmentDate,
       showEstimatedShipmentDate,
       showShipmentsList

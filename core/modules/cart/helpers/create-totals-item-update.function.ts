@@ -9,25 +9,25 @@ type TotalsItem = Totals & {
 interface TotalsItemUpdate {
   server_item_id: TotalsItem['item_id'],
   totals: TotalsItem,
-  qty: number,
+  qty?: number,
   extension_attributes?: ExtensionAttributes
 }
 
 export function createTotalsItemUpdate (totalsItem: TotalsItem, cartItems: CartItem[]): TotalsItemUpdate {
+  const cartItem = cartItems.find((item) => item.server_item_id === totalsItem.item_id)
   const update: TotalsItemUpdate = {
     server_item_id: totalsItem.item_id,
-    totals: totalsItem,
-    qty: totalsItem.qty
+    totals: totalsItem
   }
+
+  // Magento does not have the quantity of a modified item yet
+  if (!cartItem?.isModified) {
+    update.qty = totalsItem.qty
+  }
+
   const itemTotals = totalsItem.extension_attributes?.budsies_quote_item_totals
 
-  if (!itemTotals) {
-    return update
-  }
-
-  const cartItem = cartItems.find((item) => item.server_item_id === totalsItem.item_id)
-
-  if (!cartItem) {
+  if (!itemTotals || !cartItem) {
     return update
   }
 

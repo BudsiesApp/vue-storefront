@@ -113,7 +113,7 @@ describe('EventBus domain flows', () => {
     cartMutations[cartMutationTypes.CART_DEL_ITEM](state, { product })
 
     expect(calls).toEqual([
-      ['cart-before-add', { product: { sku: 'test', qty: 2 } }],
+      ['cart-before-add', { product: { sku: 'test', qty: 2, isModified: true } }],
       ['cart-after-delete', { items: [] }]
     ])
   })

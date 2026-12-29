@@ -134,7 +134,7 @@ describe('Cart connectActions', () => {
 
     await (cartActions as any).performConnect(contextMock, {})
     expect(contextMock.commit).toBeCalledWith(types.CART_LOAD_CART_SERVER_TOKEN, 'server-cart-token')
-    expect(contextMock.dispatch).toBeCalledWith('sync', { forceClientState: false, dryRun: true })
+    expect(contextMock.dispatch).toBeCalledWith('sync', { forceClientState: false, dryRun: true, waitForTotalsUpdate: true })
     expect(contextMock.dispatch).not.toBeCalledWith('applyPendingCoupon')
   })
 
@@ -160,7 +160,8 @@ describe('Cart connectActions', () => {
 
     expect(contextMock.dispatch).toBeCalledWith('performSync', {
       forceClientState: false,
-      dryRun: true
+      dryRun: true,
+      waitForTotalsUpdate: true
     })
     expect(contextMock.dispatch).not.toBeCalledWith('applyPendingCoupon')
   })
@@ -202,7 +203,7 @@ describe('Cart connectActions', () => {
 
     await wrapper(cartActions);
 
-    expect(contextMock.dispatch).toBeCalledWith('connect', { guestCart: false });
+    expect(contextMock.dispatch).toBeCalledWith('connect', { guestCart: false, waitForTotalsUpdate: true });
   })
   it('doesn\'t create cart token when there are NO products in cart', async () => {
     const contextMock = {
