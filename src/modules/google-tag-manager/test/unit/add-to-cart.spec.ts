@@ -143,9 +143,13 @@ describe('add_to_cart through the cart addItem action', () => {
         state: () => ({ productDiscountedPrice: {}, productBySku: {}, ...catalog }),
         getters: { getProductBySkuDictionary: state => state.productBySku },
         actions: {
-          findProducts: ({ state }) => scenario.serverItems.forEach(({ sku }) => {
-            if (!state.productBySku[sku]) Vue.set(state.productBySku, sku, { sku, name: sku });
-          })
+          findProducts: ({ state }) => {
+            scenario.serverItems.forEach(({ sku }) => {
+              if (!state.productBySku[sku]) Vue.set(state.productBySku, sku, { sku, name: sku });
+            });
+
+            return { items: scenario.serverItems.map(({ sku }) => ({ sku })) };
+          }
         }
       }
     }

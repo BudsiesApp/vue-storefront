@@ -29,7 +29,8 @@ jest.mock('@vue-storefront/core/data-resolver', () => ({
     getItems: jest.fn(),
     updateItem: jest.fn(),
     deleteItem: jest.fn(),
-    getCartToken: jest.fn()
+    getCartToken: jest.fn(),
+    mergeGuestAndCustomer: jest.fn()
   }
 }));
 jest.mock('@vue-storefront/core/data-resolver/ProductService', () => ({ ProductService: {} }));
@@ -84,8 +85,9 @@ function createCartStore ({ items = [] as any[], getProductVariant = undefined a
           findProducts: (_, { query }) => {
             const skus = query.getAppliedFilters()[0].value.in;
             findProducts(skus);
-            if (isCatalogDown) return;
+            if (isCatalogDown) return { items: [] };
             skus.forEach((sku) => Vue.set(catalog.products, sku, { sku, name: `catalog ${sku}` }));
+            return { items: skus.map((sku) => ({ sku })) };
           }
         }
       }
@@ -554,6 +556,39 @@ describe('pull', () => {
       { sku: 'box_dog', parentSku: 'box', server_item_id: 8 },
       { sku: 'cup', name: 'Server cup', server_item_id: 9 }
     ]);
+  });
+
+  it('keeps the stored data of a line when only a product list has its product', async () => {
+    api.getItems.mockResolvedValue(ok([serverItem('mug', 7, 3)]));
+    const { store, state, catalog } = createCartStore({ items: [line('mug', 7)], isCatalogDown: true });
+    Vue.set(catalog.products, 'mug', { sku: 'mug' });
+
+    await store.dispatch('cart/pullServerCart');
+
+    expect(state.cartItems).toMatchObject([{ sku: 'mug', name: 'mug', qty: 3 }]);
+  });
+
+  it.each([
+    ['drops the lines of the guest cart when the merged cart cannot be loaded', { resultCode: 503, result: 'down' }, []],
+    ['shows the merged cart', ok([serverItem('mug', 8)]), [8]]
+  ])('%s', async (_, response, expectedIds) => {
+    api.mergeGuestAndCustomer.mockResolvedValue(ok('customer-quote'));
+    api.getItems.mockResolvedValue(response);
+    const { store, state, ids } = createCartStore({ items: [line('mug', 7)] });
+
+    await store.dispatch('cart/mergeGuestAndCustomer');
+
+    expect(state.cartServerToken).toBe('customer-quote');
+    expect(ids()).toEqual(expectedIds);
+  });
+
+  it('keeps the lines when the cart that cannot be loaded is already the selected one', async () => {
+    api.getItems.mockResolvedValue({ resultCode: 503, result: 'down' });
+    const { store, ids } = createCartStore({ items: [line('mug', 7)] });
+
+    expect(await store.dispatch('cart/switchCart', 'quote')).toBe(false);
+
+    expect(ids()).toEqual([7]);
   });
 
   it('keeps the stored cart when it fails', async () => {

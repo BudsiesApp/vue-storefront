@@ -61,14 +61,15 @@ const pullActions = {
 
     return dispatch('create');
   },
-  async pullServerCart (context): Promise<void> {
+  /** Resolves to `true` when the list has the lines of the server */
+  async pullServerCart (context): Promise<boolean> {
     const { commit, dispatch, getters } = context
 
-    if (!getters.canUpdateMethods) return
+    if (!getters.canUpdateMethods) return false
 
     let refresh: Promise<unknown> | undefined
 
-    await holdCartUpdate(context, async () => {
+    const isLoaded = await holdCartUpdate(context, async () => {
       // The quote can have changed, so express payment waits for new totals also when the pull fails
       commit(types.SET_TOTALS_SYNC_REQUIRED)
 
@@ -87,8 +88,8 @@ const pullActions = {
         })
       } while (task?.resultCode === 200 && getters.getCartItems !== requestedItems)
 
-      if (task && isCartNotFoundError(task)) return dispatch('clear')
-      if (task?.resultCode !== 200) return
+      if (task && isCartNotFoundError(task)) await dispatch('clear')
+      if (task?.resultCode !== 200) return false
 
       const items = task.result as CartItem[]
       const isEmptied = !items.length && getters.getCartItems.length
@@ -99,9 +100,13 @@ const pullActions = {
       }
 
       refresh = dispatch('refreshAfterChange', { isPull: true })
+
+      return true
     })
 
     await refresh
+
+    return isLoaded
   },
   /** The server does not return product data. Without it, a line keeps its stored data or shows what the server sent. */
   async buildCartLines ({ dispatch, getters, rootGetters }, serverItems: SavedCartItem[]): Promise<CartItem[]> {
@@ -120,8 +125,10 @@ const pullActions = {
       const query = new SearchQuery().applyFilter({ key: 'sku', value: { 'in': skus } })
 
       try {
-        await dispatch('product/findProducts', { query, size: skus.length }, { root: true })
-        products = rootGetters['product/getProductBySkuDictionary']
+        const { items: foundProducts } = await dispatch('product/findProducts', { query, size: skus.length }, { root: true })
+        const productBySku = rootGetters['product/getProductBySkuDictionary']
+        // The store can also have a shortened product from a product list for a SKU that was not found
+        products = Object.fromEntries(foundProducts.map(({ sku }) => [sku, productBySku[sku]]))
       } catch (error) {
         Logger.error(error, 'cart')()
       }

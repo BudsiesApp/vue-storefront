@@ -30,7 +30,7 @@ const connectActions = {
   async mergeGuestAndCustomer ({ dispatch }): Promise<void> {
     return dispatch('trackConnection', () => dispatch('performGuestCustomerMerge'))
   },
-  async performGuestCustomerMerge ({ commit, dispatch, getters }): Promise<void> {
+  async performGuestCustomerMerge ({ dispatch, getters }): Promise<void> {
     const cartToken = getters.getCartToken;
     const isCartEmpty = !getters.getCartItems.length;
     const shouldMergeCart = cartToken && !isCartEmpty;
@@ -43,9 +43,21 @@ const connectActions = {
 
     if (resultCode === 200) {
       Logger.info('Customer and guest carts are merged.', 'cart', result)();
-      commit(types.CART_LOAD_CART_SERVER_TOKEN, result);
-      await dispatch('pullServerCart');
+      await dispatch('switchCart', result);
     }
+  },
+  /** Selects a server cart and loads it. Resolves to `false` when it could not be loaded. */
+  async switchCart ({ commit, dispatch, getters }, cartToken: string): Promise<boolean> {
+    const previousToken = getters.getCartToken
+    commit(types.CART_LOAD_CART_SERVER_TOKEN, cartToken)
+    const isLoaded = await dispatch('pullServerCart')
+
+    // The lines are still those of the previous cart
+    if (!isLoaded && previousToken !== cartToken && getters.getCartToken === cartToken) {
+      commit(types.CART_SET_ITEMS, { items: [] })
+    }
+
+    return isLoaded
   },
   async connect ({ dispatch }) {
     return dispatch('trackConnection', async () => {

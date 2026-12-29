@@ -69,7 +69,9 @@ const mutations: MutationTree<CartState> = {
     Vue.delete(state.pendingQuantities, itemId)
   },
   [types.CART_UPD_ITEM_PROPS] (state, { product }) {
-    let record = state.cartItems.find(p => (productsEquals(p, product) || (p.server_item_id && p.server_item_id === product.server_item_id)))
+    const record = state.cartItems.find((item) => product.server_item_id
+      ? item.server_item_id === product.server_item_id
+      : productsEquals(item, product))
     if (record) {
       EventBus.$emit('cart-before-itemchanged', { item: record })
       Object.entries(product).forEach(([key, value]) => Vue.set(record, key, value))

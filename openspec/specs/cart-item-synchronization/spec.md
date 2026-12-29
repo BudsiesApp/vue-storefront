@@ -24,6 +24,11 @@ The storefront SHALL send one item request per add, edit, quantity change or rem
 - **AND** a quantity change of such a line is ignored, and a saved product replaces it only if it is the same product
 - **AND** the next pull drops such lines, because Magento does not have them, also when refreshed totals show the difference right after an add
 
+#### Scenario: The cart has two products for one ordered plushie
+- **WHEN** a shopper adds an extra charge while the cart has an upgrade for the same plushie, or the other way round
+- **THEN** the added product gets its own line, because products for one plushie are equal only with the same SKU
+- **AND** refreshed totals change only the line with their item ID
+
 #### Scenario: Remove or restore an option
 - **WHEN** a shopper removes or restores an upgrade
 - **THEN** one update sends the affected line's current quantity and new selections

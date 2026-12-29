@@ -177,13 +177,9 @@ const itemActions = {
           )
         } catch (error) {
           const isPulled = error instanceof LostResponseError || error instanceof MissingLineError
-          // Different products for the same plushie are equal too, so the SKU tells them apart.
-          // Other products can get another SKU with a new ID, because the server adds the SKUs of custom options.
-          const isSameProduct = (item: CartItem) => productsEquals(item, cartItem) &&
-            (!cartItem.extension_attributes?.plushie_id || item.sku === cartItem.sku)
 
           // The pulled cart can show that the product is gone. Another device can also have given it a new ID.
-          if (!isPulled || getters.getCartItems.some(isSameProduct)) throw error
+          if (!isPulled || getters.getCartItems.some((item) => productsEquals(item, cartItem))) throw error
         }
       }
 

@@ -35,6 +35,10 @@ The storefront SHALL show stored items and matching totals on startup, restore t
 - **WHEN** a change is confirmed before a successful pull returns
 - **THEN** the storefront discards the stale result, pulls again and stays busy until the last write or pull ends
 
+#### Scenario: Another cart cannot be loaded
+- **WHEN** a recovery link or a login merge selects another cart and its pull fails
+- **THEN** the storefront keeps the new cart reference and drops the lines of the previous cart
+
 #### Scenario: Pull returns 404
 - **WHEN** a 404 identifies the current cart as missing
 - **THEN** the storefront clears the cart and reconnects without pulling the old cart again
@@ -43,7 +47,7 @@ The storefront SHALL show stored items and matching totals on startup, restore t
 The storefront SHALL request distinct non-configurable SKUs together, using the part before the first hyphen for bundles. Configurable lines SHALL use parallel variant lookups, and SHALL take their name and picture from the selected variant's own catalog product, or keep what they have when it cannot be loaded.
 
 #### Scenario: A product is unavailable in the catalog
-- **WHEN** either lookup supplies no product
+- **WHEN** either lookup supplies no product, even if a product list has loaded a shortened one
 - **THEN** the storefront applies current quantities and options to stored product data for that item ID, or shows the line with the data from Magento if none exists
 
 ### Requirement: Report the outcome of an item request
