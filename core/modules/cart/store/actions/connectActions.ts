@@ -5,6 +5,32 @@ import { CartService } from '@vue-storefront/core/data-resolver'
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus'
 import Task from '@vue-storefront/core/lib/sync/types/Task'
 
+type CartToken = string | number | null
+
+/** Cart recovery returns the ID of a customer's cart as a string, the other requests as a number */
+const isSameCart = (first: CartToken, second: CartToken): boolean => String(first) === String(second)
+
+/**
+ * Loads the selected cart and drops the lines of the previous one when another cannot be loaded.
+ * Resolves to `true` when the cart is loaded and still selected.
+ */
+async function pullSelectedCart ({ commit, dispatch, getters }, previousToken: CartToken): Promise<boolean> {
+  const cartToken = getters.getCartToken
+  const previousItems = getters.getCartItems
+  const isLoaded = await dispatch('pullServerCart')
+  // The totals refresh of the pull replaces a cart that no longer exists
+  const isStillSelected = isSameCart(getters.getCartToken, cartToken)
+  const hasPreviousLines = !isSameCart(previousToken, cartToken) &&
+    // Another pull can have loaded the new lines meanwhile
+    getters.getCartItems === previousItems
+
+  if (!isLoaded && isStillSelected && hasPreviousLines) {
+    commit(types.CART_SET_ITEMS, { items: [] })
+  }
+
+  return isLoaded && isStillSelected
+}
+
 const connectActions = {
   toggleMicrocart ({ commit }) {
     commit(types.CART_TOGGLE_MICROCART)
@@ -46,28 +72,22 @@ const connectActions = {
       await dispatch('switchCart', result);
     }
   },
-  /** Selects a server cart and loads it. Resolves to `false` when it could not be loaded. */
-  async switchCart ({ commit, dispatch, getters }, cartToken: string): Promise<boolean> {
-    const previousToken = getters.getCartToken
-    const previousItems = getters.getCartItems
-    commit(types.CART_LOAD_CART_SERVER_TOKEN, cartToken)
-    const isLoaded = await dispatch('pullServerCart')
+  /** Selects a server cart and loads it. Resolves to `false` when it could not be loaded or was replaced meanwhile. */
+  async switchCart (context, cartToken: string): Promise<boolean> {
+    const previousToken = context.getters.getCartToken
+    context.commit(types.CART_LOAD_CART_SERVER_TOKEN, cartToken)
 
-    const isOtherCart = previousToken !== cartToken && getters.getCartToken === cartToken
-
-    // The lines are still those of the previous cart, unless another pull has loaded the new ones meanwhile
-    if (!isLoaded && isOtherCart && getters.getCartItems === previousItems) {
-      commit(types.CART_SET_ITEMS, { items: [] })
-    }
-
-    return isLoaded
+    return pullSelectedCart(context, previousToken)
   },
-  async connect ({ dispatch }) {
+  async connect (context) {
+    const { dispatch, getters } = context
+
     return dispatch('trackConnection', async () => {
+      const previousToken = getters.getCartToken
       const task = await dispatch('createCartToken')
 
       if (task?.resultCode === 200) {
-        await dispatch('pullServerCart')
+        await pullSelectedCart(context, previousToken)
       }
     })
   },

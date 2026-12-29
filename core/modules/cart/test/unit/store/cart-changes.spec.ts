@@ -606,6 +606,34 @@ describe('pull', () => {
     expect(ids()).toEqual([7]);
   });
 
+  it.each([
+    ['drops the lines of the stored cart when the server selects another one', 12, 13, []],
+    ['keeps the lines when the server selects the stored cart', 12, 12, [7]],
+    ['keeps the lines when the server selects the stored cart after a recovery', '12', 12, [7]]
+  ])('%s and it cannot be loaded', async (_, storedToken, cartToken, expectedIds) => {
+    api.getCartToken.mockResolvedValue(ok(cartToken));
+    api.getItems.mockResolvedValue({ resultCode: 503, result: 'down' });
+    const { store, state, ids } = createCartStore({ items: [line('mug', 7)] });
+    state.cartServerToken = storedToken;
+
+    await store.dispatch('cart/connect');
+
+    expect(state.cartServerToken).toBe(cartToken);
+    expect(ids()).toEqual(expectedIds);
+  });
+
+  it('reports that the selected cart is not loaded when it disappears before its totals are read', async () => {
+    api.getItems.mockResolvedValueOnce(ok([serverItem('cup', 8)]));
+    const { store, state, ids, syncTotals } = createCartStore({ items: [line('mug', 7)] });
+    // The totals refresh clears a cart that no longer exists
+    syncTotals.mockImplementationOnce(({ dispatch }) => dispatch('clear'));
+
+    expect(await store.dispatch('cart/switchCart', 'other-quote')).toBe(false);
+
+    expect(state.cartServerToken).not.toBe('other-quote');
+    expect(ids()).toEqual([]);
+  });
+
   it('keeps the stored cart when it fails', async () => {
     api.getItems.mockRejectedValue(new Error('offline'));
     const { store, state, ids } = createCartStore({ items: [line('mug', 7)] });

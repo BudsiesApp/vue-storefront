@@ -8,7 +8,7 @@ Defines when the storefront may replace a server cart during synchronization and
 
 ### Requirement: Preserve an existing cart when its pull fails without confirming absence
 
-When a cart pull returns a response other than 200 or 404, the storefront MUST retain the stored cart reference and local items, MUST NOT create a replacement customer or guest cart because of that response, and MUST NOT record the pull as a successful synchronization. A later eligible synchronization MUST be able to attempt another pull with the current customer context or guest cart reference.
+When a cart pull returns a response other than 200 or 404, the storefront MUST retain the stored cart reference and the local items of that cart, MUST NOT create a replacement customer or guest cart because of that response, and MUST NOT record the pull as a successful synchronization. A later eligible synchronization MUST be able to attempt another pull with the current customer context or guest cart reference.
 
 #### Scenario: Authenticated customer's cart pull fails
 
@@ -36,8 +36,9 @@ The storefront SHALL show stored items and matching totals on startup, restore t
 - **THEN** the storefront discards the stale result, pulls again and stays busy until the last write or pull ends
 
 #### Scenario: Another cart cannot be loaded
-- **WHEN** a recovery link or a login merge selects another cart and its pull fails
+- **WHEN** a recovery link, a login merge or the connection of a signed-in customer selects another cart and its pull fails
 - **THEN** the storefront keeps the new cart reference and drops the lines of the previous cart
+- **AND** stored lines without a stored cart reference count as lines of another cart
 
 #### Scenario: Pull returns 404
 - **WHEN** a 404 identifies the current cart as missing

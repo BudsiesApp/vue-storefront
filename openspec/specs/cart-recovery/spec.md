@@ -36,6 +36,11 @@ The recovery page SHALL open the cart page only after the recovered cart is load
 - **WHEN** Magento returns the recovered cart's token but its items cannot be loaded
 - **THEN** the page stays open and shows that the cart content could not be restored
 
+#### Scenario: The recovered cart disappears while it loads
+
+- **WHEN** the items of the recovered cart are loaded, but Magento then reports the cart as missing and the storefront replaces it
+- **THEN** the page stays open and shows that the cart content could not be restored
+
 ### Requirement: Promo-code recovery instructions do not fragment the SSR cache
 
 The SSR cache-key generator SHALL ignore the `applyPromoCode` query parameter because the parameter controls a client-side API request and does not change the rendered cart recovery page shell.
