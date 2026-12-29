@@ -582,6 +582,21 @@ describe('pull', () => {
     expect(ids()).toEqual(expectedIds);
   });
 
+  it('keeps the lines of the new cart when another pull has loaded them before the failure', async () => {
+    let fail: (task: unknown) => void = () => undefined;
+    api.getItems
+      .mockReturnValueOnce(new Promise((resolve) => { fail = resolve; }))
+      .mockResolvedValueOnce(ok([serverItem('cup', 8)]));
+    const { store, ids } = createCartStore({ items: [line('mug', 7)] });
+
+    const switching = store.dispatch('cart/switchCart', 'other-quote');
+    await store.dispatch('cart/pullServerCart');
+    fail({ resultCode: 503, result: 'down' });
+    await switching;
+
+    expect(ids()).toEqual([8]);
+  });
+
   it('keeps the lines when the cart that cannot be loaded is already the selected one', async () => {
     api.getItems.mockResolvedValue({ resultCode: 503, result: 'down' });
     const { store, ids } = createCartStore({ items: [line('mug', 7)] });

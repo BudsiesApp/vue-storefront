@@ -49,11 +49,14 @@ const connectActions = {
   /** Selects a server cart and loads it. Resolves to `false` when it could not be loaded. */
   async switchCart ({ commit, dispatch, getters }, cartToken: string): Promise<boolean> {
     const previousToken = getters.getCartToken
+    const previousItems = getters.getCartItems
     commit(types.CART_LOAD_CART_SERVER_TOKEN, cartToken)
     const isLoaded = await dispatch('pullServerCart')
 
-    // The lines are still those of the previous cart
-    if (!isLoaded && previousToken !== cartToken && getters.getCartToken === cartToken) {
+    const isOtherCart = previousToken !== cartToken && getters.getCartToken === cartToken
+
+    // The lines are still those of the previous cart, unless another pull has loaded the new ones meanwhile
+    if (!isLoaded && isOtherCart && getters.getCartItems === previousItems) {
       commit(types.CART_SET_ITEMS, { items: [] })
     }
 
