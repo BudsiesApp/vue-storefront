@@ -23,12 +23,11 @@ import cloneDeep from 'lodash-es/cloneDeep'
 import { parseCategoryPath } from '@vue-storefront/core/modules/breadcrumbs/helpers'
 import createCategoryListQuery from '@vue-storefront/core/modules/catalog/helpers/createCategoryListQuery'
 import { transformCategoryUrl } from '@vue-storefront/core/modules/url/helpers/transformUrl';
-import { Route } from 'vue-router'
 
 const { products, entities } = config
 
 const actions: ActionTree<CategoryState, RootState> = {
-  async loadCategoryProducts ({ commit, getters, dispatch, rootState }, { route, category, pageSize = 50 } = {}) {
+  async loadCategoryProducts ({ commit, getters, dispatch, rootState }, { route, category, page = 1, pageSize = 50 } = {}) {
     const searchCategory = category || getters.getCategoryFrom(route.path) || {}
     const selection = readCategorySelection(route[products.routerFiltersSource])
     let categoryMappedFilters = getters.getFiltersMap[searchCategory.id]
@@ -42,7 +41,7 @@ const actions: ActionTree<CategoryState, RootState> = {
     }
     const searchQuery = getters.getCurrentFiltersFrom(route[products.routerFiltersSource], categoryMappedFilters)
     let filterQr = buildFilterProductsQuery(searchCategory, searchQuery.filters)
-    const { items, perPage, start, total, aggregations, attributeMetadata } = await dispatch('product/findProducts', {
+    const search = {
       query: filterQr,
       sort: searchQuery.sort || `${products.defaultSortBy.attribute}:${products.defaultSortBy.order}`,
       includeFields: entities.productList.includeFields,
@@ -56,7 +55,19 @@ const actions: ActionTree<CategoryState, RootState> = {
         assignProductConfiguration: false,
         separateSelectedVariant: false
       }
-    }, { root: true })
+    }
+    const firstPage = await dispatch('product/findProducts', search, { root: true })
+    const { perPage, total, aggregations, attributeMetadata } = firstPage
+    let { items, start } = firstPage
+    const requestedStart = (page - 1) * pageSize
+    if (requestedStart > 0) {
+      const totalValue = typeof total === 'object' ? total.value : total
+      start = requestedStart
+      items = start < totalValue
+        ? (await dispatch('product/findProducts', { ...search, start }, { root: true })).items
+        : []
+    }
+    // the shown category changes only after every search succeeded
     await dispatch('loadAvailableFiltersFrom', {
       aggregations,
       attributeMetadata,
@@ -267,57 +278,7 @@ const actions: ActionTree<CategoryState, RootState> = {
       }
     }
   },
-  async fetchPageProducts ({ commit, dispatch, getters }, { page, pageSize, route }: { page: number, pageSize: number, route: Route }) {
-    const start = (page - 1) * pageSize;
-    const categoryProductsTotal = getters['getCategoryProductsTotal'];
-
-    if (
-      start < 0 ||
-      start >= categoryProductsTotal ||
-      categoryProductsTotal < pageSize
-    ) {
-      commit(types.CATEGORY_RESET_CURRENT_PAGE_PRODUCTS);
-      return;
-    }
-
-    const { includeFields, excludeFields } = config.entities.productList;
-    const currentCategory = getters.getCategoryByParams({ ...route.params })
-    const { filters, sort } = getters.getCurrentFiltersFrom(
-      route[products.routerFiltersSource as 'query' | 'params'],
-      getters.getFiltersMap[currentCategory.id]
-    );
-    const filterQuery = buildFilterProductsQuery(
-      currentCategory,
-      filters
-    );
-    const sortOrder = sort ||
-      `${products.defaultSortBy.attribute}:${products.defaultSortBy.order}`
-
-    const searchResult = await dispatch(
-      'product/findProducts',
-      {
-        query: filterQuery,
-        sort: sortOrder,
-        start: start,
-        size: pageSize,
-        includeFields: includeFields,
-        excludeFields: excludeFields
-      },
-      { root: true }
-    );
-
-    const currentPageProducts = await dispatch(
-      'processCategoryProducts',
-      {
-        products: searchResult.items,
-        filters: filters
-      }
-    );
-
-    commit(types.CATEGORY_SET_CURRENT_PAGE_PRODUCTS, currentPageProducts);
-  },
   async resetCurrentCategoryData ({ commit }): Promise<void> {
-    commit(types.CATEGORY_RESET_CURRENT_PAGE_PRODUCTS);
     commit(types.CATEGORY_SET_SEARCH_PRODUCTS_STATS, {});
     commit(types.CATEGORY_SET_PRODUCTS, []);
   },

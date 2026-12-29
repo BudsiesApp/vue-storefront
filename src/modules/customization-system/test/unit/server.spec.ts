@@ -28,6 +28,7 @@ it.each([
     '/c/photo-pillows-designs/?filters=color.12%2Ccolor.15&color=17&size=34',
     '/c/photo-pillows-designs/?filters=color.12,color.15,size.34'
   ],
+  ['/C/photo-pillows-designs?price=150.0-*', '/C/photo-pillows-designs/?filters=price.150.0-*'],
   [
     '/c/photo-pillows-designs/?size=34&customization=style.a%2Cstyle.b&front_design=paw',
     '/c/photo-pillows-designs/?customization=style.a,style.b,front_design.paw&filters=size.34'

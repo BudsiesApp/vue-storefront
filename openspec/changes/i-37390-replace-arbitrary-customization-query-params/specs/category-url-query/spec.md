@@ -32,6 +32,20 @@ The storefront SHALL match requested values against the unfiltered destination c
 - **THEN** the first page and total reflect the new query
 - **AND** pagination or infinite scrolling continues that result set without mixing in products from the earlier query
 
+#### Scenario: Open a later page on mobile
+- **WHEN** a shopper on a mobile screen opens a category link with `page=2`, on a full load or in-app, and a second page is available
+- **THEN** the list starts with the second page's products
+- **AND** infinite scrolling continues with the third page
+
+#### Scenario: The requested page of a new selection fails to load
+- **WHEN** a shopper follows a link to another selection and `page=2` in the same category and any of its product searches fails
+- **THEN** the URL, products, total and paging position stay those of the previous selection
+- **AND** following the link again can load the requested page
+
+#### Scenario: Scroll after an empty selection
+- **WHEN** a selection without matches is replaced in the same category by one with more than one page
+- **THEN** infinite scrolling loads the later products of the new selection
+
 #### Scenario: An earlier color selection hid an available size
 - **GIVEN** size `99` exists in the category but no product in color `12` has that size
 - **WHEN** a shopper opens `?filters=color.12` and then follows `?filters=size.99` in the same category, directly or after visiting another page
@@ -50,6 +64,10 @@ On category routes the storefront SHALL support `color`, `erin_recommends`, `pri
 - **WHEN** a browser requests `/c/photo-pillows-designs/?color=12&color=15&size=34&sort=final_price:desc&page=2&utm_source=example`
 - **THEN** the 301 Location includes `filters=color.12,color.15,size.34`, preserves `sort`, `page` and `utm_source`, and omits the old filter keys
 - **AND** opening the destination or following the original link in the app shows the same results
+
+#### Scenario: Uppercase category prefix
+- **WHEN** a browser requests `/C/photo-pillows-designs/?price=150.0-*`
+- **THEN** it is redirected to the `filters` format like the same link under `/c/`
 
 #### Scenario: Prefer the new form per filter
 - **WHEN** a full load or in-app visit supplies `filters=color.12,color.15&color=17&size=34` with all options available on a category

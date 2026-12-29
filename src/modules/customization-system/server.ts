@@ -3,7 +3,8 @@ import { filtersQueryList } from '@vue-storefront/core/modules/catalog-next/help
 import { serverHooks } from '@vue-storefront/core/server/hooks';
 import { customizationQueryList } from './helpers/customization-query';
 
-const categoryPathPattern = /^\/c\/[^/]+\/?$/;
+// Vue Router matches paths case-insensitively
+const categoryPathPattern = /^\/c\/[^/]+\/?$/i;
 
 serverHooks.afterApplicationInitialized(({ app }) => {
   app.use((req, res, next) => {

@@ -1,3 +1,5 @@
+import { queryPairName } from '../scripts/utils/page-cache-key';
+
 export type QueryListPair = [name: string, value: string];
 export type RouteQuery = Record<string, string | (string | null)[] | null | undefined>;
 
@@ -49,5 +51,7 @@ export function convertLegacyQueryList (query: URLSearchParams, list: QueryList)
 
 /** Server serializers escape commas; storefront addresses show them. Expects a query without the leading `?`. */
 export function restoreListCommas (query: string): string {
-  return query.replace(/(^|&)(customization|filters)=[^&]*/g, (pair) => pair.replace(/%2C/gi, ','));
+  return query.split('&')
+    .map((pair) => ['customization', 'filters'].includes(queryPairName(pair)) ? pair.replace(/%2C/gi, ',') : pair)
+    .join('&');
 }

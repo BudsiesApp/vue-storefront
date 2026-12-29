@@ -74,16 +74,16 @@ function createStore () {
       product: { namespaced: true, actions: { findProducts } },
       'category-next': {
         namespaced: true,
-        state: { categoriesMap: { 7: category }, filtersMap: {}, products: [], searchProductsStats: {}, currentPageProducts: [] } as any,
+        state: { categoriesMap: { 7: category }, filtersMap: {}, products: [], searchProductsStats: {} } as any,
         actions,
         getters,
         mutations
       }
     }
   });
-  const load = async (query, pageSize = 50) => {
+  const load = async (query, pageSize = 50, page = 1) => {
     const route = { path: '/c/pillows/', params: { slug: 'pillows' }, query };
-    await store.dispatch('category-next/loadCategoryProducts', { route, category, pageSize });
+    await store.dispatch('category-next/loadCategoryProducts', { route, category, page, pageSize });
     store.state.route = route;
     return store.state['category-next'].products;
   };
@@ -126,28 +126,41 @@ it('does not look up filters for unknown names or unrelated parameters', async (
   expect(quickSearchByQuery).not.toHaveBeenCalled();
 });
 
-it('uses the same filters and order for initial, numbered-page and scroll searches', async () => {
+it('continues scrolling after the requested page with the same filters and order', async () => {
   const { store, load, findProducts } = createStore();
-  const query = { filters: 'size.34', sort: 'final_price:desc' };
-  await load(query, 1);
-  await store.dispatch('category-next/loadMoreCategoryProducts');
-  store.state.route = { params: { slug: 'other' }, query: {} };
-  await store.dispatch('category-next/fetchPageProducts', { page: 2, pageSize: 1, route: { params: { slug: 'pillows' }, query } });
+  expect(await load({ filters: 'size.34', sort: 'final_price:desc' }, 1, 2)).toEqual(['b']);
+  expect(store.getters['category-next/getCategoryProductsTotal']).toBe(3);
 
-  expect(store.state['category-next'].products).toEqual(['a', 'b']);
-  expect(store.state['category-next'].currentPageProducts.map(({ sku }) => sku)).toEqual(['b']);
+  await store.dispatch('category-next/loadMoreCategoryProducts');
+  expect(store.state['category-next'].products).toEqual(['b', 'c']);
   expect(findProducts.mock.calls.map(([, { sort }]) => sort)).toEqual(Array(3).fill('final_price:desc'));
 });
 
-it('does not keep the page products of an earlier selection when the new one has no such page', async () => {
-  const { store, load } = createStore();
-  const loadSecondPage = async filters => {
-    await load({ filters }, 1);
-    await store.dispatch('category-next/fetchPageProducts', { page: 2, pageSize: 1, route: store.state.route });
-    return store.state['category-next'].currentPageProducts.map(({ sku }) => sku);
+it('shows no products for a page past the end without searching for it', async () => {
+  const { store, load, findProducts } = createStore();
+  expect(await load({ filters: 'color.12' }, 1, 3)).toEqual([]);
+  expect(store.getters['category-next/getCategoryProductsTotal']).toBe(2);
+  await store.dispatch('category-next/loadMoreCategoryProducts');
+  expect(findProducts).toHaveBeenCalledTimes(1);
+});
+
+it('keeps the shown products, total and position until the requested page of a new selection loads', async () => {
+  const { store, load, findProducts } = createStore();
+  await load({ filters: 'color.12' }, 1);
+  const shown = () => {
+    const { products, searchProductsStats } = store.state['category-next'];
+    return { products: [...products], searchProductsStats };
   };
-  expect(await loadSecondPage('color.12')).toEqual(['b']);
-  expect(await loadSecondPage('color.15')).toEqual([]);
+  const before = shown();
+
+  findProducts
+    .mockImplementationOnce(async (_context, payload) => search(payload))
+    .mockRejectedValueOnce(new Error('search failed'));
+  await expect(load({ filters: 'size.34' }, 1, 2)).rejects.toThrow('search failed');
+  expect(shown()).toEqual(before);
+
+  expect(await load({ filters: 'size.34' }, 1, 2)).toEqual(['b']);
+  expect(shown().searchProductsStats).toEqual({ perPage: 1, start: 1, total: 3 });
 });
 
 it('discards a scroll response after a new search replaced the products', async () => {
