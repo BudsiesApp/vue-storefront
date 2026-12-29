@@ -15,6 +15,7 @@ import { useCustomizationState } from './composables/use-customization-state';
 import { useCustomizationStatePreservation } from './composables/use-customization-state-preservation';
 import { useEmailCustomization } from './composables/use-email-customization';
 import { useEstimatedShipment } from './composables/use-estimated-shipment';
+import { useExistingCartItemCleanup } from './composables/use-existing-cart-item-cleanup';
 import { useExistingCartItemOptionValues } from './composables/use-existing-cart-item-option-values';
 import { useFilesUpload } from './composables/use-files-upload';
 import { useListWidget } from './composables/use-list-widget';
@@ -118,6 +119,7 @@ export {
   useCustomizationStatePreservation,
   useEmailCustomization,
   useEstimatedShipment,
+  useExistingCartItemCleanup,
   useExistingCartItemOptionValues,
   useFilesUpload,
   useListWidget,

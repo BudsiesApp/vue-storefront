@@ -43,7 +43,7 @@ export function useCustomizationsPrice (
     const _customizationOptionValuesLowestPrice = customizationOptionValuesLowestPrice.value;
 
     customizations.value.forEach((customization) => {
-      if (!customization.optionData) {
+      if (!customization.isEnabled || !customization.optionData) {
         return;
       }
 

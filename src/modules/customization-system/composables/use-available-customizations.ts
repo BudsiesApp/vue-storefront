@@ -9,7 +9,6 @@ import { CustomizationType } from '../types/customization-type';
 import { WidgetType } from '../types/widget-type';
 
 const ignoreAvailableOptionsCheckFor = [
-  WidgetType.CHECKBOX,
   WidgetType.SEARCH_FIELD,
   WidgetType.EMAIL_INPUT,
   WidgetType.IMAGE_UPLOAD,
@@ -22,7 +21,8 @@ export function useAvailableCustomizations (
   selectedOptionValuesIds: ComputedRef<string[]>,
   customizationOptionValue: Ref<Record<string, CustomizationOptionValue>>,
   updateCustomizationOptionValue: (payload: { customizationId: string, value: CustomizationOptionValue }) => void,
-  extraSelectedOptionValueIds?: ComputedRef<string[]>
+  extraSelectedOptionValueIds?: ComputedRef<string[]>,
+  shouldRemoveAutomatically = true
 ) {
   const customizationAvailableOptionValues = computed<Record<string, OptionValue[]>>(
     () => {
@@ -180,12 +180,23 @@ export function useAvailableCustomizations (
     return removedOptionValues;
   }
 
-  watch(
-    [
-      availableOptionValuesIds, availableCustomizationsIds
-    ],
-    removeUnavailableOptionValues
-  );
+  // A removal can make selections that depend on the removed one unavailable
+  function removeAllUnavailableOptionValues (): void {
+    let removedOptionValues: Record<string, CustomizationOptionValue>;
+
+    do {
+      removedOptionValues = removeUnavailableOptionValues();
+    } while (Object.keys(removedOptionValues).length > 0);
+  }
+
+  if (shouldRemoveAutomatically) {
+    watch(
+      [
+        availableOptionValuesIds, availableCustomizationsIds
+      ],
+      removeUnavailableOptionValues
+    );
+  }
 
   return {
     availableCustomization,
@@ -193,6 +204,7 @@ export function useAvailableCustomizations (
     availableOptionCustomizations,
     availableOptionValues,
     customizationAvailableOptionValues,
+    removeAllUnavailableOptionValues,
     removeUnavailableOptionValues
   }
 }
