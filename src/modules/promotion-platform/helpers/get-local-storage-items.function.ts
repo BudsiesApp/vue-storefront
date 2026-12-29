@@ -2,6 +2,7 @@ import rootStore from '@vue-storefront/core/store'
 
 import { parseLocalStorageValue } from 'src/modules/shared';
 import { checkMultiStoreLocalStorageKey } from 'src/modules/shared/helpers/check-multi-store-local-storage-key.function';
+import { getMultiStoreLocalStorageKey } from 'src/modules/shared/helpers/get-multi-store-local-storage-key.function';
 
 import { CAMPAIGN_CONTENT, CAMPAIGN_TOKEN, LAST_BANNER_VERSION, PRODUCTION_SPOT_COUNTDOWN_EXPIRATION_DATE } from '../types/local-storage-key';
 import { applyAfterAppMount } from './wait-for-app-mount';
@@ -33,12 +34,35 @@ function commitStoredValue (mutationName: string, key: string) {
   );
 }
 
+function synchronizeStoredValue (mutationName: string, key: string) {
+  if (mutationName === campaignContentMutationName) {
+    applyAfterAppMount(() => commitStoredValue(mutationName, key));
+    return;
+  }
+
+  commitStoredValue(mutationName, key);
+}
+
+function synchronizeAllStoredValues () {
+  const itemByMutationName = {
+    [expirationDateMutationName]: PRODUCTION_SPOT_COUNTDOWN_EXPIRATION_DATE,
+    [campaignContentMutationName]: CAMPAIGN_CONTENT,
+    [campaignTokenMutationName]: CAMPAIGN_TOKEN,
+    [lastBannerVersionMutationName]: LAST_BANNER_VERSION
+  };
+
+  for (const [mutationName, item] of Object.entries(itemByMutationName)) {
+    synchronizeStoredValue(
+      mutationName,
+      getMultiStoreLocalStorageKey(`${SN_PROMOTION_PLATFORM}/${item}`)
+    );
+  }
+}
+
 export function getItemsFromStorage ({ key }: StorageEvent) {
   if (!key) {
-    clearItem(expirationDateMutationName);
-    applyAfterAppMount(() => clearItem(campaignContentMutationName));
-    clearItem(campaignTokenMutationName);
-    clearItem(lastBannerVersionMutationName);
+    // The event can arrive after this tab has saved newer values.
+    synchronizeAllStoredValues();
     return;
   }
 
@@ -81,10 +105,5 @@ export function getItemsFromStorage ({ key }: StorageEvent) {
     return;
   }
 
-  if (mutationName === campaignContentMutationName) {
-    applyAfterAppMount(() => commitStoredValue(campaignContentMutationName, key));
-    return;
-  }
-
-  commitStoredValue(mutationName, key);
+  synchronizeStoredValue(mutationName, key);
 }

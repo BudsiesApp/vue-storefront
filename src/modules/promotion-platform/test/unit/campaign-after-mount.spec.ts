@@ -248,6 +248,30 @@ describe('promotion campaign application after app mount', () => {
     expect(storedTitle()).toBeUndefined();
   });
 
+  it.each(['before', 'after'])('keeps a newer campaign when a delayed clear arrives %s mount', async (arrival) => {
+    if (arrival === 'after') {
+      mountApp();
+    }
+    store.commit('promotionPlatform/promotionPlatform/SET_LAST_BANNER_VERSION_CLOSED_BY_USER', 'v1');
+    localStorage.clear();
+    mockService.updateActiveCampaign.mockResolvedValue({ campaignContent: campaign('newer', discounts), campaignToken: 'newer-token' });
+    await store.dispatch('promotionPlatform/updateActiveCampaign', {});
+
+    window.dispatchEvent(new StorageEvent('storage', { key: null }));
+
+    if (arrival === 'before') {
+      expect(content()).toBeUndefined();
+      mountApp();
+    }
+
+    expect(content().image_banner.title).toBe('newer');
+    expect(storedTitle()).toBe('newer');
+    expect(lastDiscounts()).toEqual([discounts, discounts]);
+    expect(store.getters['promotionPlatform/campaignToken']).toBe('newer-token');
+    expect(JSON.parse(localStorage['shop/promotionPlatform/campaign-token'])).toBe('newer-token');
+    expect(store.state.promotionPlatform.lastClosedBannerVersionByUser).toBeUndefined();
+  });
+
   it('clears a mounted tab completely and keeps persisting later changes', async () => {
     mountApp();
     store.commit(CONTENT_MUTATION, campaign('old', discounts));
