@@ -9,7 +9,8 @@ import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus'
 interface ConnectOptions {
   guestCart?: boolean,
   forceClientState?: boolean,
-  isCartSyncRecovery?: boolean
+  isCartSyncRecovery?: boolean,
+  waitForTotalsUpdate?: boolean
 }
 
 const connectActions = {
@@ -81,7 +82,7 @@ const connectActions = {
   },
   async performConnect (
     { getters, rootGetters, dispatch, commit },
-    { guestCart = false, forceClientState = false, isCartSyncRecovery = false }: ConnectOptions = {}
+    { guestCart = false, forceClientState = false, isCartSyncRecovery = false, waitForTotalsUpdate = true }: ConnectOptions = {}
   ) {
     if (!getters.isCartSyncEnabled) return
     const userToken = rootGetters['user/getToken'];
@@ -94,7 +95,11 @@ const connectActions = {
 
       EventBus.$emit('cart-connected', { cartId: result, userToken });
       const syncAction = isCartSyncRecovery ? 'performSync' : 'sync'
-      return dispatch(syncAction, { forceClientState, dryRun: !config.cart.serverMergeByDefault });
+      return dispatch(syncAction, {
+        forceClientState,
+        dryRun: !config.cart.serverMergeByDefault,
+        waitForTotalsUpdate
+      });
     }
 
     if (resultCode === 401 && getters.bypassCounter < config.queues.maxCartBypassAttempts) {
@@ -114,14 +119,14 @@ const connectActions = {
    */
   async create (
     { dispatch, getters },
-    { ignoreClientItemsCount } = { ignoreClientItemsCount: false }
+    { ignoreClientItemsCount = false, waitForTotalsUpdate = true }: { ignoreClientItemsCount?: boolean, waitForTotalsUpdate?: boolean } = {}
   ) {
     const storedItems = getters['getCartItems'] || []
     const cartToken = getters['getCartToken']
 
     if ((storedItems.length || ignoreClientItemsCount) && !cartToken) {
       Logger.info('Creating server cart token', 'cart')()
-      return dispatch('connect', { guestCart: false })
+      return dispatch('connect', { guestCart: false, waitForTotalsUpdate })
     }
 
     EventBus.$emit('cart-created', cartToken)
