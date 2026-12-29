@@ -22,4 +22,4 @@ None.
 
 ## Impact
 
-The change affects the Vuex cart actions in `core/modules/cart/store/actions/` and their tests. The companion #37475 change in `vsf-capybara` keeps the detailed cart's totals loader visible and its quantity selectors disabled while the first totals are pending. Both use the existing cart API and require no payment-module changes.
+The change affects the Vuex cart actions in `core/modules/cart/store/actions/` and their tests. The companion #37475 change in `vsf-capybara` keeps the detailed cart's totals loader visible while the first totals are pending. Quantity changes made in that interval rely on #30060. Both use the existing cart API and require no payment-module changes.

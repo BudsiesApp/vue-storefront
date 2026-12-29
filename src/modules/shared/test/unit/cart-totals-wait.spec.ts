@@ -138,6 +138,11 @@ describe('cart synchronization waits for totals', () => {
       expect(store.getters['cart/getCartItems']).toMatchObject([{ sku: 'PLUSH', qty: 2, server_item_id: 7 }]);
       expect(store.getters['cart/getPaymentTotals']).toMatchObject({ base_grand_total: 70 });
       expect(store.getters['cart/isTotalsSettling']).toBe(false);
+
+      await store.dispatch('cart/waitForIdle');
+      await flushPromises();
+      expect(CartService.updateItem).toHaveBeenCalledTimes(1);
+      expect(CartService.updateItem).toHaveBeenCalledWith('quote', expect.objectContaining({ sku: 'PLUSH', qty: 2 }));
     });
 
     it('rejects with the server error and leaves no item when the server rejects the item', async () => {
@@ -182,7 +187,7 @@ describe('cart synchronization waits for totals', () => {
   });
 
   describe('operations that must wait for totals', () => {
-    async function expectPendingUntilTotals (store: Vuex.Store<any>, operation: Promise<unknown>) {
+    async function expectPendingUntilTotals (store: Vuex.Store<any>, operation: Promise<unknown>, response = totals()) {
       let isFinished = false;
       const finished = operation.then(() => { isFinished = true; });
 
@@ -190,10 +195,10 @@ describe('cart synchronization waits for totals', () => {
       await flushPromises();
       expect(isFinished).toBe(false);
 
-      totalsRequests[0].resolve({ resultCode: 200, result: totals() });
+      totalsRequests[0].resolve({ resultCode: 200, result: response });
       await finished;
 
-      expect(store.getters['cart/getPaymentTotals']).toMatchObject({ base_grand_total: 70 });
+      expect(store.getters['cart/getPaymentTotals']).toMatchObject({ base_grand_total: response.base_grand_total });
     }
 
     beforeEach(() => {
@@ -214,12 +219,26 @@ describe('cart synchronization waits for totals', () => {
     });
 
     it('waits for the totals of the merged cart', async () => {
-      jest.mocked(CartService.mergeGuestAndCustomer).mockResolvedValue({ resultCode: 200, result: 'quote' } as any);
-      jest.mocked(CartService.getItems).mockResolvedValue({ resultCode: 200, result: [serverItem] } as any);
-      const store = createStore({ cartItems: [{ sku: 'PLUSH', qty: 2, server_item_id: 7 }], cartServerToken: 'guest-quote' }, 'user-token');
+      const mergedItems = [
+        { ...serverItem, item_id: 21, quote_id: 'customer-quote', sku: 'PILLOW', qty: 1 },
+        { ...serverItem, item_id: 22, quote_id: 'customer-quote' }
+      ];
+      const mergedTotals = {
+        ...totals(), base_grand_total: 95, base_subtotal: 95, items: [{ item_id: 21, qty: 1 }, { item_id: 22, qty: 2 }]
+      };
+      jest.mocked(CartService.mergeGuestAndCustomer).mockResolvedValue({ resultCode: 200, result: 'customer-quote' } as any);
+      jest.mocked(CartService.getItems).mockResolvedValue({ resultCode: 200, result: mergedItems } as any);
+      const store = createStore({ cartItems: [{ ...product, server_item_id: 7 }], cartServerToken: 'guest-quote' }, 'user-token');
 
-      await expectPendingUntilTotals(store, store.dispatch('cart/mergeGuestAndCustomer'));
-      expect(store.getters['cart/getCartItems']).toMatchObject([{ sku: 'PLUSH', qty: 2 }]);
+      await expectPendingUntilTotals(store, store.dispatch('cart/mergeGuestAndCustomer'), mergedTotals);
+
+      expect(store.getters['cart/getCartToken']).toBe('customer-quote');
+      expect(store.getters['cart/getCartItems']).toHaveLength(2);
+      expect(store.getters['cart/getCartItems']).toMatchObject([
+        { sku: 'PILLOW', qty: 1, server_item_id: 21, totals: { item_id: 21, qty: 1 } },
+        { sku: 'PLUSH', qty: 2, server_item_id: 22, totals: { item_id: 22, qty: 2 } }
+      ]);
+      expect(CartService.updateItem).not.toHaveBeenCalled();
     });
   });
 });
