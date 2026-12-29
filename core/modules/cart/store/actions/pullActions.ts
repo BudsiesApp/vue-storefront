@@ -202,8 +202,11 @@ const pullActions = {
     })
     EventBus.$emit('cart-after-itemchanged', { item: cartItem })
   },
-  async pullEstimatedShipments ({ dispatch, commit }): Promise<any> {
+  async pullEstimatedShipments ({ dispatch, commit, getters }): Promise<any> {
+    const requestedCartToken = getters.getCartToken
     const { result, resultCode } = await CartService.getItems();
+
+    if (getters.getCartToken !== requestedCartToken) return
 
     if (resultCode === 404) {
       return dispatch('clear');

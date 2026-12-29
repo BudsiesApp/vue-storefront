@@ -30,6 +30,8 @@ const methodsActions = {
   async syncPaymentMethods ({ commit, getters, rootGetters, dispatch }, { forceServerSync = false }) {
     if (getters.canUpdateMethods && (getters.isTotalsSyncRequired || forceServerSync)) {
       commit(types.SET_IS_PAYMENT_METHODS_SYNCING, true);
+      const requestedCartToken = getters.getCartToken
+      const isCartReplaced = () => getters.getCartToken !== requestedCartToken
 
       try {
         Logger.debug('Refreshing payment methods', 'cart')()
@@ -65,6 +67,12 @@ const methodsActions = {
             if (hasShippingInformation) {
               const task = await dispatch('getTotals', { addressInformation, hasShippingInformation });
 
+              if (isCartReplaced()) {
+                Logger.info('Ignoring the payment methods response of a replaced cart.', 'cart')()
+
+                return
+              }
+
               if (isCartNotFoundError(task)) {
                 return dispatch('clear');
               }
@@ -75,6 +83,12 @@ const methodsActions = {
 
         if (!backendPaymentMethods || backendPaymentMethods.length === 0) {
           const task = await CartService.getPaymentMethods();
+
+          if (isCartReplaced()) {
+            Logger.info('Ignoring the payment methods response of a replaced cart.', 'cart')()
+
+            return
+          }
 
           if (isCartNotFoundError(task)) {
             return dispatch('clear');
@@ -107,6 +121,8 @@ const methodsActions = {
       commit(types.START_SHIPPING_METHODS_LOOKUP);
       const lookupId = state.shippingMethodsLookupId;
       const isLatestLookup = () => lookupId === state.shippingMethodsLookupId;
+      const requestedCartToken = getters.getCartToken
+      const isCartReplaced = () => getters.getCartToken !== requestedCartToken
 
       commit(types.SET_IS_SHIPPING_METHODS_SYNCING, true);
       commit(types.SET_IS_SHIPPING_METHODS_SYNCING_ERROR, false);
@@ -124,6 +140,14 @@ const methodsActions = {
         const task = await CartService.getShippingMethods(address);
 
         if (!isLatestLookup()) {
+          return;
+        }
+
+        if (isCartReplaced()) {
+          Logger.info('Ignoring the shipping methods response of a replaced cart.', 'cart')()
+          // No lookup has confirmed the methods for the current cart, so checkout must not advance
+          commit(types.SET_IS_SHIPPING_METHODS_SYNCING_ERROR, true);
+
           return;
         }
 
@@ -169,6 +193,11 @@ const methodsActions = {
         }
 
         commit(types.SET_IS_SHIPPING_METHODS_SYNCING_ERROR, true);
+
+        if (isCartReplaced()) {
+          return;
+        }
+
         await dispatch('updateShippingMethods', { shippingMethods: [] })
         commit('checkout/checkout/UPDATE_PROP_VALUE', ['shippingCarrier', ''], { root: true });
         commit('checkout/checkout/UPDATE_PROP_VALUE', ['shippingMethod', ''], { root: true });

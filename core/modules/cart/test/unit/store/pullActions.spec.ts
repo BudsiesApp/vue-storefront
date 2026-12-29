@@ -137,4 +137,21 @@ describe('Cart pullActions', () => {
       }
     })
   })
+
+  it.each([
+    ['keeps the current cart when a replaced cart is not found', 'current-cart', 0],
+    ['clears the current cart when it is not found', 'requested-cart', 1]
+  ])('%s while estimated shipments load', async (_, cartToken, clearCount) => {
+    let respond: (task: unknown) => void = () => undefined;
+    (CartService.getItems as jest.Mock).mockReturnValueOnce(new Promise((resolve) => { respond = resolve; }));
+    const getters = { getCartToken: 'requested-cart' };
+    const contextMock = createContextMock({ getters });
+
+    const pull = (cartActions as any).pullEstimatedShipments(contextMock);
+    contextMock.getters.getCartToken = cartToken;
+    respond({ resultCode: 404, result: 'No such entity with cartId = requested-cart' });
+    await pull;
+
+    expect((contextMock.dispatch as jest.Mock).mock.calls.filter(([action]) => action === 'clear')).toHaveLength(clearCount);
+  });
 });
