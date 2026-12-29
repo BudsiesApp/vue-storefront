@@ -12,7 +12,13 @@
         <div class="_container">
           <div class="_left-column">
             <label v-if="title" class="_title">
-              {{ title }}
+              <router-link
+                v-if="titleUrl && titleUrl.startsWith('/')"
+                class="_title-link"
+                :to="titleUrl"
+              >{{ title }}</router-link>
+              <a v-else-if="titleUrl" class="_title-link" :href="titleUrl">{{ title }}</a>
+              <template v-else>{{ title }}</template>
             </label>
 
             <div v-if="isTimerEnabled" class="_timer-container">
@@ -225,6 +231,9 @@ export default Vue.extend({
     title (): string {
       return this.bannerContent?.title || ''
     },
+    titleUrl (): string | undefined {
+      return this.bannerContent?.title_url;
+    },
     countdownDate (): Date | undefined {
       if (!this.isTimerEnabled || !this.bannerContent?.date) {
         return;
@@ -378,6 +387,11 @@ $mobile-s: 640px;
         margin-top: 0.5em;
         text-align: center;
         font-weight: bold;
+      }
+
+      ._title-link {
+        color: inherit;
+        text-decoration: underline;
       }
 
       ._timer-container {

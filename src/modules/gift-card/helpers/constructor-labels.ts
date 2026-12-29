@@ -1,4 +1,5 @@
 import { ConstructorProduct, countryPhrases } from './constructor-shipping';
+import { petsiesProductById } from './petsies-constructor-products';
 
 const countries: { code: string, name: string }[] = require('@vue-storefront/i18n/resource/countries.json');
 
@@ -29,11 +30,15 @@ export function constructorProductBySku (sku: string): ConstructorProduct | unde
 }
 
 /** Translation key and values for a covered quantity, such as "1 Selfie" or "2 Budsies". */
-export function constructorQuantityPhrase (product: ConstructorProduct, quantity: number): { key: string, values: Record<string, string | number> } {
+export function constructorQuantityPhrase (product: string, quantity: number): { key: string, values: Record<string, string | number> } {
+  const petsies = petsiesProductById(product);
+  if (petsies) {
+    return { key: quantity > 1 ? petsies.quantityPhrases.many : petsies.quantityPhrases.one, values: { quantity } };
+  }
   if (product === 'commission') {
     return { key: quantity > 1 ? '{quantity} Specialty Commissions' : '{quantity} Specialty Commission', values: { quantity } };
   }
-  const names = constructorPlushNames[product];
+  const names = constructorPlushNames[product as Exclude<ConstructorProduct, 'commission'>];
   return { key: '{quantity} {plush}', values: { quantity, plush: quantity > 1 ? names.many : names.one } };
 }
 

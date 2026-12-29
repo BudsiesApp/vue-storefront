@@ -39,3 +39,7 @@ export function adaptShippingAndTaxRates (data: ExternalShippingAndTaxRates): Sh
   }
   return { goodsTaxRate: data.goods_tax_rate, shippingTaxRate: data.shipping_tax_rate, regionTaxRates, prices };
 }
+
+export function shippingRatesKey (sku: string, countryId: string, upgradeSku?: string): string {
+  return `${sku}:${countryId}${upgradeSku ? ':' + upgradeSku : ''}`;
+}
