@@ -306,6 +306,23 @@ describe('cart changes', () => {
     expect(ids()).toEqual([9]);
   });
 
+  it('reports a removal when another device added the same options again and the server gave them another SKU', async () => {
+    const options = {
+      product_option: { extension_attributes: { custom_options: [{ option_id: '1', option_value: '2' }] } }
+    };
+    api.getItems
+      .mockResolvedValueOnce(ok([serverItem('collar', 7, 1, options)]))
+      .mockResolvedValueOnce(ok([serverItem('collar-red', 8, 1, options)]));
+    api.deleteItem.mockResolvedValue(missing);
+    const { store, state, ids } = createCartStore();
+    await store.dispatch('cart/pullServerCart');
+
+    await expect(store.dispatch('cart/removeItem', { product: state.cartItems[0] }))
+      .rejects.toThrow('Your cart has changed. Please check it and try again.');
+
+    expect(ids()).toEqual([8]);
+  });
+
   it('adds a product next to the lines that never reached the server, and replaces only its own', async () => {
     const { store, state } = createCartStore({ items: [{ sku: 'mug', qty: 1 }, { sku: 'cup', qty: 1 }] });
     const rows = () => state.cartItems.map(({ sku, qty, server_item_id: id }) => [sku, qty, id]);

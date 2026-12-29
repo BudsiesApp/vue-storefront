@@ -55,7 +55,7 @@ The storefront SHALL show Magento's rejection text for an existing cart and pull
 
 #### Scenario: Another device removed or replaced the changed line
 - **WHEN** a change gets a 404 and the pull shows that the cart no longer has the line's item ID
-- **THEN** an add starts over once with the pulled cart, and a removal succeeds if no equal product with the same SKU is left
+- **THEN** an add starts over once with the pulled cart, and a removal succeeds if no equal product is left; products for the same plushie are equal only with the same SKU
 - **AND** any other change shows “Your cart has changed. Please check it and try again.” instead of Magento's text
 
 #### Scenario: Magento reports a missing cart
@@ -69,7 +69,7 @@ The storefront SHALL show Magento's rejection text for an existing cart and pull
 #### Scenario: Lost response
 - **WHEN** a sent change has no usable response
 - **THEN** the storefront pulls once and treats an add as successful if the matching line has exactly the previous quantity plus the added units
-- **AND** it treats a quantity change as successful if the line has the sent quantity, and a removal if no equal product with the same SKU is left
+- **AND** it treats a quantity change as successful if the line has the sent quantity, and a removal under the same condition as after a 404
 - **AND** otherwise, and for every edit, it shows “Something went wrong. Please try again.” No attempt is retained for the next click.
 
 ### Requirement: Product details do not determine the result of a Magento operation
