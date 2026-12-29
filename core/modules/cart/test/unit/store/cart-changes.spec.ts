@@ -154,6 +154,17 @@ describe('cart changes', () => {
     expect(store.getters['cart/isCartLocked']).toBe(false);
   });
 
+  it('removes a line that never reached the server without a request and keeps the others', async () => {
+    const unsaved = (sku: string) => ({ sku, qty: 1, checksum: `${sku}-options` });
+    const items = [unsaved('mug'), unsaved('cup'), line('pen', 7)];
+    const { store, state } = createCartStore({ items });
+
+    await store.dispatch('cart/removeItem', { product: items[0] });
+
+    expect(api.deleteItem).not.toHaveBeenCalled();
+    expect(state.cartItems.map(({ sku }) => sku)).toEqual(['cup', 'pen']);
+  });
+
   it('keeps the cart and shows the text of the server when it rejects the change', async () => {
     api.updateItem.mockResolvedValue({ resultCode: 500, result: 'Not enough items' });
     const { store, ids } = createCartStore({ items: [line('mug', 7)] });

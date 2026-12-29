@@ -18,6 +18,10 @@ The storefront SHALL send one item request per add, edit, quantity change or rem
 - **WHEN** Magento accepts an edit
 - **THEN** the saved line replaces the original even if its ID changed; deletion uses the current ID
 
+#### Scenario: Remove a product that never reached Magento
+- **WHEN** a shopper removes a stored line without a Magento item ID
+- **THEN** only that line is removed, without a deletion request
+
 #### Scenario: Remove or restore an option
 - **WHEN** a shopper removes or restores an upgrade
 - **THEN** one update sends the affected line's current quantity and new selections

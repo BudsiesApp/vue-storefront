@@ -6,6 +6,7 @@ import { ProductDiscountedPrice } from '@vue-storefront/core/modules/catalog'
 
 import productsEquals from './../helpers/productsEquals'
 import CartItem from '../types/CartItem'
+import getCartItemKey from '../helpers/get-cart-item-key.function'
 import { updateCartItemEstimatedShipment } from '../helpers/update-cart-item-estimated-shipment.function'
 import * as types from './mutation-types'
 import CartState from '../types/CartState'
@@ -48,7 +49,11 @@ const mutations: MutationTree<CartState> = {
   },
   [types.CART_DEL_ITEM] (state, { product }) {
     EventBus.$emit('cart-before-delete', { items: state.cartItems })
-    state.cartItems = state.cartItems.filter((item) => item.server_item_id !== product.server_item_id)
+    state.cartItems = state.cartItems.filter((item) =>
+      item.server_item_id !== product.server_item_id ||
+      // Lines without an ID differ only in their product and options
+      (!product.server_item_id && getCartItemKey(item) !== getCartItemKey(product))
+    )
     EventBus.$emit('cart-after-delete', { items: state.cartItems })
   },
   [types.SET_TOTALS_SYNC_REQUIRED] (state) {
