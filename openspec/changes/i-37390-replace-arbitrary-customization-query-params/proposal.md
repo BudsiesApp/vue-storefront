@@ -2,21 +2,22 @@
 
 ## Why
 
-Customization option SKUs become query parameter names today, so the storefront cannot know in advance which parameters affect server-rendered output. A fixed format lets requests with tracking or unknown parameters share one page-cache entry while keeping existing design links usable.
+Product options and category filters currently become query parameter names, so the page cache cannot distinguish them from arbitrary visitor parameters without knowing the catalog. A fixed list lets visitors share server-rendered pages across tracking links while preserving the designs, products and order that each link requests.
 
 ## What Changes
 
-- Use `page` and repeated `customization=<option_sku>.<value_sku>` as the only query parameters that vary shared SSR output. Keep excluded query pairs available to the current browser and on storefront redirects.
-- Bypass the page cache for Storyblok editor preview requests and retain their preview parameters during rendering.
-- Convert known old customization parameters on full page loads with a 301 redirect, and continue reading them on in-app navigation. Match value SKUs case-insensitively.
-- Emit the new format from customization forms, category product links and branded phrase-pillow aliases. Preserve queries through trailing-slash redirects and Magento URL rewrites.
-- Exclude the new parameter from the same default traffic attribution capture that excludes `product_design`.
+- Vary shared server-side rendering (SSR) and its page cache by only four query names: `page`, `customization`, `sort` and `filters`. Keep other parameters available to the browser and forward each visitor's own values on redirects. Keep Storyblok draft previews outside shared caching.
+- Put all design selections into one `customization` parameter, e.g. `?customization=front_design.paw,back_design.heart`. Use the same format in forms, product links, Storyblok cards and grids, Petsies phrase-pillow aliases and Magento rewrite destinations. Preserve the form when a rewrite leads back to the open product and ignore self-rewrites.
+- Put category selections into one `filters` parameter, e.g. `?filters=color.12,size.34&sort=final_price:desc&page=2`. Apply the same filters and order to initial and later results. Update the existing controls while keeping them disabled for customers.
+- Emit literal commas and accept encoded commas. Redirect known legacy links with HTTP 301 on full loads and continue reading them in the app. Convert old filter names only on category routes so wizard links retain `size`.
+- Exclude `customization` from default traffic attribution capture alongside `product_design`.
 
 ## Capabilities
 
 ### New Capabilities
 
 - `customization-url-query`: Encodes customization selections, pre-selects them from new and old links, and preserves them through storefront link generation and URL rewrites.
+- `category-url-query`: Carries category filters, sort order and pagination across shared links, navigation and subsequent product loads.
 
 ### Modified Capabilities
 
@@ -25,4 +26,4 @@ Customization option SKUs become query parameter names today, so the storefront 
 
 ## Impact
 
-This change edits the storefront app and the Petsies theme in `src/themes/petsies-capybara` (`vsf-capybara`). Budsies receives the theme changes through the regular `petsies-theme` → `budsies-theme` merge. Existing Magento and Storyblok links can continue using their current URLs. Update VSF before the separate Magento product feed change.
+The storefront app and the Petsies theme in `src/themes/petsies-capybara` (`vsf-capybara`) ship together. Published links using the six known design names or four category filter names remain supported indefinitely. No content or rewrite inventory, data migration, API change or new dependency is required. Magento feed generation and rollout to Budsies and Waggables are separate work.

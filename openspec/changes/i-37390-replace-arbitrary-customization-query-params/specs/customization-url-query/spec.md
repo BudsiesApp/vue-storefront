@@ -6,18 +6,24 @@ Carry selected product designs in a stable storefront URL format so shared links
 
 ## ADDED Requirements
 
-### Requirement: Customization selections use repeated pairs
+### Requirement: Customization selections use one comma-separated list
 
-The storefront SHALL represent each selected value for a URL-enabled option as `customization=<option_sku>.<value_sku>`. A multi-select option SHALL use a separate pair for each selected value. The first dot SHALL separate the option SKU from the value SKU. The form SHALL pre-select matching available values during SSR and in-app navigation, matching the option SKU exactly and the value SKU without regard to letter case. Malformed pairs and unavailable selections SHALL be ignored.
+The storefront SHALL use one `customization` parameter containing comma-separated `option_sku.value_sku` pairs, repeating the option SKU for multiple values. The first dot separates the SKUs. Option SKUs must contain neither dots nor commas; value SKUs must contain no commas. Generated URLs and redirects SHALL use literal commas and accept `%2C` on input.
 
-For each option, repeated matches for the same value SHALL count once, including case variants. The form SHALL keep the first distinct matching values in URL order up to the option's selection limit. A single-select option SHALL receive only the first match as a single selection.
+#### Scenario: An encoded comma separates selections
+- **WHEN** a shopper opens `?customization=style.first%2Cstyle.second.v2`
+- **THEN** the storefront reads the same values `first` and `second.v2` for `style` as in `?customization=style.first,style.second.v2`
+
+### Requirement: Available selections apply in URL order
+
+During SSR and in-app navigation the form SHALL pre-select available values of URL-enabled options, matching option SKUs exactly and value SKUs case-insensitively. It SHALL ignore malformed pairs, unavailable values and duplicate matches, retaining the first distinct matches in URL order up to each option's limit. A single-select option SHALL receive only the first match as a single selection.
 
 #### Scenario: Open a shared link to a configured product
-- **WHEN** a product page is opened with `?customization=front_design.paw&customization=back_design.heart`, both values are available, and one supplied value SKU differs from its stored SKU in letter case only
+- **WHEN** a product page is opened with `?customization=front_design.paw,back_design.heart`, both values are available, and one supplied value SKU differs from its stored SKU in letter case only
 - **THEN** the matching front and back designs are already selected in the server-rendered page
 
 #### Scenario: Open a link with multiple selections for one option
-- **WHEN** an in-app navigation supplies `?customization=bad-pair&customization=style.first&customization=style.FIRST&customization=style.second&customization=style.third` for a multi-select option with a limit of two and all three values available
+- **WHEN** an in-app navigation supplies `?customization=bad-pair,style.missing,style.first,style.FIRST,style.second,style.third` for a multi-select option with a limit of two and only `first`, `second` and `third` available
 - **THEN** the malformed and duplicate pairs have no effect, and the form selects `first` and `second` for `style`
 
 #### Scenario: Repeated front-design values leave the single-select preview intact
@@ -26,15 +32,19 @@ For each option, repeated matches for the same value SHALL count once, including
 
 ### Requirement: Form updates write only current customization selections
 
-When writing selections to the URL, the form SHALL rebuild `customization` from currently selected values for URL-enabled options on that product, in customization order and using the catalog's SKUs. It SHALL remove stale pairs, including those for options the page does not have, and remove all recognized old customization parameters while preserving unrelated query parameters.
+When a selection changes, the form SHALL rebuild `customization` from current URL-enabled selections in customization order using catalog SKUs. It SHALL omit the parameter when empty, remove stale pairs and recognized old keys, emit no option-specific keys and preserve unrelated query parameters and the fragment.
 
 #### Scenario: Change a selection on a mixed URL
 - **WHEN** the current URL contains a stale customization pair for an absent option, a recognized old customization parameter and an unrelated campaign parameter, and the customer changes a selection
-- **THEN** the updated URL contains only the product's current customization pairs, one per selected value, and retains the unrelated campaign parameter
+- **THEN** the updated URL contains only the product's current selections in one `customization` parameter and retains the campaign parameter
+
+#### Scenario: Clear the last selection
+- **WHEN** the last URL-enabled selection is cleared on a link carrying `utm_source=example#details`
+- **THEN** the form removes `customization` and keeps `utm_source=example` and `#details`
 
 ### Requirement: Known old customization links remain usable
 
-The recognized legacy query parameter names SHALL be `product_design`, `background_design`, `background_style`, `back_design`, `front_design`, and `keychain_style`. A full page request with any recognized name SHALL receive an HTTP 301 to the same storefront path in the new format, adding the trailing slash where needed, before using shared output caching. Repeated legacy values SHALL convert to repeated new pairs and unrelated request pairs SHALL be retained. In-app navigation SHALL still read recognized legacy values for options with no well-formed new pair. Both paths SHALL give a well-formed new pair precedence for its option and apply the same value-SKU matching rules.
+The storefront SHALL indefinitely support `product_design`, `background_design`, `background_style`, `back_design`, `front_design` and `keychain_style`. A full GET SHALL receive a 301 before cache lookup to the same path with a trailing slash, one `customization` list including repeated legacy values, and unrelated parameters retained. In-app navigation SHALL read the same selections. A well-formed new pair SHALL win for its option on both paths.
 
 #### Scenario: Full page load converts a legacy URL before cache lookup
 - **WHEN** the browser requests `/photo-pillows/create?front_design=PAW&utm_source=example` and `paw` is an available front design
@@ -44,19 +54,24 @@ The recognized legacy query parameter names SHALL be `product_design`, `backgrou
 #### Scenario: Mixed links give precedence to new pairs per option
 - **WHEN** a full page request or in-app navigation contains `customization=front_design.paw`, `front_design=star` and `back_design=heart`
 - **THEN** the page pre-selects `paw` in front and `heart` in back
-- **AND** the 301 for a full page load includes both selections as new pairs and removes the recognized legacy keys
+- **AND** the 301 for a full page load includes `customization=front_design.paw,back_design.heart` and removes the recognized legacy keys
 
 ### Requirement: Storefront-generated links use the fixed customization parameter
 
-Storefront category links for customizable blankets and phrase pillows SHALL use `customization` for the design selection. The `/p/phrasePetsies…/` alias and, once the Petsies theme changes are merged into the Budsies theme, the `/p/phraseBudsies…/` alias SHALL carry incoming selections for other options forward and write the SKU encoded in the alias path as the front-design pair, retaining the alias's current front-design precedence. These producers SHALL NOT emit old customization keys after their respective updates.
+Category product links and Storyblok product cards and grids without an explicit landing page URL SHALL open the product with the linked SKU selected via `customization`. The `/p/phrasePetsies…/` alias SHALL use the path SKU for the front design and carry other selections forward in the same list. These links SHALL NOT emit old customization keys.
+
+#### Scenario: Follow a product card or grid link
+- **WHEN** a product without a landing page URL appears on a category page or in a Storyblok card or grid
+- **THEN** categories 114 and 115 link to their respective blanket forms with `customization=product_design.<sku>` and category 80 to the phrase-pillow form with `customization=front_design.<sku>`
+- **AND** following the resolved link pre-selects that design
 
 #### Scenario: Follow a phrase-pillow alias with a back design
-- **WHEN** a shopper follows an updated branded alias with a back-design pair or a recognized old back-design parameter
-- **THEN** the target URL contains the alias SKU as the front-design pair and the incoming back design as a separate pair
+- **WHEN** a shopper follows `/p/phrasePetsiesFoundPaw/` with a conflicting front design and a back design in either format
+- **THEN** both full-page and in-app destinations contain one `customization` list with `front_design.phrasePetsiesFoundPaw` and the incoming back design
 
 ### Requirement: Magento rewrite targets preserve their query
 
-When following a Magento URL rewrite through a server redirect or in-app navigation, the storefront SHALL normalize the slash on the target pathname and merge the destination query with the query from the current visit. It SHALL merge customization selections by option SKU across the new and recognized legacy formats. If both queries select values for the same option, the destination's values SHALL win; selections for other options from the request SHALL be retained even if the destination already uses `customization`. For ordinary query parameters, the storefront SHALL merge by parameter name, retaining the destination's values and repetitions when names match. The customization form SHALL apply the merged selections using the same new and legacy rules as for direct links.
+For server redirects and in-app navigation, the storefront SHALL normalize the target pathname's slash and merge the Magento rewrite target with the current visit's query. It SHALL emit one `customization` list across both input formats, keeping all target values for each target option and adding the visitor's other options. For ordinary parameters, the target's values and repetitions SHALL win by name. The form SHALL apply the result as for a direct link.
 
 #### Scenario: Follow an existing Magento rewrite to a design
 - **WHEN** the request opens a rewrite such as `/pet-paw-custom-pillow/` with an unrelated query parameter and the indexed target is a customization page with a lowercase legacy value SKU
@@ -64,12 +79,24 @@ When following a Magento URL rewrite through a server redirect or in-app navigat
 
 #### Scenario: An independent request selection survives a destination using customization
 - **WHEN** a full page load or in-app navigation follows a rewrite whose destination contains `customization=front_design.paw`, and the request supplies `customization=back_design.heart` or legacy `back_design=heart`
-- **THEN** the destination page pre-selects `paw` in front and `heart` in back
+- **THEN** the destination URL contains `customization=front_design.paw,back_design.heart` and the page pre-selects both designs
 
 #### Scenario: Destination values win across formats
 - **WHEN** a rewrite destination specifies legacy `front_design=paw` and `page=2`, and the request supplies `customization=front_design.star` and `page=3`
-- **THEN** the destination page pre-selects `paw`, and the destination URL keeps `page=2`
+- **THEN** the destination page pre-selects `paw`, and the destination URL keeps `page=2` and `customization=front_design.paw` without `front_design` as a separate key
 
 #### Scenario: Two in-app visits to the same rewrite select different designs
 - **WHEN** a shopper visits the same rewrite twice in the app, first with `customization=back_design.heart` and then with `customization=back_design.star`, and the destination specifies no back design
 - **THEN** the first visit pre-selects `heart` and the second pre-selects `star`
+
+### Requirement: Rewrites that return to the same location leave the page usable
+
+The storefront SHALL ignore a Magento rewrite whose normalized target pathname equals its source pathname, even if the target adds a query. An in-app rewrite from another path to the exact open product URL SHALL leave the form visible with its selections intact.
+
+#### Scenario: The target adds a query to its own path
+- **WHEN** a full load or in-app visit reaches a Magento lookup for `/example/` and the target is `/example?customization=front_design.paw`
+- **THEN** the storefront continues normal route resolution as if there were no rewrite, without redirecting to its own path or applying the target query
+
+#### Scenario: Follow the same design link twice
+- **WHEN** a shopper follows a rewrite again in the app and it resolves to the exact product URL already displayed
+- **THEN** the form and its selected designs remain visible and editable

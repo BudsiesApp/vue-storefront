@@ -1,26 +1,41 @@
 # Tasks
 
-## 1. Customization format and compatibility
+## 1. Query lists and legacy links
 
-- [x] 1.1 Add the shared pair helper and separate legacy-name list. Test repeated values, first-dot splitting, malformed entries and new-pair precedence for mixed links.
-- [x] 1.2 Update the form query composable to read the new and legacy formats and write current selections only. Test case-insensitive matching, duplicate and excess values in URL order, stale-pair and legacy-key removal, and unrelated query preservation.
-- [x] 1.3 Add and test the pre-render legacy HTTP 301, covering conversion before cache lookup, a missing trailing slash, repeated values and unrelated query preservation.
+- [ ] 1.1 Share comma-list parsing and formatting across customization and category helpers. Test multiple values per name, first-dot splitting, malformed entries, encoded separators and round trips with `+` and `&` in values. Keep the naming conventions documented without a catalog validator.
+- [ ] 1.2 Adapt the six-name design reader and add the four-name category reader. Test new-pair precedence per name, repeated old values and old names alongside new pairs for other names in both request and route inputs.
+- [ ] 1.3 Extend the pre-cache GET conversion. Check the actual 301 Location for a missing slash, both lists, retained `sort`, `page` and repeated unrelated values. Verify filter conversion is confined to `/c/:slug/` and wizard `size` still pre-selects in the browser.
 
 ## 2. SSR output cache and redirects
 
-- [x] 2.1 Switch shared SSR URL and key generation to the `page`/`customization` allowlist. Update the cache tests for allowed-value differences, repeat order, non-allowlisted key reuse, clean SSR and raw query forwarding on fresh and cached redirects.
+- [ ] 2.1 Set `allowedQueryKeys` to `page`, `customization`, `sort` and `filters`, and correct the obsolete `ignoredQueryKeys` reference in `AGENTS.md`. Test that each allowed name varies the key and render URL, tracking and unknown names share an entry and clean state, and uncached rendering uses the same split.
 - [x] 2.2 Implement Storyblok preview bypass at the cache-request boundary. Test that a prefixed query reaches rendering, a preview redirect reattaches only that request's excluded credential pairs, and neither response reads or writes the cache, even with a warm public entry.
-- [x] 2.3 Preserve the raw query in the regular trailing-slash redirect. Verify a 301 keeps all repeated customization pairs and unrelated encoded pairs unchanged.
-- [x] 2.4 Share Magento rewrite destination construction between the SSR fallback and the browser route guard. Cache only the indexed target in browser route data and merge the current query in the guard on each visit. Test pathname normalization, merge precedence across both formats, and two visits to the same rewrite with different selections.
+- [ ] 2.3 Emit literal commas in both list values on ordinary slash, fresh and cached redirects. Check that encoded unrelated pairs remain intact, each visitor gets only their own stripped values, destination keys win and fragments remain last.
 
-## 3. Link producers and attribution
+## 3. Design forms, links and attribution
 
 - [x] 3.1 Update `formatProductLink` for category-generated blanket and phrase-pillow links. Extend the existing tests to verify the route and new-format design pair for each category.
-- [x] 3.2 Update the Petsies phrase-pillow alias in `vsf-capybara`. Verify the path SKU wins for the front design and an incoming back design is preserved in the target URL as a new pair.
-- [x] 3.3 Remove the unused `productDesign` prop from all 11 Petsies routes that pass it. Verify the former root attribute is absent and the form still pre-selects the design from the query.
-- [x] 3.4 Add `customization` to the shipped and fallback sensitive-query lists. Verify fresh attribution omits repeated customization values while retaining allowed campaign data.
+- [x] 3.2 Remove the unused `productDesign` prop from all 11 Petsies routes that pass it. Verify the former root attribute is absent and the form still pre-selects the design from the query.
+- [ ] 3.3 Update the form composable and its tests for a scalar list. Verify pre-selection on SSR and in-app navigation, case, availability, duplicate removal, limits and single-value previews. Check changing and clearing remove stale pairs and legacy keys, preserve unrelated parameters and the hash, and avoid redundant replacements.
+- [ ] 3.4 Pass the typed `LocalizedRoute.query` through `resolveProductCardLink`. Resolve final card and grid URLs for categories 114, 115 and 80 without landing URLs and verify explicit destinations still work.
+- [ ] 3.5 Update the Petsies phrase-pillow alias. Test that the path SKU overrides an incoming front design and one list retains a back design from either format.
+- [ ] 3.6 Update attribution fixtures to one comma-separated `customization` value. Verify shipped and fallback exclusions still omit the design while retaining campaign data and the browser URL.
 
-## 4. Storefront integration
+## 4. Magento rewrites and product navigation
 
-- [x] 4.1 In the development browser, inspect a customization page opened through a new-format URL and a legacy design link or query-bearing Magento rewrite. Verify the selected design, then change a selection and inspect the resulting URL; confirm no hydration or navigation error.
-- [x] 4.2 Run `yarn test:unit:maintained` and `yarn test:unit:core` to verify the module, theme and core regression coverage.
+- [ ] 4.1 Compare normalized pathnames in `loadUrlRewrite` and move the two `actions.spec.ts` cases into the suite with the endpoint mock. Verify the tests are independent of local config, same-path targets with or without a query yield no rewrite, other query suffixes survive, and failures still reject.
+- [ ] 4.2 Merge designs once in `buildUrlRewriteDestination` for SSR, the browser guard and category fallback. Test mixed formats, conflicting and independent options within one visitor list, target repetitions, ordinary query precedence, literal commas, fragments, configured redirect status and distinct visits to a cached route.
+- [ ] 4.3 Defer clearing the current product until actual departure. Exercise the theme guards through the router: following a rewrite twice with the exact same selections keeps the form visible, a changed selection updates it, and real departure cleans up. Keep required-load failure and supersession coverage passing.
+- [ ] 4.4 Inspect a local product form opened from a generated link and a legacy link or rewrite. Check the visible selections and preview, edit a selection, and inspect the final browser URL and navigation behavior.
+
+## 5. Category products and controls
+
+- [ ] 5.1 Expand category lists at the catalog getter and use the destination category's available filters for paged loads. Test option IDs, repeated colors, price ranges, unknown names and values, old links and separate sorting. Compare the filters and sort sent by initial, numbered-page and load-more searches.
+- [ ] 5.2 Update `Category.vue` for changed filters or sorting on the same slug. Check that first-page products and totals refresh before any requested page, page-only changes still work, and hydration, recoverable failures, missing categories and rewrite handling retain their existing behavior.
+- [ ] 5.3 Adapt category toggle, sort and clear actions. Test one `filters` value, no stale or legacy keys, separate `sort`, and preservation of unrelated parameters when editing and clearing.
+- [ ] 5.4 Temporarily enable the controls in the local theme, inspect a filter and sort change, clear filters and check the URL and displayed products. Restore the disabled state and verify it in the diff.
+
+## 6. App and theme integration
+
+- [ ] 6.1 Check the app points to the matching Petsies theme revision, both branches include `petsies-theme` without conflicts and the payment submodule is unchanged by this work.
+- [ ] 6.2 Check changed files with lint, run `yarn type-check`, `yarn test:unit:maintained`, `yarn test:unit:core` and `yarn build` with the companion theme. Resolve regressions against the base; the two rewrite cases must pass in the maintained suite. Verify both PRs' required CI checks on the paired branches before merge.

@@ -6,12 +6,14 @@
 
 A request with at least one query name starting with the configured Storyblok preview prefix (default `_storyblok`) SHALL bypass both output-cache lookup and storage. SSR SHALL receive the preview query, including the parameters used to resolve drafts and unpublished stories, outside the shared page query allowlist. Existing credential isolation SHALL still apply.
 
-Redirects during preview rendering SHALL be resolved from the preview URL with protected credential pairs excluded and SHALL never be cached. When sending the Location, the server SHALL append only the request's excluded credential pairs under the existing rules for original encoding, destination-key precedence and fragment placement.
-
 #### Scenario: Render an unpublished story without reading or populating shared cache
 - **WHEN** a Storyblok preview URL is requested, including a request distinguished only by a prefixed query name, and a public cache entry already exists for the path
 - **THEN** the renderer receives the Storyblok parameters and can resolve and render the unpublished story
 - **AND** the request performs no page-cache read or write, so an ordinary request cannot reuse the preview response
+
+### Requirement: Preview redirects remain request-local
+
+Redirects during preview rendering SHALL be resolved from the preview URL with protected credential pairs excluded and SHALL never be cached. When sending the Location, the server SHALL append only the request's excluded credential pairs under the existing rules for original encoding, destination-key precedence and fragment placement.
 
 #### Scenario: An SSR preview redirect uses the preview query
 - **WHEN** a preview request carries an encoded protected credential pair and its SSR redirect inherits the preview query
@@ -22,12 +24,16 @@ Redirects during preview rendering SHALL be resolved from the preview URL with p
 
 ### Requirement: Redirects forward the current request's stripped parameters
 
-Outside the Storyblok preview bypass, router redirects and redirects recorded by application code during SSR SHALL be resolved while rendering the clean URL represented by the cache key, even when output caching is disabled. When the server sends a redirect, after a fresh render or from a cache hit, it SHALL append the current request's stripped query pairs to the Location in their original encoding, after the Location's own query and before any fragment, without overriding a key the Location already contains. A cached redirect SHALL store the Location resolved from the clean URL, SHALL contain no stripped visitor values and SHALL be shared by requests that differ only in stripped parameters. No route-specific sign-in exception SHALL be required. The pre-render trailing-slash redirect SHALL preserve the raw query string, while error redirects SHALL retain their existing behavior.
+Except for previews, SSR SHALL resolve router and application redirects from the cache key's clean URL even with caching disabled. Only that clean Location SHALL be cached. Fresh and cached redirects SHALL append the current request's stripped pairs in original encoding after destination pairs and before fragments, skipping destination keys. Redirects SHALL emit literal commas in `customization` and `filters`. Error redirects SHALL keep their existing behavior.
 
 #### Scenario: Each visitor receives their own stripped values on redirects
 - **WHEN** two visitors with different stripped values request a redirect, in both orders, for each of forwarding, inherited and explicit query policies, with cold and prewarmed cache states
 - **THEN** each Location contains the route's query resolved from the clean URL followed only by that request's stripped values, with the existing redirect status
 - **AND** one cached entry serves every request and contains neither visitor's values
+
+#### Scenario: Sign-in uses the shared redirect policy
+- **WHEN** a protected route redirects to sign-in with output caching enabled or disabled
+- **THEN** the same forwarding rules apply without a sign-in exception, retaining repeated visitor pairs except where the destination already supplies their key
 
 #### Scenario: Query-free and parameterized requests share one redirect entry
 - **WHEN** a query-free request and a parameterized request follow the same redirect in each order and are repeated
@@ -43,13 +49,14 @@ Outside the Storyblok preview bypass, router redirects and redirects recorded by
 - **THEN** a single navigation of the clean URL detects the redirect without loading page data
 - **AND** the Location contains the inherited significant query followed by the current request's stripped values
 
-#### Scenario: Trailing-slash redirect preserves repeated pairs
-- **WHEN** a page request without a trailing slash carries several `customization` pairs and other query pairs
-- **THEN** the 301 adds a slash to the pathname and keeps the original query pairs, ordering and encoding
+#### Scenario: Trailing-slash redirect preserves unrelated encoding
+- **WHEN** a request without a trailing slash carries `?filters=color.12%2Csize.34&ref=a%2Cb&ref=c%2Bd`
+- **THEN** the ordinary pre-render 301 adds a slash and otherwise preserves the raw query except for list separators, emitting `?filters=color.12,size.34&ref=a%2Cb&ref=c%2Bd`
+- **AND** the same comma rule applies to `customization` on a product link
 
 ### Requirement: Cache dimensions and key normalization remain compatible
 
-Store code, significant query parameters and the configured A/B group SHALL separate cached output. Visitor-controlled A/B values SHALL be encoded so distinct groups cannot address each other's entries. The fixed, code-defined allowlist SHALL keep only the exact decoded query names `page` and `customization` in the clean page URL used for shared SSR and the cache key, regardless of Magento customization settings. It SHALL preserve repeated allowed pairs in order and retain all stripped pairs in their original encoding for request-local forwarding. Country cookies SHALL NOT add a cache dimension; safe shared responses SHALL retain existing cache lifetime and page-tag invalidation behavior.
+After legacy redirects, ordinary SSR and its cache key SHALL use the same clean URL, keeping only the exact decoded names `page`, `customization`, `sort` and `filters` in order. This list SHALL be fixed in code independently of Magento data. Store code and encoded A/B group SHALL separate entries; country cookies SHALL NOT. Cache lifetime and page-tag invalidation SHALL remain unchanged.
 
 #### Scenario: Store and A/B dimensions compose with country
 - **WHEN** synthetic requests vary store code, A/B group and country cookie in both orders and repeat to reach hits
@@ -60,9 +67,15 @@ Store code, significant query parameters and the configured A/B group SHALL sepa
 - **THEN** that request neither reads nor overwrites the other group's entry
 
 #### Scenario: Page-key behavior is preserved
-- **WHEN** requests for the same otherwise cacheable page vary only tracking, unknown, mixed-case or former functional query parameters outside the allowlist
+- **WHEN** requests for the same otherwise cacheable page vary only tracking, unknown or mixed-case parameters outside the allowlist and trigger neither legacy conversion nor preview
 - **THEN** they share a page key and clean URL, and stripped pairs remain available in their original encoding
-- **AND** differing `page` or `customization` values distinguish entries, and all repeated allowed pairs reach SSR in their original order
+- **AND** differing `page`, `customization`, `sort` or `filters` values distinguish entries and reach SSR in their original order
+
+#### Scenario: A filtered category is shared only with the same query
+- **WHEN** two visitors request `?filters=color.12,size.34&sort=final_price:desc&page=2` on the same category with different tracking parameters
+- **THEN** they share one cached page with the requested results and neither tracking value in its HTML or serialized state
+- **AND** changing only the sort or only the filters selects a different entry
+- **AND** with output caching off the renderer still receives the same four-name query policy
 
 #### Scenario: Safe shared Holiday responses respect invalidation and lifetime
 - **WHEN** a shared Holiday response expires or an authorized request invalidates its page tag or wildcard tags with tagging enabled
@@ -105,8 +118,8 @@ The storefront SHALL treat the documented lowercase `aleid` and `alart` query na
 - **THEN** its initial raw-query capture MUST receive that visitor's supported values from the current browser URL rather than another visitor's values or a server-synthesized attribution object
 
 #### Scenario: Other query policies remain unchanged
-- **WHEN** a request carries AppLovin identifiers alongside `page`, `customization` or other excluded keys
-- **THEN** only `page` and `customization` distinguish shared output, and redirect destination precedence and error redirect behavior are preserved
+- **WHEN** an ordinary request carries AppLovin identifiers alongside allowed and other excluded keys
+- **THEN** only `page`, `customization`, `sort` and `filters` can distinguish shared output by query, and redirect destination precedence and error redirect behavior are preserved
 
 ### Requirement: Documented Maestra click tracking uses existing shared-output isolation
 
@@ -127,7 +140,7 @@ The storefront SHALL exclude `m-message-click-id` from shared SSR under the quer
 
 ### Requirement: Maestra redirects retain only the current request's encoded tracking pairs
 
-Fresh and cached SSR redirects SHALL append only the current request's stripped Maestra click pairs in original encoding, after destination query and before fragments, without overriding destination keys. Cached redirects SHALL remain clean. Browser hydration/capture SHALL retain the current browser URL; the pre-render trailing-slash redirect SHALL retain the full original query, and error redirect behavior SHALL remain unchanged.
+Fresh and cached SSR redirects SHALL append only the current request's stripped Maestra click pairs in original encoding, after destination query and before fragments, without overriding destination keys. Cached redirects SHALL remain clean. Browser hydration/capture SHALL retain the current browser URL; the pre-render trailing-slash redirect SHALL retain the original click pairs, and error redirect behavior SHALL remain unchanged.
 
 #### Scenario: Redirects preserve per-request ownership in both orders
 - **WHEN** two visitors and a query-free request follow the same redirect query-free-first or parameterized-first, cold and on hits
