@@ -2,41 +2,41 @@
 
 ## 1. Query lists and legacy links
 
-- [ ] 1.1 Share comma-list parsing and formatting across customization and category helpers. Test multiple values per name, first-dot splitting, malformed entries, encoded separators and round trips with `+` and `&` in values. Keep the naming conventions documented without a catalog validator.
-- [ ] 1.2 Adapt the six-name design reader and add the four-name category reader. Test new-pair precedence per name, repeated old values and old names alongside new pairs for other names in both request and route inputs.
+- [x] 1.1 Share comma-list parsing and formatting across customization and category helpers. Test multiple values per name, first-dot splitting, malformed entries, encoded separators and round trips with `+` and `&` in values. Keep the naming conventions documented without a catalog validator.
+- [x] 1.2 Adapt the six-name design reader and add the four-name category reader. Test new-pair precedence per name, repeated old values and old names alongside new pairs for other names in both request and route inputs.
 - [ ] 1.3 Extend the pre-cache GET conversion. Check the actual 301 Location for a missing slash, both lists, retained `sort`, `page` and repeated unrelated values. Verify filter conversion is confined to `/c/:slug/` and wizard `size` still pre-selects in the browser.
 
 ## 2. SSR output cache and redirects
 
-- [ ] 2.1 Set `allowedQueryKeys` to `page`, `customization`, `sort` and `filters`, and correct the obsolete `ignoredQueryKeys` reference in `AGENTS.md`. Test that each allowed name varies the key and render URL, tracking and unknown names share an entry and clean state, and uncached rendering uses the same split.
+- [x] 2.1 Set `allowedQueryKeys` to `page`, `customization`, `sort` and `filters`, and correct the obsolete `ignoredQueryKeys` reference in `AGENTS.md`. Test that each allowed name varies the key and render URL, tracking and unknown names share an entry and clean state, and uncached rendering uses the same split.
 - [x] 2.2 Implement Storyblok preview bypass at the cache-request boundary. Test that a prefixed query reaches rendering, a preview redirect reattaches only that request's excluded credential pairs, and neither response reads or writes the cache, even with a warm public entry.
-- [ ] 2.3 Restore literal list commas in pre-render redirects, including slash redirects. Verify both lists also show literal commas on fresh and cached SSR redirects without changing the shared response code. Check unrelated encoding, visitor-specific forwarding, destination precedence and fragment placement.
+- [x] 2.3 Restore literal list commas in pre-render redirects, including slash redirects. Verify both lists also show literal commas on fresh and cached SSR redirects without changing the shared response code. Check unrelated encoding, visitor-specific forwarding, destination precedence and fragment placement.
 
 ## 3. Design forms, links and attribution
 
 - [x] 3.1 Update `formatProductLink` for category-generated blanket and phrase-pillow links. Extend the existing tests to verify the route and new-format design pair for each category.
 - [x] 3.2 Remove the unused `productDesign` prop from all 11 Petsies routes that pass it. Verify the former root attribute is absent and the form still pre-selects the design from the query.
-- [ ] 3.3 Update the form composable and its tests for a scalar list. Verify pre-selection on SSR and in-app navigation, case, availability, duplicate removal, limits and single-value previews. Check changing and clearing remove stale pairs and legacy keys, preserve unrelated parameters and the hash, and avoid redundant replacements.
-- [ ] 3.4 Pass the typed `LocalizedRoute.query` through `resolveProductCardLink`. Resolve final card and grid URLs for categories 114, 115 and 80 without landing URLs and verify explicit destinations still work.
-- [ ] 3.5 Update the Petsies phrase-pillow alias. Test that the path SKU overrides an incoming front design and one list retains a back design from either format.
-- [ ] 3.6 Update attribution fixtures to one comma-separated `customization` value. Verify shipped and fallback exclusions still omit the design while retaining campaign data and the browser URL.
+- [x] 3.3 Update the form composable and its tests for a scalar list. Verify pre-selection on SSR and in-app navigation, case, availability, duplicate removal, limits and single-value previews. Check changing and clearing remove stale pairs and legacy keys, preserve unrelated parameters and the hash, and avoid redundant replacements.
+- [x] 3.4 Pass the typed `LocalizedRoute.query` through `resolveProductCardLink`. Resolve final card and grid URLs for categories 114, 115 and 80 without landing URLs and verify explicit destinations still work.
+- [x] 3.5 Update the Petsies phrase-pillow alias. Test that the path SKU overrides an incoming front design and one list retains a back design from either format.
+- [x] 3.6 Update attribution fixtures to one comma-separated `customization` value. Verify shipped and fallback exclusions still omit the design while retaining campaign data and the browser URL.
 
 ## 4. Magento rewrites and product navigation
 
-- [ ] 4.1 Compare normalized pathnames in `loadUrlRewrite` and move the two `actions.spec.ts` cases into the suite with the endpoint mock. Verify the tests are independent of local config, same-path targets with or without a query yield no rewrite, other query suffixes survive, and failures still reject.
-- [ ] 4.2 Merge designs once in `buildUrlRewriteDestination` for SSR, the browser guard and category fallback. Test mixed formats, conflicting and independent options within one visitor list, target repetitions, ordinary query precedence, literal commas, fragments, configured redirect status and distinct visits to a cached route.
-- [ ] 4.3 Clear the product in a page-scoped `afterEach` only on confirmed departure to another component, before its setup. Unregister on teardown. Test a duplicate rewrite followed by a query change, Back to `OrderItemCustomize` with the same SKU, and a fresh wizard without the old product. Keep required-load failure and supersession coverage passing.
-- [ ] 4.4 Inspect a local product form opened from a generated link and a legacy link or rewrite. Check the visible selections and preview, edit a selection, and inspect the final browser URL and navigation behavior.
+- [x] 4.1 Compare normalized pathnames in `loadUrlRewrite` and move the two `actions.spec.ts` cases into the suite with the endpoint mock. Verify the tests are independent of local config, same-path targets with or without a query yield no rewrite, other query suffixes survive, and failures still reject.
+- [x] 4.2 Merge designs once in `buildUrlRewriteDestination` for SSR, the browser guard and category fallback. Test mixed formats, conflicting and independent options within one visitor list, target repetitions, ordinary query precedence, literal commas, fragments, configured redirect status and distinct visits to a cached route.
+- [x] 4.3 Clear the product in a page-scoped `afterEach` only on confirmed departure to another component, before its setup. Unregister on teardown. Test a duplicate rewrite followed by a query change, Back to `OrderItemCustomize` with the same SKU, and a fresh wizard without the old product. Keep required-load failure and supersession coverage passing.
+- [x] 4.4 Inspect a local product form opened from a generated link and a legacy link or rewrite. Check the visible selections and preview, edit a selection, and inspect the final browser URL and navigation behavior.
 
 ## 5. Category products and controls
 
-- [ ] 5.1 Share category query expansion between the load action and getter. Refresh the unfiltered category map once if a requested ID is missing from a stored map. Test `color.12` then `size.99` when that color excluded size 99, and no refresh on a complete match. Cover repeated colors, price ranges, unknown names and values, old links and separate sorting.
-- [ ] 5.2 Update `Category.vue` for changed filters or sorting on the same slug and use the destination category's map for paged loads. Compare filters and sort on initial, numbered-page and scroll searches. Check refreshed products and totals after hydration and return visits, page-only changes, recoverable failures, missing categories and rewrites.
-- [ ] 5.3 Adapt category toggle, sort and clear actions. Starting each on `page=3`, verify `page` is removed, page one is shown and unrelated parameters survive. Check one nonempty `filters` list, no legacy keys, separate `sort` and preservation of `sort` when clearing filters.
-- [ ] 5.4 Discard a superseded `loadMoreCategoryProducts` response before either commit. Resolve a pending scroll search after replacing the product list and verify the new products, total and offset remain intact; verify an ordinary scroll still appends.
-- [ ] 5.5 Temporarily enable the controls in the local theme. Inspect the URL and first page after filter, sort and clear actions and check sorting survives clearing. Restore the disabled state and verify it in the diff.
+- [x] 5.1 Share category query expansion between the load action and getter. Refresh the unfiltered category map once if a requested ID is missing from a stored map. Test `color.12` then `size.99` when that color excluded size 99, and no refresh on a complete match. Cover repeated colors, price ranges, unknown names and values, old links and separate sorting.
+- [x] 5.2 Update `Category.vue` for changed filters or sorting on the same slug and use the destination category's map for paged loads. Compare filters and sort on initial, numbered-page and scroll searches. Check refreshed products and totals after hydration and return visits, page-only changes, recoverable failures, missing categories and rewrites.
+- [x] 5.3 Adapt category toggle, sort and clear actions. Starting each on `page=3`, verify `page` is removed, page one is shown and unrelated parameters survive. Check one nonempty `filters` list, no legacy keys, separate `sort` and preservation of `sort` when clearing filters.
+- [x] 5.4 Discard a superseded `loadMoreCategoryProducts` response before either commit. Resolve a pending scroll search after replacing the product list and verify the new products, total and offset remain intact; verify an ordinary scroll still appends.
+- [x] 5.5 Temporarily enable the controls in the local theme. Inspect the URL and first page after filter, sort and clear actions and check sorting survives clearing. Restore the disabled state and verify it in the diff.
 
 ## 6. App and theme integration
 
-- [ ] 6.1 Check the app points to the matching Petsies theme revision, both branches include `petsies-theme` without conflicts and the payment submodule is unchanged by this work.
+- [x] 6.1 Check the app points to the matching Petsies theme revision, both branches include `petsies-theme` without conflicts and the payment submodule is unchanged by this work.
 - [ ] 6.2 Check changed files with lint, run `yarn type-check`, `yarn test:unit:maintained`, `yarn test:unit:core` and `yarn build` with the companion theme. Resolve regressions against the base; the two rewrite cases must pass in the maintained suite. Verify both PRs' required CI checks on the paired branches before merge.

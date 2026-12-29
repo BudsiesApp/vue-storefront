@@ -1,49 +1,34 @@
 import { buildUrlRewriteDestination } from '../../helpers/build-url-rewrite-destination';
-import { getUrlRewriteRouteData } from '../../helpers/get-url-rewrite-route-data.function';
-import { convertLegacyCustomizationQuery } from 'src/modules/customization-system/helpers/customization-query';
 
-jest.mock('@vue-storefront/core/modules/url/helpers', () => ({
-  normalizeUrlPath: (path: string) => path
-}));
-
-it('normalizes the pathname and merges only request keys absent from the target', () => {
-  expect(buildUrlRewriteDestination('/create?front_design=paw&x=1&x=2#details', 'x=3&utm_source=a%2Bb'))
-    .toBe('/create/?front_design=paw&x=1&x=2&utm_source=a%2Bb#details');
-});
-
-it('preserves an unrelated question-mark-prefixed request key during a rewrite', () => {
-  expect(buildUrlRewriteDestination('/create?front_design=paw', 'utm_source=test&?front_design=other'))
-    .toBe('/create/?front_design=paw&utm_source=test&?front_design=other');
-});
-
-it('gives the rewrite target precedence over conflicting legacy selections on both entry points', () => {
-  const target = '/photo-pillows/create?front_design=phrasepetsiesfoundpaw';
-  const request = 'front_design=phrasePetsiesForeverInHeart&back_design=heart&utm_source=test';
-  const converted = convertLegacyCustomizationQuery(new URLSearchParams(request)).toString();
-  const server = buildUrlRewriteDestination(target, converted);
-  const cachedTarget = getUrlRewriteRouteData('/pet-paw-custom-pillow/', target).params.targetPath;
-  const browser = buildUrlRewriteDestination(cachedTarget, request);
-  for (const destination of [server, browser]) {
-    const url = new URL(destination, 'https://example.test');
-    expect(url.searchParams.get('front_design')).toBe('phrasepetsiesfoundpaw');
-    expect(url.searchParams.getAll('customization')).not.toContain('front_design.phrasePetsiesForeverInHeart');
-    expect(url.searchParams.get('utm_source')).toBe('test');
-    expect(url.searchParams.get('back_design') || url.searchParams.get('customization')).toMatch(/heart/);
-  }
-});
-
-it('merges independent wrapper selections for new and converted legacy requests', () => {
-  const target = '/create?customization=front_design.paw&x=target#details';
-  for (const request of [
-    'customization=back_design.heart&customization=front_design.other&x=request&utm_source=test',
-    convertLegacyCustomizationQuery(new URLSearchParams('back_design=heart&front_design=other&x=request&utm_source=test')).toString()
-  ]) {
-    const url = new URL(buildUrlRewriteDestination(target, request), 'https://example.test');
-    expect(url.searchParams.getAll('customization')).toEqual(['front_design.paw', 'back_design.heart']);
-    expect(url.searchParams.get('x')).toBe('target');
-    expect(url.searchParams.get('utm_source')).toBe('test');
-    expect(url.hash).toBe('#details');
-  }
+it.each([
+  ['normalizes the pathname and merges only request keys absent from the target',
+    '/create?x=1&x=2#details', 'x=3&utm_source=a%2Bb', '/create/?x=1&x=2&utm_source=a%2Bb#details'],
+  ['converts a legacy target without a request query',
+    'create?front_design=paw&page=2', '', '/create/?page=2&customization=front_design.paw'],
+  ['keeps a target without a query', 'create', '', '/create/'],
+  ['lets the target win across formats',
+    '/create?front_design=paw&page=2', 'customization=front_design.star&page=3', '/create/?page=2&customization=front_design.paw'],
+  ['adds independent options from one visitor list',
+    '/create?customization=front_design.paw&x=target#details',
+    'customization=back_design.heart%2Cfront_design.other%2Cback_design.star&x=request&utm_source=test',
+    '/create/?x=target&customization=front_design.paw,back_design.heart,back_design.star&utm_source=test#details'],
+  ['adds independent legacy options',
+    '/create?customization=front_design.paw', 'back_design=heart&front_design=other',
+    '/create/?customization=front_design.paw,back_design.heart'],
+  ['keeps every target value of an option',
+    '/create?style=ignored&back_design=one&back_design=two', 'back_design=three',
+    '/create/?style=ignored&customization=back_design.one,back_design.two'],
+  ['adds the visitor design to a target without one',
+    '/create', 'customization=back_design.heart', '/create/?customization=back_design.heart'],
+  ['shows literal commas in filters and leaves other values alone',
+    '/c/pillows', 'filters=color.12%2Csize.34&ref=a%2Cb', '/c/pillows/?filters=color.12,size.34&ref=a%2Cb'],
+  ['keeps reserved characters in selections encoded',
+    '/create?front_design=a%26b', 'back_design=c%2Bd', '/create/?customization=front_design.a%26b,back_design.c%2Bd'],
+  ['preserves an unrelated question-mark-prefixed request key',
+    '/create?front_design=paw', 'utm_source=test&?front_design=other',
+    '/create/?customization=front_design.paw&utm_source=test&?front_design=other']
+])('%s', (_name, target, query, destination) => {
+  expect(buildUrlRewriteDestination(target, query)).toBe(destination);
 });
 
 it('works in an SSR sandbox without URLSearchParams', () => {
@@ -51,7 +36,7 @@ it('works in an SSR sandbox without URLSearchParams', () => {
   try {
     (global as any).URLSearchParams = undefined;
     expect(buildUrlRewriteDestination('create?front_design=paw', 'utm_source=test'))
-      .toBe('/create/?front_design=paw&utm_source=test');
+      .toBe('/create/?customization=front_design.paw&utm_source=test');
   } finally {
     global.URLSearchParams = original;
   }

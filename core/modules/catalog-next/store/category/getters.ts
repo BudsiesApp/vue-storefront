@@ -11,6 +11,7 @@ import toString from 'lodash-es/toString'
 import forEach from 'lodash-es/forEach'
 import get from 'lodash-es/get'
 import { getFiltersFromQuery } from '../../helpers/filterHelpers'
+import { readCategorySelection } from '../../helpers/category-query'
 import { Category } from '../../types/Category'
 import { parseCategoryPath } from '@vue-storefront/core/modules/breadcrumbs/helpers'
 
@@ -120,7 +121,7 @@ const getters: GetterTree<CategoryState, RootState> = {
   getCurrentFiltersFrom: (state, getters, rootState) => (filters, categoryFilters) => {
     const currentQuery = filters || rootState.route[products.routerFiltersSource]
     const availableFilters = categoryFilters || getters.getAvailableFilters
-    return getFiltersFromQuery({ availableFilters, filtersQuery: currentQuery })
+    return getFiltersFromQuery({ availableFilters, filtersQuery: readCategorySelection(currentQuery) })
   },
   getCurrentSearchQuery: (state, getters, rootState) => getters.getCurrentFiltersFrom(rootState.route[products.routerFiltersSource]),
   getCurrentFilters: (state, getters) => getters.getCurrentSearchQuery.filters,

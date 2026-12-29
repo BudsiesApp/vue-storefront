@@ -1,6 +1,6 @@
 import { isCredentialQueryName } from '../../helpers/credential-query';
 
-const allowedQueryKeys = new Set(['page', 'customization']);
+const allowedQueryKeys = new Set(['page', 'customization', 'sort', 'filters']);
 
 export interface PageCacheUrl {
   /** Path and query without ignored parameters: the page cache key and the SSR render URL. */
@@ -9,11 +9,11 @@ export interface PageCacheUrl {
   strippedQuery: string;
 }
 
-function getQueryPairs (search: string): string[] {
+export function getQueryPairs (search: string): string[] {
   return search.split('&').filter(Boolean);
 }
 
-function queryPairName (pair: string): string {
+export function queryPairName (pair: string): string {
   const raw = pair.split('=', 1)[0].replace(/\+/g, ' ');
   try {
     return decodeURIComponent(raw);

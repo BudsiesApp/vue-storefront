@@ -36,7 +36,7 @@ describe('Page-key behavior is preserved', () => {
     ['?step=2', '/page/', 'step=2'],
     ['?aleid=a%2Bb&alart=c%2Fd&step=2', '/page/', 'aleid=a%2Bb&alart=c%2Fd&step=2'],
     ['?m-message-click-id=a%2Bb&m-message-click-id=c%2Fd&step=2', '/page/', 'm-message-click-id=a%2Bb&m-message-click-id=c%2Fd&step=2'],
-    ['?page=2&customization=a.b&customization=a.c&other=x', '/page/?page=2&customization=a.b&customization=a.c', 'other=x'],
+    ['?page=2&customization=a.b,a.c&other=x&filters=d.e%2Cd.f&color=1&sort=g:desc', '/page/?page=2&customization=a.b,a.c&filters=d.e%2Cd.f&sort=g:desc', 'other=x&color=1'],
     ['?campaign=review&?page=2&?customization=a.b&page=3', '/page/?page=3', 'campaign=review&?page=2&?customization=a.b'],
     ['', '/page/', '']
   ])('splits %s once', (query, cleanUrl, strippedQuery) => {
@@ -75,9 +75,8 @@ it('keeps store and allowed query dimensions significant', () => {
   expect(generatePageCacheKey('petsies_store', 'https://example.test/page/?customization=a.b')).not.toBe(base);
 });
 
-it('distinguishes customization values and preserves repeat order in cache keys', () => {
-  const first = generatePageCacheKey('store', 'https://example.test/p/?customization=a.one&customization=a.two');
-  expect(generatePageCacheKey('store', 'https://example.test/p/?customization=a.two&customization=a.one')).not.toBe(first);
-  expect(generatePageCacheKey('store', 'https://example.test/p/?customization=a.one&customization=a.three')).not.toBe(first);
-  expect(generatePageCacheKey('store', 'https://example.test/p/?customization=a.one&customization=a.two&unknown=x')).toBe(first);
+it.each(['page', 'customization', 'sort', 'filters'])('distinguishes values of %s in cache keys', name => {
+  const first = generatePageCacheKey('store', `https://example.test/p/?${name}=a.one,a.two`);
+  expect(generatePageCacheKey('store', `https://example.test/p/?${name}=a.one,a.three`)).not.toBe(first);
+  expect(generatePageCacheKey('store', `https://example.test/p/?${name}=a.one,a.two&unknown=x`)).toBe(first);
 });

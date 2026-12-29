@@ -1,6 +1,7 @@
 import { useRoute, useRouter } from '@vue-storefront/core/application-services';
 import { computed, Ref, watch } from 'vue';
 
+import { formatQueryList, QueryListPair } from '@vue-storefront/core/helpers/query-list';
 import Product from 'core/modules/catalog/types/Product';
 
 import { CustomizationOptionValue } from '../types/customization-option-value';
@@ -47,50 +48,26 @@ export function useSelectedOptionValueUrlQuery (
 
     return dictionary;
   });
-  const showInUrlQueryData = computed<Record<string, string | null | undefined | string[]>>(() => {
-    const dictionary: Record<string, string | undefined | null | string[]> = {};
+  const selectedPairsList = computed<string>(() => {
+    const pairs: QueryListPair[] = [];
 
     for (const customization of showInUrlQueryCustomizations.value) {
-      if (!customization.optionData?.sku) {
-        continue;
-      }
-
       const selectedValue = customizationOptionValue.value[customization.id];
 
-      if (!selectedValue || isFileUploadValue(selectedValue)) {
-        dictionary[customization.optionData.sku] = undefined;
+      if (!customization.optionData?.sku || !selectedValue || isFileUploadValue(selectedValue)) {
         continue;
       }
 
-      const optionValuesIds = Array.isArray(selectedValue) ? selectedValue : [selectedValue];
-      const optionValuesSkus: string[] = [];
-
-      for (const id of optionValuesIds) {
+      for (const id of Array.isArray(selectedValue) ? selectedValue : [selectedValue]) {
         const optionValueSku = availableOptionValueDictionary.value[id]?.sku;
 
         if (optionValueSku) {
-          optionValuesSkus.push(optionValueSku);
+          pairs.push([customization.optionData.sku, optionValueSku]);
         }
       }
-
-      if (optionValuesSkus.length === 0) {
-        dictionary[customization.optionData.sku] = undefined;
-        continue;
-      }
-
-      if (optionValuesSkus.length === 1) {
-        dictionary[customization.optionData.sku] = optionValuesSkus[0];
-        continue;
-      }
-
-      dictionary[customization.optionData.sku] = optionValuesSkus;
     }
 
-    return dictionary;
-  });
-
-  const queryString = computed<string>(() => {
-    return JSON.stringify(showInUrlQueryData.value);
+    return formatQueryList(pairs);
   });
 
   const routeQuery = computed<Record<string, string | undefined |(string | null)[]>>(() => {
@@ -106,21 +83,25 @@ export function useSelectedOptionValueUrlQuery (
       return;
     }
 
-    const pairs: string[] = [];
-    for (const [option, selected] of Object.entries(showInUrlQueryData.value)) {
-      for (const value of Array.isArray(selected) ? selected : [selected]) {
-        if (value) pairs.push(`${option}.${value}`);
-      }
+    const customization = selectedPairsList.value || undefined;
+    const hasLegacyNames = legacyCustomizationQueryNames.some((name) => name in currentRoute.query);
+
+    if (!hasLegacyNames && currentRoute.query.customization === customization) {
+      return;
     }
+
     const query = { ...currentRoute.query };
-    for (const name of legacyCustomizationQueryNames) delete query[name];
-    for (const name of Object.keys(showInUrlQueryData.value)) delete query[name];
-    if (pairs.length) query.customization = pairs;
-    else delete query.customization;
-    const currentPairs = currentRoute.query.customization;
-    const normalized = currentPairs == null ? [] : Array.isArray(currentPairs) ? currentPairs : [currentPairs];
-    if (JSON.stringify(normalized) === JSON.stringify(pairs) &&
-      ![...legacyCustomizationQueryNames, ...Object.keys(showInUrlQueryData.value)].some((name) => name in currentRoute.query)) return;
+
+    for (const name of legacyCustomizationQueryNames) {
+      delete query[name];
+    }
+
+    if (customization) {
+      query.customization = customization;
+    } else {
+      delete query.customization;
+    }
+
     applicationRouter.replace({ query, hash: currentRoute.hash });
   }
 
@@ -188,7 +169,7 @@ export function useSelectedOptionValueUrlQuery (
   updateCustomizationOptionValueFromQuery();
 
   watch(
-    queryString,
+    selectedPairsList,
     updateQuery,
     {
       immediate: true

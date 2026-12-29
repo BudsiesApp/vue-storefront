@@ -43,11 +43,13 @@ export const actions: ActionTree<State, RootState> = {
       const target = urlRewriteApiResponse.target_path;
       const pathEnd = target.search(/[?#]/);
       const pathname = pathEnd < 0 ? target : target.slice(0, pathEnd);
-      const targetPath = pathname.replace(/^[/]+|[/]+$/g, '') + (pathEnd < 0 ? '' : target.slice(pathEnd));
+      const targetPathname = pathname.replace(/^[/]+|[/]+$/g, '');
 
-      if (requestPath === targetPath) {
+      if (requestPath === targetPathname) {
         return null;
       }
+
+      const targetPath = targetPathname + (pathEnd < 0 ? '' : target.slice(pathEnd));
 
       const urlRewrite = {
         targetPath,

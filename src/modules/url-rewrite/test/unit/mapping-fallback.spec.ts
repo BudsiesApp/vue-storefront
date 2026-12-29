@@ -59,6 +59,17 @@ describe('URL rewrite resolution', () => {
     expect(redirect).toHaveBeenCalledWith('/new/?page=2', 301);
   });
 
+  it.each([301, 302])('merges the visitor design into a server redirect with status %i', async redirectCode => {
+    helpers.isServer = true;
+    const redirect = jest.fn();
+    dispatch.mockResolvedValue({ targetPath: 'create?front_design=paw', redirectCode });
+
+    await resolveUrlRewrite({ dispatch }, {
+      url: '/old/', params: { customization: 'front_design.star,back_design.heart' }, redirect
+    });
+    expect(redirect).toHaveBeenCalledWith('/create/?customization=front_design.paw,back_design.heart', redirectCode);
+  });
+
   it('propagates a failed lookup', async () => {
     dispatch.mockRejectedValue(new Error('lookup failed'));
 

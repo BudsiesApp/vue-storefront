@@ -24,12 +24,12 @@ describe('useSelectedOptionValueUrlQuery', () => {
     wrapper?.destroy();
     wrapper = undefined;
     mockServices.router.replace.mockClear();
-    mockServices.route.query = {};
+    mockServices.route = { query: {} };
   });
 
   it('reads case-insensitive multiple values and removes stale and legacy selections on write', () => {
     mockServices.route.query = {
-      customization: ['style.FIRST', 'style.second', 'missing.stale'],
+      customization: 'style.FIRST,style.second,missing.stale',
       front_design: 'old',
       utm_source: 'campaign'
     };
@@ -53,7 +53,7 @@ describe('useSelectedOptionValueUrlQuery', () => {
     wrapper = mountWithApplicationServices(TestComponent as any, mockServices);
     expect(merge).toHaveBeenCalledWith([{ customization_id: 'style', value: ['1', '2'] }]);
     expect(mockServices.router.replace).toHaveBeenCalledWith({
-      query: { customization: ['style.first', 'style.second'], utm_source: 'campaign' },
+      query: { customization: 'style.first,style.second', utm_source: 'campaign' },
       hash: undefined
     });
   });
@@ -82,14 +82,14 @@ describe('useSelectedOptionValueUrlQuery', () => {
     wrapper = mountWithApplicationServices(TestComponent as any, mockServices);
     expect(merge).toHaveBeenCalledWith([{ customization_id: 'front', value: 'paw' }]);
     expect(mockServices.router.replace).toHaveBeenCalledWith({
-      query: { customization: ['front_design.paw'], utm_source: 'test' }, hash: undefined
+      query: { customization: 'front_design.paw', utm_source: 'test' }, hash: undefined
     });
   });
 
   it('deduplicates case variants and enforces a single-select design limit', () => {
-    mockServices.route.query = { customization: [
-      'front_design.phrasePetsiesFoundPaw', 'front_design.phrasepetsiesfoundpaw', 'front_design.other'
-    ] };
+    mockServices.route.query = {
+      customization: 'front_design.phrasePetsiesFoundPaw,front_design.phrasepetsiesfoundpaw,front_design.other'
+    };
     const merge = jest.fn();
     const TestComponent = defineComponent({
       setup () {
@@ -107,7 +107,7 @@ describe('useSelectedOptionValueUrlQuery', () => {
   });
 
   it('deduplicates and limits multiple selections in URL order', () => {
-    mockServices.route.query = { customization: ['style.FIRST', 'style.first', 'style.second', 'style.third'] };
+    mockServices.route.query = { customization: 'bad-pair,style.missing,style.first,style.FIRST,style.second,style.third' };
     const merge = jest.fn();
     const TestComponent = defineComponent({
       setup () {
@@ -153,9 +153,42 @@ describe('useSelectedOptionValueUrlQuery', () => {
     }).not.toThrow();
     expect(mockServices.router.replace).toHaveBeenCalledWith({
       query: {
-        customization: ['size.large']
+        customization: 'size.large'
       },
       hash: undefined
+    });
+  });
+
+  it('follows selection changes, keeps unrelated data and skips redundant replacements', async () => {
+    mockServices.route = {
+      query: { customization: 'front_design.paw', size: '34', utm_source: 'example' },
+      hash: '#details'
+    };
+    const selected = ref<Record<string, string | undefined>>({ front: 'paw' });
+    const TestComponent = defineComponent({
+      setup () {
+        const values = [{ id: 'paw', sku: 'paw' }, { id: 'star', sku: 'star' }];
+        useSelectedOptionValueUrlQuery(
+          ref([{ id: 'front', optionData: { showInUrlQuery: true, sku: 'front_design', maxValuesCount: 1, values } }] as any),
+          ref(values as any), selected as any, ref({ sku: 'product' } as any), jest.fn(), jest.fn(() => ({}))
+        );
+        return {};
+      },
+      template: '<div />'
+    });
+    wrapper = mountWithApplicationServices(TestComponent as any, mockServices);
+    expect(mockServices.router.replace).not.toHaveBeenCalled();
+
+    selected.value = { front: 'star' };
+    await Vue.nextTick();
+    expect(mockServices.router.replace).toHaveBeenLastCalledWith({
+      query: { customization: 'front_design.star', size: '34', utm_source: 'example' }, hash: '#details'
+    });
+
+    selected.value = {};
+    await Vue.nextTick();
+    expect(mockServices.router.replace).toHaveBeenLastCalledWith({
+      query: { size: '34', utm_source: 'example' }, hash: '#details'
     });
   });
 });

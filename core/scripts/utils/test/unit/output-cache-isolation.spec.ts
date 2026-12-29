@@ -131,3 +131,12 @@ it('renders a clean Maestra route when output caching is disabled', async () => 
   expect(result.body).not.toMatch(/marker|m-message-click-id/);
   expect(h.cache.entries.size).toBe(0);
 });
+
+it.each([true, false])('renders category lists from the clean URL with output caching %s', async enabled => {
+  const h = serverHarness(ctx => ctx.url, true, enabled);
+  const query = 'filters=color.12,size.34&sort=final_price:desc&page=2';
+  for (const tracking of ['utm_source=one', 'utm_source=two']) {
+    expect((await h.visit(`/c/pillows/?${query}&${tracking}`)).body).toBe(`/c/pillows/?${query}`);
+  }
+  expect(h.renderer.renderToString).toHaveBeenCalledTimes(enabled ? 1 : 2);
+});
