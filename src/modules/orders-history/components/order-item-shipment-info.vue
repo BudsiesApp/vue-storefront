@@ -25,7 +25,6 @@
 <script lang="ts">
 import { useI18n } from '@vue-storefront/core/application-services';
 import { PropType, computed, defineComponent } from 'vue';
-import config from 'config';
 
 import { OrderItemShipment } from '../types/order-item-shipment';
 
@@ -87,12 +86,8 @@ export default defineComponent({
       return !!formattedEstimatedShipmentDate.value && !shipmentDate.value;
     });
 
-    const showHolidayPromise = computed<boolean>(() => {
-      return config.orderHistory?.displayHolidayPromise === true && !!props.shippingHolidayName;
-    });
-
     const estimatedShipmentText = computed(() => {
-      if (showHolidayPromise.value) {
+      if (props.shippingHolidayName) {
         return applicationI18n.t('In time for {holidayName}', { holidayName: props.shippingHolidayName });
       }
 
