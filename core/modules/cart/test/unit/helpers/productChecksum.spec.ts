@@ -42,12 +42,37 @@ describe('Cart productChecksum', () => {
     product_sku: 'CustomBudsie1_bundle', quantity: 2, upgrade_codes: ['faux_furs', 'sneak_peek'], shipping_country: 'US', ...overrides
   });
 
+  it('treats a numeric customization value as the same string', () => {
+    const customized = (value: unknown) => ({ extension_attributes: { customization_state: [{ customization_id: 'c', value }] } } as unknown as CartItem);
+    expect(productChecksum(customized(5))).toBe(productChecksum(customized('5')));
+    expect(productChecksum(customized(5))).not.toBe(productChecksum(customized('6')));
+  });
+
   it('normalizes returned amounts and scheduled identity without parsing dates', () => {
     const sent = giftCard({ is_date_delivery: 1, am_giftcard_date_delivery: '12/25/2026', am_giftcard_date_delivery_timezone: 'America/New_York' }, choices());
     const returned = giftCard({ am_giftcard_amount: '0', am_giftcard_amount_custom: '468.9000', am_giftcard_date_delivery: '2026-12-25 00:00:00', am_giftcard_date_delivery_timezone: 'America/New_York' }, choices());
     expect(productChecksum(sent)).toBe(productChecksum(returned));
     expect(productChecksum(sent)).not.toBe(productChecksum(giftCard()));
     expect(productChecksum(sent)).toBe(productChecksum(giftCard({ is_date_delivery: 1, am_giftcard_date_delivery_timezone: 'Europe/London' }, choices())));
+  });
+
+  it('separates cards by the email choice and the shipping and tax flag, keeping older identity', () => {
+    const legacy = productChecksum(giftCard({}, choices()));
+    const buyer = choices({ email_to: 'buyer' });
+    const recipient = choices({ email_to: 'recipient' });
+    expect(productChecksum(giftCard({}, buyer))).not.toBe(productChecksum(giftCard({}, recipient)));
+    expect(productChecksum(giftCard({}, buyer))).not.toBe(legacy);
+    expect(productChecksum(giftCard({}, buyer))).toBe(productChecksum(giftCard({}, { ...buyer })));
+
+    const included = choices({ email_to: 'buyer', include_shipping_and_tax: true });
+    const excluded = choices({ email_to: 'buyer', include_shipping_and_tax: false });
+    expect(productChecksum(giftCard({}, included))).not.toBe(productChecksum(giftCard({}, excluded)));
+    expect(productChecksum(giftCard({}, excluded))).not.toBe(productChecksum(giftCard({}, buyer)));
+
+    const deliveryOnly = (emailTo: string) => ({ email_to: emailTo });
+    expect(productChecksum(giftCard({}, deliveryOnly('buyer')))).not.toBe(productChecksum(giftCard({}, deliveryOnly('recipient'))));
+    expect(productChecksum(giftCard({}, deliveryOnly('buyer')))).not.toBe(productChecksum(giftCard()));
+    expect(productChecksum(giftCard({}, deliveryOnly('buyer')))).not.toBe(productChecksum(giftCard({}, buyer)));
   });
 
   it('separates cards by every builder choice and the upgrade order', () => {
@@ -60,6 +85,31 @@ describe('Cart productChecksum', () => {
     expect(productChecksum(giftCard({}, choices({ upgrade_codes: [] })))).not.toBe(base);
     expect(productChecksum(giftCard({}, choices({ shipping_country: 'CA' })))).not.toBe(base);
     expect(productChecksum(giftCard({}, choices()))).not.toBe(productChecksum(giftCard()));
+  });
+
+  it('keeps a card saved without an upgrade list apart from one saved with an empty list', () => {
+    const { upgrade_codes: omitted, ...withoutList } = choices({ email_to: 'buyer', include_shipping_and_tax: false });
+    const withEmptyList = choices({ upgrade_codes: [], email_to: 'buyer', include_shipping_and_tax: false });
+    const first = { ...giftCard({}, withoutList), server_item_id: 1 } as any;
+    const second = { ...giftCard({}, withEmptyList), server_item_id: 2 } as any;
+
+    expect(productChecksum(first)).not.toBe(productChecksum(second));
+    expect(productsEquals(first, second)).toBe(false);
+  });
+
+  it('separates otherwise identical cards by memorial answer and keeps legacy identity without one', () => {
+    const answered = (answer?: string, builder?: any) => {
+      const item: any = giftCard({}, builder);
+      item.product_option.extension_attributes.budsies_gift_card_memorial_answer = answer;
+      return item as CartItem;
+    };
+    for (const builder of [undefined, choices(), choices({ upgrade_codes: [] })]) {
+      const sums = ['yes', 'no', 'unanswered', undefined].map(answer => productChecksum(answered(answer, builder)));
+      expect(new Set(sums).size).toBe(4);
+      expect(sums[3]).toBe(productChecksum(giftCard({}, builder)));
+      expect(productsEquals(answered('yes', builder), answered('yes', builder))).toBe(true);
+      expect(productsEquals(answered('yes', builder), answered('no', builder))).toBe(false);
+    }
   });
 
   it('retains legacy identity for disabled scheduling and cards without choices', () => {

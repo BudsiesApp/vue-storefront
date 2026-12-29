@@ -16,7 +16,6 @@ interface CartSyncOptions {
   dryRun?: boolean,
   mergeQty?: boolean,
   forceSync?: boolean,
-  forceUpdateServerItem?: boolean,
   waitForTotalsUpdate?: boolean,
   skipTotalsUpdate?: boolean
 }
@@ -102,7 +101,7 @@ const synchronizeActions = {
     }
   },
   async waitForIdle ({ getters, dispatch, state }) {
-    const isBusy = () => getters.getIsAdding || getters.IS_CART_SYNCING || getters.isTotalsSettling || getters.IS_COUPON_PROCESSING
+    const isBusy = () => getters.isCartBusy
     do {
       await dispatch('waitForConnections')
       await dispatch('waitForCartSync')
@@ -129,16 +128,23 @@ const synchronizeActions = {
     Logger.warn('The "cart/serverPull" action is deprecated and will not be supported with the Vue Storefront 1.11', 'cart')()
     return dispatch('sync', { forceClientState, dryRun })
   },
-  async sync ({ commit, dispatch, state }, options: CartSyncOptions = {}) {
+  async sync ({ commit, dispatch, getters, state }, options: CartSyncOptions = {}) {
     const previousSyncPromise = state.syncPromise
     const waitForPreviousSync = previousSyncPromise
       ? previousSyncPromise.catch(() => undefined)
       : Promise.resolve()
     const syncPromise = waitForPreviousSync.then(async () => {
-      const diffLog = await dispatch('performSync', options)
-      await dispatch('applyPendingCouponInCartTransaction', { skipTotalsUpdate: options.skipTotalsUpdate })
+      // Copies, because the cart items change during the synchronization
+      const modifiedItems = getters.getCartItems.filter(item => item.isModified).map(item => ({ ...item }))
 
-      return diffLog
+      try {
+        const diffLog = await dispatch('performSync', options)
+        await dispatch('applyPendingCouponInCartTransaction', { skipTotalsUpdate: options.skipTotalsUpdate })
+
+        return diffLog
+      } finally {
+        commit(types.SET_HAS_UNSENT_ITEMS, { modifiedItems })
+      }
     })
 
     commit(types.SET_IS_CART_SYNCING, true)
@@ -160,7 +166,6 @@ const synchronizeActions = {
       dryRun = false,
       mergeQty = false,
       forceSync = false,
-      forceUpdateServerItem = false,
       waitForTotalsUpdate = true,
       skipTotalsUpdate = false
     }: CartSyncOptions = {}
@@ -190,7 +195,6 @@ const synchronizeActions = {
         clientItems,
         forceClientState,
         mergeQty,
-        forceUpdateServerItem,
         waitForTotalsUpdate,
         skipTotalsUpdate
       })

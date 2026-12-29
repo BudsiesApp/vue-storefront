@@ -3,7 +3,7 @@ import { AmGiftCardType } from '../types/AmGiftCard.type';
 import { AmGiftCardOptions } from '../types/AmGiftCardOptions';
 import { GiftCardBuilderChoices } from '../types/GiftCardBuilderChoices';
 import { constructorProductBySku, constructorUpgradeNames } from './constructor-labels';
-import { ConstructorProduct } from './constructor-shipping';
+import { petsiesProductByVariantSku, petsiesUpgradeNames } from './petsies-constructor-products';
 import { constructorToday } from './constructor-timezones';
 
 const MESSAGE_PREVIEW_THRESHOLD = 100;
@@ -17,11 +17,14 @@ export interface GiftCardDelivery {
 }
 
 export interface GiftCardCoverage {
-  product: ConstructorProduct,
+  /** Budsies product, or the id of a Petsies product choice. */
+  product: string,
   quantity: number,
   /** English upgrade names, in saved order. */
   upgrades: string[],
-  countryCode: string
+  countryCode: string,
+  /** False when the estimate left out shipping and tax; absent for older product choices. */
+  includeShippingAndTax?: boolean
 }
 
 export interface GiftCardDetails {
@@ -56,13 +59,19 @@ function getDelivery (options: AmGiftCardOptions): GiftCardDelivery {
 }
 
 function getCoverage (choices?: GiftCardBuilderChoices): GiftCardCoverage | undefined {
-  const product = choices && constructorProductBySku(choices.product_sku);
-  if (!choices || !product) return undefined;
+  if (!choices?.product_sku) return undefined;
+  const petsies = petsiesProductByVariantSku(choices.product_sku);
+  const product = petsies?.id || constructorProductBySku(choices.product_sku);
+  if (!product || !choices.quantity) return undefined;
+  if (!choices.shipping_country && choices.include_shipping_and_tax !== false) return undefined;
   return {
     product,
     quantity: choices.quantity,
-    upgrades: choices.upgrade_codes.map(code => constructorUpgradeNames[product][code]),
-    countryCode: choices.shipping_country
+    upgrades: (choices.upgrade_codes || []).map(code =>
+      petsies ? petsiesUpgradeNames[code] : constructorUpgradeNames[product][code]
+    ),
+    countryCode: choices.shipping_country || '',
+    includeShippingAndTax: choices.include_shipping_and_tax
   };
 }
 

@@ -2,12 +2,18 @@ import { PreviewField } from './amasty-contract';
 
 /** Mirrors Magento's CardTextFitter and CardFormat handler (#37352 storefront contract). */
 export const CARD_FORMAT = 'budsies-3x2-v1';
+export const PETSIES_CARD_FORMAT = 'petsies-3x2-v1';
 
 const SCALE = 580 / 1200;
 
 /** Whether an image exported with this format is drawn by the card format's rules. */
 export function usesCardFormat (format?: string): boolean {
-  return format === CARD_FORMAT;
+  return format === CARD_FORMAT || format === PETSIES_CARD_FORMAT;
+}
+
+/** The Petsies format has straight text, visible overflow and no starting-size reductions. */
+export function isPetsiesCardFormat (format?: string): boolean {
+  return format === PETSIES_CARD_FORMAT;
 }
 
 /** Isolated advance of one character in font units per 1000 em. */
@@ -28,7 +34,15 @@ export interface CardFit {
   lines: string[]
 }
 
-export const cardFamilies = ['MontserratExtraBold', 'MontserratMediumItalic', 'MontserratSemiBold', 'MontserratBold'];
+export const cardFamilies = [
+  'MontserratExtraBold',
+  'MontserratMediumItalic',
+  'MontserratSemiBold',
+  'MontserratBold',
+  'MontserratRegular',
+  'PlayfairDisplaySemiBold',
+  'LaBelleAuroreRegular'
+];
 
 /** Text printed for a field; recipient and sender use their trimmed value, as stored in the order. */
 export function cardFieldText (name: string, value: string): string {
@@ -39,21 +53,23 @@ export function cardFieldText (name: string, value: string): string {
 
 /**
  * The style Magento exported for the field plus the format's fixed behaviour: single lines, a message limited by its
- * box height and smaller starting sizes (as ratios of the exported size) for long names and values from $1,000.
+ * box height and, in the Budsies format only, smaller starting sizes (as ratios of the exported size) for long names and
+ * values from $1,000.
  */
-export function cardFieldStyle (field: PreviewField, value: string, balance?: number): CardFieldStyle | undefined {
+export function cardFieldStyle (field: PreviewField, value: string, balance?: number, format?: string): CardFieldStyle | undefined {
   const { fontFamily: family, fontSize: size, lineHeight } = field;
   if (!family || !size || !lineHeight) return undefined;
+  const reduce = !isPetsiesCardFormat(format);
   switch (field.name) {
     case 'to':
-      return { family, start: Array.from(value.trim()).length > 12 ? Math.max(1, Math.round(size * 40 / 52)) : size, size, lineHeight, maxLines: 1 };
+      return { family, start: reduce && Array.from(value.trim()).length > 12 ? Math.max(1, Math.round(size * 40 / 52)) : size, size, lineHeight, maxLines: 1 };
     case 'message':
       return { family, start: size, size, lineHeight, maxLines: Infinity };
     case 'from':
     case 'code':
       return { family, start: size, size, lineHeight, maxLines: 1 };
     case 'balance':
-      return { family, start: balance !== undefined && balance >= 100000 ? Math.max(1, Math.round(size * 20 / 25)) : size, size, lineHeight, maxLines: 1 };
+      return { family, start: reduce && balance !== undefined && balance >= 100000 ? Math.max(1, Math.round(size * 20 / 25)) : size, size, lineHeight, maxLines: 1 };
   }
   return undefined;
 }

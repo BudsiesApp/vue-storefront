@@ -23,6 +23,7 @@
       "product_",
       "page-not-found",
       "product",
+      "social_profile",
       "taxrule",
       "statistic_value",
       "statistic_value_",
@@ -112,6 +113,7 @@
   "trafficAttribution": {
     "firstTouchExpirationDays": 90,
     "lastTouchExpirationDays": 30,
+    "lastTouchReplacementCooldownSeconds": 30,
     "acquisitionClickIdKeys": [
       "gclid",
       "gbraid",
@@ -607,7 +609,6 @@
     },
     "serverMergeByDefault": true,
     "serverSyncCanRemoveLocalItems": false,
-    "serverSyncCanModifyLocalItems": true,
     "synchronize": true,
     "synchronize_totals": true,
     "setCustomProductOptions": true,

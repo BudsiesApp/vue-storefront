@@ -3,6 +3,7 @@ import { getProductDefaultPrice, ProductPrice } from '@vue-storefront/core/helpe
 import { OptionValue } from 'src/modules/customization-system/types/option-value.interface';
 import { ConstructorProduct } from './constructor-shipping';
 import { constructorTax } from './constructor-money';
+import { ConstructorProductDefinition } from './constructor-config';
 
 export const constructorUpgradeSkus: Record<ConstructorProduct, string[]> = {
   budsie: ['faux_furs', 'sneak_peek'],
@@ -26,24 +27,66 @@ export function getCatalogPrice (product?: Product): ProductPrice | undefined {
   return getProductDefaultPrice(product, {});
 }
 
+function adaptCatalogItem (
+  product: Product | undefined,
+  price: ProductPrice | undefined,
+  upgradeSkus: string[],
+  products: Record<string, Product>,
+  prices: Record<string, ProductPrice>,
+  optionalSkus: string[] = []
+): ConstructorCatalogItem | undefined {
+  if (!product || !price) return undefined;
+  const values = (product.customizations || []).flatMap(item => item.optionData?.values || []);
+  const enabledValues = (product.customizations || [])
+    .filter(item => item.isEnabled)
+    .flatMap(item => item.optionData?.values || [])
+    .filter(value => value.isEnabled);
+  const upgrades: ConstructorUpgrade[] = [];
+  const upgradeFor = (sku: string, candidates = values): ConstructorUpgrade | undefined => {
+    const option = candidates.find(value => value.sku === sku);
+    const upgrade = products[sku];
+    const productPrice = upgrade?.id != null ? prices[upgrade.id] : undefined;
+    return option && upgrade && productPrice ? { option, price: productPrice } : undefined;
+  };
+  for (const sku of upgradeSkus) {
+    const upgrade = upgradeFor(sku);
+    if (!upgrade) return undefined;
+    upgrades.push(upgrade);
+  }
+  for (const sku of optionalSkus) {
+    const upgrade = upgradeFor(sku, enabledValues);
+    if (upgrade) upgrades.push(upgrade);
+  }
+  return { product, price, upgrades };
+}
+
 export function adaptConstructorProduct (
   plush: ConstructorProduct,
   product: Product | undefined,
   products: Record<string, Product>,
   prices: Record<string, ProductPrice>
 ): ConstructorCatalogItem | undefined {
-  const price = getCatalogPrice(product);
-  if (!product || !price) return undefined;
-  const values = (product.customizations || []).flatMap(item => item.optionData?.values || []);
-  const upgrades: ConstructorUpgrade[] = [];
-  for (const sku of constructorUpgradeSkus[plush]) {
-    const option = values.find(value => value.sku === sku);
-    const upgrade = products[sku];
-    const productPrice = upgrade?.id != null ? prices[upgrade.id] : undefined;
-    if (!option || !upgrade || !productPrice) return undefined;
-    upgrades.push({ option, price: productPrice });
-  }
-  return { product, price, upgrades };
+  return adaptCatalogItem(product, getCatalogPrice(product), constructorUpgradeSkus[plush], products, prices);
+}
+
+/**
+ * The bundle supplies photos and upgrade options; the variant supplies the price.
+ * With `memorial`, the keepsakes the catalog offers for the product follow the regular upgrades.
+ */
+export function adaptConstructorProductDefinition (
+  definition: ConstructorProductDefinition,
+  products: Record<string, Product>,
+  prices: Record<string, ProductPrice>,
+  memorial = false
+): ConstructorCatalogItem | undefined {
+  return adaptCatalogItem(
+    products[definition.bundleSku],
+    getCatalogPrice(products[definition.variantSku]),
+    definition.upgradeSkus,
+    products,
+    prices,
+    memorial ? definition.memorialSkus : []
+  );
 }
 
 export function constructorValuation (
