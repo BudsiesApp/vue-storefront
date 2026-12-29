@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Protect root hydration while the browser receives the customer's campaign, then keep the banner and product and cart discounts in sync across tabs. Storyblok blocks that hydrate later, even those visible at load, are outside this guarantee only when the campaign adds or removes the discount on a product they show. A discount that only changes its amount is safe there.
+Protect root hydration while the browser receives the customer's campaign, then keep the banner and product and cart discounts in sync across tabs. Prices and product cards in Storyblok blocks that hydrate later, even those visible at load, also hydrate safely when the campaign adds, changes or removes a discount.
 
 ## ADDED Requirements
 
@@ -54,14 +54,30 @@ Immediately after root mount the storefront SHALL apply the latest campaign cont
 - **WHEN** a mounted tab receives a campaign response or a campaign change from another tab
 - **THEN** it updates the banner and campaign discounts immediately without navigation or reload
 
+### Requirement: Storyblok prices hydrate after a discount change
+
+Prices in Storyblok rich text and product cards SHALL hydrate without a mismatch when the browser's campaign adds, changes or removes a discount after the server rendered them. Price and badge elements that do not apply MUST NOT be visible or announced by screen readers.
+
+#### Scenario: Campaign adds a discount
+- **WHEN** the server renders a full price in a Storyblok block and the campaign adds a discount before the block hydrates
+- **THEN** the block hydrates without a mismatch and shows the discounted price, the crossed-out regular price and, on a product card, the discount badge
+
+#### Scenario: Campaign removes a discount
+- **WHEN** the server renders a discounted price in a Storyblok block and the campaign removes the discount before the block hydrates
+- **THEN** the block hydrates without a mismatch and shows only the full price
+
 ### Requirement: Clearing storage resets promotions without disabling later saves
 
-When another tab clears `localStorage`, the receiving tab SHALL clear its campaign token, last closed banner version and production spot countdown expiration immediately. It SHALL clear campaign content and both sets of campaign discounts at the same mount boundary as any other campaign change, without errors or loss of subsequent persistence.
+When another tab clears `localStorage`, the receiving tab SHALL clear its campaign token, last closed banner version and production spot countdown expiration immediately, unless storage holds a newer value when the clear event arrives. It SHALL clear campaign content and both sets of campaign discounts under the same condition, at the same mount boundary as any other campaign change, without errors or loss of subsequent persistence.
 
 #### Scenario: Clear supersedes pending content
 - **WHEN** another tab clears storage after this tab receives a campaign but before it mounts
 - **THEN** this tab uses the server campaign during root hydration and finishes mounting without a visible banner or active campaign discounts
 - **AND** the pending campaign does not return to storage
+
+#### Scenario: Clear event arrives after a newer save
+- **WHEN** another tab clears storage and this tab saves a newer campaign before the clear event arrives
+- **THEN** this tab keeps the newer campaign, its token and its discounts, matching storage
 
 #### Scenario: Clear and save again in a mounted tab
 - **WHEN** another tab clears storage while this tab has campaign data and discounts

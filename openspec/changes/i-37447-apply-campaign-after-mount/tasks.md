@@ -16,3 +16,9 @@
 - [x] 3.1 Run the promotion module tests and `yarn test:unit:core`.
 - [x] 3.2 Inspect `/gift-box/` in a fresh local development session with `active-campaign-update-requests` blocked. Check for no hydration warning, a stable top Storyblok block height through page load and a hidden banner afterward.
 - [x] 3.3 In the local browser, simulate server campaigns missing the banner and missing only the timer using matching HTML and initial state with Vue's development-only hydration check disabled. In each case supply the missing content before mount, confirm it appears afterward and follow a link to verify navigation.
+
+## 4. Review adjustments
+
+- [x] 4.1 Keep the price markup of the Storyblok rich text price and the theme's product card the same with and without a discount. Test hydration after a discount is added and after one is removed.
+- [x] 4.2 On a full storage clear, read the four stored values and clear only the missing ones. Test a newer campaign saved before the delayed clear event, before and after mount.
+- [x] 4.3 Test that `Banner.vue` hydrates the server campaign without a mismatch and shows the waiting campaign after the mount signal.

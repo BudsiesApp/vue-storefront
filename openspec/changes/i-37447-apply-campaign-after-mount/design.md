@@ -10,7 +10,7 @@ Root mount hydrates the layout, banner and synchronous page content. Preserving 
 
 **Goal:** Defer only browser campaign content at these entry points, keeping session start, cart synchronization, request selection and root mount in their current order.
 
-**Non-goals:** Editing `Banner.vue`, `MBlockStory` or lazy hydration; addressing mismatches in Storyblok blocks that hydrate after root mount when a discount is added or removed, unrelated mismatches such as currency, or stale cached HTML.
+**Non-goals:** Editing `Banner.vue`, `MBlockStory` or lazy hydration; addressing unrelated mismatches such as currency, or stale cached HTML.
 
 ## Decisions
 
@@ -32,15 +32,19 @@ Both actions save the response content to storage when it arrives, before and af
 
 `processDirectivesInText` in `src/modules/shared/composables/use-text-directives.ts` numbers each invocation. When the awaited product or statistic loading finishes, a run that is no longer the latest neither passes its parts to the caller nor resets `isDirectivesProcessing`. Without it, the server banner's description can finish loading after a campaign applied at mount and overwrite the new description while the new title stays. The guard serves every caller of the composable and leaves `Banner.vue` unchanged.
 
+### Keep price markup stable in Storyblok blocks
+
+Storyblok blocks can hydrate after the campaign changes, so waiting for root mount does not protect them. Their price markup therefore does not depend on a discount. The rich text `PriceComponent` renders the regular price for every promo price, and the theme's `o-product-card` fills the badge and price slots of the Storefront UI card with all price elements. `v-show` hides the unused ones from sight and from screen readers. Hydration applies `v-show` and updates differing text without a mismatch. The slots avoid a patch to Storefront UI.
+
 ### Preserve synchronous storage handling after mount
 
-In `helpers/get-local-storage-items.function.ts`, defer only campaign content, including its removal and the content part of a full clear. For a keyed change, read and parse the current value at commit time using the existing matched key. Keep token, last closed banner version and production spot expiration updates synchronous.
+In `helpers/get-local-storage-items.function.ts`, defer only campaign content, including its removal and the content part of a full clear. Read and parse the current value at commit time. A keyed change uses the matched key. A full clear has no key, so it reads all four stored values and clears only the missing ones: this tab can save a newer campaign before the clear event arrives. `getMultiStoreLocalStorageKey` in the shared module holds the key naming rules for both cases. Keep token, last closed banner version and production spot expiration updates synchronous.
 
 `localStorageSynchronizationFactory` suppresses write-back only while its handler is on the stack. Running post-mount commits inline preserves this lock. In the promotion subscriber in `index.ts`, treat a missing payload as no discounts (`payload?.discounts ?? {}`) for both price mutations. This lets a clear finish and the lock release normally. No shared factory change is needed.
 
 ## Risks / Trade-offs
 
 - The default banner and prices may visibly change after root hydration. Applying the pending change directly on mount keeps this interval short without delaying requests.
-- Storyblok blocks visible at load and those reached by scrolling can hydrate after the campaign changes. If the campaign adds a discount on a product shown there, the block can mismatch and keep the full price. If it removes one, the final price is correct but the crossed-out regular price can stay. A discount that only changes its amount causes no mismatch. We accept this limitation because the root hook does not control block hydration.
+- Storyblok blocks visible at load and those reached by scrolling can hydrate after the campaign changes. Their HTML now contains hidden price elements, which text-based page scrapers can read.
 - The storage handler and the mount-time commit never write content, so a stale value cannot return to storage. Reading the latest stored value at commit time and discarding superseded callbacks avoids replaying stale content.
 - Development hydration checks can mask a failed mount by rebuilding the page. Simulate the missing-banner and missing-timer cases locally with those checks disabled in the browser and edited server HTML matching the initial campaign state. Verify working navigation as well as the new content; this needs no production build or committed runtime patch.
