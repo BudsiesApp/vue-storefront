@@ -32,6 +32,7 @@ jest.mock('@vue-storefront/core/data-resolver', () => ({
     getCartToken: jest.fn()
   }
 }));
+jest.mock('@vue-storefront/core/data-resolver/ProductService', () => ({ ProductService: {} }));
 jest.mock('@vue-storefront/core/helpers', () => ({ isServer: false, onlineHelper: { isOnline: true }, PriceHelper: {} }));
 jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({ calculateTotals: () => [] }));
 jest.mock('@vue-storefront/core/modules/cart/helpers/optimizeProduct', () => ({
@@ -208,8 +209,11 @@ describe('cart changes', () => {
     expect(ids()).toEqual([8]);
   });
 
-  it('clears and reconnects a cart that no longer exists, without pulling it', async () => {
-    api.updateItem.mockResolvedValue({ resultCode: 404, result: 'No such entity with cartId = quote' });
+  it.each([
+    'No such entity with cartId = quote',
+    'Current customer does not have an active cart.'
+  ])('clears and reconnects a cart that no longer exists, without pulling it: %s', async (message) => {
+    api.updateItem.mockResolvedValue({ resultCode: 404, result: message });
     const { store, state, ids } = createCartStore({ items: [line('mug', 7)] });
 
     await expect(store.dispatch('cart/addItem', { productToAdd: { sku: 'cup' } }))

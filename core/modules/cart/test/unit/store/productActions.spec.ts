@@ -1,4 +1,5 @@
 import cartActions from '@vue-storefront/core/modules/cart/store/actions';
+import { ProductService } from '@vue-storefront/core/data-resolver/ProductService';
 import { createContextMock } from '@vue-storefront/unit-tests/utils';
 
 jest.mock('@vue-storefront/core/store', () => ({
@@ -30,6 +31,7 @@ jest.mock('@vue-storefront/core/data-resolver', () => ({
     getShippingMethods: jest.fn()
   }
 }));
+jest.mock('@vue-storefront/core/data-resolver/ProductService', () => ({ ProductService: { getProducts: jest.fn() } }));
 jest.mock('@vue-storefront/core/lib/storage-manager', () => ({
   StorageManager: {
     get: jest.fn()
@@ -72,13 +74,14 @@ jest.mock('src/modules/customization-system', () => ({}));
 jest.mock('src/modules/shared', () => ({}));
 
 describe('Cart productActions', () => {
-  it('finds configurable children', async () => {
+  it('finds configurable children without putting the parent into the product store', async () => {
     const serverItem = { sku: 1, name: 'product1', product_type: 'configurable' }
     const contextMock = createContextMock();
 
-    (contextMock.dispatch as jest.Mock).mockImplementationOnce(() => ({ items: [serverItem] }));
+    jest.mocked(ProductService.getProducts).mockResolvedValueOnce({ items: [serverItem] } as any);
     const result = await (cartActions as any).findProductOption(contextMock, { serverItem });
-    expect(contextMock.dispatch).toBeCalledWith('product/findProducts', { query: expect.objectContaining({ _appliedFilters: [{ attribute: 'configurable_children.sku', options: Object, scope: 'default', value: { eq: 1 } }] }), size: 1, start: 0, options: { prefetchGroupProducts: false, separateSelectedVariant: true } }, { root: true })
+    expect(ProductService.getProducts).toHaveBeenCalledWith({ query: expect.objectContaining({ _appliedFilters: [{ attribute: 'configurable_children.sku', options: Object, scope: 'default', value: { eq: 1 } }] }), size: 1, start: 0, options: { prefetchGroupProducts: false, separateSelectedVariant: true } })
+    expect(contextMock.dispatch).not.toHaveBeenCalled()
     expect(result).toEqual({ childSku: 1, sku: 1 })
   });
 
@@ -88,11 +91,12 @@ describe('Cart productActions', () => {
     const product = { sku: 1, name: 'product1', parentSku: 2 }
     const contextMock = createContextMock();
 
-    (contextMock.dispatch as jest.Mock).mockResolvedValueOnce(options).mockResolvedValueOnce(product);
+    (contextMock.dispatch as jest.Mock).mockResolvedValueOnce(options).mockResolvedValueOnce(product).mockResolvedValueOnce(product);
 
     const result = await (cartActions as any).getProductVariant(contextMock, { serverItem });
     expect(contextMock.dispatch).toHaveBeenNthCalledWith(1, 'findProductOption', { serverItem })
     expect(contextMock.dispatch).toHaveBeenNthCalledWith(2, 'product/single', { options }, { root: true })
+    expect(contextMock.dispatch).toHaveBeenNthCalledWith(3, 'addVariantData', { product })
     expect(result).toEqual(product)
   });
 

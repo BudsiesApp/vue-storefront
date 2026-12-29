@@ -11,6 +11,7 @@ jest.mock('@vue-storefront/core/store', () => ({}))
 jest.mock('src/modules/customization-system', () => ({ isEmailCustomization: () => false, isFileUploadValue: () => false }));
 jest.mock('src/modules/shared', () => ({ getProductOptions: jest.fn() }));
 jest.mock('@vue-storefront/core/helpers', () => ({
+  PriceHelper: { getCartItemPrice: (item: any) => ({ regular: 10 * item.qty, special: null }) },
   onlineHelper: {
     get isOnline () {
       return true
@@ -265,5 +266,13 @@ describe('Cart getters', () => {
     const wrapper = (getters: any) => getters.isVirtualCart(stateMock);
 
     expect(wrapper(cartGetters)).toBe(false);
+  });
+
+  it('prices a row for the quantity shown in it', () => {
+    const getDisplayQuantity = () => 3;
+
+    const price = (cartGetters as any).getLocalizedDisplayPrice({ exchangeRate: 2 }, { getDisplayQuantity })({ qty: 1 });
+
+    expect(price).toEqual({ regular: 60, special: null });
   });
 });

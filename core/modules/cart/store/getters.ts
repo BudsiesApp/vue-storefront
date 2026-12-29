@@ -13,6 +13,11 @@ import { doTotalsMatchCart } from '../helpers/do-totals-match-cart.function'
 import { hasUsablePaymentTotals } from '../helpers/has-usable-payment-totals'
 import { IS_SHIPPING_METHODS_SYNCING, IS_SHIPPING_METHODS_SYNCING_ERROR, IS_CART_UPDATING, IS_TOTALS_SYNCING, IS_PAYMENT_METHODS_SYNCING, IS_COUPON_PROCESSING, IS_COUPON_INTERACTION_BLOCKED } from './getter-types'
 
+const localizePrice = ({ regular, special }: PriceHelper.ProductPrice, exchangeRate: number): PriceHelper.ProductPrice => ({
+  regular: regular * exchangeRate,
+  special: special === null ? null : special * exchangeRate
+})
+
 const getters: GetterTree<CartState, RootState> = {
   getCartToken: state => state.cartServerToken,
   getLastTotalsSyncDate: state => state.cartServerLastTotalsSyncDate,
@@ -89,16 +94,16 @@ const getters: GetterTree<CartState, RootState> = {
     for (const key of Object.keys(_cartItemPriceDictionary)) {
       const price = _cartItemPriceDictionary[key];
 
-      prices[key] = {
-        regular: price.regular * exchangeRate,
-        special: price.special === null
-          ? null
-          : price.special * exchangeRate
-      }
+      prices[key] = localizePrice(price, exchangeRate)
     }
 
     return prices;
   },
+  // A cart row is priced for the shown quantity, also before the server confirms it
+  getLocalizedDisplayPrice: (state, getters) => (product: CartItem): PriceHelper.ProductPrice => localizePrice(
+    PriceHelper.getCartItemPrice({ ...product, qty: getters.getDisplayQuantity(product) }, state.productDiscountedPrice),
+    state.exchangeRate
+  ),
   cartItemPriceDictionary: (
     state,
     getters

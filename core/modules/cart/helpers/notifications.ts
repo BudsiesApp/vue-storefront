@@ -16,6 +16,13 @@ const productAddedToCart = () => ({
   action2: checkoutAction()
 })
 
+const productQuantityUpdated = () => ({
+  type: 'success',
+  message: i18n.t('Product quantity has been updated!'),
+  action1: { label: i18n.t('OK') },
+  action2: checkoutAction()
+})
+
 const unsafeQuantity = () => ({
   type: 'warning',
   message: i18n.t(
@@ -41,6 +48,7 @@ export {
   createNotification,
   createNotifications,
   productAddedToCart,
+  productQuantityUpdated,
   unsafeQuantity,
   outOfStock
 };

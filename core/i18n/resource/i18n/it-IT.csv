@@ -44,6 +44,7 @@
 "Processing order...","Ordine in corso..."
 "Product has been added to the cart!","Il prodotto è stato aggiunto al carrello!"
 "Product price is unknown, product cannot be added to the cart!","Il prezzo di questo prodotto è sconosciuto, non è possibile aggiungerlo al carrello!"
+"Product quantity has been updated!","La quantità è stata aggiornata!"
 "Product {productName} has been added to the compare!","Il prodotto {productName} è stato aggiunto al comparatore!"
 "Product {productName} has been added to wishlist!","Il prodotto {productName} è stato aggiunto alla lista dei desideri!"
 "Product {productName} has been removed from compare!","Il prodotto {productName} è stato rimosso dal comparatore"

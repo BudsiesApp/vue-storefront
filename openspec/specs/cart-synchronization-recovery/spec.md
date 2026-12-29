@@ -40,7 +40,7 @@ The storefront SHALL show stored items and matching totals on startup, restore t
 - **THEN** the storefront clears the cart and reconnects without pulling the old cart again
 
 ### Requirement: Resolve product data for pulled items
-The storefront SHALL request distinct non-configurable SKUs together, using the part before the first hyphen for bundles. Configurable lines SHALL use parallel variant lookups.
+The storefront SHALL request distinct non-configurable SKUs together, using the part before the first hyphen for bundles. Configurable lines SHALL use parallel variant lookups, and SHALL take their name and picture from the selected variant's own catalog product, or keep what they have when it cannot be loaded.
 
 #### Scenario: A product is unavailable in the catalog
 - **WHEN** either lookup supplies no product
@@ -107,6 +107,7 @@ When the product lookup of a Magento cart item fails, or a successful search doe
 #### Scenario: The customer adds the same product again
 - **WHEN** the customer adds the same product with the same selections as an item shown without product details
 - **THEN** the cart holds one item with the combined quantity
+- **AND** it shows the added product's name and category, also while search is still unavailable
 
 #### Scenario: The customer removes the item
 - **WHEN** the customer removes an item shown without product details

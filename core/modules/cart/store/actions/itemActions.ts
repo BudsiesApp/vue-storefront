@@ -36,7 +36,7 @@ const itemActions = {
   async addItems (context, { productsToAdd, originalItem }: {
     productsToAdd: CartItem[], originalItem?: CartItem
   }): Promise<CartAddResult> {
-    const { dispatch, getters } = context
+    const { commit, dispatch, getters } = context
     const result: CartAddResult = { clientNotifications: [] }
     let refresh: Promise<unknown> | undefined
 
@@ -72,10 +72,13 @@ const itemActions = {
           const line: CartItem | undefined = getters.getCartItems.find((item) => productsEquals(item, product))
 
           const qty = (line?.qty || 0) + parseInt(String(product.qty || 1), 10)
+          const addedProduct: CartItem = product.type_id === 'configurable' && !line?.id
+            ? await dispatch('addVariantData', { product })
+            : product
 
           try {
             result.savedItem = await dispatch('saveItem', {
-              product: { ...(line || product), onlineStockCheckid: onlineCheckTaskId },
+              product: { ...(line || addedProduct), onlineStockCheckid: onlineCheckTaskId },
               itemId: line?.server_item_id,
               qty
             })
@@ -96,11 +99,24 @@ const itemActions = {
             }
           }
 
+          const savedLine: CartItem | undefined = getters.getCartItems
+            .find(({ server_item_id: id }) => id === result.savedItem?.item_id)
+
+          // A line that was saved or pulled without product details takes them from the added product
+          if (savedLine && !savedLine.id) {
+            commit(types.CART_SAVE_ITEM, {
+              product: { ...addedProduct, ...savedLine, name: addedProduct.name },
+              sentItemId: savedLine.server_item_id
+            })
+          }
+
           cartHooksExecutors.afterAddToCart({
             cartItem: productsToAdd.length === 1 && originalItem ? originalItem : product,
             savedItem: result.savedItem
           })
-          result.clientNotifications.push(notifications.productAddedToCart())
+          result.clientNotifications.push(
+            line?.server_item_id ? notifications.productQuantityUpdated() : notifications.productAddedToCart()
+          )
         }
       })
     } finally {

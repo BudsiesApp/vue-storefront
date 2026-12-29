@@ -41,6 +41,7 @@
 "Processing order...","Käsitellään tilausta..."
 "Product has been added to the cart!","Tuote on lisätty ostoskoriin."
 "Product price is unknown, product cannot be added to the cart!","Tuotteen hinta ei ole saatavilla ja sitä ei voida lisätä ostoskoriin."
+"Product quantity has been updated!","Tuotteen varastosaldo on päivitetty."
 "Product {productName} has been added to the compare!","{productName} on lisätty tuotevertailuun."
 "Product {productName} has been added to wishlist!","{productName} on lisätty toivelistaan."
 "Product {productName} has been removed from compare!","{productName} on poistettu tuotevertailusta."

@@ -3,6 +3,7 @@ import Vuex, { Store } from 'vuex';
 import VueGtm from '@gtm-support/vue2-gtm';
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import { CartService } from '@vue-storefront/core/data-resolver';
+import { ProductService } from '@vue-storefront/core/data-resolver/ProductService';
 import { cartHooks } from '@vue-storefront/core/modules/cart/hooks';
 import { cartStore } from '@vue-storefront/core/modules/cart/store';
 import * as cartMutationTypes from '@vue-storefront/core/modules/cart/store/mutation-types';
@@ -30,6 +31,7 @@ jest.mock('@vue-storefront/core/app', () => ({ router: { push: jest.fn() } }));
 jest.mock('@vue-storefront/core/data-resolver', () => ({
   CartService: { getItems: jest.fn(), updateItem: jest.fn(), deleteItem: jest.fn(), getTotals: jest.fn(), getCartToken: jest.fn() }
 }));
+jest.mock('@vue-storefront/core/data-resolver/ProductService', () => ({ ProductService: { getProductByKey: jest.fn() } }));
 jest.mock('@vue-storefront/core/helpers', () => ({
   isServer: false,
   onlineHelper: { isOnline: true },
@@ -45,7 +47,7 @@ jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({
 }));
 jest.mock('@vue-storefront/core/modules/cart/helpers/prepareProductsToAdd', () => ({
   __esModule: true,
-  default: (product: Record<string, any>) => [{ ...product, category: undefined, category_ids: undefined }]
+  default: (product: Record<string, any>) => [{ ...product, category_ids: undefined }]
 }));
 jest.mock('@vue-storefront/core/modules/cart/helpers/productsEquals', () => ({
   __esModule: true,
@@ -261,19 +263,12 @@ describe('add_to_cart through the cart addItem action', () => {
     expect(CartService.updateItem).not.toHaveBeenCalled();
   });
 
-  it.each([false, true])('uses the catalog name of the added child without waiting for catalog hydration (cached child: %s)', async cached => {
-    const variantName = 'Custom Bling Collar | Jazzy Blue';
-    const variant = { sku: 'customcollar_jazzy_blue', name: variantName };
-    const product = {
-      ...createProduct(1), sku: variant.sku, name: 'Custom Bling Collar',
-      configurable_children: cached ? undefined : [{ sku: 'another-collar', name: 'Another color' }, variant]
-    };
-    if (cached) store.state.product.productBySku = { [variant.sku]: variant };
+  it('reports the name of the added variant\'s own product', async () => {
+    const name = 'Custom Bling Collar | Jazzy Blue';
+    jest.mocked(ProductService.getProductByKey).mockResolvedValueOnce({ sku: 'PLUSH-1', name } as any);
+    const product = { ...createProduct(1), name: 'Custom Bling Collar', type_id: 'configurable' };
 
-    const itemTotals = { regular_price: 100, savings_amount: 0, discount_amount: 0, final_price: 75 };
-
-    expect(await addToCart(product, { writeTotals: itemTotals }))
-      .toMatchObject({ ecommerce: { items: [{ item_name: variantName, price: 75, quantity: 1 }] } });
+    expect(await addToCart(product)).toMatchObject({ ecommerce: { items: [{ item_name: name }] } });
   });
 
   it('reports the requested quantity of each repeat add with the price of its write', async () => {
@@ -419,6 +414,5 @@ describe('add_to_cart through the cart addItem action', () => {
     expect(await addToCart(createProduct(1))).toMatchObject({
       ecommerce: { items: [{ item_category: 'Plushies' }] }
     });
-    expect(store.state.cart.cartItems[0].category).toBeUndefined();
   });
 });

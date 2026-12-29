@@ -22,6 +22,7 @@ jest.mock('@vue-storefront/core/data-resolver', () => ({
     applyCoupon: jest.fn(), mergeGuestAndCustomer: jest.fn()
   }
 }));
+jest.mock('@vue-storefront/core/data-resolver/ProductService', () => ({ ProductService: {} }));
 jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({
   calculateTotals: () => [],
   createOrderData: () => ({ country: 'US' }), createShippingInfoData: () => ({}), getAvailableShippingMethod: () => undefined,

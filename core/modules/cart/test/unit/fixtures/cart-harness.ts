@@ -1,6 +1,7 @@
 import Vue from 'vue';
 import Vuex, { Store } from 'vuex';
 import { CartService } from '@vue-storefront/core/data-resolver';
+import { ProductService } from '@vue-storefront/core/data-resolver/ProductService';
 import { cartStore } from '../../../store';
 
 jest.mock('config', () => ({ cart: { synchronize_totals: true }, stock: {}, products: {}, entities: {}, queues: {} }));
@@ -15,6 +16,7 @@ jest.mock('@vue-storefront/core/app', () => ({ router: {} }));
 jest.mock('@vue-storefront/core/data-resolver', () => ({
   CartService: { getItems: jest.fn(), getTotals: jest.fn(), updateItem: jest.fn(), deleteItem: jest.fn(), mergeGuestAndCustomer: jest.fn(), getCartToken: jest.fn() }
 }));
+jest.mock('@vue-storefront/core/data-resolver/ProductService', () => ({ ProductService: { getProducts: jest.fn(), getProductByKey: jest.fn() } }));
 jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({
   calculateTotals: () => [],
   prepareShippingInfoForUpdateTotals: jest.requireActual('../../../helpers/prepareShippingInfoForUpdateTotals').default
@@ -41,9 +43,12 @@ export function createCartHarness () {
     bundle: { id: 2, sku: 'bundle', name: 'Bundle', type_id: 'bundle' },
     other: { id: 3, sku: 'other', name: 'Other', type_id: 'simple' }
   };
+  /** Configured parents, as `product/single` resolves them for a child SKU */
+  const configured: Record<string, any> = {};
   const harness = {
     isSearchDown: false,
     catalog,
+    configured,
     magentoItems: [] as any[],
     store: undefined as unknown as Store<any>,
     cartItems: () => harness.store.getters['cart/getCartItems'],
@@ -75,6 +80,10 @@ export function createCartHarness () {
     return items;
   }
 
+  jest.mocked(ProductService.getProducts).mockImplementation(async ({ query }) => (
+    { items: search([query.getAppliedFilters()[0].value.eq], () => {}) }
+  ) as any);
+  jest.mocked(ProductService.getProductByKey).mockImplementation(async ({ options }) => search([options.sku], () => {})[0] || null);
   jest.mocked(CartService.getItems).mockImplementation(async () => ({ resultCode: 200, result: JSON.parse(JSON.stringify(harness.magentoItems)) }) as any);
   jest.mocked(CartService.getTotals).mockImplementation(async () => harness.getTotals());
   jest.mocked(CartService.updateItem).mockImplementation(async (_, item: any) => {
@@ -105,7 +114,10 @@ export function createCartHarness () {
           const [filter] = query.getAppliedFilters();
           return { items: search(filter.value.in || [filter.value.eq], commit) };
         },
-        single: async ({ commit }, { options }) => search([options.sku], commit)[0] || null
+        single: async ({ commit }, { options }) => {
+          const [found] = search([options.sku], commit);
+          return harness.configured[options.childSku] ? { ...harness.configured[options.childSku] } : found || null;
+        }
       }
     },
     cart: {

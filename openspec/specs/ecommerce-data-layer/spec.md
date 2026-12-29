@@ -267,6 +267,11 @@ Customer-identifying events SHALL report hexadecimal SHA-256 of the trimmed, low
 ### Requirement: Report confirmed cart actions
 The storefront SHALL emit `add_to_cart` once per confirmed add using the added units, categories, variant name and saved line's unit amounts. Only confirmed deletion SHALL emit `remove_from_cart` for the original line. Analytics SHALL request no extra totals.
 
+#### Scenario: Name and category of a cart line
+- **WHEN** a product is added, or its line is restored by a cart pull
+- **THEN** the cart and its events use the selected variant's name, the same as `add_to_cart`, and report the product's category
+- **AND** the cart shows the variant's picture
+
 #### Scenario: Repeat add
 - **WHEN** a repeat add of two units is confirmed directly or by the pull after a lost response
 - **THEN** one event reports quantity two and the saved line's prices, with event value from the added product's cart price
