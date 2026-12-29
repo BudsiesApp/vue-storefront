@@ -52,6 +52,15 @@ export async function sendCartChange<Result = SavedCartItem> (
   request: () => Promise<Task>,
   itemId?: number | string
 ): Promise<Result> {
+  const cartId = context.getters.getCartToken
+  const createUnavailableError = () =>
+    new ServerError(i18n.t('Your cart is no longer available. Please add your items again.').toString())
+  const pullChangedCart = async () => {
+    await context.dispatch('pullServerCart')
+
+    // The lines of another cart, for example after a logout, tell nothing about this change
+    if (context.getters.getCartToken !== cartId) throw createUnavailableError()
+  }
   const task = await runCartRequest(context, request)
 
   if (task?.resultCode === 200) return task.result
@@ -59,13 +68,13 @@ export async function sendCartChange<Result = SavedCartItem> (
   if (task === null || (task && isCartNotFoundError(task))) {
     if (task) await context.dispatch('clear')
 
-    throw new ServerError(i18n.t('Your cart is no longer available. Please add your items again.').toString())
+    throw createUnavailableError()
   }
 
   if (typeof task?.result === 'string' && task.result.trim()) {
     // The server does not have the line, so the local list is old
     if (itemId && task.resultCode === 404) {
-      await context.dispatch('pullServerCart')
+      await pullChangedCart()
 
       if (!context.getters.getCartItems.some((item) => String(item.server_item_id) === String(itemId))) {
         throw new MissingLineError(i18n.t('Your cart has changed. Please check it and try again.').toString())
@@ -75,7 +84,7 @@ export async function sendCartChange<Result = SavedCartItem> (
     throw new ServerError(task.result)
   }
 
-  await context.dispatch('pullServerCart')
+  await pullChangedCart()
 
   throw new LostResponseError(i18n.t('Something went wrong. Please try again.').toString())
 }

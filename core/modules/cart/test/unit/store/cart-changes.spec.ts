@@ -6,7 +6,7 @@ import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import { cartHooks } from '../../../hooks';
 import { cartStore } from '../../../store';
 import { CHANGE_QUANTITY_DELAY } from '../../../store/actions/quantityActions';
-import { CART_LOAD_CART_SERVER_TOKEN } from '../../../store/mutation-types';
+import { CART_LOAD_CART_SERVER_TOKEN, CART_SET_ITEMS } from '../../../store/mutation-types';
 
 jest.mock('config', () => ({
   cart: { synchronize_totals: true },
@@ -270,6 +270,40 @@ describe('cart changes', () => {
     await expect(store.dispatch(action, { product: line('mug', 7) })).rejects.toThrow('Something went wrong. Please try again.');
 
     expect(ids()).toEqual([7]);
+  });
+
+  it.each([
+    ['repeat an add', 'cart/addItem', { productToAdd: { sku: 'mug', qty: 1 } }, () => Promise.resolve(missing)],
+    ['confirm a removal', 'cart/removeItem', { product: line('mug', 7) }, () => Promise.reject(new Error('offline'))]
+  ])('does not %s with a cart that replaced the changed one during the pull', async (_, action, payload, respond) => {
+    const afterRemove = jest.fn();
+    cartHooks.afterRemoveFromCart(afterRemove);
+    const { store } = createCartStore({ items: [line('mug', 7)] });
+    api.updateItem.mockImplementation(respond);
+    api.deleteItem.mockImplementation(respond);
+    api.getItems.mockImplementation(async () => {
+      store.commit(`cart/${CART_SET_ITEMS}`, { items: [] });
+      store.commit(`cart/${CART_LOAD_CART_SERVER_TOKEN}`, 'other-quote');
+      return ok([]);
+    });
+
+    await expect(store.dispatch(action, payload))
+      .rejects.toThrow('Your cart is no longer available. Please add your items again.');
+
+    expect(api.updateItem.mock.calls.length + api.deleteItem.mock.calls.length).toBe(1);
+    expect(afterRemove).not.toHaveBeenCalled();
+  });
+
+  it('finishes a lost removal when the cart still has another product for the same plushie', async () => {
+    api.deleteItem.mockRejectedValue(new Error('offline'));
+    const plushie = { extension_attributes: { plushie_id: '5' } };
+    api.getItems.mockResolvedValue(ok([serverItem('upgrade', 9)]));
+    const items = [line('extra-charge', 7, plushie), line('upgrade', 9, plushie)];
+    const { store, ids } = createCartStore({ items, isCatalogDown: true });
+
+    await store.dispatch('cart/removeItem', { product: items[0] });
+
+    expect(ids()).toEqual([9]);
   });
 
   it('adds a product next to the lines that never reached the server, and replaces only its own', async () => {

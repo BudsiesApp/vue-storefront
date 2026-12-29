@@ -22,6 +22,7 @@ The storefront SHALL send one item request per add, edit, quantity change or rem
 - **WHEN** a shopper removes a stored line without a Magento item ID
 - **THEN** only that line is removed, without a deletion request
 - **AND** a quantity change of such a line is ignored, and a saved product replaces it only if it is the same product
+- **AND** the next pull drops such lines, because Magento does not have them, also when refreshed totals show the difference right after an add
 
 #### Scenario: Remove or restore an option
 - **WHEN** a shopper removes or restores an upgrade
