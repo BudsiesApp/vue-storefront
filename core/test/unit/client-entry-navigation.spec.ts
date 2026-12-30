@@ -15,7 +15,7 @@ jest.mock('@vue-storefront/core/modules/offline-order/helpers/onNetworkStatusCha
 jest.mock('@vue-storefront/core/service-worker/registration', () => ({}));
 jest.mock('@vue-storefront/core/lib/logger', () => ({ Logger: { debug: () => () => {}, error: () => () => {} } }));
 jest.mock('../../lib/async-data-loader', () => ({ AsyncDataLoader: { flush: async () => {} } }));
-jest.mock('../../hooks', () => ({ coreHooksExecutors: { beforeHydrated: state => state } }));
+jest.mock('../../hooks', () => ({ coreHooksExecutors: { beforeHydrated: state => state, afterAppMounted: jest.fn() } }));
 jest.mock('../../lib/router-manager', () => ({ RouterManager: { flushRouteQueue: jest.fn(), isRouteDispatched: () => true } }));
 
 Vue.use(VueRouter);
