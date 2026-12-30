@@ -10,6 +10,7 @@ import config from 'config'
 import CartItem from '../types/CartItem'
 import getCartItemKey from '../helpers/get-cart-item-key.function'
 import { hasUsablePaymentTotals } from '../helpers/has-usable-payment-totals'
+import { createShippingLookupAddress, createShippingLookupCart } from '../helpers/create-shipping-lookup-context.function'
 import { IS_SHIPPING_METHODS_SYNCING, IS_SHIPPING_METHODS_SYNCING_ERROR, IS_CART_SYNCING, IS_TOTALS_SYNCING, IS_PAYMENT_METHODS_SYNCING, IS_COUPON_PROCESSING, IS_COUPON_INTERACTION_BLOCKED } from './getter-types'
 
 const getters: GetterTree<CartState, RootState> = {
@@ -23,6 +24,13 @@ const getters: GetterTree<CartState, RootState> = {
   },
   isCartBusy: (state, getters) => getters.getIsAdding || getters.IS_CART_SYNCING || getters.isTotalsSettling || getters.IS_COUPON_PROCESSING,
   hasTotalsRefreshFailed: state => state.hasTotalsRefreshFailed,
+  isShippingMethodsLookupOutdated: (state, getters, rootState, rootGetters) => {
+    const context = state.shippingMethodsLookupContext
+
+    return !context ||
+      context.address !== createShippingLookupAddress(rootGetters['checkout/getShippingDetails']) ||
+      context.cart !== createShippingLookupCart(state)
+  },
   hasPendingQuantityChange: (state) => state.cartItems.some((item) => {
     const appliedItem = state.itemsAfterPlatformTotals?.[item.server_item_id]
 

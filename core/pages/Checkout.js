@@ -3,6 +3,7 @@ import { router } from '@vue-storefront/core/app';
 import i18n from '@vue-storefront/i18n'
 import config from 'config'
 import VueOfflineMixin from 'vue-offline/mixin'
+import throttle from 'lodash-es/throttle'
 import { mapGetters } from 'vuex'
 import { StorageManager } from '@vue-storefront/core/lib/storage-manager'
 import Composite from '@vue-storefront/core/mixins/composite'
@@ -11,6 +12,9 @@ import { isServer } from '@vue-storefront/core/helpers'
 import { setServerRedirect } from '@vue-storefront/core/request-services'
 import { Logger } from '@vue-storefront/core/lib/logger'
 import { CHECKOUT_UPDATE_SUCCESS_ORDER_DATA_MUTATION } from '@vue-storefront/core/modules/checkout';
+import {
+  CHECKOUT_SET_IS_BILLING_STEP_AHEAD
+} from '@vue-storefront/core/modules/checkout/store/checkout/mutation-types';
 import { requirePaymentTotals } from '@vue-storefront/core/modules/checkout/helpers/require-payment-totals';
 
 export default {
@@ -39,7 +43,9 @@ export default {
       },
       focusedField: null,
       checkoutEntry: null,
-      checkoutEntryActive: false
+      checkoutEntryActive: false,
+      // An earlier step that checkout is going back to.
+      sectionToReach: null
     }
   },
   computed: {
@@ -77,7 +83,8 @@ export default {
     EventBus.$on('checkout-after-paymentMethodChanged', this.onPaymentMethodChanged)
 
     this.checkoutEntryActive = true
-    this.checkoutEntry = Promise.resolve().then(async () => {
+    // Tracked as a cart connection, so that waiting for an idle cart also waits for the requests sent on entry.
+    this.checkoutEntry = this.$store.dispatch('cart/trackConnection', () => Promise.resolve().then(async () => {
       if (!isEntryActive()) return
       if (this.$store.getters['cart/canUpdateMethods'] && this.$store.getters['cart/isCartHashChanged']) {
         // The entry refresh below covers both the sent items and any pending coupon applied by sync.
@@ -101,12 +108,16 @@ export default {
       if (!isEntryActive()) return
 
       EventBus.$emit('checkout-before-shippingMethods', shippingCountry, { entry: true })
-      await this.$store.dispatch('cart/syncTotals', { forceServerSync: true })
-    });
+      const isLookupNeeded = !this.isVirtualCart &&
+        !this.$store.getters['checkout/getShippingMethods'].some(method => method.is_server_method)
+      const action = isLookupNeeded || !this.$store.getters['cart/canSyncTotals'] ? 'cart/syncTotals' : 'cart/fetchTotals'
+      await this.$store.dispatch(action, { forceServerSync: true })
+    }));
     this.checkoutEntry.catch(error => Logger.error(error, 'checkout')())
   },
   beforeDestroy () {
     this.checkoutEntryActive = false
+    this.$store.commit(`checkout/${CHECKOUT_SET_IS_BILLING_STEP_AHEAD}`, false)
     this.$store.dispatch('checkout/setModifiedAt', 0) // exit checkout
     EventBus.$off('cart-after-update', this.onCartAfterUpdate)
     EventBus.$off('cart-after-delete', this.onCartAfterUpdate)
@@ -167,20 +178,31 @@ export default {
       }
     },
     async onAfterShippingMethodChanged () {
-      await this.$store.dispatch('cart/syncTotals', { forceServerSync: true })
+      await this.$store.dispatch('cart/fetchTotals')
     },
-    onBeforeShippingMethods (country, { entry = false } = {}) {
+    async onBeforeShippingMethods (country, { entry = false } = {}) {
       this.$store.dispatch('checkout/updatePropValue', ['country', country])
-      if (!entry) this.$store.dispatch('cart/syncTotals', { forceServerSync: true })
       this.$forceUpdate()
+      if (entry) return
+
+      // Changes sent on entry have to be in the totals before the last lookup is judged.
+      await this.$store.dispatch('cart/waitForConnections')
+      if (!this.checkoutEntryActive || !this.activeSection.shipping) return
+      if (!this.$store.getters['cart/isShippingMethodsLookupOutdated']) return
+      try {
+        await this.$store.dispatch('cart/syncTotals', { forceServerSync: true })
+      } catch (error) {
+        Logger.error(error, 'checkout')()
+      }
     },
     onAfterPlaceOrder (payload) {
       this.$store.commit(CHECKOUT_UPDATE_SUCCESS_ORDER_DATA_MUTATION, payload);
       Logger.debug(payload.order)()
     },
-    onBeforeEdit (section) {
+    // A double click must not go back two steps too far.
+    onBeforeEdit: throttle(function (section) {
       this.activateSection(section)
-    },
+    }, 500, { trailing: false }),
     onBeforePlaceOrder (payload) {
     },
     onAfterCartSummary (receivedData) {
@@ -202,8 +224,8 @@ export default {
       this.savePaymentDetails()
     },
     onPaymentMethodChanged (paymentData) {
-      this.payment = paymentData;
-      this.savePaymentDetails();
+      // Review's form can be a copy that differs from the submitted billing address, so only the method is taken.
+      this.$store.dispatch('checkout/updatePaymentDetails', { paymentMethod: paymentData.paymentMethod })
     },
     onAfterShippingDetails (receivedData, validationResult) {
       this.shipping = receivedData
@@ -227,7 +249,8 @@ export default {
       this.focusedField = null
     },
     onNetworkStatusCheck (isOnline) {
-      this.checkConnection(isOnline)
+      // The notice promises that the order can be placed, which only Review can do without a connection.
+      if (this.activeSection.orderReview) this.checkConnection(isOnline)
     },
     checkStocks () {
       let isValid = true
@@ -262,14 +285,31 @@ export default {
       }
       return isValid
     },
+    getStepIndex (section) {
+      return Object.keys(this.activeSection).indexOf(section)
+    },
+    getOpenStepIndex () {
+      return Object.values(this.activeSection).indexOf(true)
+    },
+    // Only the button of a step opens the next one, so the history never opens a later step.
     activateHashSection () {
-      if (!isServer) {
-        const urlStep = this.$route.hash.replace('#', '')
-        if (this.activeSection.hasOwnProperty(urlStep) && this.activeSection[urlStep] === false) {
+      if (isServer) return
+
+      const urlStep = this.$route.hash.replace('#', '')
+      const urlStepIndex = this.getStepIndex(urlStep)
+
+      if (this.sectionToReach) {
+        if (urlStepIndex === -1 || urlStepIndex > this.getStepIndex(this.sectionToReach)) {
+          this.$router.go(-1)
+        } else {
           this.activateSection(urlStep)
-        } else if (urlStep === '') {
-          this.activateSection('personalDetails')
         }
+      } else if (urlStep === '') {
+        this.activateSection('personalDetails', { replaceHistoryEntry: true })
+      } else if (urlStepIndex > this.getOpenStepIndex()) {
+        this.$router.go(-1)
+      } else if (urlStepIndex !== -1 && urlStepIndex < this.getOpenStepIndex()) {
+        this.activateSection(urlStep)
       }
     },
     checkConnection (isOnline) {
@@ -278,12 +318,24 @@ export default {
       }
     },
     activateSection (sectionToActivate, { replaceHistoryEntry = false } = {}) {
+      const hash = '#' + sectionToActivate
+      // An earlier step is reached by going back, which keeps the history in step order.
+      const isGoingBack = !isServer && !replaceHistoryEntry && this.$route.hash !== hash &&
+        this.getStepIndex(sectionToActivate) < this.getOpenStepIndex()
+      if (isGoingBack) {
+        this.sectionToReach = sectionToActivate
+        this.$router.go(-1)
+        return
+      }
+      this.sectionToReach = null
+
       for (let section in this.activeSection) {
         this.activeSection[section] = false
       }
       this.activeSection[sectionToActivate] = true
+      const isBillingStepAhead = sectionToActivate === 'personalDetails' || sectionToActivate === 'shipping'
+      this.$store.commit(`checkout/${CHECKOUT_SET_IS_BILLING_STEP_AHEAD}`, isBillingStepAhead)
 
-      const hash = '#' + sectionToActivate
       if (isServer || this.$route.hash === hash) return
 
       const location = { path: this.$route.path, query: this.$route.query, hash }
@@ -296,7 +348,7 @@ export default {
     },
     // This method checks if there exists a mapping of chosen payment method to one of Magento's payment methods.
     getPaymentMethod () {
-      let paymentMethod = this.payment.paymentMethod
+      let paymentMethod = this.$store.getters['checkout/getPaymentDetails'].paymentMethod
       if (config.orders.payment_methods_mapping.hasOwnProperty(paymentMethod)) {
         paymentMethod = config.orders.payment_methods_mapping[paymentMethod]
       }

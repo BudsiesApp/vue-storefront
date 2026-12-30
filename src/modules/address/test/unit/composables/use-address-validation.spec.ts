@@ -26,12 +26,12 @@ beforeEach(() => {
   mockGenerateAddressHash.mockReset().mockResolvedValue('hash');
 });
 
-function createValidation (provider: { validate: jest.Mock }) {
+function createValidation (provider: { validate: jest.Mock }, options: { reuseLastResult?: boolean } = {}) {
   let validation: ReturnType<typeof useAddressValidation> | undefined;
   shallowMount({
     render: (h) => h('div'),
     setup () {
-      validation = useAddressValidation({ interactiveVerdicts: ['CONFIRM', 'CONFIRM_ADD_SUBPREMISES'] });
+      validation = useAddressValidation({ interactiveVerdicts: ['CONFIRM', 'CONFIRM_ADD_SUBPREMISES'], ...options });
       return {};
     }
   }, { provide: { AddressValidationProviderService: provider } });
@@ -75,6 +75,92 @@ it('keeps the unit, marks the address unverified and resolves the original check
   expect(provider.validate).toHaveBeenCalledTimes(2);
   expect(address.value.apartmentNumber).toBe('5');
   expect(address.value.extension_attributes.validation_status_id).toBe(AddressValidationStatusId.UNVERIFIED);
+});
+
+describe('reuseLastResult', () => {
+  // The hash stands for the parts of the address that Google checks.
+  const hashAddress = async (address: any) => [address.street.join(), address.postcode].join('|');
+
+  beforeEach(() => {
+    mockGenerateAddressHash.mockReset().mockImplementation(hashAddress);
+  });
+
+  function createProvider (verdict: string) {
+    // Google returns the address it recognized along with the verdict.
+    return { validate: jest.fn(async (address: any) => ({ verdict, suggested: { ...address } })) };
+  }
+
+  async function answerPrompt (check: Promise<boolean>, event: string, payload?: unknown): Promise<boolean> {
+    await flushPromises();
+    EventBus.$emit(event, payload);
+
+    return check;
+  }
+
+  it.each([
+    ['nothing changed', {}, 1],
+    ['the name and phone changed', { firstName: 'Jane', phoneNumber: '2', vat_id: '3' }, 1],
+    ['the street changed', { streetAddress: '2 Main St' }, 2]
+  ])('validates a valid address again only when it changed: %s', async (_, change, validations) => {
+    const provider = createProvider('ACCEPT');
+    const { validateAddress } = createValidation(provider, { reuseLastResult: true });
+    const address = createAddress();
+
+    await validateAddress(address);
+    address.value = { ...address.value, ...change };
+
+    await expect(validateAddress(address)).resolves.toBe(true);
+    expect(provider.validate).toHaveBeenCalledTimes(validations);
+  });
+
+  it('does not ask again after the shopper kept their version', async () => {
+    const provider = createProvider('CONFIRM');
+    const { validateAddress } = createValidation(provider, { reuseLastResult: true });
+    const address = createAddress();
+
+    await answerPrompt(validateAddress(address), ADDRESS_VALIDATION_EVENTS.ADDRESS_SELECTED, { type: 'entered' });
+    await expect(validateAddress(address)).resolves.toBe(true);
+
+    expect(provider.validate).toHaveBeenCalledTimes(1);
+    expect(openModalCalls()).toHaveLength(1);
+  });
+
+  it('validates again after the shopper closed the prompt', async () => {
+    const provider = createProvider('CONFIRM');
+    const { validateAddress } = createValidation(provider, { reuseLastResult: true });
+    const address = createAddress();
+
+    await answerPrompt(validateAddress(address), ADDRESS_VALIDATION_EVENTS.MODAL_HIDE, ADDRESS_VALIDATION_MODAL_NAME);
+    await answerPrompt(validateAddress(address), ADDRESS_VALIDATION_EVENTS.MODAL_HIDE, ADDRESS_VALIDATION_MODAL_NAME);
+
+    expect(provider.validate).toHaveBeenCalledTimes(2);
+  });
+
+  it('validates again after a failed validation', async () => {
+    const provider = { validate: jest.fn().mockRejectedValue(new Error('unavailable')) };
+    const { validateAddress } = createValidation(provider, { reuseLastResult: true });
+    const address = createAddress();
+
+    await validateAddress(address);
+    await validateAddress(address);
+
+    expect(provider.validate).toHaveBeenCalledTimes(2);
+  });
+
+  it('uses a result stored with the address, and only when asked to', async () => {
+    const stored = createAddress();
+    stored.value.extension_attributes = {
+      validation_status_id: AddressValidationStatusId.VALID,
+      validation_hash: await hashAddress({ street: ['1 Main St', ''] })
+    };
+    const provider = createProvider('ACCEPT');
+
+    await createValidation(provider, { reuseLastResult: true }).validateAddress(stored);
+    expect(provider.validate).not.toHaveBeenCalled();
+
+    await createValidation(provider).validateAddress(stored);
+    expect(provider.validate).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('cancelValidation', () => {

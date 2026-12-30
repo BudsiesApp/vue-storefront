@@ -4,6 +4,7 @@ import RootState from '@vue-storefront/core/types/RootState'
 
 import isAddressEmpty from '../helpers/is-address-empty.function'
 import isAddressesEquals from '../helpers/is-addresses-equals.function'
+import getDefaultAddressExtensionAttributes from '../helpers/get-default-address-extension-attributes.function'
 import { CHECKOUT_UPDATE_PROP_VALUE } from '../store/checkout/mutation-types'
 
 const Countries = require('@vue-storefront/i18n/resource/countries.json')
@@ -68,7 +69,8 @@ export const Shipping = {
         apartmentNumber: address.street[1],
         zipCode: address.postcode.toString(),
         phoneNumber: address.telephone.toString(),
-        vat_id: address.vat_id || ''
+        vat_id: address.vat_id || '',
+        extension_attributes: address.extension_attributes
       }
     },
     hasDefaultShippingAddress () {
@@ -88,13 +90,11 @@ export const Shipping = {
       handler () {
         this.useMyAddress()
       }
-    },
-    '$route.hash': 'useMyAddress'
+    }
   },
   mounted () {
     this.fillFormData();
     this.checkDefaultShippingMethod()
-    this.changeShippingMethod()
   },
   methods: {
     checkDefaultShippingMethod () {
@@ -134,6 +134,10 @@ export const Shipping = {
       if (this.shipToMyAddress) {
         this.$set(this, 'shipping', {
           ...this.defaultShippingAddress,
+          extension_attributes: getDefaultAddressExtensionAttributes(
+            this.defaultShippingAddress,
+            this.checkoutShippingDetails
+          ),
           shippingMethod: this.checkoutShippingDetails.shippingMethod,
           shippingCarrier: this.checkoutShippingDetails.shippingCarrier
         })

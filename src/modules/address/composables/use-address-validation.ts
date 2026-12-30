@@ -16,7 +16,9 @@ const DEFAULT_INTERACTIVE_VERDICTS: ValidationVerdict[] = ['CONFIRM', 'CONFIRM_A
 const SUSPECT_VERDICTS: ValidationResult['verdict'][] = ['CONFIRM', 'CONFIRM_ADD_SUBPREMISES'];
 
 export interface UseAddressValidationOptions {
-  interactiveVerdicts?: ValidationVerdict[]
+  interactiveVerdicts?: ValidationVerdict[],
+  // Skip the validation of an address that is unchanged since its last usable result.
+  reuseLastResult?: boolean
 }
 
 type ReportAddress = Pick<BaseAddressDetails, 'country' | 'streetAddress' | 'city' | 'state' | 'region_id' | 'zipCode'>;
@@ -41,6 +43,14 @@ async function getAddressHash (address: BaseAddressDetails): Promise<string> {
     postcode: address.zipCode,
     street: [address.streetAddress, address.apartmentNumber]
   });
+}
+
+async function hasUsableResult (address: BaseAddressDetails): Promise<boolean> {
+  const attributes = address.extension_attributes;
+  const isAccepted = attributes?.validation_status_id === AddressValidationStatusId.VALID ||
+    !!attributes?.validation_customer_override;
+
+  return isAccepted && attributes?.validation_hash === await getAddressHash(address);
 }
 
 function getValidationWarningMessage (result: ValidationResult): string {
@@ -354,6 +364,10 @@ export function useAddressValidation (
     }
 
     currentAddressRef = addressRef;
+
+    if (options.reuseLastResult && await hasUsableResult(currentAddressRef.value)) {
+      return true;
+    }
 
     if (!checkCountrySupported(currentAddressRef.value.country)) {
       const hash = await getAddressHash(currentAddressRef.value);

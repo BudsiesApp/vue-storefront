@@ -142,6 +142,9 @@ const mutations: MutationTree<CartState> = {
   [types.START_SHIPPING_METHODS_LOOKUP] (state) {
     state.shippingMethodsLookupId++;
   },
+  [types.SET_SHIPPING_METHODS_LOOKUP_CONTEXT] (state, context: CartState['shippingMethodsLookupContext']) {
+    state.shippingMethodsLookupContext = context;
+  },
   [types.SET_IS_CART_SYNCING] (state, isSyncing: boolean) {
     state.isCartSyncing = isSyncing;
   },
@@ -166,6 +169,9 @@ const mutations: MutationTree<CartState> = {
   },
   [types.SET_TOTALS_REFRESH_FAILED] (state, failed: boolean) {
     state.hasTotalsRefreshFailed = failed
+
+    // The next lookup cannot rely on an earlier one after a failure.
+    if (failed) state.shippingMethodsLookupContext = null
   },
   [types.FINISH_TOTALS_SYNC] (state) {
     state.totalsSyncDepth = Math.max(0, state.totalsSyncDepth - 1);

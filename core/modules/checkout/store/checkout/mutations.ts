@@ -71,6 +71,9 @@ const mutations: MutationTree<CheckoutState> = {
   [types.CHECKOUT_UPDATE_PAYMENT_DETAILS] (state, updateData = {}) {
     state.paymentDetails = Object.assign({}, state.paymentDetails, updateData)
   },
+  [types.CHECKOUT_SET_IS_BILLING_STEP_AHEAD] (state, isAhead: boolean) {
+    state.isBillingStepAhead = isAhead
+  },
   [types.CHECKOUT_UPDATE_SUCCESS_ORDER_DATA] (state, payload) {
     Vue.set(state, 'successOrderData', payload);
   }

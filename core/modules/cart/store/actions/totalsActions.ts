@@ -10,6 +10,8 @@ import {
   createShippingInfoData,
   getAvailableShippingMethod
 } from '@vue-storefront/core/modules/cart/helpers'
+import getDefaultShippingDetails from '@vue-storefront/core/modules/checkout/helpers/default-shipping-details.factory'
+import { createShippingLookupCart } from '../../helpers/create-shipping-lookup-context.function'
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus'
 import { isCartNotFoundError } from '../../helpers/is-cart-not-found-error'
 import { createTotalsItemUpdate } from '../../helpers/create-totals-item-update.function'
@@ -24,6 +26,56 @@ async function holdTotalsSyncing<T> (commit: Commit, task: () => Promise<T>): Pr
   } finally {
     commit(types.FINISH_TOTALS_SYNC);
   }
+}
+
+interface SaveRequestOptions {
+  methodsData?: any,
+  // For a submitted address: send it also when no shipping method is loaded.
+  requiresSave?: boolean
+}
+
+// The request that saves the checkout addresses and returns the payment methods and totals.
+function createSaveRequest (
+  { getters, rootGetters }: { getters: any, rootGetters: any },
+  { methodsData, requiresSave = false }: SaveRequestOptions
+) {
+  const shippingDetails = rootGetters['checkout/getShippingDetails'];
+  const shippingMethods = rootGetters['checkout/getShippingMethods'];
+  // A cart without physical items has no shipping method. Magento still validates its shipping address,
+  // which the shopper cannot edit, so nothing but the country is sent.
+  const isVirtualCart = getters.isVirtualCart;
+
+  const shippingMethodsData = methodsData || createOrderData({
+    shippingDetails: isVirtualCart
+      ? { ...getDefaultShippingDetails(), country: shippingDetails.country }
+      : shippingDetails,
+    shippingMethods,
+    paymentMethods: rootGetters['checkout/getPaymentMethods'],
+    paymentDetails: rootGetters['checkout/getPaymentDetails']
+  });
+
+  if (!shippingMethodsData.country) return;
+
+  const availableShippingMethod = isVirtualCart ? undefined : getAvailableShippingMethod(
+    shippingDetails.shippingCarrier,
+    shippingDetails.shippingMethod,
+    shippingMethods
+  );
+
+  const addressInformation: { billingAddress?: unknown } = createShippingInfoData({
+    ...shippingMethodsData,
+    carrier_code: availableShippingMethod?.carrier_code,
+    method_code: availableShippingMethod?.method_code
+  });
+
+  // Before the Billing step the store can hold a billing address that Magento rejected and the shopper
+  // cannot edit there.
+  if (rootGetters['checkout/isBillingStepAhead']) delete addressInformation.billingAddress;
+
+  return {
+    addressInformation,
+    hasShippingInformation: requiresSave || isVirtualCart || !!availableShippingMethod
+  };
 }
 
 const totalsActions = {
@@ -42,7 +94,11 @@ const totalsActions = {
       commit(types.SET_IS_TOTALS_SYNCING, false);
     }
   },
-  async overrideServerTotals ({ commit, state, getters, rootGetters, dispatch }, { addressInformation, hasShippingInformation, refresh }) {
+  // Resolves with the response of the request, or with nothing when none was sent or the cart was replaced.
+  async overrideServerTotals (
+    { commit, state, getters, rootGetters, dispatch },
+    { addressInformation, hasShippingInformation, refresh, updatesLookupContext = false }
+  ): Promise<Task | undefined> {
     if (!refresh) {
       commit(types.START_TOTALS_REFRESH)
       refresh = { id: state.totalsRefreshId, cartToken: getters.getCartToken }
@@ -59,8 +115,9 @@ const totalsActions = {
     const isCartReplaced = () => getters.getCartToken !== requestedCartToken
     const isOutdated = () => isSuperseded() || isCartReplaced()
 
-    return holdTotalsSyncing(commit, async () => {
+    return holdTotalsSyncing<Task | undefined>(commit, async () => {
       if (isOutdated()) return
+      const requestedCart = createShippingLookupCart(state)
       let task: Task
       try {
         task = await dispatch('getTotals', { addressInformation, hasShippingInformation })
@@ -77,34 +134,55 @@ const totalsActions = {
           return
         }
 
-        return dispatch('clear', { disconnect: true, sync: false });
+        await dispatch('clear', { disconnect: true, sync: false });
+
+        return task;
       }
 
       if (isOutdated()) {
         Logger.info('Ignoring the totals response of a superseded refresh or a replaced cart.', 'cart')()
 
-        return
+        return isCartReplaced() ? undefined : task
       }
 
       if (resultCode === 200) {
         const platformTotals = result?.totals ?? result
         if (!hasUsablePaymentTotals(platformTotals) || !Array.isArray(platformTotals.items)) {
           commit(types.SET_TOTALS_REFRESH_FAILED, true)
-          return
+          return task
         }
-        // Line prices, totals and the sync date are applied in one go: nothing can wait between them, so no
-        // newer refresh and no reconnect can start while only a part of the response is applied.
-        Logger.info('Overriding server totals. ', 'cart', platformTotals)()
         const itemsAfterPlatformTotals = prepareShippingInfoForUpdateTotals(platformTotals.items)
 
-        for (let key of Object.keys(itemsAfterPlatformTotals)) {
-          const product = createTotalsItemUpdate(itemsAfterPlatformTotals[key], getters.getCartItems)
-          commit(types.CART_UPD_ITEM_PROPS, { product })
+        // Totals of another cart, for example from another tab, can be applied while a lookup or a save is
+        // pending. The rates of the lookup are then outdated, and a response about the earlier cart must not
+        // replace those totals: the order would differ from the cart that the payment provider reads.
+        const lookupContext = state.shippingMethodsLookupContext
+        const appliedCart = createShippingLookupCart(state)
+        const isLookupCurrent = lookupContext?.cart === appliedCart
+        const isResponseStale = appliedCart !== requestedCart &&
+          appliedCart !== createShippingLookupCart({ itemsAfterPlatformTotals, platformTotals })
+
+        // Line prices, totals and the sync date are applied in one go: nothing can wait between them, so no
+        // newer refresh and no reconnect can start while only a part of the response is applied.
+        if (!isResponseStale) {
+          Logger.info('Overriding server totals. ', 'cart', platformTotals)()
+
+          for (let key of Object.keys(itemsAfterPlatformTotals)) {
+            const product = createTotalsItemUpdate(itemsAfterPlatformTotals[key], getters.getCartItems)
+            commit(types.CART_UPD_ITEM_PROPS, { product })
+          }
+
+          commit(types.CART_UPD_TOTALS, { itemsAfterPlatformTotals, platformTotals, platformTotalSegments: platformTotals.total_segments })
         }
 
-        commit(types.CART_UPD_TOTALS, { itemsAfterPlatformTotals, platformTotals, platformTotalSegments: platformTotals.total_segments })
         commit(types.CART_SET_TOTALS_SYNC)
         commit(types.SET_TOTALS_REFRESH_FAILED, false)
+
+        if (!isLookupCurrent) {
+          commit(types.SET_SHIPPING_METHODS_LOOKUP_CONTEXT, null)
+        } else if (updatesLookupContext) {
+          commit(types.SET_SHIPPING_METHODS_LOOKUP_CONTEXT, { ...lookupContext, cart: createShippingLookupCart(state) })
+        }
 
         // we received payment methods as a result of this call, updating state
         if (result.payment_methods && getters.canUpdateMethods) {
@@ -116,42 +194,29 @@ const totalsActions = {
           EventBus.$emit('set-unique-payment-methods', uniqueBackendMethods)
         }
 
-        return
+        return task
       }
 
       commit(types.SET_TOTALS_REFRESH_FAILED, true)
       Logger.error(result, 'cart')()
+
+      return task
     });
   },
-  async fetchTotals ({ dispatch, rootGetters }): Promise<void> {
-    const shippingDetails = rootGetters['checkout/getShippingDetails'];
-    const shippingMethods = rootGetters['checkout/getShippingMethods'];
+  async fetchTotals (
+    { dispatch, getters, rootGetters },
+    options: { requiresSave?: boolean } = {}
+  ): Promise<Task | undefined> {
+    const saveRequest = createSaveRequest({ getters, rootGetters }, options);
 
-    const shippingMethodsData = createOrderData({
-      shippingDetails,
-      shippingMethods,
-      paymentMethods: rootGetters['checkout/getPaymentMethods'],
-      paymentDetails: rootGetters['checkout/getPaymentDetails']
-    });
-
-    if (shippingMethodsData.country) {
-      const availableShippingMethod = getAvailableShippingMethod(
-        shippingDetails.shippingCarrier,
-        shippingDetails.shippingMethod,
-        shippingMethods
-      );
-
-      const hasShippingInformation = !!availableShippingMethod;
-      const addressInformation = createShippingInfoData({
-        ...shippingMethodsData,
-        carrier_code: availableShippingMethod?.carrier_code,
-        method_code: availableShippingMethod?.method_code
-      });
-
-      await dispatch('overrideServerTotals', { hasShippingInformation, addressInformation });
+    if (saveRequest) {
+      return dispatch('overrideServerTotals', saveRequest);
     }
   },
-  async syncTotals ({ commit, dispatch, getters, rootGetters, state }, payload: { forceServerSync: boolean, methodsData?: any } = { forceServerSync: false, methodsData: null }) {
+  async syncTotals (
+    { commit, dispatch, getters, rootGetters, state },
+    payload: { forceServerSync: boolean, methodsData?: any } = { forceServerSync: false, methodsData: null }
+  ): Promise<Task | undefined> {
     const methodsData = payload ? payload.methodsData : null
     const isTotalsSyncNeeded = () => getters.canSyncTotals && (getters.isTotalsSyncRequired || payload.forceServerSync)
 
@@ -160,31 +225,10 @@ const totalsActions = {
       await dispatch('pullMethods', { forceServerSync: payload.forceServerSync })
 
       if (isTotalsSyncNeeded()) {
-        const shippingDetails = rootGetters['checkout/getShippingDetails'];
-        const shippingMethods = rootGetters['checkout/getShippingMethods'];
+        const saveRequest = createSaveRequest({ getters, rootGetters }, { methodsData })
 
-        const shippingMethodsData = methodsData || createOrderData({
-          shippingDetails,
-          shippingMethods,
-          paymentMethods: rootGetters['checkout/getPaymentMethods'],
-          paymentDetails: rootGetters['checkout/getPaymentDetails']
-        })
-
-        if (shippingMethodsData.country) {
-          const availableShippingMethod = getAvailableShippingMethod(
-            shippingDetails.shippingCarrier,
-            shippingDetails.shippingMethod,
-            shippingMethods
-          );
-
-          const hasShippingInformation = !!availableShippingMethod;
-          const addressInformation = createShippingInfoData({
-            ...shippingMethodsData,
-            carrier_code: availableShippingMethod?.carrier_code,
-            method_code: availableShippingMethod?.method_code
-          });
-
-          return dispatch('overrideServerTotals', { hasShippingInformation, addressInformation, refresh })
+        if (saveRequest) {
+          return dispatch('overrideServerTotals', { ...saveRequest, refresh, updatesLookupContext: true })
         }
 
         Logger.error('Please do set the tax.defaultCountry in order to calculate totals', 'cart')()
