@@ -66,7 +66,7 @@ export function response () {
 
 export function context (req = request(), res = response()) {
   const result: Context = {
-    url: decodeURI(splitPageCacheUrl(new URL('https://example.test' + req.originalUrl)).cleanUrl),
+    url: splitPageCacheUrl(new URL('https://example.test' + req.originalUrl)).cleanUrl,
     output: {
       prepend: () => '', append: () => '', filter: value => value, appendHead: () => '',
       template: 'default', cookieReads: new Set<string>(), cacheTags: new Set<string>(), redirect: null
@@ -132,7 +132,7 @@ export function serverHarness (render: (ctx: any) => any, tagging = true, enable
       errorHandler, logFinalFailure: logger.error,
       onMiss: () => {
         const ctx = context(req, res);
-        ctx.url = decodeURI(cacheRequest.cleanUrl);
+        ctx.url = cacheRequest.cleanUrl;
         return renderSsrResponse({
           render: () => renderer.renderToString(ctx),
           renderHandler: createRenderResponseHandler({
