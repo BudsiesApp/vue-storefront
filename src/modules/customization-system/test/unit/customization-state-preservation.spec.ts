@@ -162,15 +162,17 @@ describe('customization restoration readiness', () => {
       callback(null, data);
       return Promise.resolve(data);
     });
+    const onUnavailable = jest.fn();
     const wrapper = mount(defineComponent({
       setup () {
-        owner = useCustomizationStatePreservation(sku, state, ref(mode === 'cart' ? {} as any : undefined), [], ref(mode !== 'disallowed'), merge, () => ({}), mode === 'rejected' ? async () => false : undefined);
+        owner = useCustomizationStatePreservation(sku, state, ref(mode === 'cart' ? {} as any : undefined), [], ref(mode !== 'disallowed'), merge, () => ({}), mode === 'rejected' ? async () => false : undefined, undefined, undefined, onUnavailable);
         return () => h('div', owner.restorationSettled.value ? 'ready' : 'pending');
       }
     }));
     try {
       await flush();
       expect(wrapper.text()).toBe('pending');
+      expect(onUnavailable).not.toHaveBeenCalled();
       expect(state.value[0].value).toBe('rush');
       expect(mockStorage.removeItem).toHaveBeenCalledWith('form-state/product');
       state.value = [{ customization_id: 'production', value: 'during-removal' }];
@@ -181,6 +183,7 @@ describe('customization restoration readiness', () => {
       else failRemoval(new Error('cleanup failed'));
       await flush();
       expect(wrapper.text()).toBe('ready');
+      expect(onUnavailable).toHaveBeenCalledTimes(1);
       if (mode !== 'cart') {
         state.value = [{ customization_id: 'production', value: 'standard' }];
         await flush();
@@ -247,7 +250,7 @@ describe('customization restoration readiness', () => {
   });
 
   describe('when the saved product cannot be loaded', () => {
-    let draft, product, beforeMerge;
+    let draft, product, beforeMerge, onUnavailable;
 
     beforeEach(() => {
       draft = {
@@ -258,13 +261,14 @@ describe('customization restoration readiness', () => {
       state = ref([]);
       product = ref(undefined);
       beforeMerge = jest.fn().mockRejectedValue(new Error('search failed'));
+      onUnavailable = jest.fn();
     });
 
     function mountWizard () {
       const afterMerge = jest.fn();
       const wrapper = mount(defineComponent({
         setup () {
-          owner = useCustomizationStatePreservation(sku, state, ref(undefined), [], ref(true), merge, () => ({}), beforeMerge, afterMerge, computed(() => ({ productSku: product.value })));
+          owner = useCustomizationStatePreservation(sku, state, ref(undefined), [], ref(true), merge, () => ({}), beforeMerge, afterMerge, computed(() => product.value ? { productSku: product.value } : undefined), onUnavailable);
           return () => h('div', owner.restorationSettled.value ? 'ready' : 'pending');
         }
       }));
@@ -277,6 +281,9 @@ describe('customization restoration readiness', () => {
       expect(wrapper.text()).toBe('ready');
       expect(merge).not.toHaveBeenCalled();
       expect(afterMerge).not.toHaveBeenCalled();
+      expect(onUnavailable).not.toHaveBeenCalled();
+      state.value = [{ customization_id: 'photo', value: 'other.jpg' }];
+      await flush();
       wrapper.destroy();
       await flush();
       expect(mockStorage.setItem).not.toHaveBeenCalled();
@@ -292,6 +299,7 @@ describe('customization restoration readiness', () => {
     it('saves new work after the same product is selected and clears it as usual', async () => {
       const { wrapper } = mountWizard();
       await flush();
+      expect(mockStorage.setItem).not.toHaveBeenCalled();
       product.value = 'dog';
       await flush();
       expect(mockStorage.setItem).toHaveBeenCalledWith('form-state/product', { customizationState: [], additionalData: { productSku: 'dog' } });
