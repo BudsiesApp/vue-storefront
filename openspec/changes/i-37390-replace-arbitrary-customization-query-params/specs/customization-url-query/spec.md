@@ -91,6 +91,10 @@ If a selected template fails to load, the preview SHALL clear the previous desig
 - **THEN** the form waits for the small back to show the selected design before showing the non-error message “Please check your design in the preview, then click Add to Cart again.”
 - **AND** only a new click after the preview is ready can upload artwork and add the pillow
 
+#### Scenario: Flip replaces the small preview during a retry
+- **WHEN** the shopper flips the preview while a retry is loading
+- **THEN** the retry ends once every preview then on the page has loaded or failed, without waiting for replaced ones, and the message reflects that result
+
 #### Scenario: A selected design cannot be loaded on retry
 - **WHEN** the retry fails again
 - **THEN** the form unlocks and shows “We could not load the pillow design. Please try again or choose another design.”
@@ -102,6 +106,10 @@ If a selected template fails to load, the preview SHALL clear the previous desig
 ### Requirement: The cart receives artwork for the approved pillow
 
 From the Add to Cart click until the attempt ends, the form SHALL lock edits, including position and zoom, but allow links, Back and Forward. After validation and after upload, submission SHALL require a ready preview and matching designs, photo, crop, name and accent color. If either check fails on the open form, it SHALL stop immediately, discard any results, keep the original photo, unlock and show the preview reminder. Once started, the cart request SHALL keep the approved values.
+
+#### Scenario: The back is focused when the front design or name changes
+- **WHEN** the shopper focuses the back, changes the front design or the name, and adds the pillow without focusing the front again
+- **THEN** the name in the front artwork has the same size as in the preview
 
 #### Scenario: Navigation changes the design during upload
 - **GIVEN** the shopper submits a pillow with the Dog Breeds back

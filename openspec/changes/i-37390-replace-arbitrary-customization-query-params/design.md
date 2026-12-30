@@ -78,11 +78,11 @@ Once availability and defaults have settled, run the browser URL writer even if 
 
 ### Submit the pillow shown in the preview
 
-Keep `MLivePreview`'s latest-request check for the SVG, derived fields and loading state. In `phrase-pillow-form-preview.vue`, include every mounted preview in the loading and retry checks. The unfocused side has its own visible small preview. Export still uses only the two main previews.
+Keep `MLivePreview`'s latest-request check for the SVG, derived fields and loading state. In `phrase-pillow-form-preview.vue`, include every mounted preview in the loading and retry checks. The unfocused side has its own visible small preview. Export still uses only the two main previews. Name sizing measures the rendered text, so hide the unfocused main front with `visibility`, never `display: none`.
 
 Croppie replaces the image before `bind()` resolves. In `MBackgroundEditor`, run one fit at a time. If the photo or its area changes during a fit, repeat with the latest photo and area when that fit settles, even if it failed. Keep Add to Cart and export disabled throughout. Clear the busy flag on exit and only report a successful final fit as assigned.
 
-A failed template clears the old SVG. On the next click use `retryFailedLoad` on all mounted previews; it skips successful loads. Show the neutral reminder once all have loaded or the design-load message if any failed again. End the retry without exporting, uploading or calling the cart. Use the spec's translated messages, including the fallback for unexpected preparation or upload failures, without exception text.
+A failed template clears the old SVG. On the next click use `retryFailedLoad` on all mounted previews; it skips successful loads. Wait for the previews currently mounted, since Flip replaces the small one, rather than for the requests started by the click. Show the neutral reminder once all have loaded or the design-load message if any failed again. End the retry without exporting, uploading or calling the cart. Use the spec's translated messages, including the fallback for unexpected preparation or upload failures, without exception text.
 
 In `phrase-pillow-form.vue`, extend `isDisabled` with a local flag set before validation and released in `finally`. This locks edits, including position and zoom, while links and history still work. Use `isSubmitButtonDisabled` only to admit a click. Leave `useAddToCart`'s `isSubmitting` guard to the cart helper.
 
