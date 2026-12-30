@@ -56,7 +56,8 @@ const DEFAULT_SENSITIVE_QUERY_KEYS = [
   'existing_plushie_id',
   'plushie_id',
   'customization_values',
-  'product_design'
+  'product_design',
+  'customization'
 ];
 
 function getTrafficAttributionConfig (): any {

@@ -184,7 +184,8 @@
       "existing_plushie_id",
       "plushie_id",
       "customization_values",
-      "product_design"
+      "product_design",
+      "customization"
     ]
   },
   "address": {
@@ -405,7 +406,6 @@
     "twoStageCaching": true,
     "optimizeShoppingCart": true,
     "optimizeShoppingCartOmitFields": [
-      "category",
       "category_ids",
       "configurable_children",
       "configurable_options",
@@ -605,9 +605,6 @@
       "width": 210,
       "height": 300
     },
-    "serverMergeByDefault": true,
-    "serverSyncCanRemoveLocalItems": false,
-    "synchronize": true,
     "synchronize_totals": true,
     "setCustomProductOptions": true,
     "setConfigurableProductOptions": true,

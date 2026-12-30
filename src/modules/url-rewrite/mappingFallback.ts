@@ -10,6 +10,7 @@ import { setServerRedirect } from '@vue-storefront/core/request-services';
 import { Context } from '@vue-storefront/core/scripts/utils/types';
 
 import { getUrlRewriteRouteData } from './helpers/get-url-rewrite-route-data.function';
+import { buildUrlRewriteDestination } from './helpers/build-url-rewrite-destination';
 import { UrlRewrite } from './store/types/url-rewrite.interface';
 import { UrlRewriteResolution } from './types/url-rewrite-resolution.interface';
 
@@ -47,21 +48,11 @@ export const resolveUrlRewrite = async (
   if (!isServer) {
     return {
       matched: true,
-      route: getUrlRewriteRouteData(
-        url,
-        targetPath,
-        queryString.stringify(params)
-      )
+      route: getUrlRewriteRouteData(url, targetPath)
     };
   }
 
-  let query = queryString.stringify(params);
-
-  if (query) {
-    query = `?${query}`;
-  }
-
-  const ssrRedirectFullPath = `/${targetPath}/${query}`;
+  const ssrRedirectFullPath = buildUrlRewriteDestination(targetPath, queryString.stringify(params));
 
   // serverPrefetch case, AsyncDataLoader is not used
   if (redirect) {

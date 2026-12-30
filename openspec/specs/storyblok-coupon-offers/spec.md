@@ -49,29 +49,24 @@ The existing cart module SHALL persist one pending coupon code when a customer s
 - **THEN** the system MUST clear the pending coupon intent from state and browser storage
 
 ### Requirement: Pending coupon is applied from the existing cart connection flow
-The existing cart module SHALL attempt to apply the pending coupon through the existing cart coupon flow after its normal connection flow creates or connects a server cart and completes required cart synchronization. It MUST preserve the existing coupon interaction safeguards.
+After a change or pull successfully refreshes a nonempty cart, the storefront SHALL try the saved code through the existing coupon flow if no coupon is active or being processed. It SHALL clear the saved code on success and preserve the existing interaction safeguards.
 
 #### Scenario: Product addition creates a server cart after the coupon was saved
-- **WHEN** a pending coupon intent exists and adding a product creates a server cart through the normal cart connection flow
-- **THEN** the system MUST attempt to apply the saved code once through the existing cart coupon application flow after cart connection and synchronization are complete
-- **THEN** the system MUST clear the pending coupon intent if the application succeeds
+- **WHEN** the first add creates a cart and fresh totals show no coupon
+- **THEN** the storefront tries the saved code once and refreshes totals on successful application
 
 #### Scenario: Customer login creates or connects a server cart
-- **WHEN** a pending coupon intent exists and customer login creates or connects a server cart through the normal cart connection flow
-- **THEN** the system MUST attempt to apply the saved code once through the existing cart coupon application flow after cart connection and synchronization are complete
-- **THEN** the system MUST clear the pending coupon intent if the application succeeds
+- **WHEN** login loads a nonempty cart and fresh totals show no coupon
+- **THEN** the storefront tries the saved code once and clears it on success
 
 #### Scenario: Server cart is not created or connected
-- **WHEN** a pending coupon intent exists but the normal cart connection flow does not create or connect a server cart
-- **THEN** the system MUST retain the pending coupon intent
-- **THEN** the system MUST NOT attempt to apply it
+- **WHEN** no usable server cart exists
+- **THEN** the code remains pending without a coupon request
 
 #### Scenario: Pending coupon does not apply after cart connection
-- **WHEN** a pending coupon application from the cart connection flow does not apply the code
-- **THEN** the system MUST retain the pending coupon intent
-- **THEN** the system MUST NOT create a separate mutation, EventBus, or background retry schedule
+- **WHEN** Magento rejects the saved code
+- **THEN** the code remains pending without a separate retry schedule
 
 #### Scenario: A different coupon is active when the cart is connected
-- **WHEN** a different coupon is active when the cart connection flow handles a pending coupon
-- **THEN** the system MUST NOT replace the active coupon
-- **THEN** the system MUST preserve the existing cart coupon interaction safeguards
+- **WHEN** refreshed totals already show a different code
+- **THEN** the active coupon stays in place

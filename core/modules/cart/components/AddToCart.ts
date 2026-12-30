@@ -23,11 +23,11 @@ export const AddToCart = {
     async addToCart (product: Product) {
       this.isAddingToCart = true
       try {
-        const diffLog = await this.$store.dispatch('cart/addItem', { productToAdd: product })
+        const addResult = await this.$store.dispatch('cart/addItem', { productToAdd: product })
 
-        if (diffLog) {
-          if (diffLog.clientNotifications && diffLog.clientNotifications.length > 0) {
-            diffLog.clientNotifications.forEach(notificationData => {
+        if (addResult) {
+          if (addResult.clientNotifications && addResult.clientNotifications.length > 0) {
+            addResult.clientNotifications.forEach(notificationData => {
               this.notifyUser(notificationData)
             })
           }
@@ -39,7 +39,7 @@ export const AddToCart = {
             action2: null
           })
         }
-        return diffLog
+        return addResult
       } catch (err) {
         this.notifyUser({
           type: 'error',

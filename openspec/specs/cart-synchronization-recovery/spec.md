@@ -8,7 +8,7 @@ Defines when the storefront may replace a server cart during synchronization and
 
 ### Requirement: Preserve an existing cart when its pull fails without confirming absence
 
-When a cart pull returns a response other than 200 or 404, the storefront MUST retain the stored cart reference and local items, MUST NOT create a replacement customer or guest cart because of that response, and MUST NOT record the pull as a successful synchronization. A later eligible synchronization MUST be able to attempt another pull with the current customer context or guest cart reference.
+When a cart pull returns a response other than 200 or 404, the storefront MUST retain the stored cart reference and the local items of that cart, MUST NOT create a replacement customer or guest cart because of that response, and MUST NOT record the pull as a successful synchronization. A later eligible synchronization MUST be able to attempt another pull with the current customer context or guest cart reference.
 
 #### Scenario: Authenticated customer's cart pull fails
 
@@ -25,18 +25,57 @@ When a cart pull returns a response other than 200 or 404, the storefront MUST r
 - **THEN** a later eligible synchronization can attempt another pull using the stored guest cart reference
 
 ### Requirement: Preserve successful and missing-cart synchronization paths
-
-The storefront SHALL reconcile cart contents after a successful pull. When a pull returns 404, the storefront SHALL use its existing cart initialization flow.
+The storefront SHALL show stored items and matching totals on startup, restore the pending coupon and pull the connected cart. Login, reorder, recovery and return online SHALL also pull. Login with a nonempty guest cart SHALL merge it on Magento first.
 
 #### Scenario: Existing cart pulls successfully
+- **WHEN** Magento returns the current cart
+- **THEN** its lines replace the stored list without sending item updates or deletions
 
-- **WHEN** a cart pull succeeds
-- **THEN** the storefront reconciles the returned cart contents with the local cart
+#### Scenario: A change overtakes a pull
+- **WHEN** a change is confirmed before a successful pull returns
+- **THEN** the storefront discards the stale result, pulls again and stays busy until the last write or pull ends
+
+#### Scenario: Another cart cannot be loaded
+- **WHEN** a recovery link, a login merge or the connection of a signed-in customer selects another cart and its pull fails
+- **THEN** the storefront keeps the new cart reference and drops the lines of the previous cart
+- **AND** stored lines without a stored cart reference count as lines of another cart
 
 #### Scenario: Pull returns 404
+- **WHEN** a 404 identifies the current cart as missing
+- **THEN** the storefront clears the cart and reconnects without pulling the old cart again
 
-- **WHEN** a cart pull returns 404
-- **THEN** the storefront clears the previous cart connection and follows its existing cart initialization flow
+### Requirement: Resolve product data for pulled items
+The storefront SHALL request distinct non-configurable SKUs together, using the part before the first hyphen for bundles. Configurable lines SHALL use parallel variant lookups, and SHALL take their name and picture from the selected variant's own catalog product, or keep what they have when it cannot be loaded.
+
+#### Scenario: A product is unavailable in the catalog
+- **WHEN** either lookup supplies no product, even if a product list has loaded a shortened one
+- **THEN** the storefront applies current quantities and options to stored product data for that item ID, or shows the line with the data from Magento if none exists
+
+### Requirement: Report the outcome of an item request
+The storefront SHALL show Magento's rejection text for an existing cart and pull only for a 404 on an existing line or a lost response. Responses for a replaced cart SHALL leave the new cart untouched.
+
+#### Scenario: Magento rejects a change
+- **WHEN** Magento rejects a change to an existing line
+- **THEN** a 404 triggers one pull; any other rejection keeps the confirmed lines without a pull
+
+#### Scenario: Another device removed or replaced the changed line
+- **WHEN** a change gets a 404 and the pull shows that the cart no longer has the line's item ID
+- **THEN** an add starts over once with the pulled cart, and a removal succeeds if no equal product is left; products for the same plushie are equal only with the same SKU
+- **AND** any other change shows “Your cart has changed. Please check it and try again.” instead of Magento's text
+
+#### Scenario: Magento reports a missing cart
+- **WHEN** a change targets a cart that no longer exists
+- **THEN** the storefront clears it, reconnects without pulling the old cart and shows “Your cart is no longer available. Please add your items again.”
+
+#### Scenario: Another cart replaces the changed one during the pull
+- **WHEN** the pull after a 404 or a lost response ends with another cart, for example after a logout
+- **THEN** the change is neither repeated nor confirmed, and the storefront shows “Your cart is no longer available. Please add your items again.”
+
+#### Scenario: Lost response
+- **WHEN** a sent change has no usable response
+- **THEN** the storefront pulls once and treats an add as successful if the matching line has exactly the previous quantity plus the added units
+- **AND** it treats a quantity change as successful if the line has the sent quantity, and a removal under the same condition as after a 404
+- **AND** otherwise, and for every edit, it shows “Something went wrong. Please try again.” No attempt is retained for the next click.
 
 ### Requirement: Product details do not determine the result of a Magento operation
 
@@ -83,6 +122,7 @@ When the product lookup of a Magento cart item fails, or a successful search doe
 #### Scenario: The customer adds the same product again
 - **WHEN** the customer adds the same product with the same selections as an item shown without product details
 - **THEN** the cart holds one item with the combined quantity
+- **AND** it shows the added product's name and category, also while search is still unavailable
 
 #### Scenario: The customer removes the item
 - **WHEN** the customer removes an item shown without product details

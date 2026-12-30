@@ -105,8 +105,10 @@ function initTemplatesCache (config, compileOptions) {
  * cache-ignored query parameters so rendered output matches its cache key.
  */
 function initSSRRequestContext (app, req, res, config, renderUrl: string = req.url): Context {
+  const [pathname] = renderUrl.split('?', 1);
   return {
-    url: decodeURI(renderUrl),
+    // Vue Router decodes the query itself; decoding it twice breaks values with an encoded percent sign
+    url: decodeURI(pathname) + renderUrl.slice(pathname.length),
     output: {
       prepend: (context) => { return ''; },
       append: (context) => { return ''; },

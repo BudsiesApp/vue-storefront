@@ -30,22 +30,19 @@ When a customer clears every upgrade in the shared "Upgrade Your Plush" form and
 - **THEN** "Update Cart" remains available and submitting it removes that item
 
 ### Requirement: Submission availability distinguishes removal from an empty addition
-
-The form SHALL permit submission when either an alteration cart item already exists for the plushie or at least one upgrade is selected, subject to submission-in-progress disabling. The form SHALL NOT permit submission while any cart synchronization is in progress, including one started by another alteration form. Without an existing item or a selected upgrade, "Add to Cart" SHALL be disabled and submitting the form SHALL NOT send a cart request. Synthetic Standard SHALL NOT enable an empty addition.
+The form SHALL allow an existing alteration or a selected upgrade to be submitted only while the form and cart are idle. Synthetic Standard alone SHALL NOT count as an upgrade.
 
 #### Scenario: No item and no upgrade
-- **WHEN** no alteration item exists for the plushie and no upgrade is selected, including when only synthetic Standard is selected
-- **THEN** "Add to Cart" is disabled and form submission sends no cart request
+- **WHEN** neither a matching line nor a selected upgrade exists
+- **THEN** Add to Cart is disabled and submission sends no request
 
 #### Scenario: Removal returns the form to an empty addition state
-- **WHEN** removal completes and the form still has no selected upgrades
-- **THEN** the button reads "Add to Cart" and is disabled
-- **AND** selecting an available upgrade enables the normal add flow again
+- **WHEN** removal succeeds with no upgrades selected
+- **THEN** Add to Cart stays disabled until the shopper selects an upgrade
 
 #### Scenario: Another form is synchronizing the cart
-- **WHEN** a submission from one alteration form is still synchronizing the cart and the customer tries to submit the form of another plushie
-- **THEN** the other form's button is disabled and submitting it sends no cart request
-- **AND** the button becomes available again after the synchronization completes
+- **WHEN** a cart write, pull or waiting quantity overlaps submission, including during validation
+- **THEN** the form blocks submission until cart work ends, even if another form started it
 
 ### Requirement: Removal feedback is distinct from add or update success
 

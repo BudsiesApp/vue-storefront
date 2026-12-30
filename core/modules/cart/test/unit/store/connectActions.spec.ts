@@ -27,9 +27,6 @@ jest.mock('@vue-storefront/core/lib/logger', () => ({
 jest.mock('@vue-storefront/core/data-resolver', () => ({ CartService: {
   getCartToken: jest.fn()
 } }));
-jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({
-  createDiffLog: jest.fn(() => ({}))
-}));
 jest.mock('@vue-storefront/core/lib/storage-manager', () => ({
   StorageManager: {
     get: jest.fn()
@@ -50,62 +47,23 @@ jest.mock('@vue-storefront/core/helpers', () => ({
 }));
 
 describe('Cart connectActions', () => {
-  it('clear deletes all cart products and token', async () => {
-    const contextMock = {
-      commit: jest.fn(),
-      dispatch: jest.fn(),
-      getters: { isCartSyncEnabled: false },
-      state: { syncPromise: null }
-    };
-    const wrapper = (actions: any) => actions.clear(contextMock);
-    config.cart = { synchronize: false };
+  it('clear empties the cart, drops its token and reconnects', async () => {
+    const contextMock = { commit: jest.fn(), dispatch: jest.fn() };
 
-    await wrapper(cartActions);
-
-    expect(contextMock.commit).toHaveBeenNthCalledWith(1, types.CART_RESET_TOTALS_SYNC);
-    expect(contextMock.commit).toHaveBeenNthCalledWith(2, types.CART_LOAD_CART, []);
-    expect(contextMock.dispatch).toHaveBeenNthCalledWith(1, 'sync', { forceClientState: true, forceSync: true });
-    expect(contextMock.commit).toHaveBeenNthCalledWith(3, types.CART_SET_PENDING_COUPON, null);
-    expect(contextMock.commit).toHaveBeenNthCalledWith(4, types.CART_SET_ITEMS_HASH, null);
-    expect(contextMock.dispatch).toHaveBeenNthCalledWith(2, 'disconnect');
-  });
-
-  it('clear deletes all cart products but keep token', async () => {
-    const contextMock = {
-      commit: jest.fn(),
-      dispatch: jest.fn(),
-      getters: { isCartSyncEnabled: false },
-      state: { syncPromise: null }
-    };
-    const wrapper = (actions: any) => actions.clear(contextMock, { disconnect: false });
-
-    config.cart = { synchronize: false };
-
-    await wrapper(cartActions);
-
-    expect(contextMock.commit).toHaveBeenNthCalledWith(1, types.CART_RESET_TOTALS_SYNC);
-    expect(contextMock.commit).toHaveBeenNthCalledWith(2, types.CART_LOAD_CART, []);
-    expect(contextMock.dispatch).toHaveBeenNthCalledWith(1, 'sync', { forceClientState: true, forceSync: true });
-  });
-
-  it('clear deletes all cart products and token, but not sync with backend', async () => {
-    const contextMock = {
-      commit: jest.fn(),
-      dispatch: jest.fn(),
-      getters: { isCartSyncEnabled: false },
-      state: { syncPromise: null }
-    };
-    const wrapper = (actions: any) => actions.clear(contextMock, { sync: false });
-
-    config.cart = { synchronize: false };
-
-    await wrapper(cartActions);
+    await (cartActions as any).clear(contextMock);
 
     expect(contextMock.commit).toHaveBeenNthCalledWith(1, types.CART_RESET_TOTALS_SYNC);
     expect(contextMock.commit).toHaveBeenNthCalledWith(2, types.CART_LOAD_CART, []);
     expect(contextMock.commit).toHaveBeenNthCalledWith(3, types.CART_SET_PENDING_COUPON, null);
-    expect(contextMock.commit).toHaveBeenNthCalledWith(4, types.CART_SET_ITEMS_HASH, null);
-    expect(contextMock.dispatch).toHaveBeenNthCalledWith(1, 'disconnect');
+    expect(contextMock.dispatch.mock.calls).toEqual([['disconnect'], ['loadServerCart']]);
+  });
+
+  it('clear keeps the token when asked to', async () => {
+    const contextMock = { commit: jest.fn(), dispatch: jest.fn() };
+
+    await (cartActions as any).clear(contextMock, { disconnect: false });
+
+    expect(contextMock.dispatch).not.toHaveBeenCalled();
   });
 
   it('disconnects cart', async () => {
@@ -114,56 +72,17 @@ describe('Cart connectActions', () => {
     expect(contextMock.commit).toBeCalledWith(types.CART_LOAD_CART_SERVER_TOKEN, null);
   })
 
-  it('creates cart token', async () => {
+  it('creates cart token without reading the cart', async () => {
     (CartService.getCartToken as jest.Mock).mockImplementation(async () =>
       ({ resultCode: 200, result: 'server-cart-token' })
     );
 
-    const contextMock = createContextMock({
-      getters: {
-        isCartSyncEnabled: true
-      },
-      rootGetters: {
-        'user/getToken': null
-      }
-    })
+    const contextMock = createContextMock({ rootGetters: { 'user/getToken': null } })
 
-    config.cart = {
-      serverMergeByDefault: false
-    }
+    await (cartActions as any).createCartToken(contextMock)
 
-    await (cartActions as any).performConnect(contextMock, {})
     expect(contextMock.commit).toBeCalledWith(types.CART_LOAD_CART_SERVER_TOKEN, 'server-cart-token')
-    expect(contextMock.dispatch).toBeCalledWith('sync', { forceClientState: false, dryRun: true, waitForTotalsUpdate: true })
-    expect(contextMock.dispatch).not.toBeCalledWith('applyPendingCoupon')
-  })
-
-  it('performs reconnect synchronization inside the active sync transaction', async () => {
-    (CartService.getCartToken as jest.Mock).mockImplementation(async () =>
-      ({ resultCode: 200, result: 'server-cart-token' })
-    );
-
-    const contextMock = createContextMock({
-      getters: {
-        isCartSyncEnabled: true
-      },
-      rootGetters: {
-        'user/getToken': null
-      }
-    })
-
-    config.cart = {
-      serverMergeByDefault: false
-    }
-
-    await (cartActions as any).performConnect(contextMock, { isCartSyncRecovery: true })
-
-    expect(contextMock.dispatch).toBeCalledWith('performSync', {
-      forceClientState: false,
-      dryRun: true,
-      waitForTotalsUpdate: true
-    })
-    expect(contextMock.dispatch).not.toBeCalledWith('applyPendingCoupon')
+    expect(contextMock.dispatch).not.toHaveBeenCalled()
   })
 
   it('attempts bypassing guest cart', async () => {
@@ -173,7 +92,6 @@ describe('Cart connectActions', () => {
 
     const contextMock = createContextMock({
       getters: {
-        isCartSyncEnabled: true,
         bypassCounter: 0
       },
       rootGetters: {
@@ -181,16 +99,13 @@ describe('Cart connectActions', () => {
       }
     })
 
-    config.cart = {
-      serverMergeByDefault: false
-    }
     config.queues = {
       maxCartBypassAttempts: 4
     }
 
-    await (cartActions as any).performConnect(contextMock, {})
+    await (cartActions as any).createCartToken(contextMock)
     expect(contextMock.commit).toBeCalledWith(types.CART_UPDATE_BYPASS_COUNTER, { counter: 1 })
-    expect(contextMock.dispatch).toBeCalledWith('connect', { guestCart: true })
+    expect(contextMock.dispatch).toBeCalledWith('createCartToken', { guestCart: true })
   })
   it('Create cart token when there are products in cart and we don\'t have token already', async () => {
     const contextMock = {
@@ -203,7 +118,7 @@ describe('Cart connectActions', () => {
 
     await wrapper(cartActions);
 
-    expect(contextMock.dispatch).toBeCalledWith('connect', { guestCart: false, waitForTotalsUpdate: true });
+    expect(contextMock.dispatch).toBeCalledWith('createCartToken', { guestCart: false });
   })
   it('doesn\'t create cart token when there are NO products in cart', async () => {
     const contextMock = {

@@ -22,6 +22,21 @@ describe('loadUrlRewrite', () => {
     expect(result).toEqual({ targetPath: 'new', redirectCode: 301 });
   });
 
+  it.each(['/old/', 'old?customization=front_design.paw', '/old/?x=1#details'])('ignores a rewrite of the path to itself: %s', async (targetPath) => {
+    execute.mockResolvedValue({ code: 200, result: { target_path: targetPath, rewrite_options: 'RP' } });
+    const state = { urlRewrite: {} };
+
+    await expect(loadUrlRewrite({ state }, { requestPath: '/old/' })).resolves.toBeNull();
+    expect(state.urlRewrite).toEqual({});
+  });
+
+  it('preserves the target query and its slashes', async () => {
+    execute.mockResolvedValue({ code: 200, result: { target_path: '/create/?redirect=/example/', rewrite_options: 'RP' } });
+
+    await expect(loadUrlRewrite({ state: { urlRewrite: {} } }, { requestPath: 'old' }))
+      .resolves.toEqual({ targetPath: 'create?redirect=/example/', redirectCode: 301 });
+  });
+
   it('treats 404 as no rewrite', async () => {
     execute.mockResolvedValue({ code: 404, result: 'Not Found' });
 

@@ -14,7 +14,7 @@ describe('generatePageCacheKey', () => {
     expect(withInstruction).toBe(withoutInstruction);
   });
 
-  it('keeps unrelated query parameters significant', () => {
+  it('ignores unrelated query parameters', () => {
     const firstPage = generatePageCacheKey(
       'petsies_store',
       'https://example.com/alerts/recover/cart/id/1/code/2?step=1&applyPromoCode=true'
@@ -24,18 +24,19 @@ describe('generatePageCacheKey', () => {
       'https://example.com/alerts/recover/cart/id/1/code/2?step=2&applyPromoCode=false'
     );
 
-    expect(firstPage).not.toBe(secondPage);
+    expect(firstPage).toBe(secondPage);
   });
 });
 
 describe('Page-key behavior is preserved', () => {
   it.each([
-    ['?email=&email=alice%40example.test&step=2', '/page/?step=2', 'email=&email=alice%40example.test'],
+    ['?email=&email=alice%40example.test&step=2', '/page/', 'email=&email=alice%40example.test&step=2'],
     ['?%65mail=alice%40example.test&image-url=https%3A%2F%2Fexample.test%2Falice.png', '/page/', '%65mail=alice%40example.test&image-url=https%3A%2F%2Fexample.test%2Falice.png'],
-    ['?step=a%26email%3Db&step=c+d&coupon_code=', '/page/?step=a%26email%3Db&step=c+d', 'coupon_code='],
-    ['?step=2', '/page/?step=2', ''],
-    ['?aleid=a%2Bb&alart=c%2Fd&step=2', '/page/?step=2', 'aleid=a%2Bb&alart=c%2Fd'],
-    ['?m-message-click-id=a%2Bb&m-message-click-id=c%2Fd&step=2', '/page/?step=2', 'm-message-click-id=a%2Bb&m-message-click-id=c%2Fd'],
+    ['?step=a%26email%3Db&step=c+d&coupon_code=', '/page/', 'step=a%26email%3Db&step=c+d&coupon_code='],
+    ['?step=2', '/page/', 'step=2'],
+    ['?aleid=a%2Bb&alart=c%2Fd&step=2', '/page/', 'aleid=a%2Bb&alart=c%2Fd&step=2'],
+    ['?m-message-click-id=a%2Bb&m-message-click-id=c%2Fd&step=2', '/page/', 'm-message-click-id=a%2Bb&m-message-click-id=c%2Fd&step=2'],
+    ['?page=2&customization=a.b,a.c&other=x&filters=d.e%2Cd.f&color=1&sort=g:desc', '/page/?page=2&customization=a.b,a.c&filters=d.e%2Cd.f&sort=g:desc', 'other=x&color=1'],
     ['', '/page/', '']
   ])('splits %s once', (query, cleanUrl, strippedQuery) => {
     const { splitPageCacheUrl } = require('../../page-cache-key');
@@ -59,13 +60,19 @@ describe('Stripped query is appended to redirect locations', () => {
   });
 });
 
-it('keeps store, functional and mixed-case query dimensions significant', () => {
+it('keeps the store significant and ignores unknown query names in any case', () => {
   const base = generatePageCacheKey('petsies_store', 'https://example.test/page/?step=1');
   expect(generatePageCacheKey('petsies_store', 'https://example.test/page/?step=1&aleid=one')).toBe(base);
-  expect(generatePageCacheKey('petsies_store', 'https://example.test/page/?step=2&aleid=one')).not.toBe(base);
+  expect(generatePageCacheKey('petsies_store', 'https://example.test/page/?step=2&aleid=one')).toBe(base);
   expect(generatePageCacheKey('other_store', 'https://example.test/page/?step=1&alart=two')).not.toBe(base);
-  expect(generatePageCacheKey('petsies_store', 'https://example.test/page/?step=1&ALEID=one')).not.toBe(base);
+  expect(generatePageCacheKey('petsies_store', 'https://example.test/page/?step=1&ALEID=one')).toBe(base);
   expect(generatePageCacheKey('petsies_store', 'https://example.test/page/?step=1&m-message-click-id=one')).toBe(base);
-  expect(generatePageCacheKey('petsies_store', 'https://example.test/page/?step=1&M-Message-Click-Id=one')).not.toBe(base);
-  expect(generatePageCacheKey('petsies_store', 'https://example.test/page/?step=1&m-message-key-id=one')).not.toBe(base);
+  expect(generatePageCacheKey('petsies_store', 'https://example.test/page/?step=1&M-Message-Click-Id=one')).toBe(base);
+  expect(generatePageCacheKey('petsies_store', 'https://example.test/page/?step=1&m-message-key-id=one')).toBe(base);
+});
+
+it.each(['page', 'customization', 'sort', 'filters'])('distinguishes values of %s in cache keys', name => {
+  const first = generatePageCacheKey('store', `https://example.test/p/?${name}=a.one,a.two`);
+  expect(generatePageCacheKey('store', `https://example.test/p/?${name}=a.one,a.three`)).not.toBe(first);
+  expect(generatePageCacheKey('store', `https://example.test/p/?${name}=a.one,a.two&unknown=x`)).toBe(first);
 });

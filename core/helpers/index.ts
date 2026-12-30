@@ -230,9 +230,6 @@ export const serial = async promises => {
   return results
 }
 
-// helper to calculate the hash of the shopping cart
-export { calcItemsHmac } from './calc-items-hmac'
-
 export function extendStore (moduleName: string | string[], module: any) {
   const merge = function (object: any = {}, source: any) {
     for (let key in source) {

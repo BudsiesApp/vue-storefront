@@ -40,45 +40,33 @@ const giftCard = (extra = {}, answer?: string, builder: typeof choices | null = 
 
 describe('gift card cart line update', () => {
   it('updates an existing line by quantity without resubmitting the options Magento returned', () => {
-    const update: any = createCartItemForUpdate(giftCard({ server_item_id: 50, server_cart_id: 20 }), undefined);
+    const update: any = createCartItemForUpdate(giftCard(), { itemId: 50, qty: 2 });
 
     expect(update.qty).toBe(2);
     expect(update.item_id).toBe(50);
-    expect(update.quoteId).toBe(20);
-    expect(update.product_option.extension_attributes.am_giftcard_options).toBeUndefined();
-    expect(update.product_option.extension_attributes.budsies_gift_card_builder_choices).toBeUndefined();
-  });
-
-  it('treats a line matched to a server item the same way', () => {
-    const update: any = createCartItemForUpdate(giftCard(), { item_id: 50, quote_id: 20, qty: 1 }, false, true);
-
-    expect(update.qty).toBe(3);
     expect(update.product_option.extension_attributes.am_giftcard_options).toBeUndefined();
     expect(update.product_option.extension_attributes.budsies_gift_card_builder_choices).toBeUndefined();
   });
 
   it('sends the gift card options and builder choices when the line is added for the first time', () => {
-    const update: any = createCartItemForUpdate(giftCard(), undefined);
+    const update: any = createCartItemForUpdate(giftCard(), { qty: 2 });
 
+    expect(update).not.toHaveProperty('item_id');
     expect(update.product_option.extension_attributes.am_giftcard_options).toEqual(returnedOptions);
     expect(update.product_option.extension_attributes.budsies_gift_card_builder_choices).toEqual(choices);
   });
 
   it.each([['yes'], ['no'], ['unanswered']])('keeps the %s answer on a first add and drops it from a quantity-only update', (answer) => {
     for (const builder of [choices, null]) {
-      const added: any = createCartItemForUpdate(giftCard({}, answer, builder), undefined);
+      const added: any = createCartItemForUpdate(giftCard({}, answer, builder), { qty: 2 });
       expect(added.product_option.extension_attributes.am_giftcard_options).toEqual(returnedOptions);
       expect(added.product_option.extension_attributes.budsies_gift_card_builder_choices).toEqual(builder ?? undefined);
       expect(added.product_option.extension_attributes.budsies_gift_card_memorial_answer).toBe(answer);
 
-      const matched: any = createCartItemForUpdate(giftCard({ server_item_id: 50, server_cart_id: 20 }, answer, builder), undefined);
-      expect(matched.product_option.extension_attributes.budsies_gift_card_memorial_answer).toBeUndefined();
-      expect(matched.product_option.extension_attributes.am_giftcard_options).toBeUndefined();
-      expect(matched.qty).toBe(2);
-      const merged: any = createCartItemForUpdate(giftCard({}, answer, builder), { item_id: 50, quote_id: 20, qty: 1 }, false, true);
-      expect(merged.product_option.extension_attributes.budsies_gift_card_memorial_answer).toBeUndefined();
-      expect(merged.product_option.extension_attributes.am_giftcard_options).toBeUndefined();
-      expect(merged.qty).toBe(3);
+      const updated: any = createCartItemForUpdate(giftCard({}, answer, builder), { itemId: 50, qty: 3 });
+      expect(updated.product_option.extension_attributes.budsies_gift_card_memorial_answer).toBeUndefined();
+      expect(updated.product_option.extension_attributes.am_giftcard_options).toBeUndefined();
+      expect(updated.qty).toBe(3);
     }
   });
 });

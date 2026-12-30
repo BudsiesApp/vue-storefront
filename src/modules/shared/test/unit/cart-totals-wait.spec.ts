@@ -6,7 +6,7 @@ import cartActions from '@vue-storefront/core/modules/cart/store/actions';
 import ServerError from 'src/modules/shared/types/server-error';
 
 jest.mock('config', () => ({
-  cart: { synchronize: true, synchronize_totals: true, serverMergeByDefault: true }
+  cart: { synchronize_totals: true }, stock: {}, entities: {}, queues: {}
 }));
 jest.mock('@vue-storefront/i18n', () => ({ __esModule: true, default: { t: (text: string) => text } }));
 jest.mock('@vue-storefront/core/lib/logger', () => ({
@@ -22,23 +22,19 @@ jest.mock('@vue-storefront/core/data-resolver', () => ({
     applyCoupon: jest.fn(), mergeGuestAndCustomer: jest.fn()
   }
 }));
+jest.mock('@vue-storefront/core/data-resolver/ProductService', () => ({ ProductService: {} }));
 jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({
-  createDiffLog: () => new (jest.requireActual('@vue-storefront/core/modules/cart/helpers/createDiffLog').DiffLog)(),
-  notifications: jest.requireActual('@vue-storefront/core/modules/cart/helpers/notifications'),
-  validateProduct: () => [],
-  prepareProductsToAdd: (product: unknown) => [product],
-  productsEquals: (left: { sku: string }, right: { sku: string }) => left.sku === right.sku,
-  createCartItemForUpdate: (item: { sku: string, qty: number }) => ({ sku: item.sku, qty: item.qty }),
+  calculateTotals: () => [],
   createOrderData: () => ({ country: 'US' }), createShippingInfoData: () => ({}), getAvailableShippingMethod: () => undefined,
   prepareShippingInfoForUpdateTotals: jest.requireActual('@vue-storefront/core/modules/cart/helpers/prepareShippingInfoForUpdateTotals').default
 }));
 jest.mock('@vue-storefront/core/modules/cart/helpers/productsEquals', () => ({ __esModule: true, default: (a, b) => a.sku === b.sku }));
 jest.mock('@vue-storefront/core/modules/cart/helpers/productChecksum', () => ({ __esModule: true, default: () => 'checksum' }));
 jest.mock('@vue-storefront/core/helpers', () => ({
-  isServer: false, onlineHelper: { isOnline: true },
-  calcItemsHmac: (items, quote) => JSON.stringify([quote, items.map(({ sku, qty }) => [sku, qty])])
+  isServer: false, onlineHelper: { isOnline: true }, PriceHelper: {}
 }));
-jest.mock('src/modules/shared', () => ({ getProductOptions: () => ({}) }));
+jest.mock('src/modules/shared', () => ({ getProductOptions: () => ({ extension_attributes: {} }) }));
+jest.mock('src/modules/customization-system', () => ({ getCartItemExtensionAttributes: () => undefined }));
 
 Vue.use(Vuex);
 
@@ -67,9 +63,9 @@ const totals = (couponCode?: string) => ({
   quote_currency_code: 'USD', items: [{ item_id: 7, qty: 2 }],
   ...(couponCode ? { coupon_code: couponCode } : {})
 });
-const product = { sku: 'PLUSH', qty: 2, name: 'Plush' };
+const product = { id: 1, sku: 'PLUSH', qty: 2, name: 'Plush' };
 
-describe('cart synchronization waits for totals', () => {
+describe('cart operations and their wait for totals', () => {
   let totalsRequests: Deferred<unknown>[];
   let itemWrite: Deferred<unknown>;
 
@@ -78,6 +74,11 @@ describe('cart synchronization waits for totals', () => {
       modules: {
         user: { namespaced: true, getters: { getUserToken: () => userToken, getToken: () => userToken } },
         stock: { namespaced: true, actions: { queueCheck: () => ({ status: 'ok', onlineCheckTaskId: 1 }) } },
+        product: {
+          namespaced: true,
+          getters: { getProductBySkuDictionary: () => ({ PLUSH: product, PILLOW: { id: 2, sku: 'PILLOW' } }) },
+          actions: { findProducts: () => ({ items: [] }) }
+        },
         checkout: {
           namespaced: true,
           getters: {
@@ -90,9 +91,7 @@ describe('cart synchronization waits for totals', () => {
           state: { ...(cartStore.state as () => object)(), ...state },
           actions: {
             ...cartActions,
-            pullMethods: () => {},
-            updateItemsProductData: () => {},
-            getProductVariant: (_, { serverItem: item }) => ({ sku: item.sku, qty: item.qty, server_item_id: item.item_id })
+            pullMethods: () => {}
           }
         }
       }
@@ -151,7 +150,7 @@ describe('cart synchronization waits for totals', () => {
       const addResult = addPromise.then(() => undefined, (error: unknown) => error);
 
       await until(() => jest.mocked(CartService.updateItem).mock.calls.length > 0);
-      itemWrite.resolve({ resultCode: 500, result: { result: 'The requested qty is not available' } });
+      itemWrite.resolve({ resultCode: 500, result: 'The requested qty is not available' });
 
       const error = await addResult;
       expect(error).toBeInstanceOf(ServerError);
@@ -201,21 +200,15 @@ describe('cart synchronization waits for totals', () => {
       expect(store.getters['cart/getPaymentTotals']).toMatchObject({ base_grand_total: response.base_grand_total });
     }
 
-    beforeEach(() => {
-      itemWrite.resolve({ resultCode: 200, result: serverItem });
-    });
+    it.each([
+      ['guest', null],
+      ['signed-in', 'user-token']
+    ])('waits for %s startup totals', async (_, userToken) => {
+      jest.mocked(CartService.getItems).mockResolvedValue({ resultCode: 200, result: [serverItem] } as any);
+      const store = createStore({ cartItems: [{ ...product, server_item_id: 7 }], cartServerToken: 'quote' }, userToken);
 
-    it('waits for guest startup totals when local items need a server cart', async () => {
-      const store = createStore({ cartItems: [{ ...product }] });
-
-      await expectPendingUntilTotals(store, store.dispatch('cart/synchronizeCart'));
+      await expectPendingUntilTotals(store, store.dispatch('cart/loadServerCart'));
       expect(store.getters['cart/getCartItems']).toMatchObject([{ sku: 'PLUSH', server_item_id: 7 }]);
-    });
-
-    it('waits for signed-in startup totals', async () => {
-      const store = createStore({ cartItems: [{ ...product }] }, 'user-token');
-
-      await expectPendingUntilTotals(store, store.dispatch('cart/synchronizeCart'));
     });
 
     it('waits for the totals of the merged cart', async () => {
