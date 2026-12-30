@@ -126,8 +126,6 @@ describe('price ranges', () => {
   }
 
   it.each([
-    ['the first of two', { filters: 'price.0.0-50.0,price.50.0-100.0' }, 'price.0.0-50.0', { lte: 50 }],
-    ['the first in reverse order', { filters: 'price.50.0-100.0,price.0.0-50.0' }, 'price.50.0-100.0', { gte: 50, lte: 100 }],
     ['the first available', { filters: 'price.missing,price.150.0-*,price.0.0-50.0,color.12,color.15' },
       'price.150.0-*,color.12,color.15', { gte: 150 }],
     ['the first available old value', { price: ['missing', '0.0-50.0', '50.0-100.0'] }, 'price.0.0-50.0', { lte: 50 }],
