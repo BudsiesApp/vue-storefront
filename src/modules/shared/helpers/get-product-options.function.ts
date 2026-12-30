@@ -1,6 +1,6 @@
 import Product, { ProductOptions } from 'core/modules/catalog/types/Product';
 
-export function getProductOptions (product: Product): ProductOptions {
+export function getProductOptions (product: Pick<Product, 'product_option'>): ProductOptions {
   const productExtensionAttributes = product.product_option?.extension_attributes;
 
   return {

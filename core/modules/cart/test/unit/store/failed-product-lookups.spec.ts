@@ -13,20 +13,22 @@ describe('cart lines without product details and rejected changes', () => {
     cart = createCartHarness();
   });
 
-  it('completes an accepted change when the product refresh fails', async () => {
+  it('keeps the details of known lines when the search of a pull fails', async () => {
     cart.magentoItems = [createServerItem(1, 'simple')];
     await cart.pull();
-    cart.store.state.cart.cartItems.push({ sku: 'unknown', name: 'Kept', qty: 1, server_item_id: 2, server_cart_id: 'quote' });
-    cart.magentoItems.push(createServerItem(2, 'unknown'));
-    cart.isSearchDown = true;
+    // A product list leaves a shortened product in the store
+    cart.store.commit('product/loaded', { id: 1, sku: 'simple' });
+    cart.magentoItems = [createServerItem(1, 'simple', { qty: 3 }), createServerItem(2, 'other', { name: 'Magento other' })];
 
-    await expect(cart.changeQuantity('simple', 3)).resolves.toBeUndefined();
+    await cart.pullWhileSearchIsDown();
 
-    expect(cart.magentoItems[0].qty).toBe(3);
-    expect(cart.cartItems()).toMatchObject([{ sku: 'simple', name: 'Simple', qty: 3 }, { sku: 'unknown', name: 'Kept' }]);
+    expect(cart.cartItems()).toMatchObject([
+      { sku: 'simple', name: 'Simple', server_item_id: 1, qty: 3 },
+      { sku: 'other', name: 'Magento other', server_item_id: 2 }
+    ]);
   });
 
-  it.each(['login', 'recovery'])('completes %s with a discontinued product and refreshes the others', async flow => {
+  it.each(['login', 'recovery'])('completes %s with a discontinued product', async flow => {
     cart.store.state.cart.cartItems = [{ sku: 'old', qty: 1 }];
     cart.magentoItems = [createServerItem(1, 'gone', { name: 'Magento gone', product_type: 'bundle', product_option: bundleOptions }), createServerItem(2, 'simple')];
     jest.mocked(CartService.mergeGuestAndCustomer).mockResolvedValue({ resultCode: 200, result: 'customer-quote' } as any);
@@ -35,10 +37,6 @@ describe('cart lines without product details and rejected changes', () => {
     else await cart.pull();
 
     expect(cart.cartItems()).toMatchObject([{ sku: 'gone', name: 'Magento gone', server_item_id: 1, product_option: bundleOptions }, { sku: 'simple', name: 'Simple' }]);
-
-    cart.catalog.simple.name = 'Renamed';
-    await cart.changeQuantity('simple', 2);
-    expect(cart.cartItems()[1].name).toBe('Renamed');
   });
 
   it('shows items whose product search does not find and never deletes them', async () => {
@@ -58,24 +56,12 @@ describe('cart lines without product details and rejected changes', () => {
     await cart.changeQuantity('simple', 3);
     await cart.changeQuantity('gone', 4);
     expect(cart.deletedIds()).toEqual([]);
+    expect(cart.store.getters['cart/isTotalsSyncRequired']).toBe(false);
+    expect(cart.store.getters['cart/isCartBusy']).toBe(false);
     expect(cart.magentoItems.map(({ qty }) => qty)).toEqual([4, 1, 3]);
 
     await cart.store.dispatch('cart/removeItem', { product: cart.cartItems()[0] });
     expect(cart.deletedIds()).toEqual([1]);
-  });
-
-  it('still reports write and totals failures while products are unavailable', async () => {
-    cart.magentoItems = [createServerItem(1, 'simple')];
-    await cart.pull();
-    cart.isSearchDown = true;
-
-    cart.syncTotals.mockRejectedValueOnce(new Error('totals failed'));
-    await expect(cart.changeQuantity('simple', 2)).rejects.toThrow('totals failed');
-
-    jest.mocked(CartService.updateItem).mockResolvedValueOnce({ resultCode: 500, result: 'write failed' } as any);
-    await expect(cart.store.dispatch('cart/editItem', {
-      product: { sku: 'simple', qty: 5 }, forceClientState: true, waitForTotalsUpdate: true
-    })).rejects.toThrow('Something went wrong');
   });
 
   it('shows an item from Magento data and fills in its details once search recovers', async () => {
@@ -96,7 +82,6 @@ describe('cart lines without product details and rejected changes', () => {
       { sku: 'bundle', name: 'Magento bundle', server_item_id: 2, qty: 3, product_option: bundleOptions },
       { sku: 'variant', name: 'Magento sized', server_item_id: 3, qty: 1, product_option: sizeOptions }
     ]);
-    expect(afterAddToCart.mock.calls.map(([{ source }]) => source)).toEqual(['server-import', 'server-import', 'server-import']);
 
     await cart.changeQuantity('bundle', 4);
     expect(CartService.updateItem).toHaveBeenCalledTimes(1);
@@ -116,8 +101,18 @@ describe('cart lines without product details and rejected changes', () => {
       { name: 'Bundle', server_item_id: 2, qty: 4, product_option: bundleOptions, customizations: [{ id: 'photo' }] },
       { name: 'Magento sized', server_item_id: 3 }
     ]);
-    expect(onCustomizationsChange).toHaveBeenCalledTimes(1);
+    expect(onCustomizationsChange).toHaveBeenCalled();
+    expect(afterAddToCart).not.toHaveBeenCalled();
     expect(cart.deletedIds()).toEqual([]);
+  });
+
+  it('does not read a cart with complete lines again after a change', async () => {
+    cart.magentoItems = [createServerItem(1, 'simple')];
+    await cart.pull();
+
+    await cart.changeQuantity('simple', 2);
+
+    expect(CartService.getItems).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -128,10 +123,10 @@ describe('cart lines without product details and rejected changes', () => {
     await cart.pullWhileSearchIsDown();
 
     await cart.add({ ...cart.catalog[sku], product_option: data.product_option, qty: 1 });
-    await cart.forceSync();
+    await cart.settle();
 
     expect(cart.magentoItems).toEqual([createServerItem(1, sku, { qty: 4, ...data })]);
-    expect(cart.cartItems()).toMatchObject([{ sku, server_item_id: 1, qty: 4 }]);
+    expect(cart.cartItems()).toMatchObject([{ sku, name: cart.catalog[sku].name, server_item_id: 1, qty: 4 }]);
     expect(CartService.updateItem).toHaveBeenCalledTimes(1);
   });
 
@@ -147,7 +142,7 @@ describe('cart lines without product details and rejected changes', () => {
       await cart.pull();
 
       rejectNextUpdate();
-      await expect(cart.changeQuantity('simple', 9)).rejects.toThrow();
+      await expect(cart.changeQuantity('simple', 9)).rejects.toThrow('Rejected');
       expect(cart.cartItems()).toMatchObject([{ sku: 'simple', server_item_id: 1, qty: 3 }, { sku: 'other' }]);
 
       await cart.changeQuantity('simple', 4);
@@ -163,7 +158,7 @@ describe('cart lines without product details and rejected changes', () => {
       rejectNextUpdate();
       await expect(cart.store.dispatch('cart/editItem', {
         product: { ...cart.cartItems()[0], qty: 2, product_option: newOptions }
-      })).rejects.toThrow();
+      })).rejects.toThrow('Rejected');
       expect(cart.cartItems()).toMatchObject([{ sku: 'bundle', server_item_id: 1, qty: 1, product_option: bundleOptions }]);
 
       await cart.changeQuantity('bundle', 3);

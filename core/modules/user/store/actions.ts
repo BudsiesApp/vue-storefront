@@ -58,7 +58,7 @@ const actions: ActionTree<UserState, RootState> = {
     });
   },
   async sessionAfterStarted ({ commit, getters, dispatch }) {
-    await dispatch('cart/synchronizeCart', undefined, { root: true });
+    await dispatch('cart/loadServerCart', undefined, { root: true });
     const userToken = getters['getUserToken'];
     commit(types.USER_SESSION_STARTED);
     EventBus.$emit('session-after-started', userToken);
@@ -328,9 +328,8 @@ const actions: ActionTree<UserState, RootState> = {
     ]);
 
     EventBus.$emit('user-after-logout')
-    // clear cart without sync, because after logout we don't want to clear cart on backend
-    // user should have items when he comes back
-    await dispatch('cart/clear', { sync: false }, { root: true })
+    // only the local cart is cleared, user should have items when he comes back
+    await dispatch('cart/clear', {}, { root: true })
 
     if (!silent) {
       await dispatch('notification/spawnNotification', {

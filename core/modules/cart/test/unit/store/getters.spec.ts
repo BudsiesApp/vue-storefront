@@ -11,6 +11,7 @@ jest.mock('@vue-storefront/core/store', () => ({}))
 jest.mock('src/modules/customization-system', () => ({ isEmailCustomization: () => false, isFileUploadValue: () => false }));
 jest.mock('src/modules/shared', () => ({ getProductOptions: jest.fn() }));
 jest.mock('@vue-storefront/core/helpers', () => ({
+  PriceHelper: { getCartItemPrice: (item: any) => ({ regular: 10 * item.qty, special: null }) },
   onlineHelper: {
     get isOnline () {
       return true
@@ -234,22 +235,13 @@ describe('Cart getters', () => {
     expect(wrapper(cartGetters)).toBe(false);
   });
 
-  it('coupon interactions are blocked when add-to-cart, cart sync, or coupon processing is active', () => {
-    const wrapper = (stateMock: any) => cartGetters[IS_COUPON_INTERACTION_BLOCKED](stateMock);
+  it('coupon interactions are blocked while the cart is busy or a coupon is processed', () => {
+    const wrapper = (stateMock: any, isCartLocked: boolean) =>
+      (cartGetters[IS_COUPON_INTERACTION_BLOCKED] as any)(stateMock, { isCartLocked });
 
-    expect(wrapper({ isAddingToCart: true })).toBe(true);
-    expect(wrapper({ isCartSyncing: true })).toBe(true);
-    expect(wrapper({ isCouponProcessing: true })).toBe(true);
-  });
-
-  it('coupon interactions are not blocked when no relevant cart operation is active', () => {
-    const wrapper = (stateMock: any) => cartGetters[IS_COUPON_INTERACTION_BLOCKED](stateMock);
-
-    expect(wrapper({
-      isAddingToCart: false,
-      isCartSyncing: false,
-      isCouponProcessing: false
-    })).toBe(false);
+    expect(wrapper({ totalsSyncDepth: 0 }, true)).toBe(true);
+    expect(wrapper({ isCouponProcessing: true, totalsSyncDepth: 0 }, false)).toBe(true);
+    expect(wrapper({ isCouponProcessing: false, totalsSyncDepth: 0 }, false)).toBe(false);
   });
 
   it('isVirtualCart returns true given only virtual items in cart', () => {
@@ -274,5 +266,13 @@ describe('Cart getters', () => {
     const wrapper = (getters: any) => getters.isVirtualCart(stateMock);
 
     expect(wrapper(cartGetters)).toBe(false);
+  });
+
+  it('prices a row for the quantity shown in it', () => {
+    const getDisplayQuantity = () => 3;
+
+    const price = (cartGetters as any).getLocalizedDisplayPrice({ exchangeRate: 2 }, { getDisplayQuantity })({ qty: 1 });
+
+    expect(price).toEqual({ regular: 60, special: null });
   });
 });

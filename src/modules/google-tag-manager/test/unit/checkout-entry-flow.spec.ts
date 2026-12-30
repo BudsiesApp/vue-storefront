@@ -2,38 +2,39 @@ import Vue from 'vue';
 import Vuex, { Store } from 'vuex';
 import Checkout from '@vue-storefront/core/pages/Checkout';
 import { CartService } from '@vue-storefront/core/data-resolver';
-import { DiffLog } from '@vue-storefront/core/modules/cart/helpers/createDiffLog';
-import synchronizeActions from '@vue-storefront/core/modules/cart/store/actions/synchronizeActions';
-import mergeActions from '@vue-storefront/core/modules/cart/store/actions/mergeActions';
-import couponActions from '@vue-storefront/core/modules/cart/store/actions/couponActions';
-import totalsActions from '@vue-storefront/core/modules/cart/store/actions/totalsActions';
+import { cartStore } from '@vue-storefront/core/modules/cart/store';
 import cartGetters from '@vue-storefront/core/modules/cart/store/getters';
 import cartMutations from '@vue-storefront/core/modules/cart/store/mutations';
+import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import * as types from '@vue-storefront/core/modules/cart/store/mutation-types';
 jest.mock('@vue-storefront/core/app', () => ({ router: {} }));
 jest.mock('@vue-storefront/i18n', () => ({ __esModule: true, default: { t: (s: string) => s } }));
-jest.mock('config', () => ({ cart: { synchronize: true, synchronize_totals: true } }));
+jest.mock('config', () => ({ cart: { synchronize_totals: true }, entities: {}, queues: {} }));
+jest.mock('@vue-storefront/core/store', () => ({ __esModule: true, default: {} }));
 jest.mock('vue-offline/mixin', () => ({}));
 jest.mock('@vue-storefront/core/mixins/composite', () => ({}));
 jest.mock('@vue-storefront/core/lib/multistore', () => ({ currentStoreView: () => ({ i18n: { defaultCountry: 'US' } }), localizedRoute: (s: string) => s }));
 jest.mock('@vue-storefront/core/helpers', () => ({
   isServer: false,
-  onlineHelper: { isOnline: true },
-  calcItemsHmac: jest.requireActual('@vue-storefront/core/helpers/calc-items-hmac').calcItemsHmac
+  onlineHelper: { isOnline: true }
 }));
 jest.mock('@vue-storefront/core/request-services', () => ({ setServerRedirect: jest.fn() }));
 jest.mock('@vue-storefront/core/lib/logger', () => ({ Logger: { error: () => () => {}, debug: () => () => {}, info: () => () => {} } }));
 jest.mock('@vue-storefront/core/modules/checkout', () => ({ CHECKOUT_UPDATE_SUCCESS_ORDER_DATA_MUTATION: 'checkout/success' }));
 jest.mock('@vue-storefront/core/lib/storage-manager', () => ({ StorageManager: { get: jest.fn() } }));
-jest.mock('@vue-storefront/core/data-resolver', () => ({ CartService: { getItems: jest.fn(), applyCoupon: jest.fn(), getTotals: jest.fn() } }));
+jest.mock('@vue-storefront/core/data-resolver', () => ({ CartService: { getItems: jest.fn(), updateItem: jest.fn(), applyCoupon: jest.fn(), getTotals: jest.fn() } }));
 jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({
-  createDiffLog: () => new (jest.requireActual('@vue-storefront/core/modules/cart/helpers/createDiffLog').DiffLog)(),
+  calculateTotals: () => [],
   createOrderData: () => ({ country: 'US' }), createShippingInfoData: () => ({}), getAvailableShippingMethod: () => undefined,
   prepareShippingInfoForUpdateTotals: jest.requireActual('@vue-storefront/core/modules/cart/helpers/prepareShippingInfoForUpdateTotals').default
 }));
 jest.mock('@vue-storefront/core/modules/cart/helpers/productsEquals', () => ({ __esModule: true, default: (a, b) => a.sku === b.sku }));
 jest.mock('@vue-storefront/core/modules/cart/helpers/productChecksum', () => ({ __esModule: true, default: () => 'checksum' }));
-jest.mock('src/modules/shared', () => ({ CartEvents: jest.requireActual('src/modules/shared/types/cart-events').default }));
+jest.mock('src/modules/shared', () => ({
+  CartEvents: jest.requireActual('src/modules/shared/types/cart-events').default,
+  getProductOptions: () => ({ extension_attributes: {} })
+}));
+jest.mock('src/modules/customization-system', () => ({ getCartItemExtensionAttributes: () => undefined }));
 
 Vue.use(Vuex);
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
@@ -45,18 +46,25 @@ function deferred () {
   return { promise, resolve: resolveDeferred, reject: rejectDeferred };
 }
 
-function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, success, hasOrder, isChangeInHash }: {
-  quantity?: number, pendingCoupon?: boolean, hasTotals?: boolean, failRefresh?: boolean, success?: string, hasOrder?: boolean, isChangeInHash?: boolean
+function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, success, hasOrder, prepare }: {
+  quantity?: number, pendingCoupon?: boolean, hasTotals?: boolean, failRefresh?: boolean, success?: string, hasOrder?: boolean,
+  // Runs before the checkout page is mounted
+  prepare?: (store: Store<any>, order: string[]) => void
 } = {}) {
   const payment = deferred();
   const startup = deferred();
   const order: string[] = [];
   let serverQuantity = 1;
-  const item = { sku: 'one', qty: 1, server_item_id: 7 };
+  const item = { id: 1, sku: 'one', qty: 1, server_item_id: 7, product_option: { extension_attributes: {} } };
   const push = jest.fn();
   jest.mocked(CartService.getItems).mockImplementation(async () => {
     order.push('read cart');
-    return { resultCode: 200, result: [] } as any;
+    return { resultCode: 200, result: [{ sku: 'one', item_id: 7, qty: serverQuantity, quote_id: 'quote' }] } as any;
+  });
+  jest.mocked(CartService.updateItem).mockImplementation(async (_, cartItem) => {
+    order.push('write quantity');
+    serverQuantity = cartItem.qty;
+    return { resultCode: 200, result: { sku: 'one', item_id: 7, qty: cartItem.qty, quote_id: 'quote' } } as any;
   });
   jest.mocked(CartService.applyCoupon).mockImplementation(async () => {
     order.push('apply coupon');
@@ -81,35 +89,27 @@ function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, succe
         updatePaymentDetails: () => { order.push('payment details'); return payment.promise; }
       }
     },
+    notification: { namespaced: true, actions: { spawnNotification: () => {} } },
+    product: { namespaced: true, getters: { getProductBySkuDictionary: () => ({ one: { id: 1, sku: 'one' } }) }, actions: { findProducts: () => ({ items: [{ id: 1, sku: 'one' }] }) } },
     cart: {
       namespaced: true,
       state: {
-        cartItems: quantity === 0 ? [] : [item], cartServerToken: 'quote', cartItemsHash: null,
+        ...(cartStore.state as () => any)(),
+        cartItems: quantity === 0 ? [] : [item], cartServerToken: 'quote',
         pendingCouponCode: pendingCoupon ? 'SAVE' : null, startupPromise: startup.promise,
         platformTotals: hasTotals ? { base_grand_total: 10 } : null,
-        cartServerLastTotalsSyncDate: hasTotals ? 1 : 0, connectionPromises: [], syncPromise: null,
-        isCartSyncing: false, totalsSyncDepth: 0, totalsRefreshId: 0,
-        isTotalsSyncing: false, isCouponProcessing: false, isAddingToCart: false
+        cartServerLastTotalsSyncDate: hasTotals ? 1 : 0
       },
-      getters: cartGetters,
+      getters: cartStore.getters,
       mutations: cartMutations,
       actions: {
-        ...synchronizeActions, ...mergeActions, ...totalsActions, ...couponActions,
-        mergeClientItems: ({ state }, options) => {
-          expect(options.forceClientState).toBe(true);
-          order.push('write quantity');
-          serverQuantity = state.cartItems[0].qty;
-          return new DiffLog();
-        },
-        mergeServerItems: () => new DiffLog(),
-        updateItemsProductData: () => {},
+        ...(cartStore.actions as any),
         pullMethods: () => { order.push('methods'); }
       }
     }
   } });
-  store.commit(`cart/${types.CART_SET_ITEMS_HASH}`, store.getters['cart/getCurrentCartHash']);
-  if (quantity && quantity > 1) store.commit(`cart/${types.CART_UPD_ITEM}`, { product: item, qty: quantity });
-  if (isChangeInHash) store.commit(`cart/${types.CART_SET_ITEMS_HASH}`, store.getters['cart/getCurrentCartHash']);
+  if (quantity && quantity > 1) store.dispatch('cart/updateQuantity', { product: item, qty: quantity });
+  prepare?.(store, order);
   const notifyEmptyCart = jest.fn();
   const page = new Vue({
     extends: Checkout,
@@ -127,7 +127,7 @@ function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, succe
 
 it.each([false, true])('starts payment without startup or idle waits when unchanged, flushes edits when pending (%s)', async pending => {
   const { page, store, payment, startup, order, cleanup } = mountCheckout({ quantity: pending ? 2 : 1, hasTotals: true, pendingCoupon: pending });
-  const preparation = pending ? ['read cart', 'write quantity', 'apply coupon', 'payment details'] : ['payment details'];
+  const preparation = pending ? ['write quantity', 'apply coupon', 'payment details'] : ['payment details'];
   expect(page.checkoutEntry).toBeInstanceOf(Promise);
   await flush();
   expect(order).toEqual(preparation);
@@ -139,13 +139,201 @@ it.each([false, true])('starts payment without startup or idle waits when unchan
   cleanup();
 });
 
-it('sends a change that the recorded cart hash already includes', async () => {
-  const { page, store, payment, order, cleanup } = mountCheckout({ quantity: 2, isChangeInHash: true });
-  expect(store.getters['cart/isCartHashChanged']).toBe(false);
+it('waits for a quantity that is already being sent, without another write', async () => {
+  const write = deferred();
+  const { page, payment, order, cleanup } = mountCheckout({
+    hasTotals: true,
+    prepare: (store, order) => {
+      jest.mocked(CartService.updateItem).mockImplementationOnce(async () => {
+        order.push('write quantity');
+        await write.promise;
+        return { resultCode: 200, result: { sku: 'one', item_id: 7, qty: 1, quote_id: 'quote' } } as any;
+      });
+      store.dispatch('cart/updateQuantity', { product: store.state.cart.cartItems[0], qty: 2 });
+      store.dispatch('cart/flushPendingQuantities');
+    }
+  });
   await flush();
-  expect(order).toEqual(['read cart', 'write quantity', 'payment details']);
+  expect(order).toEqual(['write quantity']);
+  write.resolve();
+  await flush();
   payment.resolve();
   await page.checkoutEntry;
+  expect(order).toEqual(['write quantity', 'methods', 'totals', 'payment details', 'methods', 'totals']);
+  cleanup();
+});
+
+it.each([200, 500])('reads the cart back after a lost quantity response before the coupon and the only refresh (read %s)', async readCode => {
+  const read = deferred();
+  const { page, payment, order, cleanup } = mountCheckout({
+    quantity: 2, hasTotals: true, pendingCoupon: true,
+    prepare: (_, order) => {
+      jest.mocked(CartService.updateItem).mockImplementationOnce(async () => {
+        order.push('write quantity');
+        throw new Error('lost');
+      });
+      jest.mocked(CartService.getItems).mockImplementationOnce(async () => {
+        order.push('read cart');
+        await read.promise;
+        return { resultCode: readCode, result: [{ sku: 'one', item_id: 7, qty: 1, quote_id: 'quote' }] } as any;
+      });
+    }
+  });
+  await flush();
+  expect(order).toEqual(['write quantity', 'read cart']);
+  read.resolve();
+  await flush();
+  payment.resolve();
+  await page.checkoutEntry;
+  expect(order.filter(step => !['methods', 'totals'].includes(step)))
+    .toEqual(['write quantity', 'read cart', 'apply coupon', 'payment details']);
+  expect(order.slice(-2)).toEqual(['methods', 'totals']);
+  cleanup();
+});
+
+it('refreshes once when checkout is left while the quantity is being sent', async () => {
+  const write = deferred();
+  const { page, store, order, cleanup } = mountCheckout({
+    quantity: 2, hasTotals: true,
+    prepare: (_, order) => {
+      jest.mocked(CartService.updateItem).mockImplementationOnce(async () => {
+        order.push('write quantity');
+        await write.promise;
+        return { resultCode: 200, result: { sku: 'one', item_id: 7, qty: 1, quote_id: 'quote' } } as any;
+      });
+    }
+  });
+  await flush();
+  cleanup();
+  write.resolve();
+  await page.checkoutEntry;
+  await flush();
+  expect(order).toEqual(['write quantity', 'methods', 'totals']);
+  expect(store.getters['cart/isTotalsSyncRequired']).toBe(false);
+});
+
+it('keeps express payment blocked from a sent quantity until the entry refresh has applied its totals', async () => {
+  const { page, store, payment, cleanup } = mountCheckout({ quantity: 2, hasTotals: true });
+  await flush();
+  expect(store.getters['cart/isTotalsSyncRequired']).toBe(true);
+  expect(store.getters['cart/canStartExpressCheckout']).toBe(false);
+  payment.resolve();
+  await page.checkoutEntry;
+  expect(store.getters['cart/canStartExpressCheckout']).toBe(true);
+  expect(store.getters['cart/getPaymentTotals'].base_grand_total).toBe(20);
+  cleanup();
+});
+
+it.each(['left', 'failed'])('refreshes a sent quantity once when entry has %s before its own refresh', async ended => {
+  const { page, store, payment, order, cleanup } = mountCheckout({ quantity: 2, hasTotals: true });
+  await flush();
+  expect(order).toEqual(['write quantity', 'payment details']);
+  if (ended === 'left') {
+    page.$destroy();
+    payment.resolve();
+  } else payment.reject(new Error('payment unavailable'));
+  await page.checkoutEntry.catch(() => undefined);
+  expect(order).toEqual(['write quantity', 'payment details', 'methods', 'totals']);
+  expect(store.state.cart.platformTotals.base_grand_total).toBe(20);
+  cleanup();
+});
+
+it('drops the totals when a sent quantity is followed by the empty cart exit', async () => {
+  const { page, store, order, push, cleanup } = mountCheckout({
+    quantity: 2, hasTotals: true,
+    prepare: store => {
+      const stop = store.subscribe(({ type }) => {
+        if (type !== `cart/${types.REMOVE_PENDING_QUANTITY}`) return;
+        stop();
+        store.commit(`cart/${types.CART_SET_ITEMS}`, { items: [] });
+      });
+    }
+  });
+  await page.checkoutEntry;
+  expect(push).toHaveBeenCalledWith('/');
+  expect(order).toEqual(['write quantity']);
+  expect(store.state.cart.platformTotals).toBeNull();
+  cleanup();
+});
+
+it('loads a line that another device added when the entry refresh of a sent quantity shows it', async () => {
+  const { page, store, payment, order, cleanup } = mountCheckout({
+    quantity: 2, hasTotals: true,
+    prepare: (_, order) => {
+      jest.mocked(CartService.getTotals).mockImplementationOnce(async () => {
+        order.push('totals');
+        jest.mocked(CartService.getItems).mockImplementationOnce(async () => {
+          order.push('read cart');
+          return { resultCode: 200, result: [{ sku: 'one', item_id: 7, qty: 2, quote_id: 'quote' }, { sku: 'two', item_id: 8, qty: 1, quote_id: 'quote' }] } as any;
+        });
+        return { resultCode: 200, result: {
+          base_grand_total: 30, base_tax_amount: 0, base_shipping_amount: 0, base_subtotal: 30, base_discount_amount: 0, quote_currency_code: 'USD',
+          items: [{ item_id: 7, qty: 2 }, { item_id: 8, qty: 1 }]
+        } } as any;
+      });
+    }
+  });
+  await flush();
+  payment.resolve();
+  await page.checkoutEntry;
+  expect(order).toEqual(['write quantity', 'payment details', 'methods', 'totals', 'read cart', 'methods', 'totals']);
+  expect(store.state.cart.cartItems.map(item => item.server_item_id)).toEqual([7, 8]);
+  cleanup();
+});
+
+it('applies a pending coupon only after a running refresh has finished', async () => {
+  const refresh = deferred();
+  const { page, payment, order, cleanup } = mountCheckout({
+    hasTotals: true, pendingCoupon: true,
+    prepare: (store, order) => {
+      jest.mocked(CartService.getTotals).mockImplementationOnce(async () => {
+        order.push('totals');
+        await refresh.promise;
+        return { resultCode: 200, result: { base_grand_total: 10, items: [{ item_id: 7, qty: 1 }] } } as any;
+      });
+      store.dispatch('cart/syncTotals', { forceServerSync: true });
+    }
+  });
+  await flush();
+  expect(order).toEqual(['methods', 'totals']);
+  refresh.resolve();
+  await flush();
+  payment.resolve();
+  await page.checkoutEntry;
+  expect(order).toEqual(['methods', 'totals', 'apply coupon', 'payment details', 'methods', 'totals']);
+  cleanup();
+});
+
+it('refreshes the totals of an applied coupon when checkout is left before the entry refresh', async () => {
+  const coupon = deferred();
+  const { page, order, cleanup } = mountCheckout({
+    hasTotals: true, pendingCoupon: true,
+    prepare: (_, order) => {
+      jest.mocked(CartService.applyCoupon).mockImplementationOnce(async () => {
+        order.push('apply coupon');
+        await coupon.promise;
+        return { resultCode: 200, result: true } as any;
+      });
+    }
+  });
+  await flush();
+  cleanup();
+  coupon.resolve();
+  await page.checkoutEntry;
+  expect(order).toEqual(['apply coupon', 'methods', 'totals']);
+});
+
+it('leaves a checkout step when the cart becomes empty', async () => {
+  const { page, store, payment, push, notifyEmptyCart, cleanup } = mountCheckout({ hasTotals: true });
+  await flush();
+  payment.resolve();
+  await page.checkoutEntry;
+
+  store.commit(`cart/${types.CART_LOAD_CART}`, []);
+  EventBus.$emit('cart-after-delete', { items: [] });
+
+  expect(push).toHaveBeenCalledWith('/');
+  expect(notifyEmptyCart).toHaveBeenCalledTimes(1);
   cleanup();
 });
 

@@ -1,43 +1,27 @@
 import Vue from 'vue';
 import Vuex, { Store } from 'vuex';
 import { CartService } from '@vue-storefront/core/data-resolver';
-import connectActions from '../../../store/actions/connectActions';
-import itemActions from '../../../store/actions/itemActions';
-import mergeActions from '../../../store/actions/mergeActions';
-import productActions from '../../../store/actions/productActions';
-import quantityActions from '../../../store/actions/quantityActions';
-import synchronizeActions from '../../../store/actions/synchronizeActions';
-import totalsActions from '../../../store/actions/totalsActions';
-import cartGetters from '../../../store/getters';
+import { ProductService } from '@vue-storefront/core/data-resolver/ProductService';
 import { cartStore } from '../../../store';
-import cartMutations from '../../../store/mutations';
 
-jest.mock('config', () => ({ cart: { synchronize: true, serverMergeByDefault: true }, stock: {}, products: {}, entities: {} }));
+jest.mock('config', () => ({ cart: { synchronize_totals: true }, stock: {}, products: {}, entities: {}, queues: {} }));
 jest.mock('@vue-storefront/i18n', () => ({ __esModule: true, default: { t: (text: string) => text } }));
 jest.mock('@vue-storefront/core/i18n', () => ({ __esModule: true, default: { t: (text: string) => text } }));
 jest.mock('@vue-storefront/core/lib/logger', () => ({
   Logger: { info: () => () => {}, debug: () => () => {}, error: () => () => {}, log: () => () => {}, warn: () => () => {} }
 }));
 jest.mock('@vue-storefront/core/lib/storage-manager', () => ({ StorageManager: { init: jest.fn() }, getStorageName: () => 'test' }));
+jest.mock('@vue-storefront/core/lib/multistore', () => ({ localizedRoute: (route: string) => route, currentStoreView: () => ({}) }));
+jest.mock('@vue-storefront/core/app', () => ({ router: {} }));
 jest.mock('@vue-storefront/core/data-resolver', () => ({
   CartService: { getItems: jest.fn(), getTotals: jest.fn(), updateItem: jest.fn(), deleteItem: jest.fn(), mergeGuestAndCustomer: jest.fn(), getCartToken: jest.fn() }
 }));
-jest.mock('../../../store/actions', () => ({}));
+jest.mock('@vue-storefront/core/data-resolver/ProductService', () => ({ ProductService: { getProducts: jest.fn(), getProductByKey: jest.fn() } }));
 jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({
-  productsEquals: jest.requireActual('../../../helpers/productsEquals').default,
-  prepareProductsToAdd: (product) => [product],
-  validateProduct: () => [],
-  createCartItemForUpdate: jest.requireActual('../../../helpers/createCartItemForUpdate').default,
-  prepareShippingInfoForUpdateTotals: jest.requireActual('../../../helpers/prepareShippingInfoForUpdateTotals').default,
-  createDiffLog: () => new (jest.requireActual('../../../helpers/createDiffLog').DiffLog)(),
-  notifications: { createNotifications: () => [], productAddedToCart: () => ({}), productQuantityUpdated: () => ({}) }
+  calculateTotals: () => [],
+  prepareShippingInfoForUpdateTotals: jest.requireActual('../../../helpers/prepareShippingInfoForUpdateTotals').default
 }));
-jest.mock('@vue-storefront/core/helpers', () => ({
-  isServer: false,
-  once: jest.fn(),
-  onlineHelper: { isOnline: true },
-  calcItemsHmac: jest.requireActual('@vue-storefront/core/helpers/calc-items-hmac').calcItemsHmac
-}));
+jest.mock('@vue-storefront/core/helpers', () => ({ isServer: false, once: jest.fn(), onlineHelper: { isOnline: true }, PriceHelper: {} }));
 jest.mock('src/modules/customization-system', () => ({ isEmailCustomization: () => false, isFileUploadValue: () => false, getCartItemExtensionAttributes: () => ({}) }));
 jest.mock('src/modules/shared', () => ({
   getProductOptions: jest.requireActual('src/modules/shared/helpers/get-product-options.function').getProductOptions
@@ -55,28 +39,32 @@ export function createServerItem (id: number, sku: string, data: Record<string, 
  */
 export function createCartHarness () {
   const catalog: Record<string, any> = {
-    simple: { sku: 'simple', name: 'Simple', type_id: 'simple' },
-    bundle: { sku: 'bundle', name: 'Bundle', type_id: 'bundle' },
-    other: { sku: 'other', name: 'Other', type_id: 'simple' }
+    simple: { id: 1, sku: 'simple', name: 'Simple', type_id: 'simple' },
+    bundle: { id: 2, sku: 'bundle', name: 'Bundle', type_id: 'bundle' },
+    other: { id: 3, sku: 'other', name: 'Other', type_id: 'simple' }
   };
+  /** Configured parents, as `product/single` resolves them for a child SKU */
+  const configured: Record<string, any> = {};
   const harness = {
     isSearchDown: false,
-    pendingSearch: undefined as Promise<void> | undefined,
-    failingSkus: [] as string[],
     catalog,
+    configured,
     magentoItems: [] as any[],
-    syncTotals: jest.fn(),
     store: undefined as unknown as Store<any>,
     cartItems: () => harness.store.getters['cart/getCartItems'],
     deletedIds: () => jest.mocked(CartService.deleteItem).mock.calls.map(([, item]) => item.item_id),
-    pull: () => harness.store.dispatch('cart/pullServerCart', true),
+    pull: () => harness.store.dispatch('cart/pullServerCart'),
     add: (productToAdd: Record<string, any>) => harness.store.dispatch('cart/addItem', { productToAdd }),
-    forceSync: () => harness.store.dispatch('cart/sync', { forceSync: true, forceClientState: true }),
+    // The follow-up of a change runs in the background
+    settle: () => new Promise(resolve => setTimeout(resolve)),
     changeQuantity: (sku: string, qty: number) => harness.store.dispatch('cart/editItem', {
       product: { ...harness.cartItems().find(item => item.sku === sku), qty },
-      forceClientState: true,
       waitForTotalsUpdate: true
     }),
+    getTotals: () => ({ resultCode: 200, result: {
+      base_grand_total: 10, base_tax_amount: 0, base_shipping_amount: 0, base_subtotal: 10, base_discount_amount: 0, quote_currency_code: 'USD',
+      items: harness.magentoItems.map(({ item_id, qty }) => ({ item_id, qty }))
+    } }) as any,
     async pullWhileSearchIsDown () {
       harness.isSearchDown = true;
       await harness.pull();
@@ -86,13 +74,18 @@ export function createCartHarness () {
 
   function search (skus: string[], commit): any[] {
     // OpenSearch rejects a batch that contains an undefined SKU
-    if (harness.isSearchDown || skus.some(sku => !sku || harness.failingSkus.includes(sku))) throw new Error('search failed');
+    if (harness.isSearchDown || skus.some(sku => !sku)) throw new Error('search failed');
     const items = skus.filter(sku => catalog[sku]).map(sku => ({ ...catalog[sku] }));
     items.forEach(item => commit('loaded', item));
     return items;
   }
 
+  jest.mocked(ProductService.getProducts).mockImplementation(async ({ query }) => (
+    { items: search([query.getAppliedFilters()[0].value.eq], () => {}) }
+  ) as any);
+  jest.mocked(ProductService.getProductByKey).mockImplementation(async ({ options }) => search([options.sku], () => {})[0] || null);
   jest.mocked(CartService.getItems).mockImplementation(async () => ({ resultCode: 200, result: JSON.parse(JSON.stringify(harness.magentoItems)) }) as any);
+  jest.mocked(CartService.getTotals).mockImplementation(async () => harness.getTotals());
   jest.mocked(CartService.updateItem).mockImplementation(async (_, item: any) => {
     let magentoItem = harness.magentoItems.find(({ item_id }) => item_id === item.item_id);
     if (!magentoItem) {
@@ -109,13 +102,8 @@ export function createCartHarness () {
 
   harness.store = new Vuex.Store({ modules: {
     user: { namespaced: true, getters: { getUserToken: () => 'user', getToken: () => 'user' } },
-    checkout: {
-      namespaced: true,
-      state: { shippingDetails: {}, paymentDetails: {} },
-      getters: { isUserInCheckout: () => false, getSuccessOrderData: () => undefined },
-      actions: { setModifiedAt: () => {}, updatePropValue: () => {}, updatePaymentDetails: () => {} }
-    },
     stock: { namespaced: true, actions: { queueCheck: () => ({ status: 'ok' }) } },
+    notification: { namespaced: true, actions: { spawnNotification: () => {} } },
     product: {
       namespaced: true,
       state: () => ({ bySku: {} }),
@@ -123,21 +111,21 @@ export function createCartHarness () {
       mutations: { loaded: (state, product) => Vue.set(state.bySku, product.sku, product) },
       actions: {
         findProducts: async ({ commit }, { query }) => {
-          await harness.pendingSearch;
           const [filter] = query.getAppliedFilters();
           return { items: search(filter.value.in || [filter.value.eq], commit) };
         },
-        single: async ({ commit }, { options }) => search([options.sku], commit)[0] || null
+        single: async ({ commit }, { options }) => {
+          const [found] = search([options.sku], commit);
+          return harness.configured[options.childSku] ? { ...harness.configured[options.childSku] } : found || null;
+        }
       }
     },
     cart: {
-      namespaced: true,
+      ...cartStore,
       state: { ...(cartStore.state as () => any)(), cartServerToken: 'quote' },
-      getters: cartGetters,
-      mutations: cartMutations,
       actions: {
-        ...connectActions, ...itemActions, ...mergeActions, ...productActions, ...quantityActions, ...synchronizeActions, ...totalsActions,
-        syncTotals: harness.syncTotals, applyPendingCouponInCartTransaction: () => {}
+        ...(cartStore.actions as any),
+        syncTotals: ({ dispatch }) => dispatch('overrideServerTotals', {})
       }
     }
   } });

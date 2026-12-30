@@ -9,7 +9,8 @@ import { budsiesConstructorConfig } from '../../../helpers/budsies-constructor-c
 
 export const mockPush = jest.fn().mockResolvedValue(undefined);
 export const mockRoute: { hash: string } = { hash: '' };
-export const mockDispatch = jest.fn().mockResolvedValue({});
+export const resolveDispatch = async (name: string) => name === 'cart/addItem' ? { clientNotifications: [], savedItem: {} } : {};
+export const mockDispatch = jest.fn(resolveDispatch);
 export const mockCommit = jest.fn();
 export const mockEvents: Record<string, Function> = {};
 export const mockProduct = (id: number, sku: string, regular: number, special: number | null = null) => ({
@@ -511,7 +512,7 @@ export function resetPageState () {
     makeEntry([1950, 2985, 4175, 5365, 6555]));
   mockGetters['backend-settings/getSettingByCompositeKey'] = (key: string) =>
     key === 'giftCard' ? mockSettings : undefined;
-  mockDispatch.mockReset().mockResolvedValue({});
+  mockDispatch.mockReset().mockImplementation(resolveDispatch);
   mockCommit.mockReset();
   mockPush.mockClear();
   mockRoute.hash = '';

@@ -16,8 +16,6 @@ export default interface CartItem extends Product {
   item_id?: number | string,
   checksum?: string,
   quoteId?: string,
-  isModified?: boolean,
-  modificationNumber?: number,
   giftcard_options?: GiftCardOptions,
   extension_attributes?: ExtensionAttributes
 }

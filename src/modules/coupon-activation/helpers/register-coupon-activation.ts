@@ -100,7 +100,7 @@ function createCouponActivationAdapter (store: Store<RootState>): ApplyCoupon {
     }
 
     await waitForSessionStart(store);
-    await store.dispatch('cart/waitForCartSync');
+    await store.dispatch('cart/waitForIdle');
     return activateCoupon(normalizedCouponCode);
   };
 }

@@ -46,13 +46,12 @@ The cart page SHALL apply configured cart line coupons through the existing cart
 - **THEN** the inline cart coupon offer MUST show the applied state for that item
 
 ### Requirement: Cart coupon interactions are blocked during conflicting cart operations
-The cart page SHALL disable coupon application and removal controls while add-to-cart, cart sync, or coupon processing operations are active.
+The cart SHALL disable inline coupon offers, promo code application and coupon removal during an item change, quantity delay, pull, coupon request or totals refresh.
 
 #### Scenario: Cart mutation blocks coupon interactions
-- **WHEN** the cart is adding an item, synchronizing the cart, or processing a coupon change
-- **THEN** the inline cart coupon apply action MUST be disabled
-- **THEN** the cart promo code apply control and cart coupon removal control MUST also be disabled
+- **WHEN** Magento confirms a change and the storefront is still refreshing totals
+- **THEN** the coupon controls stay disabled
 
 #### Scenario: Coupon interactions resume after cart becomes idle
-- **WHEN** add-to-cart, cart sync, and coupon processing operations have all completed
-- **THEN** eligible cart coupon apply and remove controls MUST become available again according to their normal coupon state
+- **WHEN** the last conflicting operation ends
+- **THEN** the controls resume their normal eligibility

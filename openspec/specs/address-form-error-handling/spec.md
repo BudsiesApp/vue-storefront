@@ -144,16 +144,17 @@ The error-logging module SHALL send a report to Graylog even when it cannot read
 - **THEN** the restored sent-message list does not contain that report, and an identical later report is still sent
 
 ### Requirement: TaskQueue response errors keep existing customer messages
-Other storefront features that show a caught error's message SHALL show their existing fallback text when the error is a TaskQueue `TaskResponseError`, which means an HTTP response could not be processed. They SHALL keep their existing behavior for every other error. This applies to removable cart item options and the Tax ID request page. The legacy password reset page is excluded, because customers no longer sign in with a password.
+
+The storefront SHALL hide technical response details. Cart option changes SHALL use the translated cart connection error for lost or unreadable responses and preserve Magento's rejection text. The Tax ID page SHALL retain its fallback for `TaskResponseError` and its handling of other failures. The legacy password reset page remains excluded.
 
 #### Scenario: Cart item option update receives a gateway error page
-- **WHEN** removing or restoring a cart item option fails because the cart API returns an HTML 502 response
-- **THEN** the notification shows "Something went wrong"
-- **THEN** it does not show the request URL, token, or cart ID
+- **WHEN** removing or restoring an option receives an HTML 502 page or loses the connection
+- **THEN** the notification shows “Something went wrong. Please try again.” once
+- **AND** it does not show the request URL, token or cart ID
 
 #### Scenario: Cart item option update fails with a server message
-- **WHEN** removing or restoring a cart item option fails with an error that has its own message, such as a cart `ServerError` or a network failure
-- **THEN** the notification shows that message, as before
+- **WHEN** removing or restoring a cart item option is rejected with a usable API message for an existing cart
+- **THEN** the notification shows that message unchanged
 
 #### Scenario: Tax ID request receives a gateway error page
 - **WHEN** submitting a Tax ID fails because the API returns an HTML 503 response

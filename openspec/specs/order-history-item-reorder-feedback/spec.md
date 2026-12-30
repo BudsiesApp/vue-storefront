@@ -7,22 +7,19 @@ TBD: Update Purpose after archive.
 ## Requirements
 
 ### Requirement: Initiating re-order action shows progress
-The storefront SHALL immediately show a loading indicator on the Order History `Re-order` action that initiates an item reorder.
+Only the initiating Re-order action SHALL show immediate progress and a polite screen-reader announcement until the request settles. The storefront SHALL disable conflicting Re-order actions during a reorder, a cart write or pull, or a pending quantity change.
 
 #### Scenario: Customer starts an item reorder
-- **WHEN** a customer activates `Re-order` for an eligible Order History item
-- **THEN** that item's re-order action immediately displays a loading indicator
-- **AND** the action cannot be activated again while the request is pending
+- **WHEN** the customer activates Re-order
+- **THEN** that item shows progress and cannot be reordered again during the request
 
 #### Scenario: Screen-reader user starts an item reorder
-- **WHEN** a customer activates `Re-order` for an eligible Order History item
-- **THEN** a polite screen-reader status announces that the item is being re-ordered
-- **AND** the status is cleared when the reorder flow settles
+- **WHEN** the operation starts
+- **THEN** a polite status announces the reorder and clears when the operation settles
 
 #### Scenario: Another item did not initiate the reorder
-- **WHEN** one Order History item is being reordered
-- **THEN** other re-order actions do not display the initiating item's loading indicator
-- **AND** the existing shared reorder and cart-sync guards keep conflicting re-order actions disabled
+- **WHEN** one item is being reordered
+- **THEN** other Re-order actions are disabled without showing a loading indicator
 
 ### Requirement: Loading state always resets
 The storefront SHALL clear the initiating re-order action's loading state when the existing reorder flow succeeds or fails.
@@ -39,8 +36,8 @@ The storefront SHALL clear the initiating re-order action's loading state when t
 - **AND** the initiating action returns to its normal state
 
 ### Requirement: Existing action behavior is preserved
-The storefront SHALL preserve the behavior of cart synchronization and all unrelated Order History actions.
+The storefront SHALL pull the cart after a successful reorder and preserve unrelated Order History actions.
 
 #### Scenario: Re-order is in progress beside another action
 - **WHEN** an item reorder is in progress
-- **THEN** unrelated eligible Order History actions retain their existing state and behavior
+- **THEN** unrelated eligible actions retain their state and behavior

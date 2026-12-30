@@ -1,13 +1,37 @@
 import { SearchQuery } from 'storefront-query-builder'
 import { Logger } from '@vue-storefront/core/lib/logger'
+import { ProductService } from '@vue-storefront/core/data-resolver/ProductService'
+import omitSelectedVariantFields from '@vue-storefront/core/modules/catalog/helpers/variant/omitSelectedVariantFields'
+import CartItem from '../../types/CartItem'
+import Product from '@vue-storefront/core/modules/catalog/types/Product'
 
 const productActions = {
-  async findProductOption ({ dispatch }, { serverItem }) {
+  /** Fetch the variant's name and image directly: the product store caches the configured parent under the same SKU. */
+  async addVariantData ({ getters }, { product }: { product: CartItem }): Promise<CartItem> {
+    let variant: Product | null | undefined
+
+    try {
+      variant = await ProductService.getProductByKey({ options: { sku: String(product.sku) }, key: 'sku' })
+    } catch (error) {
+      Logger.error(error, 'cart')()
+    }
+
+    // Without the variant's product, a line keeps the name and picture it has
+    const source: Product | undefined = variant || getters.getCartItems.find(({ sku }) => sku === product.sku)
+
+    if (!source) return product
+
+    const { name, image, thumbnail } = source
+
+    return { ...product, name, ...(image && image !== 'no_selection' ? { image, thumbnail } : {}) }
+  },
+  async findProductOption (_, { serverItem }) {
     if (serverItem.product_type === 'configurable') {
       let query = new SearchQuery()
       query = query.applyFilter({ key: 'configurable_children.sku', value: { 'eq': serverItem.sku } })
 
-      const { items } = await dispatch('product/findProducts', {
+      // Past the product store: product pages would show this unconfigured parent
+      const { items } = await ProductService.getProducts({
         query,
         start: 0,
         size: 1,
@@ -15,7 +39,7 @@ const productActions = {
           prefetchGroupProducts: false,
           separateSelectedVariant: true
         }
-      }, { root: true })
+      })
 
       return items.length >= 1 ? { sku: items[0].sku, childSku: serverItem.sku } : null
     }
@@ -23,25 +47,23 @@ const productActions = {
     return { sku: serverItem.sku }
   },
   async getProductVariant ({ dispatch }, { serverItem }) {
-    let singleProduct
-
     try {
       const options = await dispatch('findProductOption', { serverItem })
-      singleProduct = options && await dispatch('product/single', { options }, { root: true })
+
+      const product = options && await dispatch('product/single', { options }, { root: true })
+      if (!product) return
+
+      // The catalog selects a sibling when the child is not available for purchase
+      const child = product.configurable_children?.find(({ sku }) => sku === serverItem.sku)
+
+      return await dispatch('addVariantData', {
+        // The display options were built for the sibling
+        product: child && child.sku !== product.sku
+          ? { ...product, options: undefined, ...omitSelectedVariantFields(child) }
+          : product
+      })
     } catch (error) {
       Logger.error(error, 'cart')()
-    }
-
-    // Without product details, the item is shown with the data from Magento. A later merge can add the details.
-    return {
-      sku: serverItem.sku,
-      name: serverItem.name,
-      type_id: serverItem.product_type,
-      ...singleProduct,
-      server_item_id: serverItem.item_id,
-      qty: serverItem.qty,
-      server_cart_id: serverItem.quote_id,
-      product_option: serverItem.product_option || singleProduct?.product_option
     }
   }
 }

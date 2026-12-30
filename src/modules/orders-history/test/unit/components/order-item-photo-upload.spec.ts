@@ -11,7 +11,7 @@ import { Logger } from '@vue-storefront/core/lib/logger';
 import OrderItemActions from '../../../components/order-item-actions.vue';
 
 jest.mock('@vue-storefront/core/lib/logger', () => ({ Logger: { error: jest.fn(() => jest.fn()) } }));
-jest.mock('@vue-storefront/core/modules/cart', () => ({ IS_CART_SYNCING: 'cart/isSyncing' }));
+jest.mock('@vue-storefront/core/modules/cart', () => ({ IS_CART_UPDATING: 'cart/isUpdating' }));
 jest.mock('@storefront-ui/vue', () => ({ SfButton: { name: 'SfButton', render: h => h('button') } }));
 jest.mock('src/modules/shared', () => ({ FOREVERS_BUNDLE_SKUS: [] }));
 jest.mock('theme/components/molecules/m-spinner-button.vue', () => ({ name: 'MSpinnerButton', render: h => h('button') }));
