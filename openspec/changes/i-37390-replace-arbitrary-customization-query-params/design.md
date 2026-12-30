@@ -76,21 +76,23 @@ Do not await inside that step: watchers must only see the result. Name depends o
 
 Once availability and defaults have settled, run the browser URL writer even if `selectedPairsList` did not change. Watching that list alone misses a legacy link to the current design or a rewrite with different SKU case. Use the same writer for form edits: rebuild one list in customization order with catalog SKUs, omit an empty list, remove old keys and preserve unrelated parameters and the hash. Compare the list and old-key presence before replacing the current history entry. Avoid writing intermediate selections back over the incoming URL or adding a history entry that would break Back and Forward.
 
-### Submit the pillow shown in the preview
+### Load each pillow design once for both preview sizes
 
-Keep `MLivePreview`'s latest-request check for the SVG, derived fields and loading state. In `phrase-pillow-form-preview.vue`, include every mounted preview in the loading and retry checks. The unfocused side has its own visible small preview. Export still uses only the two main previews. Name sizing measures the rendered text, so hide the unfocused main front with `visibility`, never `display: none`.
+In `phrase-pillow-form-preview.vue`, the two large `MLivePreview` instances own their sides' SVGs, loading and failure states. Keep the latest-request check for the SVG, derived fields and loading state. Each small preview renders its side's content and state at its own size. Flip changes only the view. This removes the independent requests and the need to track which small preview is mounted. Export from the large previews. Keep the unfocused large front measurable with `visibility` so the name fits at its large size.
+
+Use the existing loading overlay in both sizes for the translated failure text and a `type="button"` retry control. Clear the failed side's old SVG and show the failure immediately, independently of the other side. Route the button to that side's `retryFailedLoad`. A retry has no submission lock, cart action or notification. A new selection follows the usual load path.
 
 Croppie replaces the image before `bind()` resolves. In `MBackgroundEditor`, run one fit at a time. If the photo or its area changes during a fit, repeat with the latest photo and area when that fit settles, even if it failed. Keep Add to Cart and export disabled throughout. Clear the busy flag on exit and only report a successful final fit as assigned.
 
-A failed template clears the old SVG. On the next click use `retryFailedLoad` on all mounted previews; it skips successful loads. Wait for the previews currently mounted, since Flip replaces the small one, rather than for the requests started by the click. Show the neutral reminder once all have loaded or the design-load message if any failed again. End the retry without exporting, uploading or calling the cart. Use the spec's translated messages, including the fallback for unexpected preparation or upload failures, without exception text.
+### Compare the artwork with the form once, when upload ends
 
-In `phrase-pillow-form.vue`, extend `isDisabled` with a local flag set before validation and released in `finally`. This locks edits, including position and zoom, while links and history still work. Use `isSubmitButtonDisabled` only to admit a click. Leave `useAddToCart`'s `isSubmitting` guard to the cart helper.
+In `phrase-pillow-form.vue`, use the two large previews' loading and failure states and the editor's fitting state to disable Add to Cart and prevent unfinished exports. Keep the existing `isDisabled` lock from click through `finally`, including keyboard movement and zoom. Links, history and Flip remain available.
 
-Capture the preview's front and back SKUs, original photo ID, text and accent color by value at approval. The editor lock prevents manual crop changes. If navigation refits the photo, use the actual finished crop for comparison with the exported image; no separate position tracking is needed.
+Validate the fields normally. When preparing the artwork, capture the front and back SKUs, original photo ID, name, accent color and crop coordinates by value. Croppie uses `get().points` for the original-size crop, so these coordinates capture position and zoom. Generate the full-size JPEG once for the front SVG. Neither taking the snapshot nor comparing it needs a JPEG.
 
-Before cart dispatch, check `isUnmounted` first on every asynchronous return, including retry and failure paths. On departure discard results silently. No reminder or failure notification should reach another page. Keep existing cart error handling after dispatch.
+Navigation can change the form while the files upload. When both uploads finish, discard the results silently if the shopper left. Otherwise compare the captured inputs with the current values once, before applying either file. Read the actual crop coordinates independently of the fitting flag. Focus, navigation history and preview readiness do not affect this comparison.
 
-For a normal submission, check readiness independently of the lock after validation and after upload. If the artwork inputs differ or the preview is still loading or fitting, end immediately: discard any results, keep the original photo and resolved design, and show the reminder. Even if navigation restored all inputs, do not wait for the preview. After the final check passes, call `updateCustomizationOptionValue` and `addToCartHandler` without an intervening await. Later navigation leaves the request alone.
+On mismatch, keep the resolved design and original photo and show the neutral reminder. On a match, apply both files with `updateCustomizationOptionValue` and start the cart request without an intervening await. Keep preparation and upload failures separate from cart errors. Use the translated preparation message without exception text only while the form is open.
 
 ### Resolve rewrites per visit and clear products only on departure
 
