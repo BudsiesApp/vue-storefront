@@ -12,6 +12,7 @@ const getters: GetterTree<CheckoutState, RootState> = {
   },
   getPersonalDetails: state => state.personalDetails,
   getPaymentDetails: state => state.paymentDetails,
+  isBillingStepAhead: state => state.isBillingStepAhead,
   getModifiedAt: state => state.modifiedAt,
   isUserInCheckout: state => ((Date.now() - state.modifiedAt) <= (60 * 30 * 1000)),
   getPaymentMethods: (state, getters, rootState, rootGetters) => {

@@ -10,12 +10,21 @@ import { watch } from 'vue'
 import { cartHooksExecutors } from '../../hooks'
 import { LOCAL_CART_DATA_LOADED_EVENT } from '../../types/local-cart-data-loaded.event'
 import CartItem from '../../types/CartItem'
+import CartState from '../../types/CartState'
 import SavedCartItem from '../../types/SavedCartItem'
 import Task from '@vue-storefront/core/lib/sync/types/Task'
 import prepareProductsToAdd from '../../helpers/prepareProductsToAdd'
 import { holdCartUpdate, runCartRequest } from './cart-request'
 import { isCartNotFoundError } from '../../helpers/is-cart-not-found-error'
 import { toCartLine } from '../../helpers/to-cart-line.function'
+
+// A caller that is a tracked connection waits only for those registered before it. Waiting for itself,
+// or for a later one that can be waiting for it, would never end.
+const getConnectionsBefore = ({ connectionPromises }: CartState, ownConnection?: Promise<unknown>) => {
+  const ownIndex = connectionPromises.indexOf(ownConnection as Promise<unknown>)
+
+  return ownIndex === -1 ? connectionPromises : connectionPromises.slice(0, ownIndex)
+}
 
 const pullActions = {
   async load ({ commit, dispatch }) {
@@ -162,29 +171,32 @@ const pullActions = {
       // Startup settlement, rather than success, is the contract for callers.
     }
   },
-  async waitForConnections ({ state }) {
-    while (state.connectionPromises.length) {
-      await Promise.all(state.connectionPromises.map(promise => promise.catch(() => undefined)))
+  async waitForConnections ({ state }, ownConnection?: Promise<unknown>) {
+    let connections = getConnectionsBefore(state, ownConnection)
+
+    while (connections.length) {
+      await Promise.all(connections.map(promise => promise.catch(() => undefined)))
+      connections = getConnectionsBefore(state, ownConnection)
     }
   },
-  async waitForIdle ({ getters, dispatch, state }) {
+  async waitForIdle ({ getters, dispatch, state }, ownConnection?: Promise<unknown>) {
     const isBusy = () => getters.isCartBusy
     do {
-      await dispatch('waitForConnections')
+      await dispatch('waitForConnections', ownConnection)
       await dispatch('waitForCartUpdate')
       if (isBusy()) {
         await new Promise<void>(resolve => {
           const stop = watch(isBusy, busy => { if (!busy) { stop(); resolve() } })
         })
       }
-    } while (state.connectionPromises.length || isBusy())
+    } while (getConnectionsBefore(state, ownConnection).length || isBusy())
   },
-  async trackConnection ({ commit }, operation: () => Promise<unknown>) {
+  async trackConnection ({ commit }, operation: (connection: Promise<unknown>) => Promise<unknown>) {
     let release: () => void = () => undefined
     const settled = new Promise<void>(resolve => { release = resolve })
     commit(types.ADD_CONNECTION_PROMISE, settled)
     try {
-      return await operation()
+      return await operation(settled)
     } finally {
       commit(types.REMOVE_CONNECTION_PROMISE, settled)
       release()

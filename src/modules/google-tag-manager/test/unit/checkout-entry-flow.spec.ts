@@ -7,6 +7,10 @@ import cartGetters from '@vue-storefront/core/modules/cart/store/getters';
 import cartMutations from '@vue-storefront/core/modules/cart/store/mutations';
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import * as types from '@vue-storefront/core/modules/cart/store/mutation-types';
+import {
+  createShippingLookupAddress,
+  createShippingLookupCart
+} from '@vue-storefront/core/modules/cart/helpers/create-shipping-lookup-context.function';
 jest.mock('@vue-storefront/core/app', () => ({ router: {} }));
 jest.mock('@vue-storefront/i18n', () => ({ __esModule: true, default: { t: (s: string) => s } }));
 jest.mock('config', () => ({ cart: { synchronize_totals: true }, entities: {}, queues: {} }));
@@ -22,7 +26,7 @@ jest.mock('@vue-storefront/core/request-services', () => ({ setServerRedirect: j
 jest.mock('@vue-storefront/core/lib/logger', () => ({ Logger: { error: () => () => {}, debug: () => () => {}, info: () => () => {} } }));
 jest.mock('@vue-storefront/core/modules/checkout', () => ({ CHECKOUT_UPDATE_SUCCESS_ORDER_DATA_MUTATION: 'checkout/success' }));
 jest.mock('@vue-storefront/core/lib/storage-manager', () => ({ StorageManager: { get: jest.fn() } }));
-jest.mock('@vue-storefront/core/data-resolver', () => ({ CartService: { getItems: jest.fn(), updateItem: jest.fn(), applyCoupon: jest.fn(), getTotals: jest.fn() } }));
+jest.mock('@vue-storefront/core/data-resolver', () => ({ CartService: { getItems: jest.fn(), updateItem: jest.fn(), applyCoupon: jest.fn(), getTotals: jest.fn(), setShippingInfo: jest.fn() } }));
 jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({
   calculateTotals: () => [],
   createOrderData: () => ({ country: 'US' }), createShippingInfoData: () => ({}), getAvailableShippingMethod: () => undefined,
@@ -46,8 +50,9 @@ function deferred () {
   return { promise, resolve: resolveDeferred, reject: rejectDeferred };
 }
 
-function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, success, hasOrder, prepare }: {
+function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, success, hasOrder, hasMethods, isVirtual, prepare }: {
   quantity?: number, pendingCoupon?: boolean, hasTotals?: boolean, failRefresh?: boolean, success?: string, hasOrder?: boolean,
+  hasMethods?: boolean, isVirtual?: boolean,
   // Runs before the checkout page is mounted
   prepare?: (store: Store<any>, order: string[]) => void
 } = {}) {
@@ -55,7 +60,7 @@ function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, succe
   const startup = deferred();
   const order: string[] = [];
   let serverQuantity = 1;
-  const item = { id: 1, sku: 'one', qty: 1, server_item_id: 7, product_option: { extension_attributes: {} } };
+  const item = { id: 1, sku: 'one', qty: 1, server_item_id: 7, product_option: { extension_attributes: {} }, extension_attributes: { is_virtual_item: !!isVirtual } };
   const push = jest.fn();
   jest.mocked(CartService.getItems).mockImplementation(async () => {
     order.push('read cart');
@@ -66,6 +71,7 @@ function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, succe
     serverQuantity = cartItem.qty;
     return { resultCode: 200, result: { sku: 'one', item_id: 7, qty: cartItem.qty, quote_id: 'quote' } } as any;
   });
+  jest.mocked(CartService.setShippingInfo).mockImplementation(() => CartService.getTotals());
   jest.mocked(CartService.applyCoupon).mockImplementation(async () => {
     order.push('apply coupon');
     return { resultCode: 200, result: true } as any;
@@ -81,7 +87,7 @@ function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, succe
       state: { shippingDetails: {}, paymentDetails: {} },
       getters: {
         getSuccessOrderData: () => hasOrder ? { order: {} } : undefined, getShippingDetails: state => state.shippingDetails,
-        getPaymentDetails: state => state.paymentDetails, getShippingMethods: () => [], getPaymentMethods: () => []
+        getPaymentDetails: state => state.paymentDetails, getShippingMethods: () => hasMethods ? [{ is_server_method: true }] : [], getPaymentMethods: () => []
       },
       actions: {
         setModifiedAt: () => {},
@@ -111,6 +117,10 @@ function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, succe
   if (quantity && quantity > 1) store.dispatch('cart/updateQuantity', { product: item, qty: quantity });
   prepare?.(store, order);
   const notifyEmptyCart = jest.fn();
+  const refreshes: string[] = [];
+  store.subscribeAction(({ type }) => {
+    if (type === 'cart/syncTotals' || type === 'cart/fetchTotals') refreshes.push(type);
+  });
   const page = new Vue({
     extends: Checkout,
     store,
@@ -122,7 +132,7 @@ function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, succe
     render: h => h('div')
   }).$mount() as Vue & { checkoutEntry: Promise<unknown>, success: string };
   const cleanup = () => page.$destroy();
-  return { page, store, order, cleanup, payment, startup, push, notifyEmptyCart };
+  return { page, store, order, cleanup, payment, startup, push, notifyEmptyCart, refreshes };
 }
 
 it.each([false, true])('starts payment without startup or idle waits when unchanged, flushes edits when pending (%s)', async pending => {
@@ -334,6 +344,54 @@ it('leaves a checkout step when the cart becomes empty', async () => {
 
   expect(push).toHaveBeenCalledWith('/');
   expect(notifyEmptyCart).toHaveBeenCalledTimes(1);
+  cleanup();
+});
+
+it.each([
+  ['the methods are loaded', { hasMethods: true }, 'cart/fetchTotals', ['totals']],
+  ['the cart has no physical items', { isVirtual: true }, 'cart/fetchTotals', ['totals']],
+  ['the methods are not loaded', {}, 'cart/syncTotals', ['methods', 'totals']]
+])('sends one save on entry when %s', async (_, options, action, requests) => {
+  const { page, payment, order, cleanup, refreshes } = mountCheckout({ quantity: 2, pendingCoupon: true, ...options });
+  await flush();
+  payment.resolve();
+  await page.checkoutEntry;
+
+  expect(order).toEqual(['write quantity', 'apply coupon', 'payment details', ...requests]);
+  expect(refreshes).toEqual([action]);
+  cleanup();
+});
+
+it.each([false, true])('keeps the cart busy until entry ends, also when it fails: %s', async isFailed => {
+  const { store, payment, cleanup } = mountCheckout({ hasMethods: true });
+  let isIdle = false;
+  const idle = store.dispatch('cart/waitForIdle').then(() => { isIdle = true; });
+  await flush();
+  expect(isIdle).toBe(false);
+
+  if (isFailed) payment.reject(new Error('payment unavailable'));
+  else payment.resolve();
+  await idle;
+
+  expect(isIdle).toBe(true);
+  cleanup();
+});
+
+it('looks up the methods when Shipping opens after a change sent on entry', async () => {
+  const { page, store, payment, order, cleanup } = mountCheckout({ quantity: 2, hasMethods: true });
+  store.state.cart.shippingMethodsLookupContext = {
+    address: createShippingLookupAddress({} as any),
+    cart: createShippingLookupCart(store.state.cart)
+  };
+  (page as any).activeSection.shipping = true;
+
+  const shippingOpened = (page as any).onBeforeShippingMethods('US');
+  await flush();
+  expect(order).not.toContain('methods');
+  payment.resolve();
+  await shippingOpened;
+
+  expect(order.filter(request => request === 'methods')).toHaveLength(1);
   cleanup();
 });
 

@@ -24,11 +24,11 @@ const couponActions = {
     }
   },
   /** Applies a pending coupon before the entry refresh of checkout, without a refresh of its own */
-  async applyPendingCouponAtCheckout ({ getters, dispatch }): Promise<boolean> {
+  async applyPendingCouponAtCheckout ({ getters, dispatch }, entryConnection?: Promise<unknown>): Promise<boolean> {
     if (!getters.getPendingCouponCode) return false
 
     // A refresh that runs meanwhile can save the cart over the coupon
-    await dispatch('waitForIdle')
+    await dispatch('waitForIdle', entryConnection)
 
     return dispatch('applyPendingCouponInCartTransaction', { skipTotalsUpdate: true })
   },

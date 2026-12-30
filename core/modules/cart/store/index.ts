@@ -27,6 +27,7 @@ export const cartStore: Module<CartState, any> = {
     isShippingMethodsSyncing: false,
     isShippingMethodsSyncingError: false,
     shippingMethodsLookupId: 0,
+    shippingMethodsLookupContext: null,
     cartUpdateDepth: 0,
     startupPromise: null,
     connectionPromises: [],

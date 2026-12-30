@@ -41,6 +41,11 @@ export const PaymentAffirm: StorefrontModule = function ({ app, store, appConfig
           return;
         }
 
+        // Affirm rejects a checkout without a shipping address, and Magento keeps none for a cart without physical items.
+        if (store.getters['cart/isVirtualCart']) {
+          checkoutObject.shipping = checkoutObject.billing;
+        }
+
         const affirm = (window as any).affirm;
 
         affirm.ui.ready(

@@ -5,7 +5,6 @@ import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import { CART_LOAD_CART_SERVER_TOKEN } from '@vue-storefront/core/modules/cart/store/mutation-types';
 import cartMutations from '@vue-storefront/core/modules/cart/store/mutations';
 import methodsActions from '@vue-storefront/core/modules/cart/store/actions/methodsActions';
-import totalsActions from '@vue-storefront/core/modules/cart/store/actions/totalsActions';
 
 jest.mock('@vue-storefront/core/store', () => ({ state: { config: {} } }));
 jest.mock('config', () => ({}));
@@ -22,30 +21,25 @@ jest.mock('@vue-storefront/core/lib/logger', () => ({
 jest.mock('@vue-storefront/core/helpers', () => ({ once: jest.fn() }));
 jest.mock('@vue-storefront/core/modules/cart/helpers/productsEquals', () => jest.fn());
 jest.mock('@vue-storefront/core/data-resolver', () => ({
-  CartService: { getPaymentMethods: jest.fn(), setShippingInfo: jest.fn() }
+  CartService: { getPaymentMethods: jest.fn() }
 }));
 jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({
-  createOrderData: jest.requireActual('@vue-storefront/core/modules/cart/helpers/createOrderData').default,
-  createShippingInfoData: jest.requireActual('@vue-storefront/core/modules/cart/helpers/createShippingInfoData').default,
-  getAvailableShippingMethod: jest.requireActual('@vue-storefront/core/modules/cart/helpers/getAvailableShippingMethod').getAvailableShippingMethod,
   preparePaymentMethodsToSync: jest.requireActual('@vue-storefront/core/modules/cart/helpers/preparePaymentMethodsToSync').default
 }));
 
 Vue.use(Vuex);
 
-const flatRate = { carrier_code: 'flatrate', method_code: 'flatrate' };
 const cartNotFound = { resultCode: 404, result: 'No such entity with cartId = requested-cart' };
 const clear = jest.fn();
 
-function createStore (paymentCountry?: string): Store<any> {
+function createStore (): Store<any> {
   return new Vuex.Store({
     modules: {
       cart: {
         namespaced: true,
         state: {
           cartServerToken: 'requested-cart',
-          isPaymentMethodsSyncing: false,
-          isTotalsSyncing: false
+          isPaymentMethodsSyncing: false
         },
         getters: {
           canUpdateMethods: () => true,
@@ -55,7 +49,6 @@ function createStore (paymentCountry?: string): Store<any> {
         mutations: cartMutations,
         actions: {
           syncPaymentMethods: methodsActions.syncPaymentMethods,
-          getTotals: totalsActions.getTotals,
           clear
         }
       },
@@ -63,10 +56,6 @@ function createStore (paymentCountry?: string): Store<any> {
         namespaced: true,
         state: { paymentMethods: [{ code: 'current' }] },
         getters: {
-          getPaymentDetails: () => ({ country: paymentCountry }),
-          getShippingDetails: () => ({ country: 'US' }),
-          getShippingMethods: () => [flatRate],
-          getPaymentMethods: (state) => state.paymentMethods,
           getNotServerPaymentMethods: () => []
         },
         mutations: {
@@ -84,20 +73,9 @@ function createStore (paymentCountry?: string): Store<any> {
   });
 }
 
-describe.each([
-  {
-    path: 'shipping information',
-    paymentCountry: 'US',
-    request: CartService.setShippingInfo as jest.Mock,
-    success: { resultCode: 200, result: { payment_methods: [{ code: 'late' }] } }
-  },
-  {
-    path: 'payment methods',
-    paymentCountry: undefined,
-    request: CartService.getPaymentMethods as jest.Mock,
-    success: { resultCode: 200, result: [{ code: 'late' }] }
-  }
-])('Cart syncPaymentMethods through the $path request', ({ paymentCountry, request, success }) => {
+describe('Cart syncPaymentMethods', () => {
+  const request = CartService.getPaymentMethods as jest.Mock;
+  const success = { resultCode: 200, result: [{ code: 'late' }] };
   let store: Store<any>;
   let respond: (task: unknown) => void;
   let sync: Promise<unknown>;
@@ -107,7 +85,7 @@ describe.each([
     jest.clearAllMocks();
     emit = jest.spyOn(EventBus, '$emit');
     request.mockReturnValueOnce(new Promise((resolve) => { respond = resolve; }));
-    store = createStore(paymentCountry);
+    store = createStore();
     sync = store.dispatch('cart/syncPaymentMethods', { forceServerSync: true });
   });
 

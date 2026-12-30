@@ -25,7 +25,8 @@ export async function generateAddressHash (address: Address): Promise<string> {
   const parts: string[] = [
     formatStreet(address.street).trim(),
     address.city,
-    address.region_id?.toString() || '',
+    // 0 means no region, as in Magento.
+    address.region_id ? address.region_id.toString() : '',
     regionName,
     address.postcode,
     address.country

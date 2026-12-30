@@ -16,6 +16,8 @@ export default interface CheckoutState {
   },
   shippingDetails: ShippingDetails,
   paymentDetails: PaymentDetails,
+  // The shopper is in checkout, on a step before Billing.
+  isBillingStepAhead: boolean,
   modifiedAt: number,
   successOrderData: {
     order: Order,

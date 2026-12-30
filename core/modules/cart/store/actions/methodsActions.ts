@@ -3,17 +3,29 @@ import { currentStoreView } from '@vue-storefront/core/lib/multistore'
 import { Logger } from '@vue-storefront/core/lib/logger'
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus'
 import { CartService } from '@vue-storefront/core/data-resolver'
-import { preparePaymentMethodsToSync, createOrderData, createShippingInfoData, getAvailableShippingMethod } from '@vue-storefront/core/modules/cart/helpers'
+import { preparePaymentMethodsToSync, getAvailableShippingMethod } from '@vue-storefront/core/modules/cart/helpers'
 import PaymentMethod from '../../types/PaymentMethod'
 import { isCartNotFoundError } from '../../helpers/is-cart-not-found-error'
 import { createShippingAddressData } from '../../helpers/createOrderData'
 import ShippingAddress from '../../types/ShippingAddress'
+import { createShippingLookupAddress, createShippingLookupCart } from '../../helpers/create-shipping-lookup-context.function'
 
 const methodsActions = {
-  async pullMethods ({ getters, dispatch }, { forceServerSync }) {
+  async pullMethods ({ getters, rootGetters, dispatch }, { forceServerSync }) {
     if (getters.isTotalsSyncRequired || forceServerSync) {
       await dispatch('syncShippingMethods', { forceServerSync })
-      await dispatch('syncPaymentMethods', { forceServerSync })
+
+      const shippingDetails = rootGetters['checkout/getShippingDetails']
+      const availableShippingMethod = getAvailableShippingMethod(
+        shippingDetails.shippingCarrier,
+        shippingDetails.shippingMethod,
+        rootGetters['checkout/getShippingMethods']
+      )
+
+      // Otherwise the save that follows returns the payment methods.
+      if (!getters.isVirtualCart && !availableShippingMethod) {
+        await dispatch('syncPaymentMethods', { forceServerSync })
+      }
     } else {
       Logger.debug('Skipping payment & shipping methods update as cart has not been changed', 'cart')()
     }
@@ -35,67 +47,19 @@ const methodsActions = {
 
       try {
         Logger.debug('Refreshing payment methods', 'cart')()
-        let backendPaymentMethods: PaymentMethod[]
+        const task = await CartService.getPaymentMethods();
 
-        const paymentDetails = rootGetters['checkout/getPaymentDetails']
-        if (paymentDetails.country) {
-          // use shipping info endpoint to get payment methods
-          const shippingDetails = rootGetters['checkout/getShippingDetails']
-          const shippingMethods = rootGetters['checkout/getShippingMethods']
+        if (isCartReplaced()) {
+          Logger.info('Ignoring the payment methods response of a replaced cart.', 'cart')()
 
-          const shippingMethodsData = createOrderData({
-            shippingDetails,
-            shippingMethods,
-            paymentMethods: rootGetters['checkout/getPaymentMethods'],
-            paymentDetails: paymentDetails
-          })
-
-          if (shippingMethodsData.country) {
-            const availableShippingMethod = getAvailableShippingMethod(
-              shippingDetails.shippingCarrier,
-              shippingDetails.shippingMethod,
-              shippingMethods
-            );
-
-            const hasShippingInformation = !!availableShippingMethod;
-            const addressInformation = createShippingInfoData({
-              ...shippingMethodsData,
-              carrier_code: availableShippingMethod?.carrier_code,
-              method_code: availableShippingMethod?.method_code
-            });
-
-            if (hasShippingInformation) {
-              const task = await dispatch('getTotals', { addressInformation, hasShippingInformation });
-
-              if (isCartReplaced()) {
-                Logger.info('Ignoring the payment methods response of a replaced cart.', 'cart')()
-
-                return
-              }
-
-              if (isCartNotFoundError(task)) {
-                return dispatch('clear');
-              }
-              backendPaymentMethods = task.result.payment_methods || []
-            }
-          }
+          return
         }
 
-        if (!backendPaymentMethods || backendPaymentMethods.length === 0) {
-          const task = await CartService.getPaymentMethods();
-
-          if (isCartReplaced()) {
-            Logger.info('Ignoring the payment methods response of a replaced cart.', 'cart')()
-
-            return
-          }
-
-          if (isCartNotFoundError(task)) {
-            return dispatch('clear');
-          }
-
-          backendPaymentMethods = task.resultCode === 200 ? task.result : [];
+        if (isCartNotFoundError(task)) {
+          return dispatch('clear');
         }
+
+        const backendPaymentMethods: PaymentMethod[] = task.resultCode === 200 ? task.result : [];
 
         const { uniqueBackendMethods, paymentMethods } = preparePaymentMethodsToSync(
           backendPaymentMethods,
@@ -132,6 +96,11 @@ const methodsActions = {
         Logger.debug('Refreshing shipping methods', 'cart')()
         const shippingDetails = rootGetters['checkout/getShippingDetails']
 
+        commit(types.SET_SHIPPING_METHODS_LOOKUP_CONTEXT, {
+          address: createShippingLookupAddress(shippingDetails),
+          cart: createShippingLookupCart(state)
+        })
+
         // build address data with what we have
         const address: ShippingAddress & { countryId: string } = {
           ...createShippingAddressData(shippingDetails),
@@ -155,6 +124,7 @@ const methodsActions = {
 
         if (!isSuccessful) {
           commit(types.SET_IS_SHIPPING_METHODS_SYNCING_ERROR, true);
+          commit(types.SET_SHIPPING_METHODS_LOOKUP_CONTEXT, null);
         }
 
         const result = isSuccessful ? task.result : [];
@@ -193,6 +163,7 @@ const methodsActions = {
         }
 
         commit(types.SET_IS_SHIPPING_METHODS_SYNCING_ERROR, true);
+        commit(types.SET_SHIPPING_METHODS_LOOKUP_CONTEXT, null);
 
         if (isCartReplaced()) {
           return;

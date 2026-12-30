@@ -443,6 +443,50 @@ describe('Payment', () => {
       expect((wrapper.vm as any).sendToShippingAddress).toBe(false);
     });
 
+    it.each([
+      [1, 2, 2],
+      [2, 1, 2]
+    ])('useBillingAddress with a checkout status %i and an account status %i keeps status %i', (checkout, account, kept) => {
+      mockMethods['useBillingAddress'].mockRestore();
+      const address = {
+        firstName: 'Jane',
+        lastName: 'Doe',
+        country: 'US',
+        state: 'New York',
+        region_id: 43,
+        city: 'New York',
+        streetAddress: '1 Main St',
+        zipCode: '10001',
+        phoneNumber: '1',
+        vat_id: ''
+      };
+      mockMountingOptions.computed = {
+        currentUser: jest.fn(() => ({
+          default_billing: 1,
+          addresses: [{
+            id: 1,
+            firstname: 'Jane',
+            lastname: 'Doe',
+            country_id: 'US',
+            region: { region: 'New York', region_id: 43 },
+            city: 'New York',
+            street: ['1 Main St'],
+            postcode: '10001',
+            telephone: '1',
+            extension_attributes: { validation_status_id: account }
+          }]
+        })),
+        paymentDetails: jest.fn(() => ({ ...address, extension_attributes: { validation_status_id: checkout } })),
+        paymentMethods: jest.fn(() => ([]))
+      };
+
+      const wrapper = mountMixinWithStore(Payment, mockStore, mockMountingOptions);
+      wrapper.setData({ sendToBillingAddress: true });
+      (wrapper.vm as any).useBillingAddress();
+
+      expect((wrapper.vm as any).payment.extension_attributes).toEqual({ validation_status_id: kept });
+    });
+
     it('useBillingAddress method should copy billing address from payment details if address is not set', () => {
       mockMethods['useBillingAddress'].mockRestore();
 

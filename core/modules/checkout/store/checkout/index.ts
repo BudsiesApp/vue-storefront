@@ -20,6 +20,7 @@ export const checkoutModule: Module<CheckoutState, RootState> = {
     personalDetails: getDefaultPersonalDetails(),
     shippingDetails: getDefaultShippingDetails(),
     paymentDetails: getDefaultPaymentDetails(),
+    isBillingStepAhead: false,
     modifiedAt: 0,
     successOrderData: undefined
   },

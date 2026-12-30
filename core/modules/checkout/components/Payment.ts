@@ -5,6 +5,7 @@ import debounce from 'lodash-es/debounce'
 
 import isAddressesEquals from '../helpers/is-addresses-equals.function'
 import isAddressEmpty from '../helpers/is-address-empty.function'
+import getDefaultAddressExtensionAttributes from '../helpers/get-default-address-extension-attributes.function'
 
 const Countries = require('@vue-storefront/i18n/resource/countries.json')
 
@@ -168,6 +169,10 @@ export const Payment = {
       if (this.sendToBillingAddress) {
         this.payment = {
           ...this.defaultBillingAddress,
+          extension_attributes: getDefaultAddressExtensionAttributes(
+            this.defaultBillingAddress,
+            this.paymentDetails
+          ),
           paymentMethod: this.paymentMethods.length > 0 ? this.paymentMethods[0].code : ''
         }
 
@@ -225,10 +230,6 @@ export const Payment = {
       if (this.payment.paymentMethod) {
         EventBus.$emit('checkout-payment-method-changed', this.payment.paymentMethod)
       }
-    },
-    changeCountry () {
-      this.$store.dispatch('checkout/updatePaymentDetails', { country: this.payment.country })
-      this.$store.dispatch('cart/syncPaymentMethods', { forceServerSync: true })
     },
     onCheckoutLoad () {
       this.fillFormData();

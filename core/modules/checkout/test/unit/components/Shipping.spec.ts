@@ -124,7 +124,7 @@ describe('Shipping', () => {
 
       expect(mockMethods['fillFormData']).toHaveBeenCalled();
       expect(mockMethods['checkDefaultShippingMethod']).toHaveBeenCalled();
-      expect(mockMethods['changeShippingMethod']).toHaveBeenCalled();
+      expect(mockMethods['changeShippingMethod']).not.toHaveBeenCalled();
     });
   });
 
@@ -284,6 +284,90 @@ describe('Shipping', () => {
         shippingMethod: 'example shipping method',
         shippingCarrier: 'example shipping carrier'
       });
+    });
+
+    it.each([
+      ['unverified', 'valid', 'valid'],
+      ['valid', 'unverified', 'valid'],
+      ['kept by the shopper', 'unverified', 'kept by the shopper']
+    ])('useMyAddress with a checkout result %s and an account result %s keeps the %s one', (checkout, account, kept) => {
+      mockMethods['useMyAddress'].mockRestore();
+      const results: Record<string, Record<string, unknown>> = {
+        unverified: { validation_status_id: 1, validation_customer_override: false },
+        valid: { validation_status_id: 2 },
+        'kept by the shopper': { validation_status_id: 3, validation_customer_override: true }
+      };
+      mockStore.modules.user.state.current = {
+        default_shipping: 1,
+        addresses: [{
+          id: 1,
+          firstname: 'Jane',
+          lastname: 'Doe',
+          country_id: 'GB',
+          region: { region: '', region_id: 0 },
+          city: 'London',
+          street: ['1 Main St'],
+          postcode: 'SW1A 1AA',
+          telephone: '1',
+          extension_attributes: results[account]
+        }]
+      };
+      mockStore.modules.checkout.state.shippingDetails = {
+        firstName: 'Jane',
+        lastName: 'Doe',
+        country: 'GB',
+        state: '',
+        region_id: 0,
+        city: 'London',
+        streetAddress: '1 Main St',
+        zipCode: 'SW1A 1AA',
+        phoneNumber: '1',
+        vat_id: '',
+        extension_attributes: results[checkout]
+      };
+
+      const wrapper = mountMixinWithStore(Shipping, mockStore, mockMountingOptions);
+      wrapper.setData({ shipToMyAddress: true });
+      (wrapper.vm as any).useMyAddress();
+
+      expect((wrapper.vm as any).shipping.extension_attributes).toEqual(results[kept]);
+    });
+
+    it.each([
+      ['a state name that only the account has', { region: 'Georgia', region_id: 19 }, { state: '', region_id: 19 }, 2],
+      ['region 0 in the account and null in checkout', { region: '', region_id: 0 }, { state: '', region_id: null }, 2],
+      ['another region', { region: 'Georgia', region_id: 19 }, { state: '', region_id: 43 }, 1]
+    ])('useMyAddress compares the region as validation does: %s', (_, region, checkoutRegion, status) => {
+      mockMethods['useMyAddress'].mockRestore();
+      mockStore.modules.user.state.current = {
+        default_shipping: 1,
+        addresses: [{
+          id: 1,
+          firstname: 'Jane',
+          lastname: 'Doe',
+          country_id: 'US',
+          region,
+          city: 'Tiger',
+          street: ['1 Main St'],
+          postcode: '30576',
+          telephone: '1',
+          extension_attributes: { validation_status_id: 1 }
+        }]
+      };
+      mockStore.modules.checkout.state.shippingDetails = {
+        country: 'US',
+        ...checkoutRegion,
+        city: 'Tiger',
+        streetAddress: '1 Main St',
+        zipCode: '30576',
+        extension_attributes: { validation_status_id: 2 }
+      };
+
+      const wrapper = mountMixinWithStore(Shipping, mockStore, mockMountingOptions);
+      wrapper.setData({ shipToMyAddress: true });
+      (wrapper.vm as any).useMyAddress();
+
+      expect((wrapper.vm as any).shipping.extension_attributes).toEqual({ validation_status_id: status });
     });
 
     it('useMyAddress should init shipping address from shippingDetails if shipToMyAddress is not set', () => {

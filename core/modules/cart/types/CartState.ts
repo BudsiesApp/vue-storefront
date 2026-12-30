@@ -23,6 +23,7 @@ export default interface CartState {
   isShippingMethodsSyncing: boolean,
   isShippingMethodsSyncingError: boolean,
   shippingMethodsLookupId: number,
+  shippingMethodsLookupContext: { address: string, cart: string } | null,
   cartUpdateDepth: number,
   startupPromise: Promise<unknown> | null,
   connectionPromises: Promise<unknown>[],

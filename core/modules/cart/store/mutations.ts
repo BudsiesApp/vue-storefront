@@ -140,6 +140,9 @@ const mutations: MutationTree<CartState> = {
   [types.START_SHIPPING_METHODS_LOOKUP] (state) {
     state.shippingMethodsLookupId++;
   },
+  [types.SET_SHIPPING_METHODS_LOOKUP_CONTEXT] (state, context: CartState['shippingMethodsLookupContext']) {
+    state.shippingMethodsLookupContext = context;
+  },
   // Counts the running operations, because a pull can run inside a change
   [types.START_CART_UPDATE] (state) {
     state.cartUpdateDepth++;
@@ -165,6 +168,9 @@ const mutations: MutationTree<CartState> = {
   },
   [types.SET_TOTALS_REFRESH_FAILED] (state, failed: boolean) {
     state.hasTotalsRefreshFailed = failed
+
+    // The next lookup cannot rely on an earlier one after a failure.
+    if (failed) state.shippingMethodsLookupContext = null
   },
   [types.FINISH_TOTALS_SYNC] (state) {
     state.totalsSyncDepth = Math.max(0, state.totalsSyncDepth - 1);
