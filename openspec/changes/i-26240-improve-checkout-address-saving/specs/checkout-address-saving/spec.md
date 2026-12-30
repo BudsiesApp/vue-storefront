@@ -49,7 +49,7 @@ Checkout SHALL check this when Shipping opens, when the default-address option c
 - **THEN** checkout sends a lookup before the save
 
 ### Requirement: Opening checkout sends one save
-Opening checkout SHALL send unsent cart changes first and then one save, and SHALL show totals that include shipping. It SHALL send a lookup before the save only when a cart with physical items has no loaded shipping methods, including after a failed lookup. It SHALL NOT wait for cart work started elsewhere.
+Opening checkout SHALL send unsent cart changes first and then one save, and SHALL show totals that include shipping. It SHALL send a lookup before the save only when a cart with physical items has no loaded shipping methods, including after a failed lookup. It SHALL NOT wait for cart work started elsewhere, except before it applies a waiting coupon.
 
 #### Scenario: Shipping methods are loaded
 - **WHEN** a shopper opens checkout after the cart page loaded the shipping methods

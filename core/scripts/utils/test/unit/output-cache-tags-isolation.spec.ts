@@ -120,7 +120,7 @@ describe('render bundle cache-tag isolation', () => {
     let version = 'old';
     const h = serverHarness(renderer(new Map([[101, pillowLoad.gate], [201, pajamaLoad.gate]]), () => version));
     h.config.server.availableCacheTags.push('storyblok');
-    const urls = [pillowUrl, pillowUrl + '?step=2', pajamaUrl];
+    const urls = [pillowUrl, pillowUrl + '?page=2', pajamaUrl];
     const visits = urls.map(url => h.visit(url));
     pillowLoad.complete();
     pajamaLoad.complete();

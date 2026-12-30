@@ -75,15 +75,20 @@ const invokeClientEntry = async () => {
       !(router as any).history.pending && // there is no pending in router history
       !(app as any)._isMounted // it's not mounted before
 
-    if (canBeMounted()) {
+    const mountApp = () => {
+      if (!canBeMounted()) {
+        return
+      }
+
       app.$mount('#app')
+      coreHooksExecutors.afterAppMounted()
     }
+
+    mountApp()
     router.beforeResolve((to, from, next) => {
       if (!from.name) {
         next()
-        if (canBeMounted()) {
-          app.$mount('#app')
-        }
+        mountApp()
         return // do not resolve asyncData on server render - already been done
       }
       const matched = router.getMatchedComponents(to)
@@ -120,7 +125,13 @@ const invokeClientEntry = async () => {
           c.asyncData({ store, route: to }).then(result => { // always execute the asyncData() from the top most component first
             Logger.debug('Top-most asyncData executed')()
             _ssrHydrateSubcomponents(components, next, to)
-          }).catch(next)
+          }).catch(error => {
+            Logger.error(error, 'router')()
+
+            // The pending route changes as soon as another navigation starts, even before its URL is mapped.
+            const isActiveNavigation = (router as any).history.pending === to
+            next(isActiveNavigation ? { name: 'error' } : undefined)
+          })
         } else {
           _ssrHydrateSubcomponents(components, next, to)
         }

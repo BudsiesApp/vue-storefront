@@ -134,7 +134,7 @@ const totalsActions = {
           return
         }
 
-        await dispatch('clear', { disconnect: true, sync: false });
+        await dispatch('clear');
 
         return task;
       }
@@ -252,6 +252,40 @@ const totalsActions = {
     }
 
     return pullMethodsAndSyncTotals()
+  },
+  /** An empty cart has no totals, and a running refresh must not restore them */
+  clearTotals ({ commit }) {
+    commit(types.START_TOTALS_REFRESH)
+    commit(types.CART_RESET_TOTALS_SYNC)
+  },
+  async refreshAfterChange (
+    { commit, dispatch, getters },
+    // `fetchTotals` saves without a lookup, for a caller that has loaded shipping methods.
+    { isPull = false, refreshAction = 'syncTotals' } = {}
+  ) {
+    commit(types.SET_TOTALS_SYNC_REQUIRED)
+
+    // The server rejects the totals requests for an empty cart
+    if (!getters.getCartItems.length) return dispatch('clearTotals')
+
+    try {
+      await dispatch(refreshAction, { forceServerSync: true })
+    } catch (error) {
+      Logger.error(error, 'cart')()
+    }
+
+    // Only a successful refresh tells if the cart already has a coupon
+    if (!getters.isTotalsSyncRequired) {
+      await dispatch('applyPendingCouponInCartTransaction')
+    }
+
+    if (isPull || getters.isTotalsSyncRequired || getters.isCartBusy) return
+
+    // Fresh totals differ from the cart when another device added or removed an item.
+    // A line without product details gets them once the catalog has them again.
+    if (getters.hasTotalsItemsMismatch || getters.hasItemsWithoutProductDetails) {
+      await dispatch('pullServerCart')
+    }
   },
   async refreshTotals ({ dispatch }, payload) {
     Logger.warn('The "cart/refreshTotals" action is deprecated and will not be supported with the Vue Storefront 1.11', 'cart')()

@@ -102,6 +102,7 @@ function _internalExecute (resolve, reject, task: Task, currentToken, currentCar
   let url = getUrl(task, currentToken, currentCartId)
   const payload = getPayload(task, currentToken)
   let silentMode = false
+  let isRetried = false
   Logger.info('Executing sync task ' + url, 'sync', task)()
 
   const eventPayload = {
@@ -170,7 +171,10 @@ function _internalExecute (resolve, reject, task: Task, currentToken, currentCar
               })
             }
           }
-          if (rootStore.state.userTokenInvalidateAttemptsCount <= config.queues.maxNetworkTaskAttempts) _internalExecute(resolve, reject, task, currentToken, currentCartId) // retry
+          if (rootStore.state.userTokenInvalidateAttemptsCount <= config.queues.maxNetworkTaskAttempts) {
+            isRetried = true
+            _internalExecute(resolve, reject, task, currentToken, currentCartId)
+          }
         } else {
           Logger.info('Invalidation process is disabled (autoRefreshTokens is set to false)', 'sync')()
           rootStore.dispatch('user/logout', { silent: true })
@@ -205,7 +209,7 @@ function _internalExecute (resolve, reject, task: Task, currentToken, currentCar
         EventBus.$emit(task.callback_event, task)
       }
     }
-    if (!rootStore.state.userTokenInvalidateLock || !currentToken) { // in case we're revalidaing the token - user must wait for it
+    if (!isRetried) { // the retry settles the promise after the token refresh
       resolve(task)
     }
   }).catch((err) => {

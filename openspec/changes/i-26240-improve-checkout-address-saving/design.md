@@ -67,15 +67,16 @@ Totals can also arrive from another tab while a lookup or a save is pending. So 
 
 The getter `cart/isShippingMethodsLookupOutdated` is true when there is no context or when either part differs from the current one.
 
-*Alternatives:* the cart hash also changes with product data and is about to be removed. Comparing `cartItems` directly gives false differences when product data or item IDs are filled in.
+*Alternative:* comparing `cartItems` directly gives false differences when product data or item IDs are filled in.
 
 ### 4. `Checkout.js` decides whether to request
 
-- **Opening:** run the whole opening sequence through the existing `cart/trackConnection`, so `cart/waitForConnections` and `cart/waitForIdle` cover it, including the time between its requests. `checkoutEntry` stays the promise that analytics waits for. After sending unsent changes, call `fetchTotals` when the cart is virtual or a server shipping method is loaded, and `syncTotals` otherwise. A failed lookup clears the list, so this covers it too.
+- **Opening:** run the whole opening sequence through the existing `cart/trackConnection`, so `cart/waitForConnections` and `cart/waitForIdle` cover it, including the time between its requests. `checkoutEntry` stays the promise that analytics waits for. After sending waiting quantities and the waiting coupon, call `fetchTotals` when the cart is virtual or a server shipping method is loaded, and `syncTotals` otherwise. A failed lookup clears the list, so this covers it too. After a sent quantity, `refreshAfterChange` takes that action as `refreshAction`, so it keeps its coupon retry and its pull of a cart that differs from the totals.
+- **Waiting coupon:** `applyPendingCouponAtCheckout` waits for an idle cart, and the opening is a tracked connection itself. `trackConnection` therefore passes the connection to its operation, and `waitForIdle` and `waitForConnections` take it to wait only for connections registered before it. Waiting for later ones too would let two openings wait for each other.
 - **`checkout-before-shippingMethods`:** store the country at once, wait for `cart/waitForConnections`, stop if the shopper left Shipping, and call `syncTotals` only if the lookup is outdated. Waiting ensures that changes sent on opening are already in the totals. Errors are logged, not shown. The event that the opening sequence itself emits only stores the country, as today.
 - **`checkout-after-shippingMethodChanged`:** call `fetchTotals`.
 
-Opening still doesn't wait for a running cart sync or connection. `trackConnection` only registers it.
+Opening waits for running cart work only before it applies a waiting coupon. Otherwise `trackConnection` only registers it.
 
 ### 5. Shipping checks once when it opens
 
@@ -190,7 +191,6 @@ All decisions reuse existing project code (rung 2) or add small pieces around it
 - **A failed save no longer loads payment methods separately** → The earlier list stays. Review is reached only after a successful save or a missing shipping method.
 - **Missing shipping method on Go to review** → Review can still show the old method, and placing the order then fails with the existing error popup, as today.
 - **Waiting for running work makes a submission slower** → It happens only when a save or cart change is still running, and it prevents an older address from winning.
-- **Merge with the cart sync rework (#30621)** → Both change how checkout opens. Whichever is merged second keeps that task's way of sending changes and the opening rule from decision 4.
 
 ## Migration Plan
 

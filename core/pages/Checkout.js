@@ -84,34 +84,45 @@ export default {
 
     this.checkoutEntryActive = true
     // Tracked as a cart connection, so that waiting for an idle cart also waits for the requests sent on entry.
-    this.checkoutEntry = this.$store.dispatch('cart/trackConnection', () => Promise.resolve().then(async () => {
+    this.checkoutEntry = this.$store.dispatch('cart/trackConnection', entryConnection => Promise.resolve().then(async () => {
       if (!isEntryActive()) return
-      if (this.$store.getters['cart/canUpdateMethods'] && this.$store.getters['cart/isCartHashChanged']) {
-        // The entry refresh below covers both the sent items and any pending coupon applied by sync.
-        await this.$store.dispatch('cart/sync', { forceClientState: true, waitForTotalsUpdate: false, skipTotalsUpdate: true })
+      const isQuantitySaved = await this.$store.dispatch('cart/flushPendingQuantities', { skipTotalsUpdate: true })
+      let isRefreshNeeded = false
+
+      // A saved quantity and an applied coupon leave their totals refresh to this entry, also when it ends early
+      try {
+        if (!isEntryActive()) return
+        isRefreshNeeded = await this.$store.dispatch('cart/applyPendingCouponAtCheckout', entryConnection)
+        if (!isEntryActive()) return
+
+        if (this.$store.state.cart.cartItems.length === 0) {
+          this.checkoutEntryActive = false
+          this.notifyEmptyCart()
+          this.$router.push(this.localizedRoute('/'))
+          return
+        }
+
+        this.checkCheckoutStock()
+        const storeView = currentStoreView()
+        const shippingCountry = this.$store.state.checkout.shippingDetails.country || storeView.i18n.defaultCountry
+        const paymentCountry = this.$store.state.checkout.paymentDetails.country || storeView.i18n.defaultCountry
+
+        await this.$store.dispatch('checkout/updatePaymentDetails', { country: paymentCountry });
+        if (!isEntryActive()) return
+
+        EventBus.$emit('checkout-before-shippingMethods', shippingCountry, { entry: true })
+        isRefreshNeeded = true
+      } finally {
+        if (isQuantitySaved || isRefreshNeeded) {
+          // The save alone is enough while the shipping methods are loaded.
+          const isLookupNeeded = !this.$store.getters['cart/isVirtualCart'] &&
+            !this.$store.getters['checkout/getShippingMethods'].some(method => method.is_server_method)
+          const refreshAction = isLookupNeeded || !this.$store.getters['cart/canSyncTotals'] ? 'syncTotals' : 'fetchTotals'
+
+          if (isQuantitySaved) await this.$store.dispatch('cart/refreshAfterChange', { refreshAction })
+          else await this.$store.dispatch(`cart/${refreshAction}`, { forceServerSync: true })
+        }
       }
-
-      if (!isEntryActive()) return
-      if (this.$store.state.cart.cartItems.length === 0) {
-        this.checkoutEntryActive = false
-        this.notifyEmptyCart()
-        this.$router.push(this.localizedRoute('/'))
-        return
-      }
-
-      this.checkCheckoutStock()
-      const storeView = currentStoreView()
-      const shippingCountry = this.$store.state.checkout.shippingDetails.country || storeView.i18n.defaultCountry
-      const paymentCountry = this.$store.state.checkout.paymentDetails.country || storeView.i18n.defaultCountry
-
-      await this.$store.dispatch('checkout/updatePaymentDetails', { country: paymentCountry });
-      if (!isEntryActive()) return
-
-      EventBus.$emit('checkout-before-shippingMethods', shippingCountry, { entry: true })
-      const isLookupNeeded = !this.isVirtualCart &&
-        !this.$store.getters['checkout/getShippingMethods'].some(method => method.is_server_method)
-      const action = isLookupNeeded || !this.$store.getters['cart/canSyncTotals'] ? 'cart/syncTotals' : 'cart/fetchTotals'
-      await this.$store.dispatch(action, { forceServerSync: true })
     }));
     this.checkoutEntry.catch(error => Logger.error(error, 'checkout')())
   },

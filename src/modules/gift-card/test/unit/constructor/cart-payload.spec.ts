@@ -1,5 +1,6 @@
 import {
   mockPush,
+  mockCommit,
   mockDispatch,
   mockProducts,
   mockGetters,
@@ -92,7 +93,7 @@ describe.each(profileCases)('Gift card constructor page: cart payload: %s', (_na
     await new Promise(resolve => setTimeout(resolve, 0));
     await wrapper.find('[data-bar-action]').trigger('click');
     expect(mockDispatch.mock.calls.filter(call => call[0] === 'cart/addItem')).toHaveLength(1);
-    finish({});
+    finish({ savedItem: {} });
     await new Promise(resolve => setTimeout(resolve, 0));
     wrapper.destroy();
   });
@@ -129,7 +130,7 @@ describe.each(profileCases)('Gift card constructor page: cart payload: %s', (_na
     wrapper.destroy();
   });
 
-  it('adds no page notification when the cart reported a server rejection', async () => {
+  it('shows the server message of a rejected add, which the notification list keeps single', async () => {
     const wrapper = await renderProductPage(profile);
     await openDelivery(wrapper);
     await wrapper.find('#constructor-email').setValue('alex@example.com');
@@ -139,7 +140,8 @@ describe.each(profileCases)('Gift card constructor page: cart payload: %s', (_na
     );
     await wrapper.find('[data-submit]').trigger('click');
     await new Promise(resolve => setTimeout(resolve, 0));
-    expect(mockDispatch).not.toHaveBeenCalledWith('notification/spawnNotification', expect.anything());
+    expect(mockDispatch.mock.calls.filter(([name]) => name === 'notification/spawnNotification'))
+      .toEqual([['notification/spawnNotification', expect.objectContaining({ type: 'danger', message: 'rejected' })]]);
     wrapper.destroy();
   });
 
@@ -217,7 +219,7 @@ describe.each(profileCases)('Gift card constructor page: cart payload: %s', (_na
         })
       })
     );
-    finish({});
+    finish({ savedItem: {} });
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(mockPush).toHaveBeenCalledWith({ name: 'detailed-cart' });
     wrapper.destroy();

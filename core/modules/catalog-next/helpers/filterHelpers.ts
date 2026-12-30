@@ -49,6 +49,8 @@ export const getFiltersFromQuery = ({ filtersQuery = {}, availableFilters = {} }
       queryValue.map(singleValue => {
         const variant = filter.find(filterVariant => filterVariant.id === singleValue)
         if (!variant) return
+        // a search takes one price range
+        if (filterKey === 'price' && searchQuery.filters[filterKey]) return
         if (!Array.isArray(searchQuery.filters[filterKey])) searchQuery.filters[filterKey] = []
         searchQuery.filters[filterKey].push({ ...variant, attribute_code: filterKey })
       })

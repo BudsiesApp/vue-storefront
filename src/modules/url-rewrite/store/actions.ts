@@ -40,11 +40,16 @@ export const actions: ActionTree<State, RootState> = {
     if (result.code === 200) {
       const urlRewriteApiResponse: UrlRewriteApiResponse = result.result;
 
-      const targetPath = urlRewriteApiResponse.target_path.replace(/^[/]+|[/]+$/g, '');
+      const target = urlRewriteApiResponse.target_path;
+      const pathEnd = target.search(/[?#]/);
+      const pathname = pathEnd < 0 ? target : target.slice(0, pathEnd);
+      const targetPathname = pathname.replace(/^[/]+|[/]+$/g, '');
 
-      if (requestPath === targetPath) {
+      if (requestPath === targetPathname) {
         return null;
       }
+
+      const targetPath = targetPathname + (pathEnd < 0 ? '' : target.slice(pathEnd));
 
       const urlRewrite = {
         targetPath,
@@ -56,6 +61,10 @@ export const actions: ActionTree<State, RootState> = {
       return urlRewrite;
     }
 
-    return null;
+    if (result.code === 404) {
+      return null;
+    }
+
+    throw new Error(`URL rewrite lookup failed with code ${result.code}`);
   }
 }

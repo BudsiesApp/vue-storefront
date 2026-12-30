@@ -6,7 +6,6 @@ import productsEquals from './productsEquals'
 import calculateTotals from './calculateTotals'
 import preparePaymentMethodsToSync from './preparePaymentMethodsToSync'
 import validateProduct from './validateProduct'
-import createDiffLog from './createDiffLog'
 import * as notifications from './notifications'
 import createCartItemForUpdate from './createCartItemForUpdate'
 import prepareShippingInfoForUpdateTotals from './prepareShippingInfoForUpdateTotals'
@@ -28,7 +27,6 @@ export {
   preparePaymentMethodsToSync,
   validateProduct,
   notifications,
-  createDiffLog,
   createCartItemForUpdate,
   prepareShippingInfoForUpdateTotals,
   getThumbnailForProduct,

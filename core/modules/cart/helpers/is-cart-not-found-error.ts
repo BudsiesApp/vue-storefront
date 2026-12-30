@@ -2,6 +2,7 @@ import Task from 'core/lib/sync/types/Task';
 
 const ERROR_MESSAGES = [
   'No such entity with cartId',
+  'Current customer does not have an active cart.',
 
   // Magento 1 error messages
   'No quote found for cartId',
@@ -15,6 +16,6 @@ export function isCartNotFoundError (task: Task): boolean {
   }
 
   return ERROR_MESSAGES.some((errorMessage) => {
-    return task.result && task.result.includes(errorMessage);
+    return typeof task.result === 'string' && task.result.includes(errorMessage);
   });
 }

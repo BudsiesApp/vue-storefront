@@ -1,34 +1,70 @@
 import * as types from '@vue-storefront/core/modules/cart/store/mutation-types'
-import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus'
-import { Logger } from '@vue-storefront/core/lib/logger'
-import { createDiffLog } from '@vue-storefront/core/modules/cart/helpers'
+import i18n from '@vue-storefront/i18n'
+
+import CartItem from '../../types/CartItem'
+import LostResponseError from '../../types/LostResponseError'
+import { IS_CART_UPDATING } from '../getter-types'
+import { holdCartUpdate } from './cart-request'
+
+export const CHANGE_QUANTITY_DELAY = 1000
+
+let quantityTimer: ReturnType<typeof setTimeout> | undefined
 
 const quantityActions = {
-  async restoreQuantity ({ dispatch }, { product }) {
-    const currentCartItem = await dispatch('getItem', { product })
-    if (currentCartItem) {
-      Logger.log('Restoring qty after error' + product.sku + currentCartItem.prev_qty, 'cart')()
-      if (currentCartItem.prev_qty > 0) {
-        await dispatch('updateItem', {
-          product: {
-            ...product,
-            qty: currentCartItem.prev_qty
-          }
-        })
-        EventBus.$emit('cart-after-itemchanged', { item: currentCartItem })
-      } else {
-        await dispatch('removeItem', { product: currentCartItem, removeByParentSku: false })
-      }
-    }
+  updateQuantity ({ commit, dispatch }, { product, qty }: { product: CartItem, qty: number }) {
+    // The server does not have a line without an ID, so there is nothing to change
+    if (!product.server_item_id) return
+
+    commit(types.SET_PENDING_QUANTITY, { itemId: product.server_item_id, qty })
+    clearTimeout(quantityTimer)
+    quantityTimer = setTimeout(() => dispatch('flushPendingQuantities'), CHANGE_QUANTITY_DELAY)
   },
-  async updateQuantity ({ commit, dispatch, getters }, { product, qty, forceServerSilence = false }) {
-    commit(types.CART_UPD_ITEM, { product, qty })
-    if (getters.isCartSyncEnabled && product.server_item_id && !forceServerSilence) {
-      return dispatch('sync', { forceClientState: true })
+  /**
+   * Returns `true` if at least one save request succeeded directly.
+   * With `skipTotalsUpdate`, the caller must then dispatch `refreshAfterChange`.
+   */
+  async flushPendingQuantities (context, { skipTotalsUpdate = false } = {}): Promise<boolean> {
+    const { commit, dispatch, getters, state } = context
+    clearTimeout(quantityTimer)
+
+    while (getters[IS_CART_UPDATING]) {
+      await dispatch('waitForCartUpdate')
     }
 
-    return createDiffLog()
-      .pushClientParty({ status: 'wrong-qty', sku: product.sku, 'client-qty': qty })
+    const waiting = Object.entries(state.pendingQuantities)
+
+    let isSaved = false
+
+    for (const [itemId, qty] of waiting) {
+      const findLine = () => getters.getCartItems.find((item) => String(item.server_item_id) === itemId)
+      const line = findLine()
+
+      try {
+        if (line) {
+          await holdCartUpdate(context, () => dispatch('saveItem', { product: line, itemId: line.server_item_id, qty }))
+          isSaved = true
+        }
+      } catch (error) {
+        // The pull after a lost response can show that the quantity was saved
+        if (!(error instanceof LostResponseError) || findLine()?.qty !== qty) {
+          // The row that changed the quantity can be gone, so the store reports the error
+          dispatch('notification/spawnNotification', {
+            type: 'danger',
+            message: (error as Error).message,
+            action1: { label: i18n.t('OK') }
+          }, { root: true })
+        }
+      }
+
+      commit(types.REMOVE_PENDING_QUANTITY, itemId)
+    }
+
+    if (isSaved) {
+      if (skipTotalsUpdate) commit(types.SET_TOTALS_SYNC_REQUIRED)
+      else dispatch('refreshAfterChange')
+    }
+
+    return isSaved
   }
 }
 

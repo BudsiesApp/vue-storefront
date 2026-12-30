@@ -41,9 +41,9 @@ describe('Cart afterRegistration', () => {
 
   it.each([
     types.CART_LOAD_CART,
-    types.CART_ADD_ITEM,
+    types.CART_SAVE_ITEM,
     types.CART_DEL_ITEM,
-    types.CART_UPD_ITEM,
+    types.CART_SET_ITEMS,
     types.CART_UPD_ITEM_PROPS
   ])('handler populates cart cache on mutation %s that modifies cart items', async (mutationType) => {
     const stateMock = {

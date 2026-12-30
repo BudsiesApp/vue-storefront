@@ -6,37 +6,33 @@ import { ProductDiscountedPrice } from '@vue-storefront/core/modules/catalog'
 
 import productsEquals from './../helpers/productsEquals'
 import CartItem from '../types/CartItem'
+import getCartItemKey from '../helpers/get-cart-item-key.function'
 import { updateCartItemEstimatedShipment } from '../helpers/update-cart-item-estimated-shipment.function'
 import * as types from './mutation-types'
 import CartState from '../types/CartState'
 
 const mutations: MutationTree<CartState> = {
-  /**
-   * Add product to cart
-   * @param {Object} product data format for products is described in /doc/ElasticSearch data formats.md
-   */
-  [types.CART_ADD_ITEM] (state, { product }) {
-    const record = state.cartItems.find(p => productsEquals(p, product))
-    if (!record) {
-      let item = {
-        ...product,
-        qty: parseInt(product.qty ? product.qty : 1)
-      }
-      EventBus.$emit('cart-before-add', { product: item })
-      state.cartItems.push(item)
-    } else {
+  [types.CART_SAVE_ITEM] (state, { product, sentItemId }) {
+    const record = state.cartItems.find(
+      ({ server_item_id: id }) => id && (id === sentItemId || id === product.server_item_id)
+    ) || state.cartItems.find((item) => !item.server_item_id && productsEquals(item, product))
+
+    if (record) {
       EventBus.$emit('cart-before-update', { product: record })
-      record.qty += parseInt((product.qty ? product.qty : 1))
+      // A new array, so that a running pull sees the change
+      state.cartItems = state.cartItems.map((item) => item === record ? product : item)
+      EventBus.$emit('cart-after-update', { product })
+    } else {
+      EventBus.$emit('cart-before-add', { product })
+      state.cartItems = [...state.cartItems, product]
     }
   },
-  [types.CART_SET_ITEMS_HASH] (state, hash = null) {
-    state.cartItemsHash = hash
-  },
-  [types.CART_SET_SYNC] (state) {
-    state.cartServerLastSyncDate = new Date().getTime()
+  [types.CART_SET_ITEMS] (state, { items }) {
+    state.cartItems = items
   },
   [types.CART_SET_TOTALS_SYNC] (state) {
     state.cartServerLastTotalsSyncDate = new Date().getTime()
+    state.isTotalsSyncRequired = false
   },
   // Totals belong to a quote and must not survive its replacement or explicit clearing.
   [types.CART_RESET_TOTALS_SYNC] (state) {
@@ -44,29 +40,34 @@ const mutations: MutationTree<CartState> = {
     state.itemsAfterPlatformTotals = {}
     state.platformTotals = null
     state.platformTotalSegments = null
+    state.storedTotals = null
     state.hasTotalsRefreshFailed = false
   },
-  [types.CART_DEL_ITEM] (state, { product, removeByParentSku = true }) {
+  [types.CART_DEL_ITEM] (state, { product }) {
     EventBus.$emit('cart-before-delete', { items: state.cartItems })
-    state.cartItems = state.cartItems.filter(p => !productsEquals(p, product) && (p.parentSku !== product.sku || removeByParentSku === false))
+    state.cartItems = state.cartItems.filter((item) =>
+      item.server_item_id !== product.server_item_id ||
+      // Lines without an ID differ only in their product and options
+      (!product.server_item_id && getCartItemKey(item) !== getCartItemKey(product))
+    )
     EventBus.$emit('cart-after-delete', { items: state.cartItems })
   },
-  [types.CART_DEL_NON_CONFIRMED_ITEM] (state, { product, removeByParentSku = true }) {
-    EventBus.$emit('cart-before-delete', { items: state.cartItems })
-    state.cartItems = state.cartItems.filter(p => (!productsEquals(p, product) && (p.parentSku !== product.sku || removeByParentSku === false)) || p.server_item_id/* it's confirmed if server_item_id is set */)
-    EventBus.$emit('cart-after-delete', { items: state.cartItems })
+  [types.SET_TOTALS_SYNC_REQUIRED] (state) {
+    state.isTotalsSyncRequired = true
   },
-  [types.CART_UPD_ITEM] (state, { product, qty }) {
-    const record = state.cartItems.find(p => productsEquals(p, product))
-
-    if (record) {
-      EventBus.$emit('cart-before-update', { product: record })
-      record.qty = parseInt(qty)
-      EventBus.$emit('cart-after-update', { product: record })
-    }
+  [types.SET_STORED_TOTALS] (state, totals) {
+    state.storedTotals = totals
+  },
+  [types.SET_PENDING_QUANTITY] (state, { itemId, qty }) {
+    Vue.set(state.pendingQuantities, itemId, qty)
+  },
+  [types.REMOVE_PENDING_QUANTITY] (state, itemId: string) {
+    Vue.delete(state.pendingQuantities, itemId)
   },
   [types.CART_UPD_ITEM_PROPS] (state, { product }) {
-    let record = state.cartItems.find(p => (productsEquals(p, product) || (p.server_item_id && p.server_item_id === product.server_item_id)))
+    const record = state.cartItems.find((item) => product.server_item_id
+      ? item.server_item_id === product.server_item_id
+      : productsEquals(item, product))
     if (record) {
       EventBus.$emit('cart-before-itemchanged', { item: record })
       Object.entries(product).forEach(([key, value]) => Vue.set(record, key, value))
@@ -109,9 +110,6 @@ const mutations: MutationTree<CartState> = {
   [types.CART_UPDATE_BYPASS_COUNTER] (state, { counter }) {
     state.connectBypassCount = state.connectBypassCount + counter
   },
-  [types.CART_ADDING_ITEM] (state, { isAdding }) {
-    state.isAddingToCart = isAdding
-  },
   [types.CART_SET_LOCAL_DATA_LOADED] (state, isLoaded: boolean) {
     state.isLocalDataLoaded = isLoaded;
   },
@@ -145,11 +143,12 @@ const mutations: MutationTree<CartState> = {
   [types.SET_SHIPPING_METHODS_LOOKUP_CONTEXT] (state, context: CartState['shippingMethodsLookupContext']) {
     state.shippingMethodsLookupContext = context;
   },
-  [types.SET_IS_CART_SYNCING] (state, isSyncing: boolean) {
-    state.isCartSyncing = isSyncing;
+  // Counts the running operations, because a pull can run inside a change
+  [types.START_CART_UPDATE] (state) {
+    state.cartUpdateDepth++;
   },
-  [types.SET_SYNC_PROMISE] (state, syncPromise: Promise<unknown> | null) {
-    state.syncPromise = syncPromise;
+  [types.FINISH_CART_UPDATE] (state) {
+    state.cartUpdateDepth = Math.max(0, state.cartUpdateDepth - 1);
   },
   [types.SET_STARTUP_PROMISE] (state, promise: Promise<unknown>) {
     state.startupPromise = promise;

@@ -54,6 +54,11 @@ const getDataToHash = (product: CartItem | ServerItem): any => {
           return customization.value;
         }
 
+        // Magento can send a numeric value
+        if (typeof customization.value === 'number') {
+          return String(customization.value);
+        }
+
         return customization.value.sort();
       }
     ).sort();

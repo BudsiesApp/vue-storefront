@@ -15,7 +15,7 @@ import OrderItemPhotoUploadForm from 'theme/components/customization-system/form
 import OrderItemActions from '../../../components/order-item-actions.vue';
 
 jest.mock('@vue-storefront/core/lib/logger', () => ({ Logger: { error: jest.fn(() => jest.fn()) } }));
-jest.mock('@vue-storefront/core/modules/cart', () => ({ IS_CART_SYNCING: 'cart/isSyncing' }));
+jest.mock('@vue-storefront/core/modules/cart', () => ({ IS_CART_UPDATING: 'cart/isUpdating' }));
 jest.mock('@storefront-ui/vue', () => ({
   SfButton: {
     name: 'SfButton',

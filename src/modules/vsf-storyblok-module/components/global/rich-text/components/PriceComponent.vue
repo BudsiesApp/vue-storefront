@@ -3,7 +3,7 @@
     class="storyblok-rich-text-price-component"
     :class="{'-colorful': isColorful}"
   >
-    <span class="_regular-price" v-if="showRegularPrice">
+    <span class="_regular-price" v-if="isPromo" v-show="showRegularPrice">
       {{ formattedRegularPrice }}
     </span>
 

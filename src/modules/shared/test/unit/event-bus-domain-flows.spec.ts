@@ -106,10 +106,10 @@ describe('EventBus domain flows', () => {
     const calls: [string, any][] = []
     EventBus.$on('cart-before-add', payload => calls.push(['cart-before-add', payload]))
     EventBus.$on('cart-after-delete', payload => calls.push(['cart-after-delete', payload]))
-    const state = { cartItems: [] } as any
+    const state = { cartItems: [], pendingQuantities: {} } as any
     const product = { sku: 'test', qty: 2 }
 
-    cartMutations[cartMutationTypes.CART_ADD_ITEM](state, { product })
+    cartMutations[cartMutationTypes.CART_SAVE_ITEM](state, { product })
     cartMutations[cartMutationTypes.CART_DEL_ITEM](state, { product })
 
     expect(calls).toEqual([

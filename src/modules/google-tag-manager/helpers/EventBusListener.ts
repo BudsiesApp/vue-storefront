@@ -7,7 +7,6 @@ import Product from '@vue-storefront/core/modules/catalog/types/Product';
 import { Order } from '@vue-storefront/core/modules/order/types/Order';
 import { currentStoreView } from '@vue-storefront/core/lib/multistore';
 import { cartHooks, type AfterAddToCartPayload } from '@vue-storefront/core/modules/cart/hooks';
-import { SearchQuery } from 'storefront-query-builder';
 import { Logger } from '@vue-storefront/core/lib/logger';
 
 import getCookieByName from 'src/modules/shared/helpers/get-cookie-by-name.function';
@@ -23,7 +22,6 @@ import ShippingDetails from 'core/modules/checkout/types/ShippingDetails';
 import { ORDER_ERROR_EVENT } from '@vue-storefront/core/modules/checkout';
 
 import { prepareCartItemData } from './prepare-cart-item-data.function';
-import { isAddToCartRejected } from './is-add-to-cart-rejected.function';
 import { prepareAddedCartItemData } from './prepare-added-cart-item-data.function';
 import { prepareProductItemData } from './prepare-product-item-data.function';
 import GoogleTagManagerEvents from '../types/GoogleTagManagerEvents';
@@ -238,13 +236,8 @@ export default class EventBusListener {
 
   private onAfterAddToCartHookHandler ({
     cartItem,
-    diffLog,
-    source
+    savedItem
   }: AfterAddToCartPayload) {
-    if (source === 'server-import' || isAddToCartRejected(diffLog)) {
-      return;
-    }
-
     const price: PriceHelper.ProductPrice = this.store.getters[GET_CART_ITEM_PRICE](cartItem);
 
     this.trackEcommerceEvent({
@@ -252,7 +245,7 @@ export default class EventBusListener {
       ecommerce: {
         currency: this.store.state.cart.platformTotals?.quote_currency_code || DEFAULT_CURRENCY_CODE,
         value: PriceHelper.getFinalPrice(price),
-        items: [prepareAddedCartItemData(cartItem, diffLog, this.store)]
+        items: [prepareAddedCartItemData(cartItem, savedItem, this.store)]
       }
     });
   }
@@ -272,19 +265,6 @@ export default class EventBusListener {
         items: [prepareCartItemData(cartItem, this.store)]
       }
     })
-  }
-
-  private async loadProducts (productsSkus: string[]): Promise<void> {
-    let searchQuery = new SearchQuery();
-    searchQuery = searchQuery.applyFilter({ key: 'sku', value: { 'in': productsSkus } })
-
-    await this.store.dispatch(
-      'product/findProducts',
-      {
-        query: searchQuery,
-        size: productsSkus.length
-      }
-    )
   }
 
   private sendBeginCheckoutEvent (isExpressCheckout = false): void {
@@ -449,19 +429,6 @@ export default class EventBusListener {
     const isNewCustomer = ordersHistory.length <= 1 || sessionOrderHashes <= 1;
     const storeView = currentStoreView();
     const storeName = storeView.name ? storeView.name : '';
-
-    const productsToLoadSkus: string[] = [];
-    const productBySkuDictionary = this.store.getters['product/getProductBySkuDictionary'];
-
-    for (const product of order.products) {
-      if (!productBySkuDictionary[product.sku]) {
-        productsToLoadSkus.push(product.sku);
-      }
-    }
-
-    if (productsToLoadSkus.length) {
-      await this.loadProducts(productsToLoadSkus);
-    }
 
     const data = {
       affiliation: storeName,

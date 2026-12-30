@@ -10,6 +10,7 @@ import { localizedDispatcherRoute } from '@vue-storefront/core/lib/multistore'
 import FilterVariant from '../../types/FilterVariant'
 import { CategoryService } from '@vue-storefront/core/data-resolver'
 import { changeFilterQuery } from '../../helpers/filterHelpers'
+import { readCategorySelection, replaceCategorySelection } from '../../helpers/category-query'
 import config from 'config'
 import { DataResolver } from 'core/data-resolver/types/DataResolver';
 import { Category } from '../../types/Category';
@@ -22,22 +23,25 @@ import cloneDeep from 'lodash-es/cloneDeep'
 import { parseCategoryPath } from '@vue-storefront/core/modules/breadcrumbs/helpers'
 import createCategoryListQuery from '@vue-storefront/core/modules/catalog/helpers/createCategoryListQuery'
 import { transformCategoryUrl } from '@vue-storefront/core/modules/url/helpers/transformUrl';
-import { Route } from 'vue-router'
 
 const { products, entities } = config
 
 const actions: ActionTree<CategoryState, RootState> = {
-  async loadCategoryProducts ({ commit, getters, dispatch, rootState }, { route, category, pageSize = 50 } = {}) {
+  async loadCategoryProducts ({ commit, getters, dispatch, rootState }, { route, category, page = 1, pageSize = 50 } = {}) {
     const searchCategory = category || getters.getCategoryFrom(route.path) || {}
-    const areFiltersInQuery = !!Object.keys(route[products.routerFiltersSource]).length
+    const selection = readCategorySelection(route[products.routerFiltersSource])
     let categoryMappedFilters = getters.getFiltersMap[searchCategory.id]
-    if (!categoryMappedFilters && areFiltersInQuery) { // loading all filters only when some filters are currently chosen and category has no available filters yet
+    // a filtered search narrows the stored filters, so a requested value missing there can still be available
+    const areFiltersIncomplete = categoryMappedFilters
+      ? products.defaultFilters.some(name => [].concat(selection[name] || []).some(id => !categoryMappedFilters[name]?.some(variant => variant.id === id)))
+      : Object.keys(selection).length > 0
+    if (areFiltersIncomplete) {
       await dispatch('loadCategoryFilters', searchCategory)
       categoryMappedFilters = getters.getFiltersMap[searchCategory.id]
     }
     const searchQuery = getters.getCurrentFiltersFrom(route[products.routerFiltersSource], categoryMappedFilters)
     let filterQr = buildFilterProductsQuery(searchCategory, searchQuery.filters)
-    const { items, perPage, start, total, aggregations, attributeMetadata } = await dispatch('product/findProducts', {
+    const search = {
       query: filterQr,
       sort: searchQuery.sort || `${products.defaultSortBy.attribute}:${products.defaultSortBy.order}`,
       includeFields: entities.productList.includeFields,
@@ -51,7 +55,19 @@ const actions: ActionTree<CategoryState, RootState> = {
         assignProductConfiguration: false,
         separateSelectedVariant: false
       }
-    }, { root: true })
+    }
+    const firstPage = await dispatch('product/findProducts', search, { root: true })
+    const { perPage, total, aggregations, attributeMetadata } = firstPage
+    let { items, start } = firstPage
+    const requestedStart = (page - 1) * pageSize
+    if (requestedStart > 0) {
+      const totalValue = typeof total === 'object' ? total.value : total
+      start = requestedStart
+      items = start < totalValue
+        ? (await dispatch('product/findProducts', { ...search, start }, { root: true })).items
+        : []
+    }
+    // Keep the previous results if either search fails.
     await dispatch('loadAvailableFiltersFrom', {
       aggregations,
       attributeMetadata,
@@ -63,11 +79,12 @@ const actions: ActionTree<CategoryState, RootState> = {
 
     return items
   },
-  async loadMoreCategoryProducts ({ commit, getters, rootState, dispatch }) {
+  async loadMoreCategoryProducts ({ commit, getters, state, dispatch }) {
     const { perPage, start, total } = getters.getCategorySearchProductsStats
     const totalValue = typeof total === 'object' ? total.value : total
     if (start >= totalValue || totalValue < perPage) return
 
+    const productsAtRequestStart = state.products
     const searchQuery = getters.getCurrentSearchQuery
     let filterQr = buildFilterProductsQuery(getters.getCurrentCategory, searchQuery.filters)
     const searchResult = await dispatch('product/findProducts', {
@@ -86,6 +103,8 @@ const actions: ActionTree<CategoryState, RootState> = {
         separateSelectedVariant: false
       }
     }, { root: true })
+    if (state.products !== productsAtRequestStart) return
+
     commit(types.CATEGORY_SET_SEARCH_PRODUCTS_STATS, {
       perPage: searchResult.perPage,
       start: searchResult.start,
@@ -183,14 +202,17 @@ const actions: ActionTree<CategoryState, RootState> = {
   },
 
   async switchSearchFilters ({ dispatch }, filterVariants: FilterVariant[] = []) {
-    let currentQuery = router.currentRoute[products.routerFiltersSource]
+    const routeQuery = router.currentRoute[products.routerFiltersSource]
+    let currentQuery = readCategorySelection(routeQuery)
     filterVariants.forEach(filterVariant => {
       currentQuery = changeFilterQuery({ currentQuery, filterVariant })
     })
-    await dispatch('changeRouterFilterParameters', currentQuery)
+    await dispatch('changeRouterFilterParameters', replaceCategorySelection(routeQuery, currentQuery))
   },
   async resetSearchFilters ({ dispatch }) {
-    await dispatch('changeRouterFilterParameters', {})
+    const routeQuery = router.currentRoute[products.routerFiltersSource]
+    const { sort } = readCategorySelection(routeQuery)
+    await dispatch('changeRouterFilterParameters', replaceCategorySelection(routeQuery, { sort }))
   },
   async changeRouterFilterParameters (context, query) {
     router.push({ [products.routerFiltersSource]: query })
@@ -256,53 +278,7 @@ const actions: ActionTree<CategoryState, RootState> = {
       }
     }
   },
-  async fetchPageProducts ({ commit, dispatch, getters }, { page, pageSize, route }: { page: number, pageSize: number, route: Route }) {
-    const start = (page - 1) * pageSize;
-    const categoryProductsTotal = getters['getCategoryProductsTotal'];
-
-    if (
-      start < 0 ||
-      start >= categoryProductsTotal ||
-      categoryProductsTotal < pageSize
-    ) {
-      return;
-    }
-
-    const { includeFields, excludeFields } = config.entities.productList;
-    const { filters, sort } = getters.getCurrentFiltersFrom(route[products.routerFiltersSource as 'query' | 'params']);
-    const currentCategory = getters.getCategoryByParams({ ...route.params })
-    const filterQuery = buildFilterProductsQuery(
-      currentCategory,
-      filters
-    );
-    const sortOrder = sort ||
-      `${products.defaultSortBy.attribute}:${products.defaultSortBy.order}`
-
-    const searchResult = await dispatch(
-      'product/findProducts',
-      {
-        query: filterQuery,
-        sort: sortOrder,
-        start: start,
-        size: pageSize,
-        includeFields: includeFields,
-        excludeFields: excludeFields
-      },
-      { root: true }
-    );
-
-    const currentPageProducts = await dispatch(
-      'processCategoryProducts',
-      {
-        products: searchResult.items,
-        filters: filters
-      }
-    );
-
-    commit(types.CATEGORY_SET_CURRENT_PAGE_PRODUCTS, currentPageProducts);
-  },
   async resetCurrentCategoryData ({ commit }): Promise<void> {
-    commit(types.CATEGORY_RESET_CURRENT_PAGE_PRODUCTS);
     commit(types.CATEGORY_SET_SEARCH_PRODUCTS_STATS, {});
     commit(types.CATEGORY_SET_PRODUCTS, []);
   },
