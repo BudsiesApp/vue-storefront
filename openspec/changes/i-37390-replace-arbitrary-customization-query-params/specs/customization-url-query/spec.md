@@ -46,6 +46,17 @@ On a link, Back or Forward to a different URL of the same open form, every URL-e
 - **THEN** the preview shows the default back and the URL contains `customization=front_design.phrasePetsiesFoundPaw,back_design.phrasePetsiesBackFoundPaw`
 - **AND** reloading shows the same front and default back
 
+#### Scenario: An earlier design finishes loading after the shopper goes Back
+- **GIVEN** a link in the open phrase-pillow form selects another back design and its template is still loading
+- **WHEN** the shopper goes Back and the template of the left design arrives last
+- **THEN** the preview and the artwork for the cart show the restored design
+- **AND** the shopper can add the pillow to the cart only while no selected template is loading
+
+#### Scenario: A selected design cannot be loaded
+- **WHEN** the template of a selected pillow design fails to load
+- **THEN** the preview does not show the previous design and the shopper can still choose another design
+- **AND** adding to the cart tries to load the template again, and reports an error without adding the pillow if it fails
+
 #### Scenario: No usable design for an option
 - **GIVEN** the shopper has chosen nondefault front and back designs and uploaded a photo, and all designs in this scenario accept photos
 - **WHEN** a link supplies `?customization=front_design.star,back_design.missing` with only `star` available
