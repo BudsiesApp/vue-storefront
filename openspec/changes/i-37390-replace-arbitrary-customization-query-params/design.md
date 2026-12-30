@@ -11,7 +11,7 @@ The app owns this URL contract across server middleware, catalog and customizati
 - Share pair parsing and formatting across the server and browser. Keep product availability and category matching with their existing owners. No Magento lookup is needed to choose a cache key or redirect an old link.
 - Keep the existing search API, filter IDs, disabled controls and browser-only inputs. Leave extra-charge `customizationValues`, password-reset rendering, feed generation and published content alone.
 - The unreleased repeated `customization` parameter has no compatibility contract. Repeated **legacy** parameters remain valid. No new SKU validation, escaping convention or cache normalization by selection order or case is needed.
-- Preserve entries while the same product form stays open. Restoring entries after leaving and returning, and loading placeholders that persist for disabled products, are separate investigations.
+- While the same product form stays open, preserve entries the resulting design still offers. Restoring entries after leaving and returning, and loading placeholders that persist for disabled products, are separate investigations.
 
 ## Decisions
 
@@ -70,7 +70,9 @@ Keep `formatProductLink`'s single-pair results for categories 114, 115 and 80. T
 
 Handle a confirmed change of `useRoute().fullPath` while the same product form stays mounted. Read the resolved query after alias and rewrite processing, including legacy names. Back and Forward follow the same path. An exact duplicate produces no navigation. Distinguish the form's own `router.replace` from incoming navigation so editing or clearing a selection does not reapply defaults. Keep initial selection and product changes separate from this reset.
 
-`mergeCustomizationState` leaves omitted values in place, and `removeUnavailableOptionValues` keeps them if they are still valid. Instead, resolve **every** URL-enabled option against the destination. Replace its selection with the matched IDs or use the existing `getDefaultValue` rules with an empty prior selection. Use the form's `updateCustomizationOptionValue` to clear an option with no default. Reuse the form's availability logic and preserve the photo, name and other entries outside the URL-enabled options. Keep the form mounted so the preview and add-to-cart data use the same updated state.
+`mergeCustomizationState` leaves omitted values in place, and `removeUnavailableOptionValues` keeps them if they are still valid. Resolve every URL-enabled option against the destination. Use the matched IDs or compute the default by passing an empty prior selection to `getDefaultValue`. Move each option directly from its old value to the result. Clear it with `updateCustomizationOptionValue` only if it has neither a match nor a default.
+
+Never leave an option temporarily empty across a Vue tick. Name depends on the front design: the availability watcher would erase the name during that gap even when both designs offer it. With the destination selections in place, let `removeUnavailableOptionValues` remove only entries the resulting design no longer offers, just as for a manual change. Keep the photo, name and other available entries. No storage for restoring removed entries is needed. Keep the form mounted so the preview and add-to-cart data use the same updated state.
 
 Once availability and defaults have settled, run the browser URL writer even if `selectedPairsList` did not change. Watching that list alone misses a legacy link to the current design or a rewrite with different SKU case. Use the same writer for form edits: rebuild one list in customization order with catalog SKUs, omit an empty list, remove old keys and preserve unrelated parameters and the hash. Compare the list and old-key presence before replacing the current history entry. Avoid writing intermediate selections back over the incoming URL or adding a history entry that would break Back and Forward.
 

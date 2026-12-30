@@ -32,10 +32,10 @@ During SSR and in-app navigation the form SHALL pre-select available values of U
 
 ### Requirement: An open form follows the destination address
 
-On a link, Back or Forward to a different URL of the same open form, every URL-enabled option SHALL take the resolved destination's available values. Omitted options and those with no available match SHALL revert to their default or be empty if none applies. The form SHALL keep the photo, name and other entries. This applies to legacy links, aliases and rewrites. An exact repeat SHALL change nothing. The form's own URL updates SHALL NOT reset selections.
+On a link, Back or Forward to a different URL of the same open form, every URL-enabled option SHALL take the resolved destination's available values. Omitted options and those with no available match SHALL revert to their default or be empty if none applies. This applies to legacy links, aliases and rewrites. An exact repeat SHALL change nothing. The form's own URL updates SHALL NOT reset selections.
 
 #### Scenario: Back removes the second link's back design and Forward restores it
-- **GIVEN** a shopper opens `?customization=front_design.paw`, adds a photo and name, and the back has no default
+- **GIVEN** a shopper adds a photo and name on `?customization=front_design.paw`, both `paw` and `star` offer these fields, and the back has no default
 - **WHEN** a Magento rewrite opens `?customization=front_design.star,back_design.heart` in that form and the shopper goes Back
 - **THEN** the form and preview show `paw` with no back design and the URL contains only `front_design.paw` in `customization`
 - **AND** Forward restores `star` and `heart` in the form, preview and URL, with the photo and name preserved throughout
@@ -47,10 +47,20 @@ On a link, Back or Forward to a different URL of the same open form, every URL-e
 - **AND** reloading shows the same front and default back
 
 #### Scenario: No usable design for an option
-- **GIVEN** the open form has nondefault front and back designs and a photo
+- **GIVEN** the shopper has chosen nondefault front and back designs and uploaded a photo, and all designs in this scenario accept photos
 - **WHEN** a link supplies `?customization=front_design.star,back_design.missing` with only `star` available
 - **THEN** the form selects `star` and the default back, and the URL reflects both selections
 - **AND** following a footer link to the same form without any design restores all URL-enabled defaults and updates the URL, keeping the photo through both visits
+
+### Requirement: The open form keeps entries the resulting design offers
+
+When a link, Back or Forward changes the design on the open form, the form SHALL keep the photo, name and other entries that the resulting design still offers. It SHALL remove entries the design no longer offers, just as when the shopper selects that design in the form. Returning to an earlier design does not require restoring removed entries.
+
+#### Scenario: Name and Accent Color depend on the front design
+- **GIVEN** the shopper enters `Rex` for Name and selects an Accent Color on `phrasePetsiesILoveMommy`
+- **WHEN** a link selects `phrasePetsiesILoveDaddy` on the same form, which also offers both options
+- **THEN** the form retains `Rex` and the selected Accent Color
+- **AND** following a rewrite to `phrasePetsiesOwnDesign`, which offers neither option, removes both values from the form state
 
 ### Requirement: Form updates write only current customization selections
 
