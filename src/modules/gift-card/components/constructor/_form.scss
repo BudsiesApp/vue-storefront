@@ -101,12 +101,6 @@ $constructor-star: #f5b301;
     font-weight: var(--font-light);
   }
 
-  // The select sizes its list only after the first open has scrolled the selected option into
-  // view, so an unbounded list would scroll the page to that option.
-  ::v-deep .sf-select__options {
-    max-height: 12rem;
-  }
-
   &.sf-select--is-selected ::v-deep .sf-select__label {
     display: none;
   }

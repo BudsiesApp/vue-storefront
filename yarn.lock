@@ -2709,19 +2709,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@storefront-ui/shared@https://github.com/BudsiesApp/storefront-ui/releases/download/optimuspro_6f8404b/storefront-ui-shared.tgz":
+"@storefront-ui/shared@https://github.com/BudsiesApp/storefront-ui/releases/download/37448-fix-sf-select-scroll_ae4793f/storefront-ui-shared.tgz":
   version: 0.7.11
-  resolution: "@storefront-ui/shared@https://github.com/BudsiesApp/storefront-ui/releases/download/optimuspro_6f8404b/storefront-ui-shared.tgz"
+  resolution: "@storefront-ui/shared@https://github.com/BudsiesApp/storefront-ui/releases/download/37448-fix-sf-select-scroll_ae4793f/storefront-ui-shared.tgz"
   checksum: 10c0/310151aa17a6289cda6fec3ea7e5ea05fad48e437d7c243fdcf5bd90b815552a84207268fcd077282403fb9bc4a077f65e84c856f10dc0719c696d612c12dcb2
   languageName: node
   linkType: hard
 
-"@storefront-ui/vue@https://github.com/BudsiesApp/storefront-ui/releases/download/optimuspro_6f8404b/storefront-ui-vue.tgz":
+"@storefront-ui/vue@https://github.com/BudsiesApp/storefront-ui/releases/download/37448-fix-sf-select-scroll_ae4793f/storefront-ui-vue.tgz":
   version: 0.7.11
-  resolution: "@storefront-ui/vue@https://github.com/BudsiesApp/storefront-ui/releases/download/optimuspro_6f8404b/storefront-ui-vue.tgz"
+  resolution: "@storefront-ui/vue@https://github.com/BudsiesApp/storefront-ui/releases/download/37448-fix-sf-select-scroll_ae4793f/storefront-ui-vue.tgz"
   dependencies:
     "@glidejs/glide": "npm:^3.3.0"
-    "@storefront-ui/shared": "https://github.com/BudsiesApp/storefront-ui/releases/download/optimuspro_6f8404b/storefront-ui-shared.tgz"
+    "@storefront-ui/shared": "https://github.com/BudsiesApp/storefront-ui/releases/download/37448-fix-sf-select-scroll_ae4793f/storefront-ui-shared.tgz"
     body-scroll-lock: "npm:^3.0.1"
     core-js: "npm:^3.6.5"
     hammerjs: "npm:^2.0.8"
@@ -2733,7 +2733,7 @@ __metadata:
     vue2-leaflet: "npm:^2.5.2"
   peerDependencies:
     vue: ^2.6.x
-  checksum: 10c0/bf2996cb99126299d3a5e9feb4ef0a7c3e3cb75bbfd38865f0e11ac972d4c508bcce2db562be7321003494a4515cfab363457cfb1c7173b234c8d9fe64c6ed3f
+  checksum: 10c0/ec6c6ae0185a8dd92cd21f25ae2efae1bebcdb377546ca336efe9e94f805d08d53640eeee49ef22c976b9fd91dda6e2537cc386077718dc37d7876bf78ad2859
   languageName: node
   linkType: hard
 
@@ -13463,8 +13463,8 @@ __metadata:
     "@googlemaps/js-api-loader": "npm:^2.0.2"
     "@gtm-support/vue2-gtm": "npm:2.0.0"
     "@justinribeiro/lite-youtube": "npm:^1.8.2"
-    "@storefront-ui/shared": "https://github.com/BudsiesApp/storefront-ui/releases/download/optimuspro_6f8404b/storefront-ui-shared.tgz"
-    "@storefront-ui/vue": "https://github.com/BudsiesApp/storefront-ui/releases/download/optimuspro_6f8404b/storefront-ui-vue.tgz"
+    "@storefront-ui/shared": "https://github.com/BudsiesApp/storefront-ui/releases/download/37448-fix-sf-select-scroll_ae4793f/storefront-ui-shared.tgz"
+    "@storefront-ui/vue": "https://github.com/BudsiesApp/storefront-ui/releases/download/37448-fix-sf-select-scroll_ae4793f/storefront-ui-vue.tgz"
     "@types/croppie": "npm:^2.5.4"
     "@types/google.maps": "npm:^3.58.1"
     "@types/ioredis": "npm:^4.0.0"
