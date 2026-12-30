@@ -108,6 +108,7 @@ Register one browser `router.afterEach` hook for the lifetime of `CustomizablePr
 - The page key joins the clean URL and the encoded A/B group with a colon. A hand-written link whose last value ends in `:<group>` can share an entry with that group's page for the link without the ending. This already applied to every kept parameter, and the effect is a page without the pre-selected design or with another A/B variant until the entry expires.
 - Legacy support is limited to the six design names and four category names. Keep both lists indefinitely until an explicit compatibility change. Other historic option keys will not pre-select a design.
 - A same-path rewrite cannot add a default query. Ignoring it follows the existing self-rewrite rule and avoids another redirect state or loop counter.
+- A long name can appear at different sizes in the small pillow preview and across screen widths. The artwork uses the size shown in the shopper's own large front preview. Matching name sizes across previews or devices is outside this change.
 - Wizard links keep `size` unchanged. The wizard can still select small for `size=medium` or `size=large`, as it did before this change. Correcting that selection is separate work.
 - Overlapping category loads may show products for the wrong selection if a shopper follows a second filter link before the first finishes or scrolls on mobile while a `page=2` link loads. The scroll check only discards a response when another search has already replaced the list. This risk is accepted while the controls are disabled. **Fix overlapping loads before enabling filter and sort controls for customers.**
 
@@ -115,9 +116,12 @@ Register one browser `router.afterEach` hook for the lifetime of `CustomizablePr
 
 Release the app and matching Petsies theme together using the normal release cache namespace. Revert them together if needed; the previous version cannot read new list links. Leave existing Magento rewrites and Storyblok content in place. Existing feed links use the legacy design conversion until Magento feed generation changes in [#37567](https://redmine.gorbunov.studio/issues/37567) after storefront support ships.
 
-Other brands roll out separately through regular branch merges. Release each brand's matching theme changes together with the new app code:
+Release each brand's matching theme changes together with the new app code. All four other themes must pass `updateCustomizationOptionValue` as the seventh argument to `useSelectedOptionValueUrlQuery` in every product form that calls it. `yarn type-check` includes these Vue files even when the router never mounts them.
+
+Propagate the Petsies theme changes through the regular branch merges for the brands that share the `petsies-theme` app branch:
 
 - **Budsies:** category page, Magento rewrites, product form navigation and departure, pillow artwork submission and preview recovery, Storyblok product links and `/p/phraseBudsies…/` aliases.
-- **Waggables:** category page and Magento rewrites.
-- **Bulk Orders:** Magento rewrites, product form navigation and departure. It has no category pages.
-- **Budsies Education:** probably no theme changes because it has no category pages. Verify the build and Storyblok pages.
+- **Waggables:** update the four product form calls, the active category page and Magento rewrites in both the router and category fallback. No active route mounts `CustomizableProduct`, so no product form departure change is needed.
+- **Budsies Education:** update the four product form calls. Its active routes use neither those forms nor the category page or Magento rewrite guard. Verify the build and Storyblok pages.
+
+**Bulk Orders** has its own `bulkorders-theme` app and theme branches. Merge them separately from the other brands and release them together. Include both product form calls, product form departure and Magento rewrites. There are no category pages.
