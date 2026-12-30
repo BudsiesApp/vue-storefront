@@ -76,7 +76,17 @@ Do not await inside that step: watchers must only see the result. Name depends o
 
 Once availability and defaults have settled, run the browser URL writer even if `selectedPairsList` did not change. Watching that list alone misses a legacy link to the current design or a rewrite with different SKU case. Use the same writer for form edits: rebuild one list in customization order with catalog SKUs, omit an empty list, remove old keys and preserve unrelated parameters and the hash. Compare the list and old-key presence before replacing the current history entry. Avoid writing intermediate selections back over the incoming URL or adding a history entry that would break Back and Forward.
 
-`MLivePreview` loads an SVG template for each selected design, and add-to-cart uploads that SVG as artwork. Back can now start several template requests in the same preview, so only the latest one may update the SVG, its derived fields and the loading state. While a template loads, the preview returns no SVG and the submit button is disabled. A failed load clears the SVG and leaves the button enabled: submitting loads the template again and shows a notification if that fails, so the shopper can retry or choose another design.
+### Submit the pillow shown in the preview
+
+Keep `MLivePreview`'s latest-request check for the SVG, derived fields and loading state. In `MBackgroundEditor`, expose when the current `croppie.bind()` is fitting the photo, including a refit after the front template changes. A Vue tick alone does not finish the fit. Combine this with both main templates' loading flags in `phrase-pillow-form-preview.vue` to block export and Add to Cart until the current fit completes.
+
+Separate `retryFailedLoad` from export. A failed template clears the old SVG. The next click retries only failed templates and returns without exporting, uploading or calling the cart. On recovery show the neutral preview reminder; on another failure show the design-load message. Use the exact translated messages in the customization spec, including the same reminder for discarded uploads and the fallback for unexpected preparation or upload failures. Keep cart errors separate. Never concatenate exception text into these notifications.
+
+In `phrase-pillow-form.vue`, extend `isDisabled` with a local flag set before validation and released in `finally` after the attempt. This locks the existing options and photo editor, including position and zoom, while links and history still work. Use `isSubmitButtonDisabled` only to admit a click. After validation and upload check readiness and component lifetime independently of the attempt's own lock, or every submission will stop. Leave `useAddToCart`'s `isSubmitting` guard to the cart helper.
+
+Capture the preview's front and back SKUs, original photo ID, text and accent color by value at approval. The editor lock prevents manual crop changes. If navigation refits the photo, use the actual finished crop for comparison with the exported image; no separate position tracking is needed.
+
+After upload, check `isUnmounted` first and discard results silently on departure. Compare the current artwork inputs with the approved ones before `updateCustomizationOptionValue`. On mismatch discard both results, retain the original photo and resolved design, and show the reminder even if the new design is still loading. Returning to matching inputs can proceed once ready. Install the files and call `addToCartHandler` without an intervening await. The cart helper captures the approved values before dispatch; later navigation leaves that request alone.
 
 ### Resolve rewrites per visit and clear products only on departure
 
@@ -103,7 +113,7 @@ Release the app and matching Petsies theme together using the normal release cac
 
 Other brands roll out separately through regular branch merges. Release each brand's matching theme changes together with the new app code:
 
-- **Budsies:** category page, Magento rewrites, product form departure, Storyblok product links and `/p/phraseBudsies…/` aliases.
+- **Budsies:** category page, Magento rewrites, product form navigation (R21) and departure, pillow artwork submission and preview recovery (R23–R24), Storyblok product links and `/p/phraseBudsies…/` aliases.
 - **Waggables:** category page and Magento rewrites.
-- **Bulk Orders:** Magento rewrites and product form departure. It has no category pages.
+- **Bulk Orders:** Magento rewrites, product form navigation (R21) and departure. It has no category pages.
 - **Budsies Education:** probably no theme changes because it has no category pages. Verify the build and Storyblok pages.

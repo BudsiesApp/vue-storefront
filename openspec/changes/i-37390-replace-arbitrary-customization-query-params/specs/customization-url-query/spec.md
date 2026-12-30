@@ -46,17 +46,6 @@ On a link, Back or Forward to a different URL of the same open form, every URL-e
 - **THEN** the preview shows the default back and the URL contains `customization=front_design.phrasePetsiesFoundPaw,back_design.phrasePetsiesBackFoundPaw`
 - **AND** reloading shows the same front and default back
 
-#### Scenario: An earlier design finishes loading after the shopper goes Back
-- **GIVEN** a link in the open phrase-pillow form selects another back design and its template is still loading
-- **WHEN** the shopper goes Back and the template of the left design arrives last
-- **THEN** the preview and the artwork for the cart show the restored design
-- **AND** the shopper can add the pillow to the cart only while no selected template is loading
-
-#### Scenario: A selected design cannot be loaded
-- **WHEN** the template of a selected pillow design fails to load
-- **THEN** the preview does not show the previous design and the shopper can still choose another design
-- **AND** adding to the cart tries to load the template again, and reports an error without adding the pillow if it fails
-
 #### Scenario: No usable design for an option
 - **GIVEN** the shopper has chosen nondefault front and back designs and uploaded a photo, and all designs in this scenario accept photos
 - **WHEN** a link supplies `?customization=front_design.star,back_design.missing` with only `star` available
@@ -72,6 +61,59 @@ When a link, Back or Forward changes the design on the open form, the form SHALL
 - **WHEN** a link selects `phrasePetsiesILoveDaddy` on the same form, which also offers both options
 - **THEN** the form retains `Rex` and the selected Accent Color
 - **AND** following a rewrite to `phrasePetsiesOwnDesign` with a back design that does not offer Accent Color either removes both values from the form state
+
+### Requirement: Pillow artwork matches the finished preview
+
+The phrase-pillow form SHALL disable Add to Cart and prevent artwork export while either selected template is loading or the editor is fitting the photo. A superseded load or fit SHALL NOT change the current preview or its readiness. The exported front and back SHALL match the displayed designs, including the final photo crop.
+
+#### Scenario: An earlier design finishes loading after the shopper goes Back
+- **GIVEN** a link selects another back design and its template is still loading
+- **WHEN** the shopper goes Back and the previous request finishes last
+- **THEN** the preview and exported artwork keep the restored design
+
+#### Scenario: The front template arrives before the photo is ready
+- **WHEN** the shopper switches from `phrasePetsiesFoundPaw` to `phrasePetsiesILoveDaddy` and the editor is still fitting the photo to the new area
+- **THEN** Add to Cart and export remain unavailable even though both templates have loaded
+- **AND** a submission after fitting uses the crop shown in the new preview
+
+### Requirement: Retrying a failed pillow template requires a fresh confirmation
+
+If a selected template fails to load, the preview SHALL clear the previous design and allow another selection. Add to Cart SHALL retry only the failed template or templates. That click SHALL end without uploading artwork or adding a pillow, even on success. Pillow preparation messages SHALL contain neither an `Error:` prefix nor internal error details.
+
+#### Scenario: The retry restores the preview
+- **WHEN** the shopper clicks Add to Cart after a template failure and the retry succeeds
+- **THEN** the form shows the recovered preview and the non-error message “Please check your design in the preview, then click Add to Cart again.”
+- **AND** only a new click after the preview is ready can upload artwork and add the pillow
+
+#### Scenario: A selected design cannot be loaded on retry
+- **WHEN** the retry fails again
+- **THEN** the form unlocks and shows “We could not load the pillow design. Please try again or choose another design.”
+
+#### Scenario: Artwork preparation fails unexpectedly
+- **WHEN** preparing or uploading the artwork fails unexpectedly
+- **THEN** the form unlocks without adding the pillow and shows “We could not prepare your pillow design. Please try again.”
+
+### Requirement: The cart receives artwork for the approved pillow
+
+From the Add to Cart click until the attempt ends, the form SHALL lock all editing controls, including photo position and zoom. Links, Back and Forward SHALL still work. After upload, if either design, the photo, crop, name or accent color differs from the artwork, the form SHALL discard the results, keep the original photo, unlock and show the preview reminder without adding the pillow. Once started, the cart request SHALL keep the approved values.
+
+#### Scenario: Navigation changes the design during upload
+- **GIVEN** the shopper submits a pillow with the Dog Breeds back
+- **WHEN** a front-only link restores the default back before the uploads finish
+- **THEN** even if the default template has finished loading, the form discards both upload results, adds nothing and unlocks with the new design and the shopper's original photo
+- **AND** it shows the non-error message “Please check your design in the preview, then click Add to Cart again.”
+
+#### Scenario: The shopper returns to the approved design during upload
+- **WHEN** Back changes the design and Forward restores it with all artwork inputs matching by the end of the upload
+- **THEN** the pillow is added once as approved, just as on an uninterrupted submission
+
+#### Scenario: The shopper leaves the form during upload
+- **WHEN** the shopper leaves the form before the artwork uploads finish
+- **THEN** the upload results are discarded and no cart request starts
+
+#### Scenario: Back after the cart request starts
+- **WHEN** the shopper presses Back after the cart request has started
+- **THEN** the request continues with the approved selections and their matching artwork
 
 ### Requirement: Form updates write only current customization selections
 
@@ -148,7 +190,7 @@ The storefront SHALL ignore a Magento rewrite whose normalized target pathname e
 
 #### Scenario: Follow the same design link twice
 - **WHEN** a shopper follows a rewrite again in the app and it resolves to the exact product URL already displayed
-- **THEN** the form and its selected designs remain visible and editable
+- **THEN** the form and its selected designs remain visible, with controls still editable unless a submission is in progress
 - **AND** a subsequent query change still updates the visible form
 
 #### Scenario: Return to another form for the same product
