@@ -64,7 +64,7 @@ When a link, Back or Forward changes the design on the open form, the form SHALL
 
 ### Requirement: Pillow artwork matches the finished preview
 
-The phrase-pillow form SHALL disable Add to Cart and prevent artwork export while either selected template is loading or the editor is fitting the photo. A superseded load or fit SHALL NOT change the current preview or its readiness. The exported front and back SHALL match the displayed designs, including the final photo crop.
+The phrase-pillow form SHALL disable Add to Cart and prevent artwork export while any displayed or export template is loading or a photo fit is pending. A superseded template response SHALL NOT change the current preview or its readiness. Only the latest photo fitted to the current design SHALL be available for export. The exported front and back SHALL match the displayed designs, including the final photo crop.
 
 #### Scenario: An earlier design finishes loading after the shopper goes Back
 - **GIVEN** a link selects another back design and its template is still loading
@@ -76,13 +76,19 @@ The phrase-pillow form SHALL disable Add to Cart and prevent artwork export whil
 - **THEN** Add to Cart and export remain unavailable even though both templates have loaded
 - **AND** a submission after fitting uses the crop shown in the new preview
 
+#### Scenario: The shopper replaces a photo while it is being fitted
+- **WHEN** the shopper chooses a second photo before the first fit finishes
+- **THEN** success or failure of the first fit cannot enable submission or export while the second fit is pending
+- **AND** the finished preview and exported crop use the second photo in the current design's photo area
+
 ### Requirement: Retrying a failed pillow template requires a fresh confirmation
 
-If a selected template fails to load, the preview SHALL clear the previous design and allow another selection. Add to Cart SHALL retry only the failed template or templates. That click SHALL end without uploading artwork or adding a pillow, even on success. Pillow preparation messages SHALL contain neither an `Error:` prefix nor internal error details.
+If a selected template fails to load, the preview SHALL clear the previous design and allow another selection. Add to Cart SHALL retry every failed template in the mounted main and small previews and leave successful loads intact. That click SHALL end without uploading artwork or adding a pillow, even on success. Pillow preparation messages SHALL contain neither an `Error:` prefix nor internal error details.
 
-#### Scenario: The retry restores the preview
-- **WHEN** the shopper clicks Add to Cart after a template failure and the retry succeeds
-- **THEN** the form shows the recovered preview and the non-error message “Please check your design in the preview, then click Add to Cart again.”
+#### Scenario: The retry restores the visible back without a flip
+- **GIVEN** the front is focused and the back template failed in both the hidden main preview and the visible small preview
+- **WHEN** the shopper clicks Add to Cart and the main back loads first
+- **THEN** the form waits for the small back to show the selected design before showing the non-error message “Please check your design in the preview, then click Add to Cart again.”
 - **AND** only a new click after the preview is ready can upload artwork and add the pillow
 
 #### Scenario: A selected design cannot be loaded on retry
@@ -95,7 +101,7 @@ If a selected template fails to load, the preview SHALL clear the previous desig
 
 ### Requirement: The cart receives artwork for the approved pillow
 
-From the Add to Cart click until the attempt ends, the form SHALL lock all editing controls, including photo position and zoom. Links, Back and Forward SHALL still work. After upload, if either design, the photo, crop, name or accent color differs from the artwork, the form SHALL discard the results, keep the original photo, unlock and show the preview reminder without adding the pillow. Once started, the cart request SHALL keep the approved values.
+From the Add to Cart click until the attempt ends, the form SHALL lock edits, including position and zoom, but allow links, Back and Forward. After validation and after upload, submission SHALL require a ready preview and matching designs, photo, crop, name and accent color. If either check fails on the open form, it SHALL stop immediately, discard any results, keep the original photo, unlock and show the preview reminder. Once started, the cart request SHALL keep the approved values.
 
 #### Scenario: Navigation changes the design during upload
 - **GIVEN** the shopper submits a pillow with the Dog Breeds back
@@ -103,13 +109,18 @@ From the Add to Cart click until the attempt ends, the form SHALL lock all editi
 - **THEN** even if the default template has finished loading, the form discards both upload results, adds nothing and unlocks with the new design and the shopper's original photo
 - **AND** it shows the non-error message “Please check your design in the preview, then click Add to Cart again.”
 
-#### Scenario: The shopper returns to the approved design during upload
-- **WHEN** Back changes the design and Forward restores it with all artwork inputs matching by the end of the upload
+#### Scenario: The shopper returns to a ready preview during upload
+- **WHEN** Back changes the design and Forward restores it with the preview ready and all artwork inputs matching by the end of the upload
 - **THEN** the pillow is added once as approved, just as on an uninterrupted submission
 
-#### Scenario: The shopper leaves the form during upload
-- **WHEN** the shopper leaves the form before the artwork uploads finish
-- **THEN** the upload results are discarded and no cart request starts
+#### Scenario: The approved design is back but its preview is still loading
+- **WHEN** validation or upload finishes with a template still loading or the photo still being fitted, even if the approved inputs match again
+- **THEN** the attempt ends immediately without waiting or adding the pillow, discards any upload results, keeps the original photo, unlocks and shows the same non-error preview reminder
+- **AND** finishing the preview later does not resume submission
+
+#### Scenario: The shopper leaves before the cart request starts
+- **WHEN** the shopper leaves the form during validation, template retry, artwork preparation or upload
+- **THEN** whether the operation succeeds or fails, the attempt discards any results, starts no cart request and shows no preview or artwork message on the next page
 
 #### Scenario: Back after the cart request starts
 - **WHEN** the shopper presses Back after the cart request has started

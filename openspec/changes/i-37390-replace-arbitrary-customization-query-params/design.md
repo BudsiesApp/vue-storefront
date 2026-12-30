@@ -78,15 +78,19 @@ Once availability and defaults have settled, run the browser URL writer even if 
 
 ### Submit the pillow shown in the preview
 
-Keep `MLivePreview`'s latest-request check for the SVG, derived fields and loading state. In `MBackgroundEditor`, expose when the current `croppie.bind()` is fitting the photo, including a refit after the front template changes. A Vue tick alone does not finish the fit. Combine this with both main templates' loading flags in `phrase-pillow-form-preview.vue` to block export and Add to Cart until the current fit completes.
+Keep `MLivePreview`'s latest-request check for the SVG, derived fields and loading state. In `phrase-pillow-form-preview.vue`, include every mounted preview in the loading and retry checks. The unfocused side has its own visible small preview. Export still uses only the two main previews.
 
-Separate `retryFailedLoad` from export. A failed template clears the old SVG. The next click retries only failed templates and returns without exporting, uploading or calling the cart. On recovery show the neutral preview reminder; on another failure show the design-load message. Use the exact translated messages in the customization spec, including the same reminder for discarded uploads and the fallback for unexpected preparation or upload failures. Keep cart errors separate. Never concatenate exception text into these notifications.
+Croppie replaces the image before `bind()` resolves. In `MBackgroundEditor`, run one fit at a time. If the photo or its area changes during a fit, repeat with the latest photo and area when that fit settles, even if it failed. Keep Add to Cart and export disabled throughout. Clear the busy flag on exit and only report a successful final fit as assigned.
 
-In `phrase-pillow-form.vue`, extend `isDisabled` with a local flag set before validation and released in `finally` after the attempt. This locks the existing options and photo editor, including position and zoom, while links and history still work. Use `isSubmitButtonDisabled` only to admit a click. After validation and upload check readiness and component lifetime independently of the attempt's own lock, or every submission will stop. Leave `useAddToCart`'s `isSubmitting` guard to the cart helper.
+A failed template clears the old SVG. On the next click use `retryFailedLoad` on all mounted previews; it skips successful loads. Show the neutral reminder once all have loaded or the design-load message if any failed again. End the retry without exporting, uploading or calling the cart. Use the spec's translated messages, including the fallback for unexpected preparation or upload failures, without exception text.
+
+In `phrase-pillow-form.vue`, extend `isDisabled` with a local flag set before validation and released in `finally`. This locks edits, including position and zoom, while links and history still work. Use `isSubmitButtonDisabled` only to admit a click. Leave `useAddToCart`'s `isSubmitting` guard to the cart helper.
 
 Capture the preview's front and back SKUs, original photo ID, text and accent color by value at approval. The editor lock prevents manual crop changes. If navigation refits the photo, use the actual finished crop for comparison with the exported image; no separate position tracking is needed.
 
-After upload, check `isUnmounted` first and discard results silently on departure. Compare the current artwork inputs with the approved ones before `updateCustomizationOptionValue`. On mismatch discard both results, retain the original photo and resolved design, and show the reminder even if the new design is still loading. Returning to matching inputs can proceed once ready. Install the files and call `addToCartHandler` without an intervening await. The cart helper captures the approved values before dispatch; later navigation leaves that request alone.
+Before cart dispatch, check `isUnmounted` first on every asynchronous return, including retry and failure paths. On departure discard results silently. No reminder or failure notification should reach another page. Keep existing cart error handling after dispatch.
+
+For a normal submission, check readiness independently of the lock after validation and after upload. If the artwork inputs differ or the preview is still loading or fitting, end immediately: discard any results, keep the original photo and resolved design, and show the reminder. Even if navigation restored all inputs, do not wait for the preview. After the final check passes, call `updateCustomizationOptionValue` and `addToCartHandler` without an intervening await. Later navigation leaves the request alone.
 
 ### Resolve rewrites per visit and clear products only on departure
 
@@ -113,7 +117,7 @@ Release the app and matching Petsies theme together using the normal release cac
 
 Other brands roll out separately through regular branch merges. Release each brand's matching theme changes together with the new app code:
 
-- **Budsies:** category page, Magento rewrites, product form navigation (R21) and departure, pillow artwork submission and preview recovery (R23–R24), Storyblok product links and `/p/phraseBudsies…/` aliases.
+- **Budsies:** category page, Magento rewrites, product form navigation and departure, pillow artwork submission and preview recovery, Storyblok product links and `/p/phraseBudsies…/` aliases.
 - **Waggables:** category page and Magento rewrites.
-- **Bulk Orders:** Magento rewrites, product form navigation (R21) and departure. It has no category pages.
+- **Bulk Orders:** Magento rewrites, product form navigation and departure. It has no category pages.
 - **Budsies Education:** probably no theme changes because it has no category pages. Verify the build and Storyblok pages.
