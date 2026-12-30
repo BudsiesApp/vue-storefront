@@ -60,7 +60,7 @@ When a link, Back or Forward changes the design on the open form, the form SHALL
 - **GIVEN** the shopper enters `Rex` for Name and selects an Accent Color on `phrasePetsiesILoveMommy`
 - **WHEN** a link selects `phrasePetsiesILoveDaddy` on the same form, which also offers both options
 - **THEN** the form retains `Rex` and the selected Accent Color
-- **AND** following a rewrite to `phrasePetsiesOwnDesign`, which offers neither option, removes both values from the form state
+- **AND** following a rewrite to `phrasePetsiesOwnDesign` with a back design that does not offer Accent Color either removes both values from the form state
 
 ### Requirement: Form updates write only current customization selections
 

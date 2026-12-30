@@ -18,7 +18,13 @@ jest.mock('config', () => ({
   }
 }));
 jest.mock('@vue-storefront/core/app', () => ({ router: { currentRoute: { query: {} }, push: jest.fn() } }));
-jest.mock('@vue-storefront/core/helpers', () => ({ isServer: false, buildFilterProductsQuery: () => ({}) }));
+jest.mock('@vue-storefront/core/helpers', () => ({
+  isServer: false,
+  buildFilterProductsQuery: jest.requireActual('@vue-storefront/core/helpers').buildFilterProductsQuery
+}));
+jest.mock('@vue-storefront/core/helpers/price', () => ({}));
+jest.mock('@vue-storefront/core/store', () => ({}));
+jest.mock('@vue-storefront/core/modules/url/helpers', () => ({}));
 jest.mock('@vue-storefront/core/lib/search', () => ({ quickSearchByQuery: jest.fn() }));
 jest.mock('@vue-storefront/core/lib/multistore', () => ({
   currentStoreView: () => ({ i18n: { currencySign: '$' } }),
@@ -49,7 +55,7 @@ const catalog = [
   { sku: 'c', color: '15', size: '34', price: 30 },
   { sku: 'd', color: '17', size: '99', price: 90 }
 ];
-const priceRanges = [{ key: '0.0-50.0', from: 0, to: 50 }, { key: '50.0-100.0', from: 50, to: 100 }];
+const priceRanges = [{ key: '0.0-50.0', from: 0, to: 50 }, { key: '50.0-100.0', from: 50, to: 100 }, { key: '150.0-*', from: 150 }];
 
 function aggregate (products) {
   const terms = name => ({ buckets: [...new Set(products.map(product => product[name]))].map(key => ({ key })) });
@@ -58,7 +64,7 @@ function aggregate (products) {
 
 function search ({ configuration = {}, start = 0, size = 50 }: any) {
   const products = catalog.filter(product => Object.entries<any[]>(configuration).every(([name, variants]) => variants.some(
-    variant => name === 'price' ? product.price >= variant.from && product.price < variant.to : product[name] === variant.id
+    variant => name === 'price' ? product.price >= variant.from && product.price < (variant.to || Infinity) : product[name] === variant.id
   )));
   return {
     items: products.slice(start, start + size), start, perPage: size, total: products.length, aggregations: aggregate(products)
@@ -104,6 +110,34 @@ it.each([
   const { store, load } = createStore();
   expect(await load(query)).toEqual(skus);
   expect(store.getters['category-next/getCategoryProductsTotal']).toBe(skus.length);
+});
+
+describe('price ranges', () => {
+  // the searches of a first page, a numbered page, and scrolling on after hydration
+  async function searches (query) {
+    const { store, load, findProducts } = createStore();
+    await load(query, 1);
+    await load(query, 1, 2);
+    store.replaceState(JSON.parse(JSON.stringify(store.state)));
+    await store.dispatch('category-next/loadMoreCategoryProducts');
+    return findProducts.mock.calls.map(([, { query, configuration, start }]) => ({
+      filters: query.getAppliedFilters(), configuration, start
+    }));
+  }
+
+  it.each([
+    ['the first of two', { filters: 'price.0.0-50.0,price.50.0-100.0' }, 'price.0.0-50.0', { lte: 50 }],
+    ['the first in reverse order', { filters: 'price.50.0-100.0,price.0.0-50.0' }, 'price.50.0-100.0', { gte: 50, lte: 100 }],
+    ['the first available', { filters: 'price.missing,price.150.0-*,price.0.0-50.0,color.12,color.15' },
+      'price.150.0-*,color.12,color.15', { gte: 150 }],
+    ['the first available old value', { price: ['missing', '0.0-50.0', '50.0-100.0'] }, 'price.0.0-50.0', { lte: 50 }],
+    ['none if the listed one is unavailable', { filters: 'price.missing,color.12', price: '0.0-50.0' }, 'color.12', undefined]
+  ])('uses %s in every search', async (_name, query, equivalent, range) => {
+    const actual = await searches(query);
+    expect(actual).toEqual(await searches({ filters: equivalent }));
+    expect(actual.map(({ filters }) => filters.find(({ attribute }) => attribute === 'price')?.value))
+      .toEqual(actual.map(() => range));
+  });
 });
 
 it('finds an available size that an earlier color search hid', async () => {

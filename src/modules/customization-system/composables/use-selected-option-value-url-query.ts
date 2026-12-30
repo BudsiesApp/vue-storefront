@@ -1,5 +1,5 @@
 import { useRoute, useRouter } from '@vue-storefront/core/application-services';
-import { computed, Ref, watch } from 'vue';
+import { computed, nextTick, Ref, watch } from 'vue';
 
 import { formatQueryList, QueryListPair } from '@vue-storefront/core/helpers/query-list';
 import Product from 'core/modules/catalog/types/Product';
@@ -9,7 +9,9 @@ import { CustomizationStateItem } from '../types/customization-state-item.interf
 import { Customization } from '../types/customization.interface';
 import { isFileUploadValue } from '../types/is-file-upload-value.typeguard';
 import { OptionValue } from '../types/option-value.interface';
+import { canSelectMultipleOptionValues } from '../helpers/can-select-multiple-option-values';
 import { customizationQueryList, readCustomizationRouteQuery } from '../helpers/customization-query';
+import { getDefaultValue } from '../helpers/get-default-option-value';
 
 export function useSelectedOptionValueUrlQuery (
   customizations: Ref<Customization[]>,
@@ -17,7 +19,8 @@ export function useSelectedOptionValueUrlQuery (
   customizationOptionValue: Ref<Record<string, CustomizationOptionValue>>,
   currentProduct: Ref<Product | undefined>,
   mergeCustomizationState: (payload: CustomizationStateItem[]) => void,
-  removeUnavailableOptionValues: () => Record<string, CustomizationOptionValue>
+  removeUnavailableOptionValues: () => Record<string, CustomizationOptionValue>,
+  updateCustomizationOptionValue: (payload: { customizationId: string, value: CustomizationOptionValue }) => void
 ) {
   const applicationRouter = useRouter();
   const currentRoute = useRoute();
@@ -69,9 +72,7 @@ export function useSelectedOptionValueUrlQuery (
     return formatQueryList(pairs);
   });
 
-  const routeQuery = computed<Record<string, string | undefined |(string | null)[]>>(() => {
-    return currentRoute.query;
-  });
+  let ownFullPath: string | undefined;
 
   function unhandledCustomizationsFilter (customizationId: string): boolean {
     return !!showInUrlQueryCustomizations.value.find((customization) => customization.id === customizationId);
@@ -101,11 +102,19 @@ export function useSelectedOptionValueUrlQuery (
       delete query.customization;
     }
 
-    applicationRouter.replace({ query, hash: currentRoute.hash });
+    applicationRouter.replace({ query, hash: currentRoute.hash }, ({ fullPath }) => {
+      ownFullPath = fullPath;
+    });
   }
 
-  function updateCustomizationOptionValueFromQuery (): void {
-    const customizationStateItemsForUpdate: CustomizationStateItem[] = [];
+  function scrollToTop (): void {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+    }
+  }
+
+  function getCustomizationStateFromQuery (): CustomizationStateItem[] {
+    const customizationStateItems: CustomizationStateItem[] = [];
     const selections = readCustomizationRouteQuery(currentRoute.query);
 
     for (const customization of showInUrlQueryCustomizations.value) {
@@ -143,19 +152,19 @@ export function useSelectedOptionValueUrlQuery (
         continue;
       }
 
-      if (value === customizationOptionValue.value[customization.id]) {
-        continue;
-      }
-
-      customizationStateItemsForUpdate.push({
+      customizationStateItems.push({
         customization_id: customization.id,
         value: value
       });
-
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
-      }
     }
+
+    return customizationStateItems;
+  }
+
+  function updateCustomizationOptionValueFromQuery (): void {
+    const customizationStateItemsForUpdate = getCustomizationStateFromQuery().filter(
+      ({ customization_id: customizationId, value }) => value !== customizationOptionValue.value[customizationId]
+    );
 
     if (customizationStateItemsForUpdate.length === 0) {
       return;
@@ -163,6 +172,47 @@ export function useSelectedOptionValueUrlQuery (
 
     mergeCustomizationState(customizationStateItemsForUpdate);
     removeUnavailableOptionValues();
+    scrollToTop();
+  }
+
+  function setMissingDefaultValues (): void {
+    for (const customization of showInUrlQueryCustomizations.value) {
+      if (customizationOptionValue.value[customization.id]) {
+        continue;
+      }
+
+      const availableValues = customization.optionData?.values?.filter(
+        ({ id }) => !!availableOptionValueDictionary.value[id]
+      ) || [];
+
+      updateCustomizationOptionValue({
+        customizationId: customization.id,
+        value: getDefaultValue(
+          availableValues,
+          undefined,
+          canSelectMultipleOptionValues(customization),
+          !!customization.optionData?.isRequired
+        )
+      });
+    }
+  }
+
+  // Runs without awaiting in between: watchers must not see the options empty,
+  // or they would remove entries that depend on the selected design.
+  function applyDestination (): void {
+    const previousPairsList = selectedPairsList.value;
+
+    for (const { id } of showInUrlQueryCustomizations.value) {
+      updateCustomizationOptionValue({ customizationId: id, value: undefined });
+    }
+
+    mergeCustomizationState(getCustomizationStateFromQuery());
+    setMissingDefaultValues();
+    removeUnavailableOptionValues();
+
+    if (selectedPairsList.value !== previousPairsList) {
+      scrollToTop();
+    }
   }
 
   updateCustomizationOptionValueFromQuery();
@@ -176,9 +226,21 @@ export function useSelectedOptionValueUrlQuery (
   );
 
   watch(
-    routeQuery,
-    () => {
-      updateCustomizationOptionValueFromQuery();
+    () => currentRoute.fullPath,
+    async (fullPath) => {
+      const isOwnUpdate = fullPath === ownFullPath;
+      ownFullPath = undefined;
+
+      if (isOwnUpdate) {
+        return;
+      }
+
+      applyDestination();
+      await nextTick();
+
+      if (currentRoute.fullPath === fullPath) {
+        updateQuery();
+      }
     }
   );
 

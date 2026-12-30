@@ -44,7 +44,8 @@ describe('useSelectedOptionValueUrlQuery', () => {
           ref({ style: ['1', '2'] }),
           ref({ sku: 'product' } as any),
           merge,
-          jest.fn(() => ({}))
+          jest.fn(() => ({})),
+          jest.fn()
         );
         return {};
       },
@@ -55,7 +56,7 @@ describe('useSelectedOptionValueUrlQuery', () => {
     expect(mockServices.router.replace).toHaveBeenCalledWith({
       query: { customization: 'style.first,style.second', utm_source: 'campaign' },
       hash: undefined
-    });
+    }, expect.any(Function));
   });
 
   it('preselects legacy values on in-app routes and preserves unrelated query data', () => {
@@ -73,7 +74,8 @@ describe('useSelectedOptionValueUrlQuery', () => {
             merge(items);
             selected.value.front = 'paw';
           },
-          jest.fn(() => ({}))
+          jest.fn(() => ({})),
+          jest.fn()
         );
         return {};
       },
@@ -83,7 +85,7 @@ describe('useSelectedOptionValueUrlQuery', () => {
     expect(merge).toHaveBeenCalledWith([{ customization_id: 'front', value: 'paw' }]);
     expect(mockServices.router.replace).toHaveBeenCalledWith({
       query: { customization: 'front_design.paw', utm_source: 'test' }, hash: undefined
-    });
+    }, expect.any(Function));
   });
 
   it('deduplicates case variants and enforces a single-select design limit', () => {
@@ -96,7 +98,7 @@ describe('useSelectedOptionValueUrlQuery', () => {
         const values = [{ id: 'paw', sku: 'phrasePetsiesFoundPaw' }, { id: 'other', sku: 'other' }];
         useSelectedOptionValueUrlQuery(
           ref([{ id: 'front', optionData: { showInUrlQuery: true, sku: 'front_design', maxValuesCount: 1, values } }] as any),
-          ref(values as any), ref({}), ref(undefined), merge, jest.fn(() => ({}))
+          ref(values as any), ref({}), ref(undefined), merge, jest.fn(() => ({})), jest.fn()
         );
         return {};
       },
@@ -114,7 +116,7 @@ describe('useSelectedOptionValueUrlQuery', () => {
         const values = [{ id: '1', sku: 'first' }, { id: '2', sku: 'second' }, { id: '3', sku: 'third' }];
         useSelectedOptionValueUrlQuery(
           ref([{ id: 'style', optionData: { showInUrlQuery: true, sku: 'style', maxValuesCount: 2, values } }] as any),
-          ref(values as any), ref({}), ref(undefined), merge, jest.fn(() => ({}))
+          ref(values as any), ref({}), ref(undefined), merge, jest.fn(() => ({})), jest.fn()
         );
         return {};
       },
@@ -140,7 +142,8 @@ describe('useSelectedOptionValueUrlQuery', () => {
           ref({ size: 'large' }),
           ref({ sku: 'forevers' } as any),
           jest.fn(),
-          jest.fn(() => ({}))
+          jest.fn(() => ({})),
+          jest.fn()
         );
 
         return {};
@@ -156,7 +159,7 @@ describe('useSelectedOptionValueUrlQuery', () => {
         customization: 'size.large'
       },
       hash: undefined
-    });
+    }, expect.any(Function));
   });
 
   it('follows selection changes, keeps unrelated data and skips redundant replacements', async () => {
@@ -170,7 +173,7 @@ describe('useSelectedOptionValueUrlQuery', () => {
         const values = [{ id: 'paw', sku: 'paw' }, { id: 'star', sku: 'star' }];
         useSelectedOptionValueUrlQuery(
           ref([{ id: 'front', optionData: { showInUrlQuery: true, sku: 'front_design', maxValuesCount: 1, values } }] as any),
-          ref(values as any), selected as any, ref({ sku: 'product' } as any), jest.fn(), jest.fn(() => ({}))
+          ref(values as any), selected as any, ref({ sku: 'product' } as any), jest.fn(), jest.fn(() => ({})), jest.fn()
         );
         return {};
       },
@@ -183,12 +186,12 @@ describe('useSelectedOptionValueUrlQuery', () => {
     await Vue.nextTick();
     expect(mockServices.router.replace).toHaveBeenLastCalledWith({
       query: { customization: 'front_design.star', size: '34', utm_source: 'example' }, hash: '#details'
-    });
+    }, expect.any(Function));
 
     selected.value = {};
     await Vue.nextTick();
     expect(mockServices.router.replace).toHaveBeenLastCalledWith({
       query: { size: '34', utm_source: 'example' }, hash: '#details'
-    });
+    }, expect.any(Function));
   });
 });
