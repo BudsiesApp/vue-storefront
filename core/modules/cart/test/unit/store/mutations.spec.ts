@@ -5,6 +5,11 @@ jest.mock('@vue-storefront/core/helpers', () => ({
   once: (str) => jest.fn()
 }))
 
+jest.mock('src/modules/customization-system', () => ({
+  isEmailCustomization: () => false,
+  isFileUploadValue: () => false
+}))
+
 EventBus.$emit = jest.fn()
 
 jest.mock('@vue-storefront/core/store', () => ({
@@ -18,333 +23,36 @@ describe('Cart mutations', () => {
     jest.clearAllMocks()
   })
 
-  describe('CART_ADD_ITEM', () => {
-    it('adds a product to cart if none of its sku is there yet', () => {
-      const stateMock = {
-        cartItems: []
-      }
-      const product = {
-        qty: 123,
-        sku: 'foo'
-      }
-      const expectedState = {
-        cartItems: [
-          {
-            qty: 123,
-            sku: 'foo',
-            isModified: true
-          }
-        ]
-      }
-      const wrapper = (mutations: any) => mutations[types.CART_ADD_ITEM](stateMock, { product })
+  describe('CART_SAVE_ITEM', () => {
+    const save = (cartItems: any[], product: any, sentItemId?: number) => {
+      const stateMock = { cartItems }
+      ;(cartMutations as any)[types.CART_SAVE_ITEM](stateMock, { product, sentItemId })
 
-      wrapper(cartMutations)
+      return stateMock.cartItems
+    }
 
-      expect(EventBus.$emit).toBeCalledWith('cart-before-add', { product: { ...product, isModified: true } })
-      expect(stateMock).toEqual(expectedState)
+    it('appends a new line', () => {
+      expect(save([{ server_item_id: 1 }], { server_item_id: 2 })).toEqual([{ server_item_id: 1 }, { server_item_id: 2 }])
     })
 
-    it('adds a product to cart with quantity of 1 if none of its sku is there yet and product qty is not provided', () => {
-      const stateMock = {
-        cartItems: []
-      }
-      const product = {
-        sku: 'foo'
-      }
-      const expectedState = {
-        cartItems: [
-          {
-            qty: 1,
-            sku: 'foo',
-            isModified: true
-          }
-        ]
-      }
-      const wrapper = (mutations: any) => mutations[types.CART_ADD_ITEM](stateMock, { product })
-
-      wrapper(cartMutations)
-
-      expect(EventBus.$emit).toBeCalledWith('cart-before-add', { product: { ...product, qty: 1, isModified: true } })
-      expect(stateMock).toEqual(expectedState)
+    it('replaces the sent line, also when the item got a new ID', () => {
+      expect(save([{ server_item_id: 1 }, { server_item_id: 2 }], { server_item_id: 3 }, 1))
+        .toEqual([{ server_item_id: 3 }, { server_item_id: 2 }])
     })
 
-    it('increases quantity of a a product in cart if one of its sku is already there', () => {
-      const stateMock = {
-        cartItems: [
-          {
-            qty: 10,
-            sku: 'foo'
-          }
-        ]
-      }
-      const product = {
-        qty: 10,
-        sku: 'foo'
-      }
-      const expectedState = {
-        cartItems: [
-          {
-            qty: 20,
-            sku: 'foo',
-            isModified: true
-          }
-        ]
-      }
-      const wrapper = (mutations: any) => mutations[types.CART_ADD_ITEM](stateMock, { product })
-
-      wrapper(cartMutations)
-
-      expect(stateMock).toEqual(expectedState)
-    })
-
-    it('increases quantity of a a product in cart by 1 if quantity was not provided', () => {
-      const stateMock = {
-        cartItems: [
-          {
-            qty: 10,
-            sku: 'foo'
-          }
-        ]
-      }
-      const product = {
-        sku: 'foo'
-      }
-      const expectedState = {
-        cartItems: [
-          {
-            qty: 11,
-            sku: 'foo',
-            isModified: true
-          }
-        ]
-      }
-      const wrapper = (mutations: any) => mutations[types.CART_ADD_ITEM](stateMock, { product })
-
-      wrapper(cartMutations)
-
-      expect(stateMock).toEqual(expectedState)
+    it('replaces the line with the returned ID when the server joined the items', () => {
+      expect(save([{ server_item_id: 1, qty: 1 }], { server_item_id: 1, qty: 2 }))
+        .toEqual([{ server_item_id: 1, qty: 2 }])
     })
   })
 
   describe('CART_DEL_ITEM', () => {
-    it('removes product from cart by sku', () => {
-      const stateMock = {
-        cartItems: [
-          {
-            qty: 10,
-            sku: 'foo'
-          }
-        ]
-      }
-      const expectedState = {
-        cartItems: []
-      }
-      const wrapper = (mutations: any) => mutations[types.CART_DEL_ITEM](
-        stateMock,
-        {
-          product: { sku: 'foo' },
-          removeByParentSku: false
-        }
-      )
+    it('removes only the line with the item ID', () => {
+      const stateMock = { cartItems: [{ sku: 'foo', server_item_id: 1 }, { sku: 'foo', server_item_id: 2 }] }
 
-      wrapper(cartMutations)
+      ;(cartMutations as any)[types.CART_DEL_ITEM](stateMock, { product: { sku: 'foo', server_item_id: 1 } })
 
-      expect(EventBus.$emit).toBeCalledWith('cart-before-delete', {
-        items: [{
-          qty: 10,
-          sku: 'foo'
-        }]
-      })
-      expect(EventBus.$emit).toBeCalledWith('cart-after-delete', { items: expectedState.cartItems })
-      expect(stateMock).toEqual(expectedState)
-    })
-
-    it('removes product from cart by parent sku', () => {
-      const stateMock = {
-        cartItems: [
-          {
-            qty: 10,
-            sku: 'foo'
-          }
-        ]
-      }
-      const expectedState = {
-        cartItems: []
-      }
-      const wrapper = (mutations: any) => mutations[types.CART_DEL_ITEM](
-        stateMock,
-        {
-          product: { parentSku: 'foo' }
-        }
-      )
-
-      wrapper(cartMutations)
-
-      expect(EventBus.$emit).toBeCalledWith('cart-before-delete', {
-        items: [{
-          qty: 10,
-          sku: 'foo'
-        }]
-      })
-      expect(EventBus.$emit).toBeCalledWith('cart-after-delete', { items: expectedState.cartItems })
-      expect(stateMock).toEqual(expectedState)
-    })
-  })
-
-  describe('CART_DEL_NON_CONFIRMED_ITEM', () => {
-    it('removes product from cart by sku', () => {
-      const stateMock = {
-        cartItems: [
-          {
-            qty: 10,
-            sku: 'foo'
-          }
-        ]
-      }
-      const expectedState = {
-        cartItems: [] }
-      const wrapper = (mutations: any) => mutations[types.CART_DEL_NON_CONFIRMED_ITEM](
-        stateMock,
-        {
-          product: { sku: 'foo' },
-          removeByParentSku: false
-        }
-      )
-      wrapper(cartMutations)
-
-      expect(EventBus.$emit).toBeCalledWith('cart-before-delete', {
-        items: [{
-          qty: 10,
-          sku: 'foo'
-        }]
-      })
-      expect(EventBus.$emit).toBeCalledWith('cart-after-delete', { items: expectedState.cartItems })
-      expect(stateMock).toEqual(expectedState)
-    })
-
-    it('removes product from cart by parent sku', () => {
-      const stateMock = {
-        cartItems: [
-          {
-            qty: 10,
-            sku: 'foo'
-          }
-        ]
-      }
-      const expectedState = {
-        cartItems: []
-      }
-      const wrapper = (mutations: any) => mutations[types.CART_DEL_NON_CONFIRMED_ITEM](
-        stateMock,
-        {
-          product: { parentSku: 'foo' }
-        }
-      )
-
-      wrapper(cartMutations)
-
-      expect(EventBus.$emit).toBeCalledWith('cart-before-delete', {
-        items: [{
-          qty: 10,
-          sku: 'foo'
-        }]
-      })
-      expect(EventBus.$emit).toBeCalledWith('cart-after-delete', { items: expectedState.cartItems })
-      expect(stateMock).toEqual(expectedState)
-    })
-
-    it('does not remove a product that has server_item_id set, so it surely exists in the backend', () => {
-      const stateMock = {
-        cartItems: [
-          {
-            qty: 10,
-            sku: 'foo',
-            server_item_id: 123
-          }
-        ]
-      }
-      const expectedState = {
-        cartItems: [
-          {
-            qty: 10,
-            sku: 'foo',
-            server_item_id: 123
-          }
-        ]
-      }
-      const wrapper = (mutations: any) => mutations[types.CART_DEL_NON_CONFIRMED_ITEM](
-        stateMock,
-        {
-          product: { sku: 'foo' },
-          removeByParentSku: false
-        }
-      )
-
-      wrapper(cartMutations)
-
-      expect(EventBus.$emit).toBeCalledWith('cart-before-delete', { items: stateMock.cartItems })
-      expect(EventBus.$emit).toBeCalledWith('cart-after-delete', { items: expectedState.cartItems })
-      expect(stateMock).toEqual(expectedState)
-    })
-  })
-
-  describe('CART_UPD_ITEM', () => {
-    it('updates product quantity by sku', () => {
-      const stateMock = {
-        cartItems: [
-          {
-            sku: 'foo',
-            qty: 10
-          }
-        ]
-      }
-      const expectedState = {
-        cartItems: [
-          {
-            qty: 20,
-            sku: 'foo',
-            isModified: true
-          }
-        ]
-      }
-      const wrapper = (mutations: any) => mutations[types.CART_UPD_ITEM](
-        stateMock,
-        {
-          product: { sku: 'foo' },
-          qty: 20
-        }
-      )
-      wrapper(cartMutations)
-
-      // unfortunately before and after events return a reference to the same object, therefore
-      // after performing this mutation after event return same object with same, updated value as before event
-      expect(EventBus.$emit).toBeCalledWith('cart-before-update', { product: expectedState.cartItems[0] })
-      expect(EventBus.$emit).toBeCalledWith('cart-after-update', { product: expectedState.cartItems[0] })
-      expect(stateMock).toEqual(expectedState)
-    })
-
-    it('doesn\'t update anything if product is not found in cart', () => {
-      const stateMock = {
-        cartItems: [
-          {
-            sku: 'foo',
-            qty: 10
-          }
-        ]
-      }
-      const expectedState = { ...stateMock }
-      const wrapper = (mutations: any) => mutations[types.CART_UPD_ITEM](
-        stateMock,
-        {
-          product: { sku: 'qux' },
-          qty: 20
-        }
-      )
-
-      wrapper(cartMutations)
-
-      expect(EventBus.$emit).not.toBeCalled()
-      expect(stateMock).toEqual(expectedState)
+      expect(stateMock.cartItems).toEqual([{ sku: 'foo', server_item_id: 2 }])
     })
   })
 
@@ -510,10 +218,16 @@ describe('Cart mutations', () => {
     expect(stateMock).toEqual(expectedState)
   })
 
-  it('CART_LOAD_CART_SERVER_TOKEN saves given cart token in cart data', () => {
-    const stateMock = {}
+  it('CART_LOAD_CART_SERVER_TOKEN saves the token and drops the totals of the earlier cart', () => {
+    const stateMock = { platformTotals: {}, storedTotals: {} }
     const expectedState = {
-      cartServerToken: 'foo'
+      cartServerLastTotalsSyncDate: 0,
+      cartServerToken: 'foo',
+      hasTotalsRefreshFailed: false,
+      itemsAfterPlatformTotals: {},
+      platformTotalSegments: null,
+      platformTotals: null,
+      storedTotals: null
     }
     const wrapper = (mutations: any) => mutations[types.CART_LOAD_CART_SERVER_TOKEN](
       stateMock,
@@ -540,8 +254,8 @@ describe('Cart mutations', () => {
     const wrapper = (mutations: any) => mutations[types.CART_UPD_TOTALS](
       stateMock,
       {
-        itemsAfterTotals: expectedState.itemsAfterPlatformTotals,
-        totals: expectedState.platformTotals,
+        itemsAfterPlatformTotals: expectedState.itemsAfterPlatformTotals,
+        platformTotals: expectedState.platformTotals,
         platformTotalSegments: expectedState.platformTotalSegments
       }
     )

@@ -94,78 +94,6 @@ Product and cart item payloads SHALL emit finite, non-negative, unlocalized, tax
 - **AND** raw `regular_price`, cached display getter amounts, and product quantity do not change their monetary basis
 - **AND** default bundle-option pricing, gift-card amounts, and zero-valued campaign overrides remain supported
 
-### Requirement: Added cart items use synchronized pricing
-
-`add_to_cart` SHALL be reported only when the shopper's Add action accepts the item, without waiting for a later methods/totals refresh for analytics. It SHALL use amounts supplied by a successful write for the matching cart line, report the added quantity, and report the added product's categories. When no matching write supplies usable amounts, the item SHALL use the tax-exclusive unit price derived from the product data and, for a bundle, from the options the customer selected.
-
-#### Scenario: Cart restored from the server
-- **WHEN** startup, reconnect, ordinary sync, cart recovery, or login with or without a guest cart restores lines from the server
-- **THEN** the lines are restored as usual without any `add_to_cart` push or extra request
-
-#### Scenario: Cart pulled after Re-order
-- **WHEN** Re-order adds an item on the server and the resulting cart is pulled
-- **THEN** the cart shows the resulting lines and quantities without any `add_to_cart` push, including for the reordered item
-- **AND** tracking only the quantity actually added by Re-order is deferred to a follow-up
-
-#### Scenario: Undiscounted product with quantity two
-- **WHEN** a product with a unit price of 100 is added with quantity 2
-- **THEN** the item reports `price: 100`, `discount: 0`, and `quantity: 2`
-
-#### Scenario: Discounted taxed product
-- **WHEN** a product with net price 80, gross price 96, and gross original price 120 is added
-- **THEN** the item reports `price: 80` and `discount: 20`
-
-#### Scenario: Adding to an existing line
-- **WHEN** a product already in the cart is added again
-- **THEN** the item reports only the added quantity
-
-#### Scenario: Name of a selected variant
-- **WHEN** a configured product retains its parent display name on the product page
-- **THEN** `add_to_cart` uses the same selected-variant name as `view_cart`, without waiting for catalog hydration
-
-#### Scenario: Existing line with no usable amounts in the write response
-- **WHEN** an existing line carries an earlier item totals DTO but its successful write does not supply usable amounts
-- **THEN** the event uses selected-option pricing instead of the retained DTO
-- **AND** unrelated writes cannot supply its price, including writes for the same SKU with a different line identity
-
-#### Scenario: Add rejected by the server
-- **WHEN** the server rejects the added item, for example with "Provided email is not valid"
-- **THEN** no `add_to_cart` event is reported
-
-#### Scenario: Cart read fails during the synchronization
-- **WHEN** the cart cannot be read from the server during the synchronization of the add, for example with a 500, so the item has not reached the server yet
-- **THEN** the item is not rejected: it stays in the cart for a later synchronization, the add shows no error, and `add_to_cart` is reported
-- **AND** the quantity of the line is the added quantity once, also for an increase of a line that is already in the cart
-
-#### Scenario: Cart not found during the synchronization
-- **WHEN** the cart is no longer found on the server during the synchronization of the add
-- **THEN** the cart is cleared with the local change, the add reports a friendly translated cart-lost error rather than the backend's raw message, and no `add_to_cart` event is reported
-- **AND** when the shopper adds the product again, the line has the added quantity once and the add is reported
-
-#### Scenario: Accepted Add while totals refresh in the background
-- **WHEN** an Add to a connected quote is accepted by the item write and no pending coupon requires the Add to wait
-- **THEN** the Add action completes and the event reports the write-updated price and added quantity without waiting for methods or totals
-- **AND** a subsequent background 404 can clear the cart without changing the completed Add's result or event
-
-#### Scenario: Add operation rejects before cart synchronization
-- **WHEN** an add's stock check or quote creation rejects while a cart view or checkout start is waiting
-- **THEN** Add processing is released when the operation settles, and the Add button is not left disabled by that rejection
-- **AND** the waiting page can finish its bounded event flow with the resulting cart
-
-#### Scenario: Add rejected locally
-- **WHEN** the cart does not add the item, for example because it is out of stock or fails validation, including a quantity increase of a line that is already in the cart
-- **THEN** no `add_to_cart` event is reported
-- **AND** an item added with only a stock warning is still reported
-
-#### Scenario: Bundle without item totals
-- **WHEN** a bundle whose default child costs 80 (regular 100) is added with a selected child that costs 120 (regular 140), and the cart line has no item totals
-- **THEN** the item reports `price: 120` and `discount: 20`
-- **AND** product and listing events of the same bundle keep the default option prices
-
-#### Scenario: Categories of the added product
-- **WHEN** the synchronized cart line does not yet carry categories
-- **THEN** the item reports the categories of the added product
-
 ### Requirement: Items report one category level
 
 Item payloads SHALL report the name of the first named category assigned to the product as `item_category` and SHALL NOT report `item_category2` through `item_category5`, because product data does not identify the category hierarchy. Payloads SHALL NOT join category names into one field.
@@ -198,54 +126,43 @@ Payload updates SHALL preserve event names and firing points except for the Add 
 - **AND** GA4 DebugView verifies purchase value, shipping, tax, coupon, currency, and items
 
 ### Requirement: Cart views wait for actual cart operations
-
-On Petsies, Budsies, Budsies Education, and Waggables, each client-side mounted cart-page visit SHALL emit at most one `view_cart` after initial restoration and connection, and active add, connection/pull, cart, totals, and coupon operations have settled, including failures. The event SHALL use current items and the same-quote totals policy below, not a cart hash match. Visual loading SHALL remain independent of analytics readiness.
+On Petsies, Budsies, Budsies Education and Waggables, each mounted cart visit SHALL emit `view_cart` once after startup, connections, item requests, pending quantities, coupons and totals settle, including failures. Visual loading SHALL remain independent of analytics.
 
 #### Scenario: Full reload with an applied coupon
-- **WHEN** cached cart items load while the quote token, hash, or initial cart connection is still being restored
-- **THEN** no cart view is emitted in the gaps before synchronization starts
-- **AND** once the operations settle successfully, one view contains the applied coupon and synchronized item prices
+- **WHEN** stored lines appear before startup finishes
+- **THEN** the event waits for the current coupon, items and prices
 
 #### Scenario: Empty local cache with a customer's full server cart
-- **WHEN** a logged-in customer's restored local cart is empty and the initial connection is still fetching their server cart
-- **THEN** no empty cart view is emitted while the connection or pull is pending
-- **AND** the normal business merge refresh makes one totals request for the resulting cart and applies the coupon, discount and totals before reporting those items
-- **AND** the sync uses the existing wait policy of a load with local cart items, not an additional analytics wait
+- **WHEN** the customer's cart is still loading or a pull is resolving products
+- **THEN** the event waits for the resulting items, prices and coupon without requesting another refresh
 
 #### Scenario: Guest-cart merge or reorder repopulates the cart
-- **WHEN** login merge or reorder pulls server items into the local cart
-- **THEN** the normal post-merge methods and totals refresh supplies the resulting cart without a second refresh from the pull caller
+- **WHEN** a pull supplies the resulting lines
+- **THEN** the event uses the pull's normal totals refresh
 
 #### Scenario: Startup or connection fails
-- **WHEN** initial restore or an active connection rejects
-- **THEN** its operation boundary still settles and does not leave the visit waiting forever
-- **AND** the view follows the same-quote totals policy with the resulting local cart
+- **WHEN** startup or a connection settles without fresh totals
+- **THEN** the visit uses the existing same-quote fallback without waiting for another request
 
 #### Scenario: Navigation and subsequent synchronization
-- **WHEN** a cart page mounts with current-quote totals and no pending operations
-- **THEN** it emits one cart view without an additional analytics refresh
-- **AND** further synchronization, coupon changes, or login after a genuinely empty emitted view do not emit another view
-- **AND** a new cart-page visit can emit its own view
+- **WHEN** the cart changes after a reported visit
+- **THEN** no second view fires until the page mounts again
 
 #### Scenario: Add or coupon processing when navigating
-- **WHEN** a cart or checkout page mounts while an add is still checking stock or creating a quote, or a coupon operation is active
-- **THEN** the event waits for that entire operation, even before cart synchronization becomes busy
-- **AND** on success it reports the resulting items and applied totals
+- **WHEN** the page opens during stock checks, cart creation or coupon processing
+- **THEN** the event waits for that work and uses the resulting cart
 
 #### Scenario: Metadata after shipping or catalog hydration
-- **WHEN** shipping estimates change after shipping totals complete, or catalog hydration finishes before or after totals
-- **THEN** metadata or a cart hash mismatch does not suppress the next cart view or checkout start
-- **AND** any active shipping totals operation still completes before the event
-- **AND** existing catalog/item-totals hash exclusions continue preventing unnecessary ordinary synchronization
+- **WHEN** product metadata or shipping estimates change
+- **THEN** the next visit waits for active totals work without requesting a further refresh for metadata alone
 
 #### Scenario: Empty cart after a prior coupon
-- **WHEN** restored cart state is empty but the application previously held a cart value and coupon
-- **THEN** its cart view contains `items: []` without `value` or `coupon`
+- **WHEN** a visit settles with an empty cart
+- **THEN** the event has `items: []` without `value` or `coupon`
 
 #### Scenario: Server rendering or leaving before settlement
-- **WHEN** a page is server rendered, or its client visit ends before event readiness
-- **THEN** no cart/checkout visit event is emitted for that rendering or ended visit
-- **AND** completion of a shared request later does not emit the ended visit's event
+- **WHEN** rendering on the server or leaving before readiness
+- **THEN** no visit event fires
 
 ### Requirement: Visits observe business totals with a same-quote fallback
 
@@ -273,61 +190,47 @@ After required operations settle, cart views and standard checkout starts SHALL 
 - **AND** committing the unchanged quote identity does not discard that quote's totals
 
 ### Requirement: Totals refreshes retain cart correctness guards
-
-Analytics readiness SHALL track totals processing through method preparation, request completion, and synchronous application of item prices, totals, and successful-sync evidence, independently of shopper-facing busy flags. Only the latest-started refresh of the current quote SHALL apply a successful result. Missing-cart handling SHALL preserve replacement carts and defer reconnect behind an active synchronization rather than wait on itself.
+Analytics SHALL wait through methods preparation, requests and application of prices and totals. Only the latest refresh started for the current quote SHALL supply new amounts.
 
 #### Scenario: Refresh in progress when the page mounts
-- **WHEN** a page mounts during a forced refresh after an earlier success
-- **THEN** no event is emitted in a methods/request/application gap
-- **AND** after success the event contains the newly applied prices and totals
-- **AND** request failure releases all busy holds
+- **WHEN** a page mounts during methods preparation
+- **THEN** the event waits for the refresh to succeed or fail, even if earlier totals exist
 
 #### Scenario: Overlapping refreshes
-- **WHEN** a newer totals refresh starts before an older refresh finishes
-- **THEN** the older response cannot overwrite the newer refresh's totals, regardless of response arrival order
-- **AND** events wait until both operations settle
-- **AND** if the newer refresh fails, only a previously applied same-quote result is available for fallback; the superseded response is not promoted
+- **WHEN** the newer refresh finishes first
+- **THEN** events wait for both, and an older result cannot replace the newer result or supply a fallback after the newer refresh fails
 
 #### Scenario: Late response for a replaced quote
-- **WHEN** a totals request for quote A returns success, failure, or a cart-lost 404 after quote B replaced it
-- **THEN** B is not cleared, and its own item prices, totals, and successful-sync evidence are unchanged by A's response
+- **WHEN** a totals response arrives for a replaced quote
+- **THEN** it cannot clear or change the current quote
 
 #### Scenario: Missing current cart during synchronization
-- **WHEN** a totals refresh reports the current quote missing while its cart synchronization waits for totals
-- **THEN** the quote is cleared even if a newer refresh of that same quote started
-- **AND** the synchronization finishes, releases busy state, and reconnects afterwards without a circular wait
-- **AND** a waiting event includes the deferred reconnect in the work it waits to settle
+- **WHEN** Magento reports the requested quote missing
+- **THEN** the storefront clears and reconnects a still-current quote even if another refresh started, and waiting events include that work
 
 ### Requirement: Checkout start waits for its entry sequence
-
-On Petsies, Budsies, Budsies Education, and Waggables, standard `begin_checkout` SHALL report once for an eligible mounted visit, waiting independently for checkout entry and active cart work. In-app checkout SHALL send pending edits before its single entry refresh without waiting for analytics or startup. Express-checkout triggering and its flag SHALL remain unchanged.
-
-#### Scenario: Checkout's asynchronous idle gap
-- **WHEN** checkout mounts while payment details are still being prepared and its entry refresh has not started
-- **THEN** no `begin_checkout` is emitted in that idle interval, even if earlier totals exist
-- **AND** after the entry operation and active work settle, it reports once using the resulting totals policy
+On Petsies, Budsies, Budsies Education and Waggables, standard `begin_checkout` SHALL fire once per eligible mounted visit after checkout entry and active cart work settle. Analytics SHALL reuse the resulting totals or same-quote fallback without starting a request or delaying entry. Express checkout retains its existing trigger and flag.
 
 #### Scenario: Quantity immediately followed by checkout
-- **WHEN** the shopper changes quantity and enters checkout before the cart's one-second debounce runs
-- **THEN** the edited quantity is sent to the server before checkout's forced totals request
-- **AND** cart unmount does not cancel its only delivery or let that totals response restore the previous quantity
-- **AND** the item/coupon flush does not run its own methods/totals chain; an unchanged cart skips the flush entirely
-- **AND** `begin_checkout` reports the edited quantity and successful corresponding totals
+- **WHEN** checkout opens with a waiting or running quantity request
+- **THEN** entry waits for the write, keeps the quantity batch's totals refresh and handles any pending coupon before the nonempty cart's entry refresh
+- **AND** the event uses confirmed quantities, including when Magento rejected a change
+
+#### Scenario: Checkout's asynchronous idle gap
+- **WHEN** earlier totals exist but checkout has yet to start its entry refresh
+- **THEN** the event waits for entry to settle
 
 #### Scenario: Checkout reuses its entry refresh
-- **WHEN** checkout entry settles after a successful or failed refresh, or fails before its refresh
-- **THEN** analytics does not initiate a totals request
-- **AND** failures follow the same-quote fallback policy
+- **WHEN** checkout entry succeeds or fails
+- **THEN** analytics uses the result or same-quote fallback without another request
 
 #### Scenario: Empty, success, or direct server-rendered checkout
-- **WHEN** checkout is empty or displays the success page
-- **THEN** no standard `begin_checkout` is emitted
-- **AND** reloading the success URL with neither saved order data nor cart items shows the empty-cart notice and redirects home
-- **AND** a direct server request to checkout retains its redirect to the cart rather than emitting checkout start
+- **WHEN** checkout is empty, displaying success, server rendered or left before readiness
+- **THEN** no standard checkout start fires; direct server requests still redirect to the cart and an empty success reload without order data still redirects home with the empty-cart notice
 
 #### Scenario: Missing totals in a checkout event
-- **WHEN** a checkout event is emitted without usable totals
-- **THEN** the event is pushed without throwing and does not invent a coupon or monetary total
+- **WHEN** a checkout event has no usable totals
+- **THEN** it still fires without inventing a value or coupon
 
 ### Requirement: Customer email hashes
 
@@ -360,6 +263,26 @@ Customer-identifying events SHALL report hexadecimal SHA-256 of the trimmed, low
 #### Scenario: Wizard-supplied email
 - **WHEN** the plushie wizard supplies a customer email
 - **THEN** its event hashes the supplied email
+
+### Requirement: Report confirmed cart actions
+The storefront SHALL emit `add_to_cart` once per confirmed add using the added units, categories, variant name and saved line's unit amounts. Only confirmed deletion SHALL emit `remove_from_cart` for the original line. Analytics SHALL request no extra totals.
+
+#### Scenario: Name and category of a cart line
+- **WHEN** a product is added, or its line is restored by a cart pull
+- **THEN** the cart and its events use the selected variant's name, the same as `add_to_cart`, and report the product's category
+- **AND** the cart shows the variant's picture
+
+#### Scenario: Repeat add
+- **WHEN** a repeat add of two units is confirmed directly or by the pull after a lost response
+- **THEN** one event reports quantity two and the saved line's prices, with event value from the added product's cart price
+
+#### Scenario: The response lacks item amounts
+- **WHEN** the confirmed line has no usable item totals
+- **THEN** the event uses tax-exclusive product pricing with the selected bundle options, ignoring any earlier line amounts
+
+#### Scenario: No confirmed shopper action
+- **WHEN** a request is rejected, remains unconfirmed or targets a replaced cart
+- **THEN** neither event fires; edits, quantity changes, storage events and ordinary pulls, including reorder, also emit neither
 
 ### Requirement: Purchase reporting is independent of product search
 

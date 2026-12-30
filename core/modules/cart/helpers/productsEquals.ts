@@ -87,7 +87,8 @@ const productsEquals = (product1: CartItem, product2: CartItem): boolean => {
   const check = makeCheck.bind(null, product1, product2)
 
   if (product1.extension_attributes?.plushie_id && product2.extension_attributes?.plushie_id) {
-    return check(['plushieId']);
+    // An upgrade and an extra charge for one ordered plushie have the same plushie ID
+    return check(['id']) || (check(['plushieId']) && check(['sku']))
   }
 
   if (product1.giftcard_options || product2.giftcard_options) {

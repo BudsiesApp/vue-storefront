@@ -1,15 +1,8 @@
 import { CartService } from '@vue-storefront/core/data-resolver'
 import * as types from '@vue-storefront/core/modules/cart/store/mutation-types'
-import { IS_CART_SYNCING, IS_COUPON_PROCESSING } from '../getter-types'
+import { IS_COUPON_PROCESSING } from '../getter-types'
 
 const couponActions = {
-  async applyPendingCoupon ({ getters, dispatch }) {
-    if (getters[IS_CART_SYNCING]) {
-      return false
-    }
-
-    return dispatch('applyPendingCouponInCartTransaction')
-  },
   async applyPendingCouponInCartTransaction ({ getters, commit, dispatch }, { skipTotalsUpdate = false } = {}) {
     const couponCode = getters.getPendingCouponCode
 
@@ -30,6 +23,15 @@ const couponActions = {
       return false
     }
   },
+  /** Applies a pending coupon before the entry refresh of checkout, without a refresh of its own */
+  async applyPendingCouponAtCheckout ({ getters, dispatch }): Promise<boolean> {
+    if (!getters.getPendingCouponCode) return false
+
+    // A refresh that runs meanwhile can save the cart over the coupon
+    await dispatch('waitForIdle')
+
+    return dispatch('applyPendingCouponInCartTransaction', { skipTotalsUpdate: true })
+  },
   async removeCoupon ({ commit, getters, dispatch }, { sync = true } = {}) {
     if (getters.canSyncTotals) {
       commit(types.SET_IS_COUPON_PROCESSING, true);
@@ -38,10 +40,6 @@ const couponActions = {
 
         if (result && sync) {
           await dispatch('syncTotals', { forceServerSync: true })
-
-          // 'getCurrentCartHash' has been changed (it's based on cart items data)
-          // so we need to update it in vuex and StorageManager
-          commit(types.CART_SET_ITEMS_HASH, getters.getCurrentCartHash)
           return result
         }
       } finally {
@@ -57,10 +55,6 @@ const couponActions = {
 
         if (task.result && !skipTotalsUpdate) {
           await dispatch('syncTotals', { forceServerSync: true })
-
-          // 'getCurrentCartHash' has been changed (it's based on cart items data)
-          // so we need to update it in vuex and StorageManager
-          commit(types.CART_SET_ITEMS_HASH, getters.getCurrentCartHash)
         }
 
         return task;

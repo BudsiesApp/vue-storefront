@@ -1,6 +1,7 @@
 import Vue from 'vue';
 import Vuex, { Store } from 'vuex';
 import { CartService } from '@vue-storefront/core/data-resolver';
+import { CART_LOAD_CART_SERVER_TOKEN } from '@vue-storefront/core/modules/cart/store/mutation-types';
 import cartMutations from '@vue-storefront/core/modules/cart/store/mutations';
 import methodsActions from '@vue-storefront/core/modules/cart/store/actions/methodsActions';
 
@@ -12,6 +13,7 @@ jest.mock('@vue-storefront/core/lib/multistore', () => ({
 jest.mock('@vue-storefront/core/lib/logger', () => ({
   Logger: {
     debug: jest.fn(() => () => {}),
+    info: jest.fn(() => () => {}),
     error: jest.fn(() => () => {})
   }
 }));
@@ -46,25 +48,30 @@ function createDeferred<T> (): Deferred<T> {
 const flatRate = { carrier_code: 'flatrate', method_code: 'flatrate', amount: 10 };
 const freeShipping = { carrier_code: 'freeshipping', method_code: 'freeshipping', amount: 0 };
 
+const cartNotFound = { resultCode: 404, result: 'No such entity with cartId = requested-cart' };
+const clear = jest.fn();
+
 function createStore (): Store<any> {
   return new Vuex.Store({
     modules: {
       cart: {
         namespaced: true,
         state: {
+          cartServerToken: 'requested-cart',
           isShippingMethodsSyncing: false,
           isShippingMethodsSyncingError: false,
           shippingMethodsLookupId: 0
         },
         getters: {
           canUpdateMethods: () => true,
+          getCartToken: (state) => state.cartServerToken,
           isTotalsSyncRequired: () => false
         },
         mutations: cartMutations,
         actions: {
           syncShippingMethods: methodsActions.syncShippingMethods,
           updateShippingMethods: methodsActions.updateShippingMethods,
-          clear: jest.fn()
+          clear
         }
       },
       checkout: {
@@ -199,6 +206,62 @@ describe('Cart syncShippingMethods', () => {
 
     expect(getShippingMethodCodes(store)).toEqual(['flatrate']);
     expect(store.state.cart.isShippingMethodsSyncingError).toBe(false);
+  });
+
+  it('clears the current cart when it is not found', async () => {
+    (CartService.getShippingMethods as jest.Mock).mockResolvedValue(cartNotFound);
+
+    await syncShippingMethods(store);
+
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(store.state.cart.isShippingMethodsSyncing).toBe(false);
+  });
+
+  describe('when the cart is replaced during the lookup', () => {
+    let response: Deferred<any>;
+    let lookup: Promise<unknown>;
+
+    beforeEach(() => {
+      response = createDeferred<any>();
+      (CartService.getShippingMethods as jest.Mock).mockReturnValueOnce(response.promise);
+      lookup = syncShippingMethods(store);
+      store.commit(`cart/${CART_LOAD_CART_SERVER_TOKEN}`, 'current-cart');
+    });
+
+    it.each([
+      ['cart-not-found response', () => response.resolve(cartNotFound)],
+      ['successful response', () => response.resolve({ resultCode: 200, result: [freeShipping] })],
+      ['failure', () => response.reject(new Error('Network error'))]
+    ])('ignores a late %s and does not confirm the methods', async (_, settle) => {
+      settle();
+      await lookup;
+
+      expect(clear).not.toHaveBeenCalled();
+      expect(getShippingMethodCodes(store)).toEqual(['flatrate']);
+      expect(store.state.checkout.shippingDetails.shippingMethod).toBe('flatrate');
+      expect(store.state.cart.isShippingMethodsSyncing).toBe(false);
+      expect(store.state.cart.isShippingMethodsSyncingError).toBe(true);
+    });
+
+    it('leaves the state to the lookup of the current cart', async () => {
+      const currentResponse = createDeferred<any>();
+      (CartService.getShippingMethods as jest.Mock).mockReturnValueOnce(currentResponse.promise);
+      const currentLookup = syncShippingMethods(store);
+
+      response.resolve(cartNotFound);
+      await lookup;
+
+      expect(clear).not.toHaveBeenCalled();
+      expect(store.state.cart.isShippingMethodsSyncing).toBe(true);
+      expect(store.state.cart.isShippingMethodsSyncingError).toBe(false);
+
+      currentResponse.resolve({ resultCode: 200, result: [freeShipping] });
+      await currentLookup;
+
+      expect(getShippingMethodCodes(store)).toEqual(['freeshipping']);
+      expect(store.state.cart.isShippingMethodsSyncing).toBe(false);
+      expect(store.state.cart.isShippingMethodsSyncingError).toBe(false);
+    });
   });
 
   describe('overlapping lookups', () => {

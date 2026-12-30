@@ -102,7 +102,6 @@ import { computed, defineComponent, inject, PropType, ref } from 'vue';
 import { SfButton } from '@storefront-ui/vue';
 
 import { Logger } from '@vue-storefront/core/lib/logger'
-import { IS_CART_SYNCING } from '@vue-storefront/core/modules/cart';
 import { FOREVERS_BUNDLE_SKUS } from 'src/modules/shared';
 
 import MSpinnerButton from 'theme/components/molecules/m-spinner-button.vue';
@@ -207,7 +206,7 @@ export default defineComponent({
     const disabledItems = computed<Record<string, boolean>>(() => {
       const items: Record<string, boolean> = {};
 
-      items[OrderItemAvailableActionCode.RE_ORDER] = applicationStore.getters[IS_CART_SYNCING] || applicationStore.getters[IS_REORDERING_ITEM];
+      items[OrderItemAvailableActionCode.RE_ORDER] = applicationStore.getters['cart/isCartLocked'] || applicationStore.getters[IS_REORDERING_ITEM];
 
       return items;
     });

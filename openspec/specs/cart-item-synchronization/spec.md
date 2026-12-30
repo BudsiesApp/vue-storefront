@@ -2,86 +2,72 @@
 
 ## Purpose
 
-Limit cart update requests to items the shopper added or changed while preserving the existing synchronization flow.
+Send one server-confirmed cart write for each line the shopper chose to add, change or remove, and replace the cart from the server with reads that write nothing back.
 
 ## Requirements
 
 ### Requirement: Select items for update
-
-Adding a product, saving an edit, removing or restoring an option, or changing quantity SHALL mark the affected item with `isModified`. Importing an item from the server SHALL NOT mark it. When synchronization runs, it SHALL select the items to send once, when the merge starts: the marked items and the never-sent additions described below. It SHALL send one `/api/cart/update` request per selected item with its current quantity and options. An item changed or added later SHALL be sent by the synchronization queued for that change. A synchronization SHALL run while any item is marked, even if the cart hash matches; checkout entry SHALL also synchronize then. A remaining mark SHALL NOT make the cart busy. Existing handling of marked items missing from the server remains unchanged.
-
-#### Scenario: Edit one item in a cart loaded from the server
-- **WHEN** the shopper saves new options on one of three imported items without changing quantity
-- **THEN** the only update request carries the edited item's current quantity and new options
-
-#### Scenario: Remove or restore an option
-- **WHEN** the shopper removes or restores an option on one item in an otherwise synchronized cart
-- **THEN** that action sends one update for that item alone
+The storefront SHALL send one item request per add, edit, quantity change or removal without a routine pull, persist the affected line's result and refresh totals. Totals requested before an accepted change SHALL be ignored. Removing the last line SHALL clear totals without requesting them.
 
 #### Scenario: Add a product or change quantity
-- **WHEN** the shopper adds a product, adds more of an existing product or changes one item's quantity in a synchronized cart
-- **THEN** only the resulting item is updated, once, with its current quantity and options
+- **WHEN** a guest adds a product, then adds more
+- **THEN** the first add creates the cart if needed; the repeat sends the existing ID and combined quantity
+- **AND** a quantity edit sends the requested total
 
-#### Scenario: Another item changes during synchronization
-- **WHEN** the shopper changes B while A is being sent
-- **THEN** that synchronization does not send B, B keeps its new values and the next synchronization sends B once
+#### Scenario: Edit one item in a cart loaded from the server
+- **WHEN** Magento accepts an edit
+- **THEN** the saved line replaces the original even if its ID changed; deletion uses the current ID
 
-#### Scenario: The cart hash already includes an unsent change
-- **WHEN** an item is marked and the recorded cart hash matches the cart
-- **THEN** the next synchronization or checkout entry sends the item
+#### Scenario: Change a product that never reached Magento
+- **WHEN** a shopper removes a stored line without a Magento item ID
+- **THEN** only that line is removed, without a deletion request
+- **AND** a quantity change of such a line is ignored, and a saved product replaces it only if it is the same product
+- **AND** the next pull drops such lines, because Magento does not have them, also when refreshed totals show the difference right after an add
 
-### Requirement: Keep the mark until the write finishes
+#### Scenario: The cart has two products for one ordered plushie
+- **WHEN** a shopper adds an extra charge while the cart has an upgrade for the same plushie, or the other way round
+- **THEN** the added product gets its own line, because products for one plushie are equal only with the same SKU
+- **AND** refreshed totals change only the line with their item ID
 
-If a failed cart read prevents a write, the item SHALL retain its mark for the next synchronization that runs. When the update request finishes, the mark SHALL clear on rejection or transmission failure, and on success unless the item changed again after it was sent. In that case the item SHALL keep its newer values and its mark, and take the server item ID from the response. Clearing the mark SHALL NOT write other fields of the item. The merge SHALL NOT overwrite or remove a marked or just-sent item based on the snapshot read before the writes, and a totals response SHALL NOT change the quantity of a marked item. When Magento accepts an update, totals requested earlier SHALL be ignored, and a new totals refresh SHALL follow, also when the shopper leaves checkout during the entry synchronization.
-
-#### Scenario: A failed read leaves an edit unsent
-- **WHEN** the cart read fails while saving A and the next successful synchronization also includes a change to B
-- **THEN** that synchronization sends A and B once each with their current values and skips unchanged items
-
-#### Scenario: An accepted edit survives the merge
-- **WHEN** the storefront reads the previous options and then successfully writes the edited options
-- **THEN** the cart displays the accepted options and a later change to another item does not resend this edit
-
-#### Scenario: An unsuccessful update finishes
-- **WHEN** an item update is rejected or fails during transmission
-- **THEN** the existing failure handling runs and a later synchronization does not send the item again solely because of that attempt
-
-#### Scenario: An item changes again while it is being sent
-- **WHEN** quantity two is being sent, the shopper adds a unit and Magento accepts quantity two
-- **THEN** the cart keeps quantity three, also after a totals response with quantity two, and the next synchronization sends quantity three
+#### Scenario: Remove or restore an option
+- **WHEN** a shopper removes or restores an upgrade
+- **THEN** one update sends the affected line's current quantity and new selections
 
 #### Scenario: Older totals arrive while another item is being sent
 - **WHEN** Magento accepted quantity two of A, B is still being sent, and totals requested before that with quantity one of A arrive
 - **THEN** A keeps quantity two, and adding a unit sends quantity three
 
+#### Scenario: A later product of the same add is rejected
+- **WHEN** several products are added together and Magento rejects one after accepting another
+- **THEN** the shopper sees the error, the accepted line stays and its totals are refreshed
+
 #### Scenario: Magento returns a numeric customization value
-- **WHEN** a cart item from Magento has a number as a customization value
-- **THEN** it matches the same value as a string, and changes to other items are still sent
+- **WHEN** a cart item from Magento has a number as a customization value and the shopper adds the same product with that value as a string
+- **THEN** the storefront treats both as the same line and sends the combined quantity
 
-#### Scenario: A first-time addition changes while it is being sent
-- **WHEN** the shopper changes a new item before Magento confirms it
-- **THEN** the next synchronization updates the added item instead of adding it again
+#### Scenario: Save your spot in line
+- **WHEN** a cart action occurs during the production spot countdown
+- **THEN** only a confirmed custom product add SHALL end it; edits, quantity changes, pulls and reorders leave it running
 
-#### Scenario: An item changes again while its first change is rejected
-- **WHEN** Magento rejects the first change of an item that has a newer unsent change
-- **THEN** the item returns to the quantity and choices Magento last accepted and neither change is sent again
+### Requirement: Send waiting quantities in sequence
+The storefront SHALL keep the latest quantity per line outside the confirmed cart and send the waiting values one second after the last quantity change. Checkout entry and other in-app departures from the cart SHALL trigger immediate submission. A batch with no saved quantity SHALL NOT refresh totals.
 
-#### Scenario: Another tab replaces the cart during a rejected update
-- **WHEN** the cart items are reloaded from another tab while an update is pending and Magento rejects it
-- **THEN** the cart keeps the accepted choices and a later quantity change sends them
+#### Scenario: One of two quantities is rejected
+- **WHEN** Magento rejects the first change
+- **THEN** the shopper sees the error and the confirmed quantity, the second change still runs and totals refresh once after both requests
 
-### Requirement: Reconcile unmarked items without writing them back
+#### Scenario: Checkout starts during a quantity change
+- **WHEN** a quantity is waiting or already being sent
+- **THEN** checkout waits for the write without duplicating it and continues with confirmed quantities
 
-An unmarked item with a different server quantity SHALL take the server quantity. An unmarked, previously confirmed item missing from a successful read SHALL be removed locally without a request for it. Other items SHALL remain in the cart and continue through synchronization. A local addition that never reached the server SHALL still be sent.
+#### Scenario: Checkout sends a waiting quantity
+- **WHEN** checkout entry itself sends a waiting quantity and Magento saves it
+- **THEN** one refresh of shipping methods, payment methods and totals covers the quantity and the entry, and it still detects additions and removals on another device
+- **AND** that refresh also runs when the shopper leaves checkout or the entry ends early after the save
 
-#### Scenario: The server has a different quantity
-- **WHEN** a pull returns quantity three for an unmarked item with local quantity two
-- **THEN** the local quantity becomes three without an update request for that item
+### Requirement: Detect additions and removals on another device
+The storefront SHALL compare item IDs in both directions after a successful totals refresh following a change. It SHALL also pull then if a line has no product details. Failed refreshes and refreshes following pulls SHALL NOT trigger a pull.
 
-#### Scenario: A confirmed item has disappeared
-- **WHEN** a successful pull has no match for an unmarked item previously present on the server
-- **THEN** only that item is removed locally, no request is sent for it and remaining marked items still synchronize
-
-#### Scenario: A local addition has never reached the server
-- **WHEN** a successful pull has no match for a local addition without a server item ID, including one cached before marks existed
-- **THEN** synchronization submits it once as a new item
+#### Scenario: A line appears on only one side
+- **WHEN** the cart is idle and an ID appears only in fresh totals or only in the local cart
+- **THEN** the storefront pulls once and refreshes the resulting totals

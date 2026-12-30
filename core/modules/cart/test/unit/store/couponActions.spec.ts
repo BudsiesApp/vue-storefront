@@ -1,6 +1,6 @@
 import cartActions from '@vue-storefront/core/modules/cart/store/actions/couponActions';
 import * as types from '@vue-storefront/core/modules/cart/store/mutation-types';
-import { IS_CART_SYNCING, IS_COUPON_PROCESSING } from '@vue-storefront/core/modules/cart/store/getter-types';
+import { IS_COUPON_PROCESSING } from '@vue-storefront/core/modules/cart/store/getter-types';
 import { createContextMock } from '@vue-storefront/unit-tests/utils';
 
 jest.mock('@vue-storefront/core/store', () => ({
@@ -69,25 +69,11 @@ describe('Cart couponActions', () => {
     expect(contextMock.dispatch).toBeCalledWith('syncTotals', { forceServerSync: true })
   })
 
-  it('blocks public pending coupon application during cart synchronization', async () => {
-    const contextMock = createContextMock({
-      getters: {
-        [IS_CART_SYNCING]: true
-      }
-    })
-
-    const result = await (cartActions as any).applyPendingCoupon(contextMock)
-
-    expect(result).toBe(false)
-    expect(contextMock.dispatch).not.toBeCalled()
-  })
-
-  it('applies a pending coupon owned by the cart transaction', async () => {
+  it('applies a pending coupon', async () => {
     const contextMock = createContextMock({
       getters: {
         getPendingCouponCode: 'coupon-code',
         getCoupon: false,
-        [IS_CART_SYNCING]: true,
         [IS_COUPON_PROCESSING]: false
       }
     })

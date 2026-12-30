@@ -4,7 +4,7 @@ import { ComputedRef, computed, ref, watch } from 'vue';
 import { notifications } from '../helpers';
 import { SN_CART } from '../store/mutation-types';
 import {
-  IS_CART_SYNCING,
+  IS_CART_UPDATING,
   IS_COUPON_INTERACTION_BLOCKED,
   IS_COUPON_PROCESSING
 } from '../store/getter-types';
@@ -15,7 +15,7 @@ export type CouponButtonState = 'applied' | 'applying' | 'hidden' | 'idle' | 'lo
 export interface CouponButtonResult {
   applyCoupon: () => Promise<boolean>,
   appliedCoupon: ComputedRef<AppliedCoupon | false>,
-  isCartSyncing: ComputedRef<boolean>,
+  isCartUpdating: ComputedRef<boolean>,
   isCouponInteractionBlocked: ComputedRef<boolean>,
   isCouponProcessing: ComputedRef<boolean>,
   state: ComputedRef<CouponButtonState>,
@@ -31,8 +31,8 @@ export function useCouponButton (
   const appliedCoupon = computed<AppliedCoupon | false>(() => {
     return applicationStore.getters['cart/getCoupon'];
   });
-  const isCartSyncing = computed<boolean>(() => {
-    return applicationStore.getters[`${SN_CART}/${IS_CART_SYNCING}`];
+  const isCartUpdating = computed<boolean>(() => {
+    return applicationStore.getters[`${SN_CART}/${IS_CART_UPDATING}`];
   });
   const isCouponInteractionBlocked = computed<boolean>(() => {
     return applicationStore.getters[`${SN_CART}/${IS_COUPON_INTERACTION_BLOCKED}`];
@@ -113,7 +113,7 @@ export function useCouponButton (
   return {
     applyCoupon,
     appliedCoupon,
-    isCartSyncing,
+    isCartUpdating,
     isCouponInteractionBlocked,
     isCouponProcessing,
     state,

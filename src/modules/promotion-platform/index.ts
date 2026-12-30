@@ -6,7 +6,7 @@ import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus'
 import RootState from '@vue-storefront/core/types/RootState';
 import { CART_SET_PRODUCT_DISCOUNTED_PRICE_MUTATION } from '@vue-storefront/core/modules/cart';
 import { SET_PRODUCT_DISCOUNTED_PRICE_MUTATION } from '@vue-storefront/core/modules/catalog';
-import { CART_ADD_ITEM } from '@vue-storefront/core/modules/cart/store/mutation-types';
+import { cartHooks } from '@vue-storefront/core/modules/cart/hooks';
 
 import { cacheHandlerFactory } from './helpers/cacheHandler.factory';
 import initEventBusListeners from './helpers/initEventBusListeners';
@@ -75,19 +75,17 @@ export const PromotionPlatformModule: StorefrontModule = function ({ app, store 
       }
     );
 
-    store.subscribe((mutation) => {
-      if (mutation.type === `cart/${CART_ADD_ITEM}`) {
-        if (!mutation.payload.product || !mutation.payload.product.is_custom_product) {
-          return;
-        }
-
-        const expirationDate = store.getters[`${SN_PROMOTION_PLATFORM}/productionSpotCountdownExpirationDate`];
-        if (!expirationDate || expirationDate < Date.now()) {
-          return;
-        }
-
-        store.commit(`${SN_PROMOTION_PLATFORM}/${CLEAR_PRODUCTION_SPOT_COUNTDOWN_EXPIRATION_DATE}`);
+    cartHooks.afterAddToCart(({ cartItem }) => {
+      if (!cartItem.is_custom_product) {
+        return;
       }
+
+      const expirationDate = store.getters[`${SN_PROMOTION_PLATFORM}/productionSpotCountdownExpirationDate`];
+      if (!expirationDate || expirationDate < Date.now()) {
+        return;
+      }
+
+      store.commit(`${SN_PROMOTION_PLATFORM}/${CLEAR_PRODUCTION_SPOT_COUNTDOWN_EXPIRATION_DATE}`);
     });
 
     const localStorageSynchronization = localStorageSynchronizationFactory(
