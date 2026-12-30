@@ -49,7 +49,7 @@ Checkout SHALL check this when Shipping opens, when the default-address option c
 - **THEN** checkout sends a lookup before the save
 
 ### Requirement: Opening checkout sends one save
-Opening checkout SHALL send unsent cart changes first and then one save, and SHALL show totals that include shipping. It SHALL send a lookup before the save only when a cart with physical items has no loaded shipping methods, including after a failed lookup. It SHALL NOT wait for cart work started elsewhere, except before it applies a waiting coupon.
+Opening checkout SHALL send unsent cart changes first and then one save, and SHALL show totals that include shipping. It SHALL send a lookup before the save only when a cart with physical items has no loaded shipping methods, including after a failed lookup. It SHALL NOT wait for cart work started elsewhere, except before it applies a waiting coupon. When a waiting coupon is rejected while a quantity change is sent, one more coupon attempt, lookup and save are allowed.
 
 #### Scenario: Shipping methods are loaded
 - **WHEN** a shopper opens checkout after the cart page loaded the shipping methods
@@ -62,6 +62,7 @@ Opening checkout SHALL send unsent cart changes first and then one save, and SHA
 #### Scenario: Unsent quantity change
 - **WHEN** a shopper opens checkout with a quantity change that was not sent yet, with or without a coupon waiting to be applied
 - **THEN** checkout sends the change and the coupon, and then one save
+- **AND** when the coupon is rejected, checkout may send one more coupon attempt, lookup and save
 - **AND** the totals include the shipping cost for the changed cart
 - **AND** the shipping methods are looked up again when Shipping opens
 
@@ -171,7 +172,7 @@ The error SHALL be:
 
 A failed background save SHALL show no save error.
 
-When the connection drops, the notice that the order can still be placed SHALL appear only while Review is open.
+When the connection drops, the notice that the order can still be placed SHALL appear only while Review is open, and not on the order confirmation.
 
 When the server cannot find the cart, checkout SHALL open the empty cart page without an error, and SHALL NOT move to the next step.
 

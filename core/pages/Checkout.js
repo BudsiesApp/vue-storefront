@@ -261,7 +261,8 @@ export default {
     },
     onNetworkStatusCheck (isOnline) {
       // The notice promises that the order can be placed, which only Review can do without a connection.
-      if (this.activeSection.orderReview) this.checkConnection(isOnline)
+      // Review stays the open step behind the order confirmation.
+      if (this.activeSection.orderReview && !this.successOrderData) this.checkConnection(isOnline)
     },
     checkStocks () {
       let isValid = true
