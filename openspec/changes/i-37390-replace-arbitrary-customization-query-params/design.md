@@ -80,7 +80,7 @@ Once availability and defaults have settled, run the browser URL writer even if 
 
 In `phrase-pillow-form-preview.vue`, the two large `MLivePreview` instances own their sides' SVGs, loading and failure states. Keep the latest-request check for the SVG, derived fields and loading state. Each small preview renders its side's content and state at its own size. Flip changes only the view. This removes the independent requests and the need to track which small preview is mounted. Export from the large previews. Keep the unfocused large front measurable with `visibility` so the name fits at its large size.
 
-Use the existing loading overlay in both sizes for the translated failure text and a `type="button"` retry control. Clear the failed side's old SVG and show the failure immediately, independently of the other side. Route the button to that side's `retryFailedLoad`. A retry has no submission lock, cart action or notification. A new selection follows the usual load path.
+Use the existing loading overlay in both sizes for the translated failure text and a `type="button"` retry control. Clear the failed side's old SVG and show the failure immediately, independently of the other side. Route the button to the large preview's template load. A retry has no submission lock, cart action or notification. A new selection follows the usual load path.
 
 In the large front preview, `MBackgroundEditor` sets `pointer-events: none` on `._preview-container` so the shopper can drag the photo through the design. Set `pointer-events: auto` on the retry button alone so it receives clicks and taps while the rest of the overlay still allows dragging.
 
