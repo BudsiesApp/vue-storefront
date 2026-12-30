@@ -11,6 +11,7 @@ The app owns this URL contract across server middleware, catalog and customizati
 - Share pair parsing and formatting across the server and browser. Keep product availability and category matching with their existing owners. No Magento lookup is needed to choose a cache key or redirect an old link.
 - Keep the existing search API, filter IDs, disabled controls and browser-only inputs. Leave extra-charge `customizationValues`, password-reset rendering, feed generation and published content alone.
 - The unreleased repeated `customization` parameter has no compatibility contract. Repeated **legacy** parameters remain valid. No new SKU validation, escaping convention or cache normalization by selection order or case is needed.
+- Preserve entries while the same product form stays open. Restoring entries after leaving and returning, and loading placeholders that persist for disabled products, are separate investigations.
 
 ## Decisions
 
@@ -45,6 +46,10 @@ Expand the list and legacy inputs into the existing map of filter names to IDs. 
 
 Match links against the unfiltered destination category. `loadAvailableFiltersFrom` narrows other filters after a filtered search, so the stored map can omit a valid size after a color selection, including after hydration or a return visit. In `loadCategoryProducts`, keep the initial map load. If a previously stored map lacks any requested ID for a configured filter, call the existing `loadCategoryFilters` once for that category and read the refreshed map before matching. A complete match costs no extra search. Ignore unknown names and values still absent after that lookup using the existing variant and price-range matching. Keep this asynchronous work out of getters. Pass the destination category's map explicitly because the current route can still be the previous category during navigation.
 
+Keep all candidate price IDs in link order through legacy conversion, `readCategorySelection` and the map refresh. Only the matcher knows which ranges exist. In `getFiltersFromQuery`, stop matching `price` after the first available ID, as the price control is single-select. Leave price out when none match and keep all matches for multi-select filters. Availability means the range exists in the category, even if it gives zero results. Do not rewrite the address to drop extra ranges.
+
+This gives `getCurrentFiltersFrom` and the scroll getter `getCurrentSearchQuery` the same single range. `buildFilterProductsQuery` writes all supplied price bounds into one object, so passing several ranges can mix an upper bound of 50 with a lower bound of 150. Pass only the chosen range to both the search builder and product configuration. The search API stays unchanged.
+
 For `switchSearchFilters`, expand the current category query, reuse `changeFilterQuery` for toggles, single-choice filters and sort, then write one list and separate sort into a copy of the route query. Remove `page` on each filter or sort change so the new results start on page one. `resetSearchFilters` removes `filters` and `page` while preserving `sort`. Both actions remove consumed legacy names and keep unrelated parameters. Leave the controls disabled in committed code. Direct links and legacy redirects still honor an explicit `page`.
 
 In `Category.vue`, distinguish a filter or sort change on the same slug from a page-only change. Compare the category inputs, including legacy values, independently of tracking. On a selection or page change, reload the products and total with the incoming route and its page. This replaces previously appended products even on page one. Other query changes keep the shown products. Remove the `sortOrder` watcher, which would fetch a second time. Use the existing recoverable loading and navigation-abort handling for an already displayed category. Retain the category lookup, rewrite, missing-category and failed-load paths on entry and slug changes.
@@ -57,9 +62,17 @@ In `loadMoreCategoryProducts`, capture the current `state.products` array before
 
 ### Preserve design selections through each producer
 
-Use the list reader and writer in `use-selected-option-value-url-query.ts`. Keep `showInUrlQuery`, exact option matching, case-insensitive value lookup, availability, deduplication by ID and limits in URL order. Keep a single result scalar for the preview. On browser changes, rebuild from current catalog SKUs in customization order, removing stale selections and old keys while retaining unrelated parameters and the hash. Compare the resulting scalar and old-key presence before replacing the route. SSR reads without writing the route.
+Use the list reader and writer in `use-selected-option-value-url-query.ts`. Keep `showInUrlQuery`, exact option matching, case-insensitive value lookup, availability, deduplication by ID and limits in URL order. Keep a single result scalar for the preview. SSR reads without writing the route.
 
 Keep `formatProductLink`'s single-pair results for categories 114, 115 and 80. Type `LocalizedRoute.query` using Vue Router's query type and pass it through `resolveProductCardLink` when constructing a location. This repairs both Storyblok producers without changing explicit landing URLs, strings or `fullPath` handling. For `/p/phrasePetsies…/`, use the path SKU for `front_design` and join it with all other incoming selections in either format. The form reads the query directly; keep the obsolete `productDesign` route prop removed.
+
+### Apply each destination to the open form
+
+Handle a confirmed change of `useRoute().fullPath` while the same product form stays mounted. Read the resolved query after alias and rewrite processing, including legacy names. Back and Forward follow the same path. An exact duplicate produces no navigation. Distinguish the form's own `router.replace` from incoming navigation so editing or clearing a selection does not reapply defaults. Keep initial selection and product changes separate from this reset.
+
+`mergeCustomizationState` leaves omitted values in place, and `removeUnavailableOptionValues` keeps them if they are still valid. Instead, resolve **every** URL-enabled option against the destination. Replace its selection with the matched IDs or use the existing `getDefaultValue` rules with an empty prior selection. Use the form's `updateCustomizationOptionValue` to clear an option with no default. Reuse the form's availability logic and preserve the photo, name and other entries outside the URL-enabled options. Keep the form mounted so the preview and add-to-cart data use the same updated state.
+
+Once availability and defaults have settled, run the browser URL writer even if `selectedPairsList` did not change. Watching that list alone misses a legacy link to the current design or a rewrite with different SKU case. Use the same writer for form edits: rebuild one list in customization order with catalog SKUs, omit an empty list, remove old keys and preserve unrelated parameters and the hash. Compare the list and old-key presence before replacing the current history entry. Avoid writing intermediate selections back over the incoming URL or adding a history entry that would break Back and Forward.
 
 ### Resolve rewrites per visit and clear products only on departure
 
@@ -69,7 +82,7 @@ Cache only the indexed target in browser route data. Call `buildUrlRewriteDestin
 
 Clear the current product after navigation is confirmed and before the next page initializes. A leave guard runs even for a rewrite that ultimately returns to the current URL, where Vue Router skips `beforeRouteUpdate`. Destruction is too late: the next page may already have used the old product, especially when `OrderItemCustomize` opens the same SKU or the wizard reads the current product during setup.
 
-Register one browser `router.afterEach` hook for the lifetime of `CustomizableProduct.vue` and unregister it on teardown. Compare the confirmed destination's matched page component with the current page component. Commit `PRODUCT_UNSET_CURRENT` only when leaving that component, even if the destination uses the same SKU. Duplicate or aborted navigations never run the hook. Registering per leave attempt would leave callbacks pending after a duplicate. Keep the form mounted on reuse, let the existing query watcher update selections and retain the loader's SKU-change and superseded-error handling. The leave guard only marks the departure, so that the loader ignores a failure while the shopper is leaving. Remove any restore logic used solely to undo an early clear.
+Register one browser `router.afterEach` hook for the lifetime of `CustomizableProduct.vue` and unregister it on teardown. Compare the confirmed destination's matched page component with the current page component. Commit `PRODUCT_UNSET_CURRENT` only when leaving that component, even if the destination uses the same SKU. Duplicate or aborted navigations never run the hook. Registering per leave attempt would leave callbacks pending after a duplicate. Leave design updates on a reused form to the query composable and retain the loader's SKU-change and superseded-error handling. The leave guard only marks the departure, so that the loader ignores a failure while the shopper is leaving. Remove any restore logic used solely to undo an early clear.
 
 ## Risks / Trade-offs
 
@@ -82,4 +95,11 @@ Register one browser `router.afterEach` hook for the lifetime of `CustomizablePr
 
 ## Migration Plan
 
-Release the app and matching Petsies theme together using the normal release cache namespace. Revert them together if needed; the previous version cannot read new list links. Leave existing Magento rewrites and Storyblok content in place. Existing feed links use the legacy design conversion until Magento feed generation changes in [#37567](https://redmine.gorbunov.studio/issues/37567) after storefront support ships. Budsies and Waggables each need the corresponding theme changes through their regular merges before using the new app behavior.
+Release the app and matching Petsies theme together using the normal release cache namespace. Revert them together if needed; the previous version cannot read new list links. Leave existing Magento rewrites and Storyblok content in place. Existing feed links use the legacy design conversion until Magento feed generation changes in [#37567](https://redmine.gorbunov.studio/issues/37567) after storefront support ships.
+
+Other brands roll out separately through regular branch merges. Release each brand's matching theme changes together with the new app code:
+
+- **Budsies:** category page, Magento rewrites, product form departure, Storyblok product links and `/p/phraseBudsies…/` aliases.
+- **Waggables:** category page and Magento rewrites.
+- **Bulk Orders:** Magento rewrites and product form departure. It has no category pages.
+- **Budsies Education:** probably no theme changes because it has no category pages. Verify the build and Storyblok pages.

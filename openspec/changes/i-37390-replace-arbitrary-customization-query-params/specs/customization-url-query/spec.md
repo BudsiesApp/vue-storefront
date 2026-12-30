@@ -30,9 +30,37 @@ During SSR and in-app navigation the form SHALL pre-select available values of U
 - **WHEN** a single-select front-design option receives available values `paw`, `PAW` and `star` in that order
 - **THEN** the form selects only `paw` and displays its design preview
 
+### Requirement: An open form follows the destination address
+
+On a link, Back or Forward to a different URL of the same open form, every URL-enabled option SHALL take the resolved destination's available values. Omitted options and those with no available match SHALL revert to their default or be empty if none applies. The form SHALL keep the photo, name and other entries. This applies to legacy links, aliases and rewrites. An exact repeat SHALL change nothing. The form's own URL updates SHALL NOT reset selections.
+
+#### Scenario: Back removes the second link's back design and Forward restores it
+- **GIVEN** a shopper opens `?customization=front_design.paw`, adds a photo and name, and the back has no default
+- **WHEN** a Magento rewrite opens `?customization=front_design.star,back_design.heart` in that form and the shopper goes Back
+- **THEN** the form and preview show `paw` with no back design and the URL contains only `front_design.paw` in `customization`
+- **AND** Forward restores `star` and `heart` in the form, preview and URL, with the photo and name preserved throughout
+
+#### Scenario: A second alias omits the back while keeping the same front
+- **GIVEN** the form opened through `/p/phrasePetsiesFoundPaw/?back_design=phrasePetsiesBackPr3` and the default back is `phrasePetsiesBackFoundPaw`
+- **WHEN** the shopper follows `/p/phrasePetsiesFoundPaw/` in the app
+- **THEN** the preview shows the default back and the URL contains `customization=front_design.phrasePetsiesFoundPaw,back_design.phrasePetsiesBackFoundPaw`
+- **AND** reloading shows the same front and default back
+
+#### Scenario: No usable design for an option
+- **GIVEN** the open form has nondefault front and back designs and a photo
+- **WHEN** a link supplies `?customization=front_design.star,back_design.missing` with only `star` available
+- **THEN** the form selects `star` and the default back, and the URL reflects both selections
+- **AND** following a footer link to the same form without any design restores all URL-enabled defaults and updates the URL, keeping the photo through both visits
+
 ### Requirement: Form updates write only current customization selections
 
-When a selection changes, the form SHALL rebuild `customization` from current URL-enabled selections in customization order using catalog SKUs. It SHALL omit the parameter when empty, remove stale pairs and recognized old keys, emit no option-specific keys and preserve unrelated query parameters and the fragment.
+After a selection change or navigation to a different URL of the open form, even with unchanged selections, the browser SHALL rebuild `customization` from current URL-enabled selections in customization order using catalog SKUs. It SHALL omit an empty list, remove stale pairs and recognized old keys, emit no option-specific keys and preserve unrelated parameters and the fragment. Reloading after navigation SHALL show the same design.
+
+#### Scenario: A different address selects the same design
+- **GIVEN** `printedSocks_donut` is the only selected URL-enabled value
+- **WHEN** the shopper follows `?product_design=printedSocks_donut&utm_source=example#details` in the open form
+- **THEN** the URL contains `customization=product_design.printedSocks_donut` in place of the old key and retains `utm_source=example` and `#details`
+- **AND** a rewrite to the same selection with a lowercase value likewise leaves the catalog spelling in the URL
 
 #### Scenario: Change a selection on a mixed URL
 - **WHEN** the current URL contains a stale customization pair for an absent option, a recognized old customization parameter and an unrelated campaign parameter, and the customer changes a selection

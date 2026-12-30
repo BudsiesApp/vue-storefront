@@ -20,6 +20,8 @@
 - [x] 3.4 Pass the typed `LocalizedRoute.query` through `resolveProductCardLink`. Resolve final card and grid URLs for categories 114, 115 and 80 without landing URLs and verify explicit destinations still work.
 - [x] 3.5 Update the Petsies phrase-pillow alias. Test that the path SKU overrides an incoming front design and one list retains a back design from either format.
 - [x] 3.6 Update attribution fixtures to one comma-separated `customization` value. Verify shipped and fallback exclusions still omit the design while retaining campaign data and the browser URL.
+- [ ] 3.7 In `useSelectedOptionValueUrlQuery` and its form callers, apply each different destination to every URL-enabled option on the open form. Restore defaults or clear unmatched options while preserving other entries. Write the final catalog SKUs even when selections did not change. Exclude exact repeats and the form's own URL updates.
+- [ ] 3.8 Extend navigation tests with reactive routes, real form state and defaults. Go from front only to both sides via a rewrite, then Back and Forward. Assert state and final URL after each step, including a back with no default. Cover an omitted or unavailable back with a default, a design-free link, unchanged selections via legacy or lowercase links, exact repeats and a form edit or clear without a reset or extra history entry.
 
 ## 4. Magento rewrites and product navigation
 
@@ -27,6 +29,7 @@
 - [x] 4.2 Merge designs once in `buildUrlRewriteDestination` for SSR, the browser guard and category fallback. Test mixed formats, conflicting and independent options within one visitor list, target repetitions, ordinary query precedence, literal commas, fragments, configured redirect status and distinct visits to a cached route.
 - [x] 4.3 Clear the product in a page-scoped `afterEach` only on confirmed departure to another component, before its setup. Unregister on teardown. Test a duplicate rewrite followed by a query change, Back to `OrderItemCustomize` with the same SKU, and a fresh wizard without the old product. Keep required-load failure and supersession coverage passing.
 - [x] 4.4 Inspect a local product form opened from a generated link and a legacy link or rewrite. Check the visible selections and preview, edit a selection, and inspect the final browser URL and navigation behavior.
+- [ ] 4.5 In the local browser, follow `/p/phrasePetsiesFoundPaw/?back_design=phrasePetsiesBackPr3` then `/p/phrasePetsiesFoundPaw/` without leaving the form. Check the default back, Back and Forward, a design-free link, and preservation of the photo and name. Compare controls, preview and URL, then reload to verify the design. Repeat a legacy sock link and a lowercase rewrite to check catalog spelling even when the design stays the same.
 
 ## 5. Category products and controls
 
@@ -35,6 +38,9 @@
 - [x] 5.3 Adapt category toggle, sort and clear actions. Starting each on `page=3`, verify `page` is removed, page one is shown and unrelated parameters survive. Check one nonempty `filters` list, no legacy keys, separate `sort` and preservation of `sort` when clearing filters.
 - [x] 5.4 Discard a superseded `loadMoreCategoryProducts` response before either commit. Resolve a pending scroll search after replacing the product list and verify the new products, total and offset remain intact; verify an ordinary scroll still appends.
 - [x] 5.5 Temporarily enable the controls in the local theme. Inspect the URL and first page after filter, sort and clear actions and check sorting survives clearing. Restore the disabled state and verify it in the diff.
+- [ ] 5.6 In `getFiltersFromQuery`, match only the first available price range in link order after legacy precedence and any category map refresh. Keep repeated colors and other filters intact. Preserve candidate order through the legacy 301 without adding a redirect to trim prices.
+- [ ] 5.7 Test `filters` and repeated legacy `price` through the matcher and real `buildFilterProductsQuery`. Check both orders, missing first or all ranges, disjoint and open-ended ranges, mixed-format precedence and repeated colors. Compare actual bounds and configuration with the single-range link on initial, numbered-page and scroll searches, including after hydration.
+- [ ] 5.8 In the local browser, compare `/c/photo-pillows-designs/?filters=price.0.0-50.0,price.50.0-100.0` and `?price=0.0-50.0&price=50.0-100.0` with the first range alone. Verify matching products and totals on full loads and in-app, then reverse the ranges and compare again.
 
 ## 6. App and theme integration
 

@@ -7,8 +7,10 @@ Product options and category filters currently become query parameter names, so 
 ## What Changes
 
 - Vary shared server-side rendering (SSR) and its page cache by only four query names: `page`, `customization`, `sort` and `filters`. Keep other parameters available to the browser and forward each visitor's own values on redirects. Keep Storyblok draft previews outside shared caching.
-- Put all design selections into one `customization` parameter, e.g. `?customization=front_design.paw,back_design.heart`. Use the same format in forms, product links, Storyblok cards and grids, Petsies phrase-pillow aliases and Magento rewrite destinations. Preserve the form when a rewrite leads back to the open product and ignore self-rewrites.
-- Put category selections into one `filters` parameter, e.g. `?filters=color.12,size.34&sort=final_price:desc&page=2`. Apply the same filters and order to initial and later results. Changing filters or sorting through the controls starts at page one. Clearing filters also starts at page one and keeps the sort order. Keep the controls disabled for customers.
+- Put all design selections into one `customization` parameter, e.g. `?customization=front_design.paw,back_design.heart`. Use the same format in forms, product links, Storyblok cards and grids, Petsies phrase-pillow aliases and Magento rewrite destinations. Ignore self-rewrites.
+- When a link, Back or Forward changes the address of an open form, apply the destination's designs and restore defaults for omitted or unavailable options. Keep the photo, name and other entries. Write the resulting catalog SKUs to the address even if the design stayed the same. An exact repeat leaves the form untouched.
+- Put category selections into one `filters` parameter, e.g. `?filters=color.12,size.34&sort=final_price:desc&page=2`. Filters can take multiple values except `price`: use only the first available range in link order, including for repeated legacy `price` parameters. Apply the same filters and order to initial and later results.
+- Changing filters or sorting through the controls starts at page one. Clearing filters also starts at page one and keeps the sort order. Keep the controls disabled for customers.
 - Emit literal commas and accept encoded commas. Redirect known legacy links with HTTP 301 on full loads and continue reading them in the app. Convert old filter names only on category routes so wizard links retain `size`.
 - Exclude `customization` from default traffic attribution capture alongside `product_design`.
 
@@ -26,4 +28,4 @@ Product options and category filters currently become query parameter names, so 
 
 ## Impact
 
-The storefront app and the Petsies theme in `src/themes/petsies-capybara` (`vsf-capybara`) ship together. Published links using the six known design names or four category filter names remain supported indefinitely, including existing Magento feed links. No content or rewrite inventory, data migration, API change or new dependency is required. Magento feed generation follows the storefront release in [#37567](https://redmine.gorbunov.studio/issues/37567). Rollout to Budsies and Waggables is separate work.
+The storefront app and the Petsies theme in `src/themes/petsies-capybara` (`vsf-capybara`) ship together. Published links using the six known design names or four category filter names remain supported indefinitely, including existing Magento feed links. No content or rewrite inventory, data migration, API change or new dependency is required. Magento feed generation follows the storefront release in [#37567](https://redmine.gorbunov.studio/issues/37567). Other brands roll out separately with their matching theme changes (see [Migration Plan](design.md#migration-plan)).

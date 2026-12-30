@@ -8,7 +8,7 @@ Keep the products and their order consistent when shoppers share a category link
 
 ### Requirement: Category links carry one list of filters
 
-The storefront SHALL use one `filters` parameter containing comma-separated `name.value` pairs, repeating the name for multiple values. The first dot separates the name from the existing option ID or price range. Filter names must contain neither dots nor commas; values must contain no commas. Generated URLs and redirects SHALL use literal commas and accept `%2C` on input. `sort` and `page` SHALL remain separate parameters.
+The storefront SHALL use one `filters` parameter containing comma-separated `name.value` pairs. Repeating a filter name selects multiple values except for `price`, which selects at most one range. The first dot separates the name from the existing option ID or price range. Filter names must contain neither dots nor commas; values must contain no commas. Generated URLs and redirects SHALL use literal commas and accept `%2C` on input. `sort` and `page` SHALL remain separate parameters.
 
 #### Scenario: Several values for the same filter
 - **WHEN** a category link specifies `?filters=color.12%2Ccolor.15%2Csize.34` and those options are available
@@ -17,6 +17,24 @@ The storefront SHALL use one `filters` parameter containing comma-separated `nam
 #### Scenario: Ignore only unusable pairs
 - **WHEN** a category receives an available price range and color together with a malformed pair, an unknown filter and an unavailable size
 - **THEN** the price range and color still apply and the other pairs have no effect
+
+### Requirement: Only the first available price range applies
+
+After applying new-over-legacy precedence, the storefront SHALL use only the first requested `price` range in link order that exists in the unfiltered destination category. It SHALL ignore later ranges and omit the price filter if none match. Every product search, including SSR, in-app navigation, numbered pages and infinite scrolling, SHALL use the same choice. No URL rewrite is required to remove ignored ranges.
+
+#### Scenario: Two available ranges in either order
+- **GIVEN** both price ranges are available
+- **WHEN** a shopper opens `?filters=price.0.0-50.0,price.50.0-100.0`
+- **THEN** the products and total match `?filters=price.0.0-50.0` alone
+- **AND** reversing the pairs gives the results of `?filters=price.50.0-100.0` alone on every page
+
+#### Scenario: Skip an unavailable range before an open-ended range
+- **WHEN** a link specifies `?filters=price.missing,price.150.0-*,price.0.0-50.0,color.12,color.15` and only `missing` is unavailable
+- **THEN** the search applies the lower bound of 150 with no upper bound and both colors, including on scroll
+
+#### Scenario: New price pairs take precedence before availability is checked
+- **WHEN** the link contains `?filters=price.missing,color.12&price=0.0-50.0` and only the old range and color exist
+- **THEN** the search applies color `12` without a price restriction on a full load and in the app
 
 ### Requirement: Every product load uses the category link's filters and order
 
@@ -58,7 +76,12 @@ The storefront SHALL match requested values against the unfiltered destination c
 
 ### Requirement: Old filter names work only as category filters on category routes
 
-On category routes the storefront SHALL support `color`, `erin_recommends`, `price` and `size` indefinitely. A full GET SHALL redirect with HTTP 301 before page-cache lookup, combining repeated legacy values into `filters` and retaining other parameters. In-app navigation SHALL read the same values. A well-formed `filters` pair takes precedence over all old values for that name. Elsewhere these four parameters SHALL retain their existing meaning.
+Categories SHALL support `color`, `erin_recommends`, `price` and `size` indefinitely. Full GETs SHALL redirect (301) before cache lookup, keeping repeated values in order in `filters` and retaining other parameters. Both redirected and in-app links SHALL preserve legacy results except that only the first available price range applies. A well-formed `filters` pair overrides all old values for its name. Elsewhere these keys SHALL retain their meaning.
+
+#### Scenario: Repeated legacy prices survive conversion in order
+- **WHEN** a shopper requests `?price=missing&price=0.0-50.0&price=50.0-100.0&sort=final_price:desc` on a category offering both numeric ranges
+- **THEN** the 301 carries `filters=price.missing,price.0.0-50.0,price.50.0-100.0` and retains `sort`
+- **AND** the destination and an in-app visit to the original link both show only the first available range `0.0-50.0` in descending price order
 
 #### Scenario: Convert a category link without losing other parameters
 - **WHEN** a browser requests `/c/photo-pillows-designs/?color=12&color=15&size=34&sort=final_price:desc&page=2&utm_source=example`
