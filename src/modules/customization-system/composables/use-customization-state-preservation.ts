@@ -22,7 +22,7 @@ export function useCustomizationStatePreservation (
   removeUnavailableOptionValues: () => Record<string, CustomizationOptionValue>,
   beforeCustomizationStateMerge?: (persistedData: PersistedData) => Promise<boolean>,
   afterCustomizationStateMerge?: (persistedData: PersistedData) => void,
-  additionalData?: Ref<Record<string, any>> | undefined,
+  additionalData?: Ref<Record<string, any> | undefined> | undefined,
   onPreservedStateUnavailable?: () => void,
   resetCustomizationState?: () => void
 ) {
@@ -53,16 +53,21 @@ export function useCustomizationStatePreservation (
       return;
     }
 
-    const key = storageItemKey.value;
-    const mutexRelease = await mutex.acquire();
-
     const data: PersistedData = {
       customizationState: state
     }
 
-    if (additionalData && additionalData.value) {
+    if (additionalData) {
+      // the form has no complete draft to save
+      if (!additionalData.value) {
+        return;
+      }
+
       data.additionalData = additionalData.value;
     }
+
+    const key = storageItemKey.value;
+    const mutexRelease = await mutex.acquire();
 
     try {
       await StorageManager.get(STORAGE_NAME).setItem(
@@ -189,6 +194,11 @@ export function useCustomizationStatePreservation (
         await removePreservedState();
         if (isStaleRestoration(currentRestorationId)) return;
         canUpdateState.value = true;
+
+        if (onPreservedStateUnavailable) {
+          onPreservedStateUnavailable();
+        }
+
         return;
       }
     }
