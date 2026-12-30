@@ -64,7 +64,7 @@ When a link, Back or Forward changes the design on the open form, the form SHALL
 
 ### Requirement: Pillow artwork matches the finished preview
 
-The phrase-pillow form SHALL disable Add to Cart and prevent artwork export while any displayed or export template is loading or a photo fit is pending. A superseded template response SHALL NOT change the current preview or its readiness. Only the latest photo fitted to the current design SHALL be available for export. The exported front and back SHALL match the displayed designs, including the final photo crop.
+The phrase-pillow form SHALL disable Add to Cart and prevent artwork export while any displayed or export template is loading or a photo fit is pending. A superseded template response SHALL NOT change the current preview or its readiness. Only the latest photo fitted to the current design SHALL be available for export. Each side's artwork SHALL match its large preview, including the photo crop and name size, regardless of which side is focused.
 
 #### Scenario: An earlier design finishes loading after the shopper goes Back
 - **GIVEN** a link selects another back design and its template is still loading
@@ -109,7 +109,8 @@ From the Add to Cart click until the attempt ends, the form SHALL lock edits, in
 
 #### Scenario: The back is focused when the front design or name changes
 - **WHEN** the shopper focuses the back, changes the front design or the name, and adds the pillow without focusing the front again
-- **THEN** the name in the front artwork has the same size as in the preview
+- **THEN** the name in the front artwork has the same size as in the large front preview
+- **AND** the small front preview shows the same design, photo, name and accent color, but the name size may be approximate
 
 #### Scenario: Navigation changes the design during upload
 - **GIVEN** the shopper submits a pillow with the Dog Breeds back
