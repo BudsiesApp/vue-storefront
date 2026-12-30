@@ -67,7 +67,7 @@ const actions: ActionTree<CategoryState, RootState> = {
         ? (await dispatch('product/findProducts', { ...search, start }, { root: true })).items
         : []
     }
-    // the shown category changes only after every search succeeded
+    // Keep the previous results if either search fails.
     await dispatch('loadAvailableFiltersFrom', {
       aggregations,
       attributeMetadata,
@@ -84,7 +84,7 @@ const actions: ActionTree<CategoryState, RootState> = {
     const totalValue = typeof total === 'object' ? total.value : total
     if (start >= totalValue || totalValue < perPage) return
 
-    const shownProducts = state.products
+    const productsAtRequestStart = state.products
     const searchQuery = getters.getCurrentSearchQuery
     let filterQr = buildFilterProductsQuery(getters.getCurrentCategory, searchQuery.filters)
     const searchResult = await dispatch('product/findProducts', {
@@ -103,7 +103,7 @@ const actions: ActionTree<CategoryState, RootState> = {
         separateSelectedVariant: false
       }
     }, { root: true })
-    if (state.products !== shownProducts) return // a new search replaced the list meanwhile
+    if (state.products !== productsAtRequestStart) return
 
     commit(types.CATEGORY_SET_SEARCH_PRODUCTS_STATS, {
       perPage: searchResult.perPage,
