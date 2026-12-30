@@ -160,3 +160,12 @@ describe('Redirect tag and wildcard remove redirects', () => {
     }
   });
 });
+
+it('shows literal list commas on fresh and cached redirects', async () => {
+  const h = serverHarness(redirectRenderer('inherited'));
+  for (const cache of ['Miss', 'Hit']) {
+    const res = await h.visit('/source/?customization=a.b%2Cc.d&filters=e.f%2ce.g&ref=a%2Cb');
+    expect(res.get('x-vs-cache')).toBe(cache);
+    expect(res.get('location')).toBe('/sign-in/?customization=a.b,c.d&filters=e.f,e.g&ref=a%2Cb');
+  }
+});

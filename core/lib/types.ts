@@ -1,9 +1,10 @@
-import { PathToRegexpOptions } from 'vue-router/types/router';
+import { Location, PathToRegexpOptions } from 'vue-router/types/router';
 
 export interface LocalizedRoute {
   path?: string,
   name?: string,
   hash?: string,
+  query?: Location['query'],
   params?: { [key: string]: unknown },
   fullPath?: string,
   host?: string,

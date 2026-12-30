@@ -1,6 +1,7 @@
 import { useRoute, useRouter } from '@vue-storefront/core/application-services';
-import { computed, Ref, watch } from 'vue';
+import { computed, nextTick, Ref, watch } from 'vue';
 
+import { formatQueryList, QueryListPair } from '@vue-storefront/core/helpers/query-list';
 import Product from 'core/modules/catalog/types/Product';
 
 import { CustomizationOptionValue } from '../types/customization-option-value';
@@ -8,6 +9,9 @@ import { CustomizationStateItem } from '../types/customization-state-item.interf
 import { Customization } from '../types/customization.interface';
 import { isFileUploadValue } from '../types/is-file-upload-value.typeguard';
 import { OptionValue } from '../types/option-value.interface';
+import { canSelectMultipleOptionValues } from '../helpers/can-select-multiple-option-values';
+import { customizationQueryList, readCustomizationRouteQuery } from '../helpers/customization-query';
+import { getDefaultValue } from '../helpers/get-default-option-value';
 
 export function useSelectedOptionValueUrlQuery (
   customizations: Ref<Customization[]>,
@@ -15,7 +19,8 @@ export function useSelectedOptionValueUrlQuery (
   customizationOptionValue: Ref<Record<string, CustomizationOptionValue>>,
   currentProduct: Ref<Product | undefined>,
   mergeCustomizationState: (payload: CustomizationStateItem[]) => void,
-  removeUnavailableOptionValues: () => Record<string, CustomizationOptionValue>
+  removeUnavailableOptionValues: () => Record<string, CustomizationOptionValue>,
+  updateCustomizationOptionValue: (payload: { customizationId: string, value: CustomizationOptionValue }) => void
 ) {
   const applicationRouter = useRouter();
   const currentRoute = useRoute();
@@ -45,102 +50,91 @@ export function useSelectedOptionValueUrlQuery (
 
     return dictionary;
   });
-  const showInUrlQueryData = computed<Record<string, string | null | undefined | string[]>>(() => {
-    const dictionary: Record<string, string | undefined | null | string[]> = {};
+  const selectedPairsList = computed<string>(() => {
+    const pairs: QueryListPair[] = [];
 
     for (const customization of showInUrlQueryCustomizations.value) {
-      if (!customization.optionData?.sku) {
-        continue;
-      }
-
       const selectedValue = customizationOptionValue.value[customization.id];
 
-      if (!selectedValue || isFileUploadValue(selectedValue)) {
-        dictionary[customization.optionData.sku] = undefined;
+      if (!customization.optionData?.sku || !selectedValue || isFileUploadValue(selectedValue)) {
         continue;
       }
 
-      const optionValuesIds = Array.isArray(selectedValue) ? selectedValue : [selectedValue];
-      const optionValuesSkus: string[] = [];
-
-      for (const id of optionValuesIds) {
+      for (const id of Array.isArray(selectedValue) ? selectedValue : [selectedValue]) {
         const optionValueSku = availableOptionValueDictionary.value[id]?.sku;
 
         if (optionValueSku) {
-          optionValuesSkus.push(optionValueSku);
+          pairs.push([customization.optionData.sku, optionValueSku]);
         }
       }
-
-      if (optionValuesSkus.length === 0) {
-        dictionary[customization.optionData.sku] = undefined;
-        continue;
-      }
-
-      if (optionValuesSkus.length === 1) {
-        dictionary[customization.optionData.sku] = optionValuesSkus[0];
-        continue;
-      }
-
-      dictionary[customization.optionData.sku] = optionValuesSkus;
     }
 
-    return dictionary;
+    return formatQueryList(pairs);
   });
 
-  const queryString = computed<string>(() => {
-    return JSON.stringify(showInUrlQueryData.value);
-  });
-
-  const routeQuery = computed<Record<string, string | undefined |(string | null)[]>>(() => {
-    return currentRoute.query;
-  });
+  let ownFullPath: string | undefined;
 
   function unhandledCustomizationsFilter (customizationId: string): boolean {
     return !!showInUrlQueryCustomizations.value.find((customization) => customization.id === customizationId);
   }
 
   function updateQuery () {
-    if (!currentProduct.value) {
+    if (!currentProduct.value || typeof window === 'undefined') {
       return;
     }
 
-    const _showInUrlQueryData = showInUrlQueryData.value;
+    const customization = selectedPairsList.value || undefined;
+    const hasLegacyNames = customizationQueryList.legacyNames.some((name) => name in currentRoute.query);
 
-    const isChanged = Object.keys(_showInUrlQueryData).some((key) => {
-      return _showInUrlQueryData[key] !== currentRoute.query[key];
+    if (!hasLegacyNames && currentRoute.query.customization === customization) {
+      return;
+    }
+
+    const query = { ...currentRoute.query };
+
+    for (const name of customizationQueryList.legacyNames) {
+      delete query[name];
+    }
+
+    if (customization) {
+      query.customization = customization;
+    } else {
+      delete query.customization;
+    }
+
+    applicationRouter.replace({ query, hash: currentRoute.hash }, ({ fullPath }) => {
+      ownFullPath = fullPath;
     });
-
-    if (!isChanged) {
-      return;
-    }
-
-    applicationRouter.replace({ query: { ...currentRoute.query, ..._showInUrlQueryData } });
   }
 
-  function updateCustomizationOptionValueFromQuery (): void {
-    const customizationStateItemsForUpdate: CustomizationStateItem[] = [];
+  function scrollToTop (): void {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+    }
+  }
+
+  function getCustomizationStateFromQuery (): CustomizationStateItem[] {
+    const customizationStateItems: CustomizationStateItem[] = [];
+    const selections = readCustomizationRouteQuery(currentRoute.query);
 
     for (const customization of showInUrlQueryCustomizations.value) {
       if (!customization.optionData?.sku) {
         continue;
       }
 
-      const selectedValuesSkus = currentRoute.query[customization.optionData?.sku];
+      const selectedValuesSkus = selections.filter(([option]) => option === customization.optionData?.sku).map(([, value]) => value);
 
-      if (!selectedValuesSkus) {
+      if (!selectedValuesSkus.length) {
         continue;
       }
 
       const relatedOptionValues: OptionValue[] = [];
 
-      for (const sku of Array.isArray(selectedValuesSkus) ? selectedValuesSkus : [selectedValuesSkus]) {
-        if (sku === null) {
-          continue;
-        }
+      for (const sku of selectedValuesSkus) {
+        const optionValue = customization.optionData.values?.find((value) => value.sku?.toLowerCase() === sku.toLowerCase());
 
-        const optionValue = customization.optionData.values?.find((value) => value.sku === sku);
-
-        if (optionValue && !!availableOptionValueDictionary.value[optionValue.id]) {
+        if (optionValue && availableOptionValueDictionary.value[optionValue.id] &&
+          !relatedOptionValues.some(value => value.id === optionValue.id)) {
           relatedOptionValues.push(optionValue);
         }
       }
@@ -149,27 +143,28 @@ export function useSelectedOptionValueUrlQuery (
         continue;
       }
 
-      const value = relatedOptionValues.length > 1
-        ? relatedOptionValues.map((item) => item.id)
-        : relatedOptionValues[0].id;
+      const maxValuesCount = customization.optionData.maxValuesCount;
+      const selectedIds = relatedOptionValues.map(item => item.id);
+      const limitedIds = maxValuesCount > 0 ? selectedIds.slice(0, maxValuesCount) : selectedIds;
+      const value = limitedIds.length > 1 ? limitedIds : limitedIds[0];
 
       if (!value) {
         continue;
       }
 
-      if (value === customizationOptionValue.value[customization.id]) {
-        continue;
-      }
-
-      customizationStateItemsForUpdate.push({
+      customizationStateItems.push({
         customization_id: customization.id,
         value: value
       });
-
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
-      }
     }
+
+    return customizationStateItems;
+  }
+
+  function updateCustomizationOptionValueFromQuery (): void {
+    const customizationStateItemsForUpdate = getCustomizationStateFromQuery().filter(
+      ({ customization_id: customizationId, value }) => value !== customizationOptionValue.value[customizationId]
+    );
 
     if (customizationStateItemsForUpdate.length === 0) {
       return;
@@ -177,12 +172,53 @@ export function useSelectedOptionValueUrlQuery (
 
     mergeCustomizationState(customizationStateItemsForUpdate);
     removeUnavailableOptionValues();
+    scrollToTop();
+  }
+
+  function setMissingDefaultValues (): void {
+    for (const customization of showInUrlQueryCustomizations.value) {
+      if (customizationOptionValue.value[customization.id]) {
+        continue;
+      }
+
+      const availableValues = customization.optionData?.values?.filter(
+        ({ id }) => !!availableOptionValueDictionary.value[id]
+      ) || [];
+
+      updateCustomizationOptionValue({
+        customizationId: customization.id,
+        value: getDefaultValue(
+          availableValues,
+          undefined,
+          canSelectMultipleOptionValues(customization),
+          !!customization.optionData?.isRequired
+        )
+      });
+    }
+  }
+
+  // Runs without awaiting in between: watchers must not see the options empty,
+  // or they would remove entries that depend on the selected design.
+  function applyDestination (): void {
+    const previousPairsList = selectedPairsList.value;
+
+    for (const { id } of showInUrlQueryCustomizations.value) {
+      updateCustomizationOptionValue({ customizationId: id, value: undefined });
+    }
+
+    mergeCustomizationState(getCustomizationStateFromQuery());
+    setMissingDefaultValues();
+    removeUnavailableOptionValues();
+
+    if (selectedPairsList.value !== previousPairsList) {
+      scrollToTop();
+    }
   }
 
   updateCustomizationOptionValueFromQuery();
 
   watch(
-    queryString,
+    selectedPairsList,
     updateQuery,
     {
       immediate: true
@@ -190,9 +226,21 @@ export function useSelectedOptionValueUrlQuery (
   );
 
   watch(
-    routeQuery,
-    () => {
-      updateCustomizationOptionValueFromQuery();
+    () => currentRoute.fullPath,
+    async (fullPath) => {
+      const isOwnUpdate = fullPath === ownFullPath;
+      ownFullPath = undefined;
+
+      if (isOwnUpdate) {
+        return;
+      }
+
+      applyDestination();
+      await nextTick();
+
+      if (currentRoute.fullPath === fullPath) {
+        updateQuery();
+      }
     }
   );
 
