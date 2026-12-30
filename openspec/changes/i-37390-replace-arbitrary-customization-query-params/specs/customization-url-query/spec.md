@@ -97,7 +97,7 @@ On every form step, each failed side SHALL immediately clear the earlier design 
 
 #### Scenario: Both sides fail
 - **GIVEN** each side shows its own “Try again” button
-- **WHEN** the shopper clicks “Try again” on the front
+- **WHEN** the shopper clicks or taps “Try again” in the large front preview
 - **THEN** only the front shows “Loading...” and then the design or the same failure and button again
 - **AND** the back keeps its button and Add to Cart stays disabled
 
@@ -108,7 +108,7 @@ On every form step, each failed side SHALL immediately clear the earlier design 
 
 ### Requirement: The cart receives artwork matching the current pillow
 
-From click to completion, Add to Cart SHALL lock fields, photo position and zoom but allow links, Back, Forward and Flip. When both uploads finish, the open form SHALL compare the artwork inputs with its current values once: both designs, original photo, crop, name and accent color. On a match it SHALL send the files to the cart. Otherwise it SHALL discard both files, keep the original photo, unlock and show the neutral reminder without adding the pillow.
+From click to completion, Add to Cart SHALL lock all fields, including the photo, its position and zoom, but allow links, Back, Forward and Flip. When both uploads finish, the open form SHALL compare both designs, crop, name and accent color used in the artwork with the current values once. On a match it SHALL send the files to the cart. Otherwise it SHALL discard both files, keep the original photo, unlock and show the neutral reminder without adding the pillow.
 
 #### Scenario: Navigation changes the design during upload
 - **GIVEN** the shopper submits a pillow with the Dog Breeds back
@@ -125,20 +125,16 @@ From click to completion, Add to Cart SHALL lock fields, photo position and zoom
 - **THEN** the pillow is added once without waiting for the preview or showing a reminder
 
 #### Scenario: The same photo has a different crop
-- **WHEN** the designs and photo are back to their original values but the photo position or zoom has changed the crop at the end of upload
+- **WHEN** navigation restores both designs but refitting the same photo leaves a different crop at the end of upload
 - **THEN** the form discards both files, keeps the original photo, unlocks and shows the same non-error reminder without adding the pillow
 
 #### Scenario: Artwork preparation or upload fails
-- **WHEN** preparing or uploading the artwork fails on the open form
+- **WHEN** preparing or uploading the artwork fails
 - **THEN** the form unlocks without adding the pillow and shows “We could not prepare your pillow design. Please try again.” without an `Error:` prefix or internal details
 
 #### Scenario: The shopper leaves during upload
 - **WHEN** the shopper leaves the form before the artwork uploads finish
-- **THEN** whether the upload succeeds or fails, the form discards the results, starts no cart request and shows no artwork message on the next page
-
-#### Scenario: Back after the cart request starts
-- **WHEN** the shopper presses Back after the cart request has started
-- **THEN** the request continues with the approved selections and their matching artwork
+- **THEN** no cart request starts
 
 ### Requirement: Form updates write only current customization selections
 

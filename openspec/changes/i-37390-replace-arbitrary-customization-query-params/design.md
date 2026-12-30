@@ -82,17 +82,19 @@ In `phrase-pillow-form-preview.vue`, the two large `MLivePreview` instances own 
 
 Use the existing loading overlay in both sizes for the translated failure text and a `type="button"` retry control. Clear the failed side's old SVG and show the failure immediately, independently of the other side. Route the button to that side's `retryFailedLoad`. A retry has no submission lock, cart action or notification. A new selection follows the usual load path.
 
+In the large front preview, `MBackgroundEditor` sets `pointer-events: none` on `._preview-container` so the shopper can drag the photo through the design. Set `pointer-events: auto` on the retry button alone so it receives clicks and taps while the rest of the overlay still allows dragging.
+
 Croppie replaces the image before `bind()` resolves. In `MBackgroundEditor`, run one fit at a time. If the photo or its area changes during a fit, repeat with the latest photo and area when that fit settles, even if it failed. Keep Add to Cart and export disabled throughout. Clear the busy flag on exit and only report a successful final fit as assigned.
 
 ### Compare the artwork with the form once, when upload ends
 
 In `phrase-pillow-form.vue`, use the two large previews' loading and failure states and the editor's fitting state to disable Add to Cart and prevent unfinished exports. Keep the existing `isDisabled` lock from click through `finally`, including keyboard movement and zoom. Links, history and Flip remain available.
 
-Validate the fields normally. When preparing the artwork, capture the front and back SKUs, original photo ID, name, accent color and crop coordinates by value. Croppie uses `get().points` for the original-size crop, so these coordinates capture position and zoom. Generate the full-size JPEG once for the front SVG. Neither taking the snapshot nor comparing it needs a JPEG.
+Validate the fields normally. When preparing the artwork, capture the front and back SKUs, name, accent color and crop coordinates by value. The lock prevents photo replacement and every design keeps the photo field. Navigation can still reset the crop or clear the name or accent color. Croppie's `get().points` captures position and zoom, so generate the full-size JPEG only once, for the front SVG.
 
-Navigation can change the form while the files upload. When both uploads finish, discard the results silently if the shopper left. Otherwise compare the captured inputs with the current values once, before applying either file. Read the actual crop coordinates independently of the fitting flag. Focus, navigation history and preview readiness do not affect this comparison.
+When both uploads finish, return before starting a cart request if the shopper left. Otherwise compare the captured inputs with the current values once, before applying either file. Read the actual crop coordinates independently of the fitting flag. Focus, navigation history and preview readiness do not affect this comparison.
 
-On mismatch, keep the resolved design and original photo and show the neutral reminder. On a match, apply both files with `updateCustomizationOptionValue` and start the cart request without an intervening await. Keep preparation and upload failures separate from cart errors. Use the translated preparation message without exception text only while the form is open.
+On mismatch, keep the resolved design and original photo and show the neutral reminder. On a match, apply both files with `updateCustomizationOptionValue` and start the cart request without an intervening await. Use the translated preparation message without exception text for preparation and upload failures. Keep cart errors separate.
 
 ### Resolve rewrites per visit and clear products only on departure
 
