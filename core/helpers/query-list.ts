@@ -5,7 +5,6 @@ export type RouteQuery = Record<string, string | (string | null)[] | null | unde
 
 export interface QueryList {
   name: string,
-  /** Old parameters, one per pair name, that the list replaces. */
   legacyNames: string[]
 }
 
@@ -23,8 +22,7 @@ export function formatQueryList (pairs: QueryListPair[]): string {
   return pairs.map(([name, value]) => `${name}.${value}`).join(',');
 }
 
-/** Pairs of the list, followed by old parameters whose names the list does not contain. */
-function readQueryList (getAll: (name: string) => string[], { name: listName, legacyNames }: QueryList): QueryListPair[] {
+function readQueryListWithLegacyFallback (getAll: (name: string) => string[], { name: listName, legacyNames }: QueryList): QueryListPair[] {
   const pairs = parseQueryList(getAll(listName)[0] || '');
   const listedNames = new Set(pairs.map(([name]) => name));
   for (const name of legacyNames) {
@@ -37,14 +35,14 @@ function readQueryList (getAll: (name: string) => string[], { name: listName, le
 }
 
 export function readRouteQueryList (query: RouteQuery, list: QueryList): QueryListPair[] {
-  return readQueryList((name) => {
+  return readQueryListWithLegacyFallback((name) => {
     const value = query[name];
     return (Array.isArray(value) ? value : [value]).filter((item): item is string => item != null);
   }, list);
 }
 
 export function convertLegacyQueryList (query: URLSearchParams, list: QueryList): void {
-  const pairs = readQueryList((name) => query.getAll(name), list);
+  const pairs = readQueryListWithLegacyFallback((name) => query.getAll(name), list);
   for (const name of [list.name, ...list.legacyNames]) query.delete(name);
   if (pairs.length) query.set(list.name, formatQueryList(pairs));
 }

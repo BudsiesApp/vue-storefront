@@ -113,8 +113,7 @@ it.each([
 });
 
 describe('price ranges', () => {
-  // the searches of a first page, a numbered page, and scrolling on after hydration
-  async function searches (query) {
+  async function collectPaginationSearches (query) {
     const { store, load, findProducts } = createStore();
     await load(query, 1);
     await load(query, 1, 2);
@@ -131,8 +130,8 @@ describe('price ranges', () => {
     ['the first available old value', { price: ['missing', '0.0-50.0', '50.0-100.0'] }, 'price.0.0-50.0', { lte: 50 }],
     ['none if the listed one is unavailable', { filters: 'price.missing,color.12', price: '0.0-50.0' }, 'color.12', undefined]
   ])('uses %s in every search', async (_name, query, equivalent, range) => {
-    const actual = await searches(query);
-    expect(actual).toEqual(await searches({ filters: equivalent }));
+    const actual = await collectPaginationSearches(query);
+    expect(actual).toEqual(await collectPaginationSearches({ filters: equivalent }));
     expect(actual.map(({ filters }) => filters.find(({ attribute }) => attribute === 'price')?.value))
       .toEqual(actual.map(() => range));
   });

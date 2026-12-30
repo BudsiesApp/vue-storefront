@@ -7,7 +7,6 @@ export const filtersQueryList: QueryList = {
   legacyNames: ['color', 'erin_recommends', 'price', 'size']
 };
 
-/** Filter names with the requested value IDs, plus the separate `sort`. */
 export function readCategorySelection (query: RouteQuery): CategorySelection {
   const selection: CategorySelection = {};
   for (const [name, value] of readRouteQueryList(query, filtersQueryList)) {
@@ -18,7 +17,6 @@ export function readCategorySelection (query: RouteQuery): CategorySelection {
   return selection;
 }
 
-/** Applies a new selection to a category query and returns to the first page. */
 export function replaceCategorySelection (query: RouteQuery, { sort, ...filters }: CategorySelection): RouteQuery {
   const result = { ...query };
   for (const name of [filtersQueryList.name, ...filtersQueryList.legacyNames, 'sort', 'page']) delete result[name];
