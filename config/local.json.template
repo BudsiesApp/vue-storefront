@@ -184,7 +184,8 @@
       "existing_plushie_id",
       "plushie_id",
       "customization_values",
-      "product_design"
+      "product_design",
+      "customization"
     ]
   },
   "address": {

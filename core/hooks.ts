@@ -16,6 +16,11 @@ const {
 } = createListenerHook<any>()
 
 const {
+  hook: afterAppMountedHook,
+  executor: afterAppMountedExecutor
+} = createListenerHook<void>()
+
+const {
   hook: beforeHydratedHook,
   executor: beforeHydratedExecutor
 } = createMutatorHook<any, any>()
@@ -33,6 +38,7 @@ const {
 /** Only for internal usage in core */
 const coreHooksExecutors = {
   afterAppInit: afterAppInitExecutor,
+  afterAppMounted: afterAppMountedExecutor,
   beforeStoreViewChanged: beforeStoreViewChangedExecutor,
   afterStoreViewChanged: afterStoreViewChangedExecutor,
   beforeHydrated: beforeHydratedExecutor,
@@ -43,6 +49,8 @@ const coreHooksExecutors = {
 const coreHooks = {
   /** Hook is fired right after whole application is initialized. Modules are registered and theme setted up */
   afterAppInit: afterAppInitHook,
+  /** Hook is fired once, right after the root instance is mounted and hydrated */
+  afterAppMounted: afterAppMountedHook,
   /** Hook is fired directly before changing current storeView (multistrore)
    * @param storeView Inside this function you have access to order object that you can access and modify. It should return order object.
   */
