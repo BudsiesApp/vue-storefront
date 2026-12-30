@@ -6,10 +6,7 @@ import CartItem from '../../types/CartItem'
 import Product from '@vue-storefront/core/modules/catalog/types/Product'
 
 const productActions = {
-  /**
-   * A configured product has its parent's name and picture. The variant's are on its own catalog product, which is
-   * read past the product store, because the store holds the configured parent under the same SKU.
-   */
+  /** Fetch the variant's name and image directly: the product store caches the configured parent under the same SKU. */
   async addVariantData ({ getters }, { product }: { product: CartItem }): Promise<CartItem> {
     let variant: Product | null | undefined
 
@@ -49,7 +46,6 @@ const productActions = {
 
     return { sku: serverItem.sku }
   },
-  /** Resolves to nothing when the lookup fails or does not find the product */
   async getProductVariant ({ dispatch }, { serverItem }) {
     try {
       const options = await dispatch('findProductOption', { serverItem })

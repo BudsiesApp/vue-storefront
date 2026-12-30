@@ -4,7 +4,6 @@ import SavedCartItem from '../types/SavedCartItem';
 
 export interface AfterAddToCartPayload {
   cartItem: CartItem,
-  // The item that the server saved
   savedItem: SavedCartItem
 }
 

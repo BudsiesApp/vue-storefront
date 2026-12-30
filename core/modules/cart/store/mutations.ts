@@ -12,10 +12,6 @@ import * as types from './mutation-types'
 import CartState from '../types/CartState'
 
 const mutations: MutationTree<CartState> = {
-  /**
-   * Put a line that the server saved in place of the sent one, or add it
-   * @param {Object} product data format for products is described in /doc/ElasticSearch data formats.md
-   */
   [types.CART_SAVE_ITEM] (state, { product, sentItemId }) {
     const record = state.cartItems.find(
       ({ server_item_id: id }) => id && (id === sentItemId || id === product.server_item_id)

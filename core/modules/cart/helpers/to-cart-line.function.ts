@@ -7,7 +7,6 @@ import CartItem from '../types/CartItem'
 import SavedCartItem from '../types/SavedCartItem'
 import productChecksum from './productChecksum'
 
-/** A cart line is the product data with the fields that the server decides */
 export function toCartLine (product: CartItem, serverItem: SavedCartItem): CartItem {
   const fields: Record<string, any> = {
     server_item_id: serverItem.item_id,

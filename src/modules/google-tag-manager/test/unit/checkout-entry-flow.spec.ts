@@ -127,7 +127,6 @@ function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, succe
 
 it.each([false, true])('starts payment without startup or idle waits when unchanged, flushes edits when pending (%s)', async pending => {
   const { page, store, payment, startup, order, cleanup } = mountCheckout({ quantity: pending ? 2 : 1, hasTotals: true, pendingCoupon: pending });
-  // The entry refresh covers a sent quantity and an applied coupon
   const preparation = pending ? ['write quantity', 'apply coupon', 'payment details'] : ['payment details'];
   expect(page.checkoutEntry).toBeInstanceOf(Promise);
   await flush();

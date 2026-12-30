@@ -10,10 +10,7 @@ type CartToken = string | number | null
 /** Cart recovery returns the ID of a customer's cart as a string, the other requests as a number */
 const isSameCart = (first: CartToken, second: CartToken): boolean => String(first) === String(second)
 
-/**
- * Loads the selected cart and drops the lines of the previous one when another cannot be loaded.
- * Resolves to `true` when the cart is loaded and still selected.
- */
+/** A failed switch must not leave the previous cart's lines visible. */
 async function pullSelectedCart ({ commit, dispatch, getters }, previousToken: CartToken): Promise<boolean> {
   const cartToken = getters.getCartToken
   const previousItems = getters.getCartItems
@@ -35,11 +32,7 @@ const connectActions = {
   toggleMicrocart ({ commit }) {
     commit(types.CART_TOGGLE_MICROCART)
   },
-  /**
-   * It will always clear cart items on frontend.
-   * Options:
-   * disconnect - if you want to clear cart token.
-   */
+  /** Clears local items. By default, disconnects and loads a server cart. */
   async clear ({ commit, dispatch }, { disconnect = true } = {}) {
     commit(types.CART_RESET_TOTALS_SYNC)
     await commit(types.CART_LOAD_CART, [])

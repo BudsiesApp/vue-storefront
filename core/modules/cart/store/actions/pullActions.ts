@@ -120,14 +120,13 @@ const pullActions = {
 
     let products: Record<string, CartItem> = {}
 
-    // Also for the products in the store already, because product lists put shortened ones there
+    // Use only products found by this lookup. Cached product-list entries may be incomplete.
     if (skus.length) {
       const query = new SearchQuery().applyFilter({ key: 'sku', value: { 'in': skus } })
 
       try {
         const { items: foundProducts } = await dispatch('product/findProducts', { query, size: skus.length }, { root: true })
         const productBySku = rootGetters['product/getProductBySkuDictionary']
-        // The store can also have a shortened product from a product list for a SKU that was not found
         products = Object.fromEntries(foundProducts.map(({ sku }) => [sku, productBySku[sku]]))
       } catch (error) {
         Logger.error(error, 'cart')()

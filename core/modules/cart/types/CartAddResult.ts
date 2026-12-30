@@ -6,6 +6,6 @@ export default interface CartAddResult {
     typeof notifications.productAddedToCart | typeof notifications.unsafeQuantity |
     typeof notifications.outOfStock | typeof notifications.createNotification
   >[],
-  // Missing when the product was not added
+  // The last saved item, if any product was added.
   savedItem?: SavedCartItem
 }

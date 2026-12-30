@@ -425,7 +425,6 @@ export function useConstructor (config: ConstructorConfig) {
     deliveryDate,
     christmasAvailable,
     timezone,
-    // Another cart change blocks the add too
     submitting: computed(() => submitting.value || !!store.getters['cart/isCartLocked']),
     item,
     cardProduct,

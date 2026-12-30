@@ -96,7 +96,6 @@ describe('add_to_cart through the cart addItem action', () => {
   const catalog: Record<string, any> = { dictionary: {} };
   const spawned = jest.fn();
   const actions = cartStore.actions as any;
-  // Test hooks of the requests that surround the write
   const scenario: {
     stockStatus: string,
     rejectAt?: 'create',
@@ -189,7 +188,6 @@ describe('add_to_cart through the cart addItem action', () => {
     pullMethods?: () => Promise<void>
   }
 
-  // Run the real Add action against stubbed APIs and a stubbed catalog lookup.
   function setupCartActions (product: CartItem, options: CartActionOptions = {}) {
     const { stockStatus = 'ok', rejectAt, failure, missingCart, writeTotals, pullMethods } = options;
     Object.assign(scenario, { stockStatus, rejectAt, pullMethods });
@@ -230,7 +228,6 @@ describe('add_to_cart through the cart addItem action', () => {
     return addEvent();
   }
 
-  // The existing line of the cart
   const cartLine = (extra: Record<string, unknown> = {}) => ({ ...createProduct(3), server_item_id: 7, ...extra } as any);
 
   beforeEach(async () => {

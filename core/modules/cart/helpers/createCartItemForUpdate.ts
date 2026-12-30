@@ -3,7 +3,7 @@ import CartItem from '@vue-storefront/core/modules/cart/types/CartItem';
 import { getProductOptions } from 'src/modules/shared';
 import { getCartItemExtensionAttributes } from 'src/modules/customization-system';
 
-/** Builds the item of an `update` request. Without `itemId` the server adds a new item. */
+/** Without `itemId`, Magento adds a new line. */
 const createCartItemForUpdate = (
   clientItem: CartItem,
   { itemId, qty }: { itemId?: number | string, qty: number }

@@ -13,7 +13,7 @@ export default interface CartState {
   isTotalsSyncRequired: boolean,
   // Totals of the current cart from storage. They are only for display.
   storedTotals: any,
-  // New quantities that the server has not confirmed yet, by item ID
+  // Keyed by server item ID.
   pendingQuantities: Record<string, number>,
   cartServerLastTotalsSyncDate: number,
   cartItems: any[],

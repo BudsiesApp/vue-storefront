@@ -214,7 +214,6 @@ const totalsActions = {
     commit(types.START_TOTALS_REFRESH)
     commit(types.CART_RESET_TOTALS_SYNC)
   },
-  /** The follow-up of a confirmed change or of a pull */
   async refreshAfterChange ({ commit, dispatch, getters }, { isPull = false } = {}) {
     commit(types.SET_TOTALS_SYNC_REQUIRED)
 

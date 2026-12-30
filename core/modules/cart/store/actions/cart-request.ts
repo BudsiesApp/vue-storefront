@@ -12,7 +12,6 @@ import SavedCartItem from '../../types/SavedCartItem'
 import * as types from '../mutation-types'
 import { isCartNotFoundError } from '../../helpers/is-cart-not-found-error'
 
-/** The cart is busy while the operation runs */
 export async function holdCartUpdate<T> (
   { commit }: Pick<ActionContext<CartState, RootState>, 'commit'>,
   operation: () => Promise<T>
@@ -26,10 +25,7 @@ export async function holdCartUpdate<T> (
   }
 }
 
-/**
- * Resolves to nothing without a response, and to `null` when the cart was replaced while the request ran,
- * for example by a logout. Such a response must not enter the new cart.
- */
+/** Returns `undefined` for a failed request and `null` for a response belonging to a replaced cart. */
 export async function runCartRequest (
   { getters }: Pick<ActionContext<CartState, RootState>, 'getters'>,
   request: () => Promise<Task>
@@ -46,7 +42,7 @@ export async function runCartRequest (
   return getters.getCartToken === cartId ? task : null
 }
 
-/** Sends one cart change, for an existing line with its ID. Returns the result, or throws the error that the shopper sees. */
+/** Throws a shopper-facing error if the change cannot be confirmed. */
 export async function sendCartChange<Result = SavedCartItem> (
   context: Pick<ActionContext<CartState, RootState>, 'dispatch' | 'getters'>,
   request: () => Promise<Task>,

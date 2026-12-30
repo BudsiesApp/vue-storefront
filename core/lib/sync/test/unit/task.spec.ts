@@ -103,7 +103,6 @@ describe('TaskQueue requests around a token refresh', () => {
   const LOCK_POLL_INTERVAL = 1000;
   const unauthorized = { code: 401, result: 'Unauthorized' };
 
-  /** Answers each request when the test says so */
   function holdResponses () {
     const respond: Record<string, (body: unknown) => void> = {};
     (fetch as jest.Mock).mockImplementation((url: string) => new Promise((resolve) => {

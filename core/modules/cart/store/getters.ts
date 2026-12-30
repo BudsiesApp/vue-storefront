@@ -60,7 +60,6 @@ const getters: GetterTree<CartState, RootState> = {
   isCartConnected: state => !!state.cartServerToken,
   getFirstShippingMethod: state => state.shipping instanceof Array ? state.shipping[0] : state.shipping,
   getFirstPaymentMethod: state => state.payment instanceof Array ? state.payment[0] : state.payment,
-  // Totals that no refresh of this tab has confirmed are only shown, while they describe the shown items.
   getTotals: ({ cartItems, cartServerToken, platformTotalSegments, storedTotals }, getters) => {
     if (onlineHelper.isOnline) {
       if (platformTotalSegments) return platformTotalSegments
@@ -79,7 +78,6 @@ const getters: GetterTree<CartState, RootState> = {
   bypassCounter: state => state.connectBypassCount,
   getShippingMethodCode: state => state.shipping && state.shipping.method_code,
   getPaymentMethodCode: state => state.payment && state.payment.code,
-  // No cart change can start while one runs or a new quantity waits to be sent
   isCartLocked: state => state.cartUpdateDepth > 0 || Object.keys(state.pendingQuantities || {}).length > 0,
   getIsMicroCartOpen: state => state.isMicrocartOpen,
   isLocalDataLoaded: state => state.isLocalDataLoaded,
@@ -99,7 +97,6 @@ const getters: GetterTree<CartState, RootState> = {
 
     return prices;
   },
-  // A cart row is priced for the shown quantity, also before the server confirms it
   getLocalizedDisplayPrice: (state, getters) => (product: CartItem): PriceHelper.ProductPrice => localizePrice(
     PriceHelper.getCartItemPrice({ ...product, qty: getters.getDisplayQuantity(product) }, state.productDiscountedPrice),
     state.exchangeRate

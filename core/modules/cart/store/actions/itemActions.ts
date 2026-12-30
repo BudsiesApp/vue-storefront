@@ -19,7 +19,6 @@ import SavedCartItem from '../../types/SavedCartItem'
 import { holdCartUpdate, sendCartChange } from './cart-request'
 import { toCartLine } from '../../helpers/to-cart-line.function'
 
-/** Adds the units to an equal line, or a new line */
 async function sendAdd ({ dispatch, getters }, product: CartItem, onlineStockCheckid) {
   const findLine = (): CartItem | undefined => getters.getCartItems.find((item) => productsEquals(item, product))
   const line = findLine()
@@ -143,7 +142,7 @@ const itemActions = {
 
     return result
   },
-  /** Adds, edits or changes the quantity of one line. The caller holds the busy state. */
+  /** The caller must hold the cart's busy state. */
   async saveItem (
     context,
     { product, itemId, qty }: { product: CartItem, itemId?: number | string, qty: number }

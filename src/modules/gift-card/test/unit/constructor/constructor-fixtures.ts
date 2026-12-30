@@ -9,7 +9,6 @@ import { budsiesConstructorConfig } from '../../../helpers/budsies-constructor-c
 
 export const mockPush = jest.fn().mockResolvedValue(undefined);
 export const mockRoute: { hash: string } = { hash: '' };
-// The cart returns the saved item of a confirmed add
 export const resolveDispatch = async (name: string) => name === 'cart/addItem' ? { clientNotifications: [], savedItem: {} } : {};
 export const mockDispatch = jest.fn(resolveDispatch);
 export const mockCommit = jest.fn();

@@ -637,7 +637,6 @@ describe('pull', () => {
   it('reports that the selected cart is not loaded when it disappears before its totals are read', async () => {
     api.getItems.mockResolvedValueOnce(ok([serverItem('cup', 8)]));
     const { store, state, ids, syncTotals } = createCartStore({ items: [line('mug', 7)] });
-    // The totals refresh clears a cart that no longer exists
     syncTotals.mockImplementationOnce(({ dispatch }) => dispatch('clear'));
 
     expect(await store.dispatch('cart/switchCart', 'other-quote')).toBe(false);

@@ -20,8 +20,8 @@ const quantityActions = {
     quantityTimer = setTimeout(() => dispatch('flushPendingQuantities'), CHANGE_QUANTITY_DELAY)
   },
   /**
-   * Sends the waiting quantities now. Resolves when they are sent, to `true` when one was saved.
-   * With `skipTotalsUpdate` the caller must then dispatch `refreshAfterChange`.
+   * Returns `true` if at least one save request succeeded directly.
+   * With `skipTotalsUpdate`, the caller must then dispatch `refreshAfterChange`.
    */
   async flushPendingQuantities (context, { skipTotalsUpdate = false } = {}): Promise<boolean> {
     const { commit, dispatch, getters, state } = context
