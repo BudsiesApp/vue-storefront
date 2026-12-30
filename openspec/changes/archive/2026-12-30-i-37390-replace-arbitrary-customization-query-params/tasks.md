@@ -53,4 +53,4 @@
 ## 6. App and theme integration
 
 - [x] 6.1 Check the app points to the matching Petsies theme revision, both branches include `petsies-theme` without conflicts and the payment submodule is unchanged by this work.
-- [ ] 6.2 Check changed files with lint, run `yarn type-check`, `yarn test:unit:maintained`, `yarn test:unit:core` and `yarn build` with the companion theme. Resolve regressions against the base; the two rewrite cases must pass in the maintained suite. Verify both PRs' required CI checks on the paired branches before merge.
+- [x] 6.2 Check changed files with lint, run `yarn type-check`, `yarn test:unit:maintained`, `yarn test:unit:core` and `yarn build` with the companion theme. Resolve regressions against the base; the two rewrite cases must pass in the maintained suite. Verify both PRs' required CI checks on the paired branches before merge.
