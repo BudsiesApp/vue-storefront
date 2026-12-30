@@ -13,7 +13,7 @@ jest.mock('@vue-storefront/core/modules/url/helpers', () => ({ normalizeUrlPath:
 
 describe('URL rewrite resolution', () => {
   const payload = { url: '/old/', params: { page: '2' } };
-  const route = { name: 'url-rewrite', path: '/old/', params: { targetPath: '/new/?page=2' } };
+  const route = { name: 'url-rewrite', path: '/old/', params: { targetPath: 'new' } };
   let dispatch: jest.Mock;
 
   beforeEach(() => {
@@ -57,6 +57,17 @@ describe('URL rewrite resolution', () => {
 
     await expect(resolveUrlRewrite({ dispatch }, { ...payload, redirect })).resolves.toEqual({ matched: true });
     expect(redirect).toHaveBeenCalledWith('/new/?page=2', 301);
+  });
+
+  it.each([301, 302])('merges the visitor design into a server redirect with status %i', async redirectCode => {
+    helpers.isServer = true;
+    const redirect = jest.fn();
+    dispatch.mockResolvedValue({ targetPath: 'create?front_design=paw', redirectCode });
+
+    await resolveUrlRewrite({ dispatch }, {
+      url: '/old/', params: { customization: 'front_design.star,back_design.heart' }, redirect
+    });
+    expect(redirect).toHaveBeenCalledWith('/create/?customization=front_design.paw,back_design.heart', redirectCode);
   });
 
   it('propagates a failed lookup', async () => {

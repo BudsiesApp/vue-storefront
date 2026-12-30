@@ -13,8 +13,7 @@ export const categoryModule: Module<CategoryState, RootState> = {
     filtersMap: {},
     products: [],
     searchProductsStats: {},
-    menuCategories: [],
-    currentPageProducts: []
+    menuCategories: []
   },
   getters,
   actions,

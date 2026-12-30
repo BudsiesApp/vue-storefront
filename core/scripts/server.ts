@@ -5,9 +5,9 @@ import { cacheInstanceFactory } from './utils/cache-instance';
 import { createCacheInvalidationHandler, createOutputCache } from './utils/output-cache';
 import { createRenderResponseHandler, createSsrErrorHandler, renderSsrResponse, lookupSsrResponse } from './utils/ssr-response';
 import { withoutCredentialQuery } from '@vue-storefront/core/helpers/credential-query';
+import { trailingSlashRedirect } from './utils/trailing-slash-redirect';
 
 const gracefulShutdown = require('http-graceful-shutdown')
-const qs = require('qs')
 const config = require('config')
 const path = require('path')
 const glob = require('glob')
@@ -170,13 +170,7 @@ app.get('*', async (req, res, next) => {
   const logFinalFailure = error => console.error('SSR request failed:', diagnosticUrl, error)
 
   if (!req.path.endsWith('/')) {
-    const hasQuery = Object.values(req.query).length;
-    let redirectUrl = `${req.path}/`;
-
-    if (hasQuery) {
-      redirectUrl += '?' + qs.stringify(req.query);
-    }
-
+    const redirectUrl = trailingSlashRedirect(req.path, req.originalUrl);
     return res.redirect(301, redirectUrl);
   }
 

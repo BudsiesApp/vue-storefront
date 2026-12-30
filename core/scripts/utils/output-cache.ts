@@ -12,11 +12,15 @@ export function createOutputCache ({
   const enabled = config.server.useOutputCache && !!cache;
 
   function createRequest (site: string, absoluteUrl: string, cookieHeader?: string): CacheRequest {
-    const url = splitPageCacheUrl(new URL(absoluteUrl));
+    const requestUrl = new URL(absoluteUrl);
+    const prefix = config.server.storyblokPreviewQueryPrefix;
+    const preview = Array.from(requestUrl.searchParams.keys()).some((name) => name.startsWith(prefix));
+    const url = splitPageCacheUrl(requestUrl, preview);
     const abCookie = config.abTesting?.cookieKey;
     const group = abCookie && extractCookieValue(abCookie, cookieHeader);
     return {
       ...url,
+      preview,
       // Encode visitor-controlled group values to keep cache keys distinct.
       key: buildPageCacheKey(site, url.cleanUrl) + (group ? ':' + encodeURIComponent(group) : ''),
       cookieHeader,
@@ -25,7 +29,7 @@ export function createOutputCache ({
   }
 
   async function read (request: CacheRequest): Promise<CachedResponse | null> {
-    if (!enabled || !cache) return null;
+    if (!enabled || !cache || request.preview) return null;
     return cache.get(request.key);
   }
 
@@ -43,7 +47,7 @@ export function createOutputCache ({
     prepare(request, input, input.cookieReads);
     // Capture every input before the first asynchronous cache operation and context cleanup.
     // Rendering uses the clean URL, so a redirect Location never carries the request's stripped values.
-    if (input.headersSent || !enabled || !cache || input.cacheTags.has('no-cache')) return;
+    if (input.headersSent || !enabled || !cache || request.preview || input.cacheTags.has('no-cache')) return;
     const tags = config.server.useOutputCacheTagging ? Array.from(input.cacheTags) : [];
     const entry: CachedResponse = {
       kind: 'response',

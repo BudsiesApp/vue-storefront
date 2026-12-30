@@ -2,8 +2,7 @@ import { normalizeUrlPath } from '@vue-storefront/core/modules/url/helpers';
 
 export function getUrlRewriteRouteData (
   requestPath: string,
-  redirectPath: string,
-  query?: string
+  redirectPath: string
 ) {
   requestPath = normalizeUrlPath(requestPath, false);
 
@@ -11,13 +10,11 @@ export function getUrlRewriteRouteData (
     requestPath = `${requestPath}/`
   }
 
-  const queryString = query ? `?${query}` : '';
-
   return {
     name: 'url-rewrite',
     path: requestPath,
     params: {
-      targetPath: `/${redirectPath}/${queryString}`
+      targetPath: redirectPath
     }
   };
 }
