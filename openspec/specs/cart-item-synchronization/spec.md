@@ -60,6 +60,11 @@ The storefront SHALL keep the latest quantity per line outside the confirmed car
 - **WHEN** a quantity is waiting or already being sent
 - **THEN** checkout waits for the write without duplicating it and continues with confirmed quantities
 
+#### Scenario: Checkout sends a waiting quantity
+- **WHEN** checkout entry itself sends a waiting quantity and Magento saves it
+- **THEN** one refresh of shipping methods, payment methods and totals covers the quantity and the entry, and it still detects additions and removals on another device
+- **AND** that refresh also runs when the shopper leaves checkout or the entry ends early after the save
+
 ### Requirement: Detect additions and removals on another device
 The storefront SHALL compare item IDs in both directions after a successful totals refresh following a change. It SHALL also pull then if a line has no product details. Failed refreshes and refreshes following pulls SHALL NOT trigger a pull.
 

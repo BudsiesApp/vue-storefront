@@ -435,6 +435,18 @@ describe('quantity changes', () => {
     expect(syncTotals).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves the refresh of a saved quantity to a caller that skips it', async () => {
+    const items = [line('mug', 7)];
+    const { store, syncTotals } = createCartStore({ items });
+
+    store.dispatch('cart/updateQuantity', { product: items[0], qty: 2 });
+
+    expect(await store.dispatch('cart/flushPendingQuantities', { skipTotalsUpdate: true })).toBe(true);
+    expect(syncTotals).not.toHaveBeenCalled();
+    expect(store.getters['cart/isTotalsSyncRequired']).toBe(true);
+    expect(await store.dispatch('cart/flushPendingQuantities', { skipTotalsUpdate: true })).toBe(false);
+  });
+
   it('shows the error and the confirmed quantity when the server rejects, without a refresh', async () => {
     api.updateItem.mockResolvedValue({ resultCode: 500, result: 'Too many' });
     const items = [line('mug', 7)];

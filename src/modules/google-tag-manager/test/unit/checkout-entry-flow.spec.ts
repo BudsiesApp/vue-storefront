@@ -9,7 +9,7 @@ import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import * as types from '@vue-storefront/core/modules/cart/store/mutation-types';
 jest.mock('@vue-storefront/core/app', () => ({ router: {} }));
 jest.mock('@vue-storefront/i18n', () => ({ __esModule: true, default: { t: (s: string) => s } }));
-jest.mock('config', () => ({ cart: { synchronize_totals: true }, queues: {} }));
+jest.mock('config', () => ({ cart: { synchronize_totals: true }, entities: {}, queues: {} }));
 jest.mock('@vue-storefront/core/store', () => ({ __esModule: true, default: {} }));
 jest.mock('vue-offline/mixin', () => ({}));
 jest.mock('@vue-storefront/core/mixins/composite', () => ({}));
@@ -127,8 +127,8 @@ function mountCheckout ({ quantity, pendingCoupon, hasTotals, failRefresh, succe
 
 it.each([false, true])('starts payment without startup or idle waits when unchanged, flushes edits when pending (%s)', async pending => {
   const { page, store, payment, startup, order, cleanup } = mountCheckout({ quantity: pending ? 2 : 1, hasTotals: true, pendingCoupon: pending });
-  // A sent quantity starts its own refresh, which entry does not wait for
-  const preparation = pending ? ['write quantity', 'methods', 'totals', 'apply coupon', 'methods', 'totals', 'payment details'] : ['payment details'];
+  // The entry refresh covers a sent quantity and an applied coupon
+  const preparation = pending ? ['write quantity', 'apply coupon', 'payment details'] : ['payment details'];
   expect(page.checkoutEntry).toBeInstanceOf(Promise);
   await flush();
   expect(order).toEqual(preparation);
@@ -213,25 +213,95 @@ it('refreshes once when checkout is left while the quantity is being sent', asyn
   expect(store.getters['cart/isTotalsSyncRequired']).toBe(false);
 });
 
-it('applies a pending coupon only after the refresh of a sent quantity has finished', async () => {
-  const refresh = deferred();
-  const { page, payment, order, cleanup } = mountCheckout({
-    quantity: 2, hasTotals: true, pendingCoupon: true,
+it('keeps express payment blocked from a sent quantity until the entry refresh has applied its totals', async () => {
+  const { page, store, payment, cleanup } = mountCheckout({ quantity: 2, hasTotals: true });
+  await flush();
+  expect(store.getters['cart/isTotalsSyncRequired']).toBe(true);
+  expect(store.getters['cart/canStartExpressCheckout']).toBe(false);
+  payment.resolve();
+  await page.checkoutEntry;
+  expect(store.getters['cart/canStartExpressCheckout']).toBe(true);
+  expect(store.getters['cart/getPaymentTotals'].base_grand_total).toBe(20);
+  cleanup();
+});
+
+it.each(['left', 'failed'])('refreshes a sent quantity once when entry has %s before its own refresh', async ended => {
+  const { page, store, payment, order, cleanup } = mountCheckout({ quantity: 2, hasTotals: true });
+  await flush();
+  expect(order).toEqual(['write quantity', 'payment details']);
+  if (ended === 'left') {
+    page.$destroy();
+    payment.resolve();
+  } else payment.reject(new Error('payment unavailable'));
+  await page.checkoutEntry.catch(() => undefined);
+  expect(order).toEqual(['write quantity', 'payment details', 'methods', 'totals']);
+  expect(store.state.cart.platformTotals.base_grand_total).toBe(20);
+  cleanup();
+});
+
+it('drops the totals when a sent quantity is followed by the empty cart exit', async () => {
+  const { page, store, order, push, cleanup } = mountCheckout({
+    quantity: 2, hasTotals: true,
+    prepare: store => {
+      const stop = store.subscribe(({ type }) => {
+        if (type !== `cart/${types.REMOVE_PENDING_QUANTITY}`) return;
+        stop();
+        store.commit(`cart/${types.CART_SET_ITEMS}`, { items: [] });
+      });
+    }
+  });
+  await page.checkoutEntry;
+  expect(push).toHaveBeenCalledWith('/');
+  expect(order).toEqual(['write quantity']);
+  expect(store.state.cart.platformTotals).toBeNull();
+  cleanup();
+});
+
+it('loads a line that another device added when the entry refresh of a sent quantity shows it', async () => {
+  const { page, store, payment, order, cleanup } = mountCheckout({
+    quantity: 2, hasTotals: true,
     prepare: (_, order) => {
       jest.mocked(CartService.getTotals).mockImplementationOnce(async () => {
         order.push('totals');
-        await refresh.promise;
-        return { resultCode: 200, result: { base_grand_total: 20, items: [{ item_id: 7, qty: 2 }] } } as any;
+        jest.mocked(CartService.getItems).mockImplementationOnce(async () => {
+          order.push('read cart');
+          return { resultCode: 200, result: [{ sku: 'one', item_id: 7, qty: 2, quote_id: 'quote' }, { sku: 'two', item_id: 8, qty: 1, quote_id: 'quote' }] } as any;
+        });
+        return { resultCode: 200, result: {
+          base_grand_total: 30, base_tax_amount: 0, base_shipping_amount: 0, base_subtotal: 30, base_discount_amount: 0, quote_currency_code: 'USD',
+          items: [{ item_id: 7, qty: 2 }, { item_id: 8, qty: 1 }]
+        } } as any;
       });
     }
   });
   await flush();
-  expect(order).toEqual(['write quantity', 'methods', 'totals']);
+  payment.resolve();
+  await page.checkoutEntry;
+  expect(order).toEqual(['write quantity', 'payment details', 'methods', 'totals', 'read cart', 'methods', 'totals']);
+  expect(store.state.cart.cartItems.map(item => item.server_item_id)).toEqual([7, 8]);
+  cleanup();
+});
+
+it('applies a pending coupon only after a running refresh has finished', async () => {
+  const refresh = deferred();
+  const { page, payment, order, cleanup } = mountCheckout({
+    hasTotals: true, pendingCoupon: true,
+    prepare: (store, order) => {
+      jest.mocked(CartService.getTotals).mockImplementationOnce(async () => {
+        order.push('totals');
+        await refresh.promise;
+        return { resultCode: 200, result: { base_grand_total: 10, items: [{ item_id: 7, qty: 1 }] } } as any;
+      });
+      store.dispatch('cart/syncTotals', { forceServerSync: true });
+    }
+  });
+  await flush();
+  expect(order).toEqual(['methods', 'totals']);
   refresh.resolve();
   await flush();
   payment.resolve();
   await page.checkoutEntry;
-  expect(order).toEqual(['write quantity', 'methods', 'totals', 'apply coupon', 'payment details', 'methods', 'totals']);
+  expect(order).toEqual(['methods', 'totals', 'apply coupon', 'payment details', 'methods', 'totals']);
   cleanup();
 });
 

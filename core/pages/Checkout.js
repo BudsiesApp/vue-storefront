@@ -79,34 +79,36 @@ export default {
     this.checkoutEntryActive = true
     this.checkoutEntry = Promise.resolve().then(async () => {
       if (!isEntryActive()) return
-      await this.$store.dispatch('cart/flushPendingQuantities')
-      if (!isEntryActive()) return
-      // The entry refresh below covers the coupon
-      const isCouponApplied = await this.$store.dispatch('cart/applyPendingCouponAtCheckout')
+      const isQuantitySaved = await this.$store.dispatch('cart/flushPendingQuantities', { skipTotalsUpdate: true })
+      let isRefreshNeeded = false
 
-      if (!isEntryActive()) {
-        // The coupon left its totals refresh to this entry
-        if (isCouponApplied) await this.$store.dispatch('cart/syncTotals', { forceServerSync: true })
-        return
+      // A saved quantity and an applied coupon leave their totals refresh to this entry, also when it ends early
+      try {
+        if (!isEntryActive()) return
+        isRefreshNeeded = await this.$store.dispatch('cart/applyPendingCouponAtCheckout')
+        if (!isEntryActive()) return
+
+        if (this.$store.state.cart.cartItems.length === 0) {
+          this.checkoutEntryActive = false
+          this.notifyEmptyCart()
+          this.$router.push(this.localizedRoute('/'))
+          return
+        }
+
+        this.checkCheckoutStock()
+        const storeView = currentStoreView()
+        const shippingCountry = this.$store.state.checkout.shippingDetails.country || storeView.i18n.defaultCountry
+        const paymentCountry = this.$store.state.checkout.paymentDetails.country || storeView.i18n.defaultCountry
+
+        await this.$store.dispatch('checkout/updatePaymentDetails', { country: paymentCountry });
+        if (!isEntryActive()) return
+
+        EventBus.$emit('checkout-before-shippingMethods', shippingCountry, { entry: true })
+        isRefreshNeeded = true
+      } finally {
+        if (isQuantitySaved) await this.$store.dispatch('cart/refreshAfterChange')
+        else if (isRefreshNeeded) await this.$store.dispatch('cart/syncTotals', { forceServerSync: true })
       }
-
-      if (this.$store.state.cart.cartItems.length === 0) {
-        this.checkoutEntryActive = false
-        this.notifyEmptyCart()
-        this.$router.push(this.localizedRoute('/'))
-        return
-      }
-
-      this.checkCheckoutStock()
-      const storeView = currentStoreView()
-      const shippingCountry = this.$store.state.checkout.shippingDetails.country || storeView.i18n.defaultCountry
-      const paymentCountry = this.$store.state.checkout.paymentDetails.country || storeView.i18n.defaultCountry
-
-      await this.$store.dispatch('checkout/updatePaymentDetails', { country: paymentCountry });
-      if (!isEntryActive()) return
-
-      EventBus.$emit('checkout-before-shippingMethods', shippingCountry, { entry: true })
-      await this.$store.dispatch('cart/syncTotals', { forceServerSync: true })
     });
     this.checkoutEntry.catch(error => Logger.error(error, 'checkout')())
   },
